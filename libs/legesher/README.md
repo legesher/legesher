@@ -140,6 +140,12 @@ as, and says whether the English that comes back still compiles. The translation
 `--fail-on-collision` is set. Rename the name in the source to keep the two apart. A file that a `--checkpoint`
 already lists is skipped, so it is not checked again.
 
+**Code inside f-strings.** The code inside an f-string's braces, such as `f"{len(items)} items"`, is localized
+on Python 3.12 and later. Python 3.10 and 3.11 hand a whole f-string over as one piece of text, so there the code
+inside the braces is left as written. On those versions `legesher translate` and `legesher run` print a note
+naming each language-pack word inside an f-string's braces that was left alone. A file written on Python 3.12 or
+later with such code needs Python 3.12 or later to run.
+
 **Example Output:**
 
 ```bash

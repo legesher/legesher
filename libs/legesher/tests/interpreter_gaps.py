@@ -9,6 +9,14 @@ part the CLI suite needs, under the same name (as ``libs/mcp/tests`` does):
    return hop never matches it. ``legesher run`` and the git clean filter both
    tokenize the file they are given, so on those interpreters a program in
    such a script neither runs nor has a stray keyword normalized.
+
+2. The same tokenizer returns an f-string as one STRING token, so the code
+   inside its braces is not localized there (CORE-3029). From CPython 3.12
+   that code is tokens and is localized with the rest. This one is the rule,
+   not a failure waiting on a fix: ``legesher run`` and ``legesher
+   translate`` print a note naming the pack words they left as written
+   (``legesher.fstring_fields``), and ``tests/unit/test_cli_fstring_note.py``
+   states both sides on whichever interpreter runs it.
 """
 
 from __future__ import annotations

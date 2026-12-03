@@ -11,6 +11,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- On Python 3.10 and 3.11, `legesher translate` and `legesher run` print a
+  note for each language-pack word inside an f-string's braces that was left
+  as written. Those interpreters hand a whole f-string over as one piece of
+  text, so the code inside its braces is not localized there; it is on Python
+  3.12 and later, which is now the stated rule. Until now a file written on
+  3.12 or later failed on 3.10 and 3.11 with a bare `NameError`. The note
+  gives the file, line and column, the word and what it stands for. Python
+  3.12 and later print nothing.
 - `legesher translate` warns when a name in English source is also a word of
   the target language pack. Swedish writes `in` as `i`, so `for i in range(3)`
   comes back from Swedish as `for in in range(3)`, which does not run; until

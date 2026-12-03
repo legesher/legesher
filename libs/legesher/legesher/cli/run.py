@@ -19,9 +19,11 @@ import click
 import legesher_runtime
 
 from legesher.config import LegesherConfig, find_project_config
+from legesher.fstring_fields import note_lines, unread_pack_words
 from legesher.runtime import install_error_handler, install_import_hook
 from legesher.runtime.source_mapper import get_source_mapper
 from legesher_core import TokenTranslator
+from legesher_i18n.language_registry import get_language_name
 
 logger = logging.getLogger(__name__)
 
@@ -142,6 +144,17 @@ def run(script: str, lang: str | None, args: str | None):
         en_to_native = TokenTranslator.from_language_pack(language)
         native_to_en = en_to_native.reverse()
         code = native_to_en.translate_code(native_code)
+
+        # Before Python 3.12 the code inside an f-string's braces is not
+        # read, so a pack word there reaches Python as an unknown name. Say
+        # which words, before the script meets the NameError.
+        for line in note_lines(
+            unread_pack_words(native_code, native_to_en.mapper),
+            script,
+            get_language_name(language),
+            from_english=False,
+        ):
+            click.echo(line, err=True)
 
         # Register source mapping for error reporting
         source_mapper = get_source_mapper()
