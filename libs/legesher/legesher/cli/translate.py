@@ -22,6 +22,11 @@ from pathlib import Path
 
 import click
 
+from legesher.fstring_fields import (
+    READS_FSTRINGS_AS_ONE_STRING,
+    note_lines,
+    unread_pack_words,
+)
 from legesher_core import TokenTranslator
 from legesher_core.exceptions import TranslationError
 from legesher_core.name_positions import SOFT_KEYWORDS
@@ -321,6 +326,27 @@ def _report_collisions(
         )
 
 
+def _note_unread_fstring_words(
+    translator: TokenTranslator,
+    source: str,
+    label: str,
+    source_lang: str,
+    target_lang: str,
+) -> None:
+    """Say which pack words inside f-string braces were left as written.
+
+    Only CPython 3.10 and 3.11 have anything to say: there an f-string is
+    one string token, so the code inside its braces is not localized
+    (``legesher.fstring_fields``).
+    """
+    from_english = source_lang == "en"
+    code = target_lang if from_english else source_lang
+    language = _load_languages_metadata().get(code, {}).get("name", code)
+    words = unread_pack_words(source, translator.mapper)
+    for line in note_lines(words, label, language, from_english=from_english):
+        click.echo(line, err=True)
+
+
 def _create_llm_backend(
     llm_backend: str,
     llm_base_url: str | None,
@@ -575,6 +601,10 @@ def translate(
             else None
         )
 
+        # Code inside f-string braces is not localized before Python 3.12;
+        # those interpreters say which pack words were left as written.
+        note_fstrings = not full and READS_FSTRINGS_AS_ONE_STRING
+
         # Determine input mode
         if input is None or input == "-":
             # Stdin mode
@@ -584,6 +614,7 @@ def translate(
                 target_lang,
                 output,
                 collision_check=collision_check,
+                note_fstrings=note_fstrings,
                 fail_on_collision=fail_on_collision,
             )
         elif Path(input).is_file():
@@ -595,6 +626,7 @@ def translate(
                 target_lang,
                 output,
                 collision_check=collision_check,
+                note_fstrings=note_fstrings,
                 fail_on_collision=fail_on_collision,
             )
         elif Path(input).is_dir():
@@ -607,6 +639,7 @@ def translate(
                 output,
                 checkpoint_path=checkpoint,
                 collision_check=collision_check,
+                note_fstrings=note_fstrings,
                 fail_on_collision=fail_on_collision,
             )
         else:
@@ -642,6 +675,7 @@ def _handle_stdin(
     target_lang: str,
     output: str | None,
     collision_check: _CollisionCheck | None = None,
+    note_fstrings: bool = False,
     fail_on_collision: bool = False,
 ):
     """Handle translation from stdin.
@@ -664,6 +698,11 @@ def _handle_stdin(
 
     # Translate
     translated_code = translator.translate_code(source_code, source_lang, target_lang)
+
+    if note_fstrings:
+        _note_unread_fstring_words(
+            translator, source_code, "<stdin>", source_lang, target_lang
+        )
 
     if collision_check is not None:
         collisions = collision_check.find(source_code, translated_code)
@@ -700,6 +739,7 @@ def _handle_file(
     target_lang: str,
     output_path: str | None,
     collision_check: _CollisionCheck | None = None,
+    note_fstrings: bool = False,
     fail_on_collision: bool = False,
 ):
     """Handle single file translation.
@@ -729,6 +769,11 @@ def _handle_file(
 
     # Translate
     translated_code = translator.translate_code(source_code, source_lang, target_lang)
+
+    if note_fstrings:
+        _note_unread_fstring_words(
+            translator, source_code, input_path, source_lang, target_lang
+        )
 
     if collision_check is not None:
         collisions = collision_check.find(source_code, translated_code)
@@ -779,6 +824,7 @@ def _handle_directory(
     output_dir: str | None,
     checkpoint_path: str | None = None,
     collision_check: _CollisionCheck | None = None,
+    note_fstrings: bool = False,
     fail_on_collision: bool = False,
 ):
     """Handle recursive directory translation.
@@ -884,6 +930,10 @@ def _handle_directory(
 
             click.echo(" ✓")
             success_count += 1
+            if note_fstrings:
+                _note_unread_fstring_words(
+                    translator, source_code, str(py_file), source_lang, target_lang
+                )
             _report_collisions(collisions, translator, target_lang, str(py_file), False)
 
             # Save checkpoint after each successful file

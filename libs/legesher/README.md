@@ -141,6 +141,13 @@ as, and says whether the English that comes back still compiles. The translation
 already lists is skipped, so it is not checked again, and source that Python cannot split into tokens is passed
 through as written and unchecked.
 
+**Code inside f-strings.** The code inside an f-string's braces, such as `f"{len(items)} items"`, is localized
+on Python 3.12 and later. Python 3.10 and 3.11 hand a whole f-string over as one piece of text, so there the code
+inside the braces is left as written. On those versions `legesher translate` and `legesher run` print a note
+naming each language-pack word inside an f-string's braces that was left alone. A file written on Python 3.12 or
+later with such code needs Python 3.12 or later to run. The note does not look inside a format spec that itself
+holds braces, or inside an f-string nested in the braces of another.
+
 **Example Output:**
 
 ```bash

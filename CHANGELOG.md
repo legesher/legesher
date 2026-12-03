@@ -20,6 +20,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   document has no id or no reference page, when the reference links a page the
   document does not back, or when the served document differs from the source.
 
+- **legesher**: on Python 3.10 and 3.11, `legesher translate` and
+  `legesher run` print a note for each language-pack word inside an
+  f-string's braces that was left as written. Code inside f-string braces is
+  localized on Python 3.12 and later.
+
 - **legesher**: `legesher translate` warns when a name in English source is
   also a word of the target language pack and so does not survive the trip
   back (a loop variable `i` in Swedish, where `i` is the word for `in`).
