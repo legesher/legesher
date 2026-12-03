@@ -873,7 +873,7 @@
         "description": "The caller's effective plan: the subscription's plan when one is\nactive, else the plan the key was created on.",
         "properties": {
           "id": {
-            "description": "Tier id, e.g. 'individual'.",
+            "description": "Tier id, e.g. 'pro'.",
             "title": "Id",
             "type": "string"
           },
@@ -881,7 +881,7 @@
             "$ref": "#/components/schemas/MeTierLimits"
           },
           "name": {
-            "description": "Display name, e.g. 'Individual'.",
+            "description": "Display name, e.g. 'Pro'.",
             "title": "Name",
             "type": "string"
           },
@@ -903,18 +903,6 @@
       "MeTierLimits": {
         "description": "The limits of the caller's plan.\n\nA null value means the plan sets no fixed limit for that measure.",
         "properties": {
-          "api_keys": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "API keys the plan includes.",
-            "title": "Api Keys"
-          },
           "monthly_chars": {
             "anyOf": [
               {
@@ -942,8 +930,7 @@
         },
         "required": [
           "monthly_chars",
-          "requests_per_minute",
-          "api_keys"
+          "requests_per_minute"
         ],
         "title": "MeTierLimits",
         "type": "object"
@@ -1121,7 +1108,7 @@
         "properties": {
           "enhanced": {
             "default": false,
-            "description": "Request AI-enhanced translation: after the deterministic pack pass, a model pass translates the extracted comments, docstrings, string literals, and identifier proposals (collision-validated against the pack). Gated to paid plans, Individual and above (402 tier_required on Free); degrades gracefully to standard with mode_fallback=true when the model layer is unavailable.",
+            "description": "Request AI-enhanced translation: after the deterministic pack pass, a model pass translates the extracted comments, docstrings, string literals, and identifier proposals (collision-validated against the pack). Gated to paid plans, Pro and above (402 tier_required on Community); degrades gracefully to standard with mode_fallback=true when the model layer is unavailable.",
             "title": "Enhanced",
             "type": "boolean"
           },
@@ -1303,7 +1290,7 @@
         "properties": {
           "enhanced": {
             "default": false,
-            "description": "Request AI-enhanced translation: after the deterministic pack pass, a model pass translates the extracted comments, docstrings, string literals, and identifier proposals (collision-validated against the pack). Gated to paid plans, Individual and above (402 tier_required on Free); degrades gracefully to standard with mode_fallback=true when the model layer is unavailable.",
+            "description": "Request AI-enhanced translation: after the deterministic pack pass, a model pass translates the extracted comments, docstrings, string literals, and identifier proposals (collision-validated against the pack). Gated to paid plans, Pro and above (402 tier_required on Community); degrades gracefully to standard with mode_fallback=true when the model layer is unavailable.",
             "title": "Enhanced",
             "type": "boolean"
           },

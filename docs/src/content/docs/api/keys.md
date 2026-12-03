@@ -19,7 +19,8 @@ If you lose one, create a new key and revoke the old one.
 2. Open **Your keys** and create a key.
 3. Copy the key and store it. It is shown once.
 
-How many keys you can hold at once depends on your plan. The keys page also revokes a key.
+Every plan lets you hold several keys, so you can keep one for each project or machine and rotate one
+without downtime. The keys page also revokes a key.
 
 ## Sign in from a command line or an editor
 
