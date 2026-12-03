@@ -19,7 +19,8 @@ If you lose one, create a new key and revoke the old one.
 2. Open **Your keys** and create a key.
 3. Copy the key and store it. It is shown once.
 
-How many keys you can hold at once depends on your plan. The keys page also revokes a key.
+Every plan lets you hold several keys, so you can keep one for each project or machine and rotate one
+without downtime. The keys page also revokes a key.
 
 ## Sign in from a command line or an editor
 
@@ -57,18 +58,22 @@ endpoints accept JSON or form-encoded bodies.
      -d '{"grant_type": "urn:ietf:params:oauth:grant-type:device_code", "device_code": "<device_code>"}'
    ```
 
-   While the user has not decided, the answer is HTTP 400 with an OAuth error:
+   Until the key is issued, the answer is HTTP 400 with an OAuth error:
 
    | `error`                  | What to do                                                       |
    | ------------------------ | ---------------------------------------------------------------- |
    | `authorization_pending`  | Keep polling at the same interval.                               |
    | `slow_down`              | Add 5 seconds to the interval, then keep polling.                |
-   | `access_denied`          | The user declined. Stop.                                         |
+   | `access_denied`          | The sign-in was refused, for example because the user declined it or the account already holds as many keys as it can. Show `error_description` to the user, then stop. |
    | `expired_token`          | The code pair expired. Start again from step 1.                  |
    | `invalid_grant`          | The `device_code` is unknown or was already used. Start again.   |
    | `invalid_request`, `unsupported_grant_type` | The request is malformed: check `grant_type` and `device_code`. |
 
-   Once the user approves, the answer is the key:
+   If the account already holds as many keys as it can when the user approves, the approval page says so and
+   offers to revoke a key first. Until the user approves or denies it, or the code expires, the device keeps
+   getting `authorization_pending`.
+
+   Once the user approves and the account has room for another key, the answer is the key:
 
    ```json
    { "access_token": "lgsh_live_...", "token_type": "bearer" }
