@@ -367,7 +367,9 @@ def test_the_lines_warned_about_are_the_round_trip_checks_collision_lines(
         result = _run(["--to", language, "--fail-on-collision"], input=source)
 
         assert result.exit_code == (1 if expected else 0), f"{language} {name}"
-        assert bool(result.stderr) == bool(expected), f"{language} {name}"
+        # Before Python 3.12 a corpus file with code inside an f-string also
+        # prints a note (CORE-3029), so look for the warning, not any output.
+        assert ("Warning:" in result.stderr) == bool(expected), f"{language} {name}"
 
 
 @pytest.mark.parametrize(
