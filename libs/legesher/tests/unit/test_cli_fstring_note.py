@@ -62,6 +62,14 @@ def _run(command: str, args: list[str], **kwargs):
         ('F"""first\n{len(x)}\n"""', ["len", "x"]),
         ('f"{x:{width}}"', ["x"]),
         ('f"{len(x) = }"', ["len", "x"]),
+        # The name of a keyword argument is kept as written by the engine.
+        ('f"{f(id=2)}"', ["f"]),
+        ('f"{f(a == b)}"', ["f", "a", "b"]),
+        # A named escape is a character, not a field; in a raw literal it is.
+        ('f"\\N{not sign} {len(x)}"', ["len", "x"]),
+        ('rf"\\N{not}"', ["not"]),
+        # Not looked into: an f-string nested in the braces of another.
+        ("f\"{f'{len(x)}'}\"", ["f"]),
         # Words that carry combining marks or a joiner are one word each.
         ('f"{लंबाई(मान)}"', ["लंबाई", "मान"]),
         ('f"{ความยาว(ค่า)}"', ["ความยาว", "ค่า"]),
@@ -202,4 +210,35 @@ def test_translating_back_notes_the_words_it_cannot_read_before_3_12(
         assert "'len'" in result.stderr
     else:
         assert 'f"{len(values_1)} items"' in result.stdout
+        assert result.stderr == ""
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_packs_word_for_self_inside_an_f_string_is_noted_too(
+    language: str, tmp_path
+) -> None:
+    translator = TokenTranslator.from_language_pack(language)
+    native_self = translator.mapper.get_implicit_param("self")
+    if not native_self or native_self == "self":
+        pytest.skip(f"{language}: self keeps its English spelling")
+    source = (
+        'class Thing_1:\n    def label_1(self):\n        return f"{self.name_1} item"\n'
+    )
+    source_file = tmp_path / "program.py"
+    source_file.write_text(source, encoding="utf-8")
+    output_file = tmp_path / "out.py"
+
+    result = _run(
+        "translate", [str(source_file), "--to", language, "--output", str(output_file)]
+    )
+
+    assert result.exit_code == 0, result.output
+    written = output_file.read_text(encoding="utf-8")
+    if READS_FSTRINGS_AS_ONE_STRING:
+        assert 'f"{self.name_1} item"' in written
+        assert f"{source_file}:3:19" in result.stderr
+        assert "'self'" in result.stderr
+        assert f"'{native_self}'" in result.stderr
+    else:
+        assert f'f"{{{native_self}.name_1}} item"' in written
         assert result.stderr == ""

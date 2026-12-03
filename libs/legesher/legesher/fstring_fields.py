@@ -13,8 +13,10 @@ not read, so a command can print a note in place of the author meeting a bare
 
 The reading here is a note's, not a parser's. It finds the words inside the
 braces of one literal well enough to name them: doubled braces, nested
-quotes, a name after a dot, a conversion (``!r``) and a format spec are left
-out. A format spec that itself holds braces is not looked into.
+quotes, a name after a dot, the name of a keyword argument, a conversion
+(``!r``), a format spec and a named escape (``\\N{...}``) are left out. Two
+places are not looked into: a format spec that itself holds braces, and an
+f-string nested inside the braces of another.
 """
 
 from __future__ import annotations
@@ -49,6 +51,8 @@ class _Mapper(Protocol):
     def get_keyword(self, keyword: str) -> str | None: ...
 
     def get_builtin(self, builtin: str) -> str | None: ...
+
+    def get_implicit_param(self, implicit_param: str) -> str | None: ...
 
 
 @dataclass(frozen=True)
@@ -128,10 +132,15 @@ def _expression_end(body: str, start: int) -> tuple[int, int]:
 
 
 def _code_words(code: str, offset: int) -> list[tuple[int, str]]:
-    """The words of one expression, with where each starts: not inside a
-    quoted string, and not a name after a dot."""
+    """The words of one expression, with where each starts.
+
+    Left out, because the engine leaves them as written everywhere: what sits
+    inside a quoted string, a name after a dot, and the name of a keyword
+    argument (a word inside brackets followed by a single ``=``).
+    """
     words: list[tuple[int, str]] = []
     quote: str | None = None
+    depth = 0
     index = 0
     previous = ""
     while index < len(code):
@@ -151,11 +160,19 @@ def _code_words(code: str, offset: int) -> list[tuple[int, str]]:
             while end < len(code) and _in_word(code[end]):
                 end += 1
             word = code[index:end]
-            if previous != "." and not word[0].isdigit():
+            rest = code[end:].lstrip()
+            keyword_argument = (
+                depth > 0 and rest.startswith("=") and not rest.startswith("==")
+            )
+            if previous != "." and not word[0].isdigit() and not keyword_argument:
                 words.append((offset + index, word))
             index = end
             previous = word
             continue
+        if ch in _OPENERS:
+            depth += 1
+        elif ch in _CLOSERS and depth:
+            depth -= 1
         if not ch.isspace():
             previous = ch
         index += 1
@@ -178,6 +195,15 @@ def field_words(literal: str) -> list[tuple[int, str]]:
     index = 0
     while index < len(body):
         ch = body[index]
+        if ch == "\\" and "r" not in prefix:
+            # A backslash escape. ``\N{...}`` names a character; its braces
+            # are not a field.
+            if body.startswith("\\N{", index):
+                closing = body.find("}", index)
+                index = len(body) if closing == -1 else closing + 1
+            else:
+                index += 2
+            continue
         if ch == "{":
             if body.startswith("{{", index):
                 index += 2
@@ -216,7 +242,11 @@ def unread_pack_words(source: str, mapper: _Mapper) -> list[UnreadWord]:
                 continue
             for offset, word in field_words(token.string):
                 lookup = word if word.isascii() else unicodedata.normalize("NFC", word)
-                reads_as = mapper.get_keyword(lookup) or mapper.get_builtin(lookup)
+                reads_as = (
+                    mapper.get_keyword(lookup)
+                    or mapper.get_builtin(lookup)
+                    or mapper.get_implicit_param(lookup)
+                )
                 if reads_as and reads_as != word:
                     line, column = _place(token, offset)
                     found.append(UnreadWord(word, reads_as, line, column))
