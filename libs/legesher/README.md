@@ -130,6 +130,16 @@ legesher translate src/ --to zh --full \
 - `--identifier-map PATH`: Load/save identifier glossary for cross-file consistency
   (default: `.legesher/identifier_map.json`); `--no-identifier-map` disables it
 - `--checkpoint PATH`: Resume interrupted batch jobs
+- `--fail-on-collision`: Exit with an error, and write nothing for that file, when a name in English source is
+  also a word of the target language pack (see below). Not used with `--full` or when translating to English
+
+**Names that are also words of the language pack.** Swedish writes `in` as `i`, so a loop variable named `i`
+is left alone on the way out and read as `in` on the way back. When translating from English, the command runs
+the round trip and warns on stderr for each such name, with the file, line and column and what the name reads
+as, and says whether the English that comes back still compiles. The translation is still written unless
+`--fail-on-collision` is set. Rename the name in the source to keep the two apart. A file that a `--checkpoint`
+already lists is skipped, so it is not checked again, and source that Python cannot split into tokens is passed
+through as written and unchecked.
 
 **Example Output:**
 

@@ -64,3 +64,29 @@ def xfail_if_return_hop_is_inert(
                 ),
             )
         )
+
+
+def xfail_if_name_is_fragmented(request: pytest.FixtureRequest, source: str) -> None:
+    """Mark the running test xfail(strict) when gap 1 applies to ``source``.
+
+    For a test that writes a native-spelled name into English source: where
+    the tokenizer reads that name as fragments, the return hop never matches
+    it, so nothing reads it as the pack's word. Strict, so a case that starts
+    passing on an older interpreter reports XPASS.
+    """
+    if not PURE_PYTHON_TOKENIZER:
+        return
+    fragments = sorted(_error_tokens(source).elements())
+    if fragments:
+        shown = ", ".join(f"U+{ord(ch):04X}" for ch in dict.fromkeys(fragments))
+        request.applymarker(
+            pytest.mark.xfail(
+                strict=True,
+                reason=(
+                    f"CORE-2192: pure-Python tokenize (CPython {RUNNING_VERSION}) "
+                    f"reads {shown} as ERRORTOKEN fragments, so the return hop "
+                    "never matches the name they belong to "
+                    "(tests/interpreter_gaps.py, gap 1)"
+                ),
+            )
+        )

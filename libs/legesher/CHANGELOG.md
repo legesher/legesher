@@ -9,6 +9,21 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `legesher translate` warns when a name in English source is also a word of
+  the target language pack. Swedish writes `in` as `i`, so `for i in range(3)`
+  comes back from Swedish as `for in in range(3)`, which does not run; until
+  now the command said nothing. It now runs the round trip and names each such
+  name on stderr with its file, line and column and the keyword or built-in
+  name it reads as, then says whether the English that comes back still
+  compiles. The translation is still written. `--fail-on-collision` exits 1
+  and writes nothing for that file. The check uses the pack and the
+  translator in use, so it follows the packs as they change. It does not run
+  with `--full` or when translating to English, a file a `--checkpoint`
+  already lists is skipped and so is not checked again, and it adds about
+  twice the translation time.
+
 ### Changed
 
 - Requires `legesher-core` and `legesher-i18n` 0.28.3 or later. An upgrade

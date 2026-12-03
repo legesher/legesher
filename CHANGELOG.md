@@ -20,6 +20,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   document has no id or no reference page, when the reference links a page the
   document does not back, or when the served document differs from the source.
 
+- **legesher**: `legesher translate` warns when a name in English source is
+  also a word of the target language pack and so does not survive the trip
+  back (a loop variable `i` in Swedish, where `i` is the word for `in`).
+  `--fail-on-collision` makes it an error and writes nothing for that file.
+
 ### Changed
 
 - **install**: the one-line installers install `legesher` 0.28.3 and
