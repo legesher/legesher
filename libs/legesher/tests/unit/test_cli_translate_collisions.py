@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import json
 import keyword
+import os
+import subprocess
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -535,3 +537,64 @@ def test_a_pack_word_that_comes_back_wrong_is_not_reported_as_a_name() -> None:
     found = check.find(source, translated)
 
     assert not found
+
+
+def test_the_compile_check_keeps_pythons_own_warnings_off_the_terminal(
+    tmp_path, request
+) -> None:
+    """The check compiles what comes back. A warning Python raises while
+    doing so (an invalid escape in the author's own string) is not this
+    command's to print. Run as the real command, since pytest holds warnings."""
+    name, _ = _colliding_keyword("hi")
+    source = f'pattern_1 = "\\d+"\n{name} = 1\n'
+    xfail_if_name_is_fragmented(request, source)
+    source_file = tmp_path / "program.py"
+    source_file.write_text(source, encoding="utf-8")
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from legesher.cli.main import cli; cli()",
+            "translate",
+            str(source_file),
+            "--to",
+            "hi",
+            "--output",
+            str(tmp_path / "out.py"),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert f"'{name}'" in result.stderr
+    assert "SyntaxWarning" not in result.stderr
+    assert "invalid escape" not in result.stderr
+
+
+def test_source_that_never_compiled_is_not_said_to_stop_compiling(request) -> None:
+    name, english = _colliding_keyword("th")
+    source = f"value_1 = 1 +\n{name} = 2\n"
+    xfail_if_name_is_fragmented(request, source)
+
+    result = _run(["--to", "th"], input=source)
+
+    assert f"keyword '{english}'" in result.stderr
+    assert "does not compile" not in result.stderr
+    assert "still compiles" not in result.stderr
+
+
+def test_a_file_too_deep_to_compile_is_reported_not_crashed_on(request) -> None:
+    translator = TokenTranslator.from_language_pack("es")
+    name = translator.mapper.keyword_map["True"]
+    source = "value_1 = " + "+".join(["1"] * 60000) + f"\nvalue_2 = {name}\n"
+
+    result = _run(["--to", "es"], input=source)
+
+    assert result.exit_code == 0, result.output[-300:]
+    assert f"'{name}'" in result.stderr
+    assert "Unexpected error" not in result.stderr

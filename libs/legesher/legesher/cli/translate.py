@@ -15,6 +15,7 @@ import keyword
 import shutil
 import sys
 import tokenize
+import warnings
 from dataclasses import dataclass
 from importlib.resources import files as resource_files
 from pathlib import Path
@@ -85,10 +86,11 @@ class _CollidingName:
 @dataclass
 class _Collisions:
     """What one file's check found: the names, and whether the English that
-    comes back still compiles."""
+    comes back still compiles. ``compiles`` is None when the source did not
+    compile to begin with, so the trip back changed nothing about that."""
 
     names: list[_CollidingName]
-    compiles: bool = True
+    compiles: bool | None = True
 
     def __bool__(self) -> bool:
         return bool(self.names)
@@ -121,12 +123,17 @@ def _names_by_line(source: str) -> dict[int, list[tokenize.TokenInfo]]:
 def _compiles(source: str) -> bool:
     """Whether ``source`` compiles as Python on the running interpreter.
 
-    Compiled, never run. A file the interpreter cannot compile for a reason
-    other than its syntax (a null byte) counts as not compiling.
+    Compiled, never run, and with Python's own warnings kept off the
+    terminal: an invalid escape in the author's string is theirs to hear
+    about from Python, not from this check. A file the interpreter cannot
+    compile for a reason other than its syntax (a null byte, an expression
+    too deep for the compiler) counts as not compiling.
     """
     try:
-        compile(source, "<translated back>", "exec")
-    except (SyntaxError, ValueError):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            compile(source, "<translated back>", "exec")
+    except (SyntaxError, ValueError, RecursionError, MemoryError, OverflowError):
         return False
     return True
 
@@ -200,7 +207,8 @@ class _CollisionCheck:
             self._find_by_line(read, forward, returned, record)
         if not found:
             return _Collisions([])
-        return _Collisions(list(found.values()), compiles=_compiles(returned))
+        compiles = _compiles(returned) if _compiles(read) else None
+        return _Collisions(list(found.values()), compiles=compiles)
 
     def _find_by_line(self, read: str, forward: str, returned: str, record) -> None:
         """The fallback for tokens that do not pair up (CPython 3.10 and 3.11
@@ -289,7 +297,9 @@ def _report_collisions(
         return
     for item in collisions.names:
         click.echo(_collision_warning(label, item, translator, target_lang), err=True)
-    if collisions.compiles:
+    if collisions.compiles is None:
+        pass
+    elif collisions.compiles:
         click.echo(
             f"  Translated back to English, {label} still compiles, but it no "
             "longer means the same.",
