@@ -138,7 +138,8 @@ is left alone on the way out and read as `in` on the way back. When translating 
 the round trip and warns on stderr for each such name, with the file, line and column and what the name reads
 as, and says whether the English that comes back still compiles. The translation is still written unless
 `--fail-on-collision` is set. Rename the name in the source to keep the two apart. A file that a `--checkpoint`
-already lists is skipped, so it is not checked again.
+already lists is skipped, so it is not checked again, and source that Python cannot split into tokens is passed
+through as written and unchecked.
 
 **Example Output:**
 
