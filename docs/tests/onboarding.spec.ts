@@ -397,7 +397,10 @@ test.describe('the Onboarding Checklist', () => {
     const ways = checklist.locator('.onb-way');
     await expect(ways.locator('.onb-way-title')).toHaveText(['IDE Extension', 'Terminal', 'AI assistant']);
     for (const [i, way] of SETUP_WAYS.entries()) {
-      for (const command of way.commands) await expect(ways.nth(i).locator('pre')).toContainText(command);
+      await expect(ways.nth(i).locator('pre')).toHaveCount(way.commands.length);
+      for (const command of way.commands) {
+        await expect(ways.nth(i).locator('pre', { hasText: command })).toHaveCount(1);
+      }
     }
     await expect(checklist).not.toContainText('In your browser');
   });

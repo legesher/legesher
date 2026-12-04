@@ -51,7 +51,9 @@ const total = CHECKLIST_STEPS.length;
                 {SETUP_WAYS.map((way) => (
                   <div class="onb-way" data-way={way.id}>
                     <p class="onb-way-title">{way.title}</p>
-                    <Code code={way.commands.join('\n')} lang="bash" frame="none" wrap />
+                    {way.commands.map((command) => (
+                      <Code code={command} lang="bash" frame="none" wrap />
+                    ))}
                   </div>
                 ))}
               </div>
@@ -234,6 +236,9 @@ const total = CHECKLIST_STEPS.length;
     border: 1px solid var(--sl-color-gray-5);
     border-radius: 0.5rem;
     background: var(--sl-color-gray-6);
+  }
+  .onb-way :global(.expressive-code + .expressive-code) {
+    margin-top: 0.5rem;
   }
   .onb-way-title {
     margin: 0 0 0.5rem;
