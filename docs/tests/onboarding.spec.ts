@@ -416,6 +416,8 @@ test.describe('the Onboarding Checklist', () => {
     await openOnboarding(page);
     const account = page.locator('.onb-step[data-step="account"] a');
     await expect(account).toHaveAttribute('href', 'https://app.legesher.io/signup');
+    const languages = page.locator('.onb-step[data-step="languages"] a');
+    await expect(languages).toHaveAttribute('href', 'https://app.legesher.io/settings#languages');
     const repository = page.locator('.onb-step[data-step="repository"] a');
     await expect(repository).toHaveAttribute('href', 'https://app.legesher.io/repositories');
   });

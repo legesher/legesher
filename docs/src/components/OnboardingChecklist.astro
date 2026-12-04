@@ -9,6 +9,8 @@ import { CHECKLIST_STEPS, CHECKLIST_STORAGE_KEY, SETUP_WAYS } from '../onboardin
 
 const SIGN_UP = 'https://app.legesher.io/signup';
 const REPOSITORIES = 'https://app.legesher.io/repositories';
+// The account's own languages, where a person chooses them.
+const LANGUAGES = 'https://app.legesher.io/settings#languages';
 const total = CHECKLIST_STEPS.length;
 ---
 
@@ -43,7 +45,7 @@ const total = CHECKLIST_STEPS.length;
             )}
             {step.id === 'languages' && (
               <p class="onb-step-action">
-                <a href="/reference/supported-languages/">See the supported languages</a>
+                <a href={LANGUAGES}>Update languages</a>
               </p>
             )}
             {step.id === 'setup' && (
