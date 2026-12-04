@@ -51,9 +51,10 @@ as written:
   `import a.i`);
 - before a dot, in a file that imports a module so named (`import i` then `i.path`).
 
-Two words read as the keyword in some of those places, because the keyword itself can stand there: the word for
-`import` after a dot outside an import (`from . import x`) and anywhere in the module path of a `from` statement,
-and the word for `as` as the first name of any clause of a plain `import` (`import a, as`).
+Two words read as the keyword in some of those places: the word for `import` after a dot outside an import
+(Swedish `x.importera` reads as `x.import`) and anywhere in the module path of a `from` statement, and the word
+for `as` as the first name of any clause of a plain `import` (Swedish `importera a, som` reads as
+`import a, as`).
 
 Everywhere else the word reads as the keyword: as an assignment target, a keyword-argument name, a class
 attribute, a function name, a `global` name, an `except ... as` name, a decorator, a name imported from a
@@ -103,7 +104,7 @@ both as strict xfails naming CORE-1840, so a change that resolves one shows as a
 ## Python 3.10 and 3.11
 
 - The default token backend cannot read back a word that carries a combining mark (CORE-2192), which affects
-  every pack written in a script that uses such marks.
+  every pack with a word that carries such a mark.
   On those interpreters code in those languages does not come back from a round trip even when no name is
   spelled like a pack word. The tree-sitter backend reads these words.
 - The token backend leaves the code inside an f-string's braces as written (CORE-3029), so a keyword's word

@@ -14,8 +14,12 @@ backends, with every word read from the pack's own table:
 * It is kept as written after a dot, as a module name in ``import`` and
   ``from``, in a dotted import path, and before a dot in a file that imports
   a module so named, with the exceptions the page lists: the word for
-  ``import`` after a dot and as the first name after ``from``, and the word
-  for ``as`` as the first name of a plain ``import``.
+  ``import`` after a dot outside an import and anywhere in a ``from``
+  statement's module path, and the word for ``as`` as the first name of any
+  clause of a plain ``import``.
+* English ``match`` and ``case`` used as names are kept after a dot and as a
+  keyword-argument name, shown as the pack's word where the file binds them,
+  and come back unchanged.
 * A name spelled like the pack's word for a soft keyword comes back as the
   soft keyword, and one spelled like its word for a builtin comes back as the
   builtin, except where the engine keeps it (after a dot, a keyword-argument
@@ -229,9 +233,11 @@ KINDS = pytest.mark.parametrize("kind", ["hard", "soft", "builtin"])
 @KINDS
 @pytest.mark.parametrize("code", LANGUAGES)
 def test_the_page_holds_for_every_word_of_the_pack(code, kind, tree_sitter):
-    if not cases(code, kind):
-        assert kind != "hard", f"{code}: no hard keyword's word can be a plain name"
-        pytest.skip(f"{code}: no {kind} word can be a plain name in English source")
+    # Every pack has words of every kind that can be plain names today; a
+    # pack without any would leave this kind unchecked, so it fails here.
+    assert cases(code, kind), (
+        f"{code}: no {kind} word can be a plain name in English source"
+    )
     wrong, _ = check(code, kind, tree_sitter)
     assert not wrong, (
         f"{code} ({kind}): the engine no longer does what "
@@ -261,9 +267,7 @@ def test_english_soft_keywords_used_as_names(code, tree_sitter):
         returned = back.translate_code(native)
         if native == expected and returned == source:
             continue
-        if gap_1(code, tree_sitter, words["m"], source) or gap_1(
-            code, tree_sitter, words["c"], source
-        ):
+        if gap_1(code, tree_sitter, words["m" if "match" in source else "c"], source):
             continue
         wrong.append(f"{source!r} -> {native!r} -> {returned!r}, not {expected!r}")
     assert not wrong, f"{code}:\n" + "\n".join(wrong)
@@ -272,10 +276,10 @@ def test_english_soft_keywords_used_as_names(code, tree_sitter):
 def test_the_sweep_reaches_marked_words_and_gap_1_stays_earned():
     """Latin proves nothing, and the gap-1 allowance must stay earned.
 
-    Every kind of word includes some with a combining mark. From Python 3.12
-    gap 1 explains nothing; on 3.10 and 3.11 it explains some cases on the
-    token backend, and when it explains none, CORE-2192 is fixed and the
-    allowance should go.
+    Every kind of word includes some with a combining mark. On 3.10 and 3.11
+    gap 1 explains some cases on the token backend, and when it explains
+    none, CORE-2192 is fixed and the allowance should go. (From 3.12 it
+    explains nothing by construction.)
     """
     explained = 0
     for kind in ("hard", "soft", "builtin"):
@@ -289,5 +293,3 @@ def test_the_sweep_reaches_marked_words_and_gap_1_stays_earned():
         explained += sum(check(code, kind, False)[1] for code in LANGUAGES)
     if PURE_PYTHON_TOKENIZER:
         assert explained, f"{GAP_1}: it explains no case any more; drop the allowance"
-    else:
-        assert explained == 0
