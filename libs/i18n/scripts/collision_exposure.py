@@ -230,17 +230,24 @@ def merge_base(ref: str, repo: Path) -> str:
 
 def pack_at(commit: str, language: str, into: Path, repo: Path) -> Path | None:
     """Extract ``language``'s pack directory as it was at ``commit`` (a
-    resolved commit); None when the pack did not exist there."""
+    resolved commit); None when the pack did not exist there.
+
+    Extraction always goes through tarfile's ``data`` filter, which refuses
+    absolute paths, ``..`` and links that leave the tree. A Python without
+    the filters (before 3.10.12 and 3.11.4) cannot extract at all.
+    """
+    if not hasattr(tarfile, "data_filter"):
+        raise RuntimeError(
+            "comparing with a revision needs a Python whose tarfile has extraction "
+            "filters (3.10.12, 3.11.4 or later)"
+        )
     archive = git(
         repo, "archive", "--format=tar", commit, "--", f"{PACKS_PATH}/{language}"
     )
     if archive.returncode != 0:
         return None
     with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as tar:
-        if hasattr(tarfile, "data_filter"):
-            tar.extractall(into, filter="data")
-        else:  # pragma: no cover - CPython before 3.10.12 / 3.11.4
-            tar.extractall(into)  # noqa: S202 - git's own archive of this repository
+        tar.extractall(into, filter="data")
     module_dir = into / PACKS_PATH / language / f"legesher_i18n_python_{language}"
     return module_dir if (module_dir / "packs").is_dir() else None
 
