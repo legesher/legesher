@@ -168,6 +168,21 @@ def test_translate_to_english_names_the_file_in_a_directory(tmp_path, request):
     assert result.stderr == _warning(str(folder / "named.py"), word, english, language)
 
 
+def test_translate_to_english_sets_a_byte_order_mark_aside(tmp_path, request):
+    # The engine leaves a word glued to the mark as written, so the name on
+    # line 2 is the first that reads as the keyword; the check must see the
+    # same lines Python does once the mark is set aside.
+    language = LANGUAGES[0]
+    _, word, english = _localized(language)
+    source = f"zqx = 1\n{word} = 1\n"
+    xfail_if_name_is_fragmented(request, source)
+    source_file = tmp_path / "programa.py"
+    source_file.write_text("\ufeff" + source, encoding="utf-8")
+    result = _translate([str(source_file), "--from", language, "--to", "en"])
+    assert result.exit_code == 0, result.output
+    assert f"Warning: {source_file}:2:1: '{word}' is the " in result.stderr
+
+
 def test_translate_to_english_from_stdin_names_stdin(request):
     language = LANGUAGES[0]
     source, word, english = _localized(language)

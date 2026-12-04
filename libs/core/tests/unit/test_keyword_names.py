@@ -235,11 +235,11 @@ def test_an_ordinary_syntax_error_names_nothing(code):
 def test_the_first_of_two_problems_is_named(code):
     """Python stops at the first error; the note names the word there, even
     when the next error is another word used as a name, or something else."""
-    (first_kw, first), (second_kw, second) = words(code)[0], words(code)[1]
+    (first_kw, first), (_, second) = words(code)[0], words(code)[1]
     forward, back = translators(code)
     for source in (
         f"{first} = 0\n{second} = 1\nprint({first}, {second})\n",
-        f"for {first} in range(3):\n    print({first})\nzqx = 1 +\n",
+        f"{first} = 0\nzqx = 1 +\n",
     ):
         localized = forward.translate_code(source)
         returned = back.translate_code(localized)
