@@ -94,6 +94,45 @@ def _pro_entry(slug: str, code: str, glossary: dict | None = None) -> dict:
     }
 
 
+# The Python version the playground's in-browser runtime runs, and so the
+# pack version its engine reads when it translates the code back to English.
+RUNTIME_VERSION = json.loads(
+    (DOCS / "public" / "wheels" / "wheels-manifest.json").read_text(encoding="utf-8")
+)["pythonTag"]
+
+
+def test_onboarding_variants_use_the_pack_version_the_playground_runs(emitted):
+    """The examples are run, not only shown: their words must be the runtime's.
+
+    A pack can respell a word between Python versions (Sinhala `print` gains a
+    zero-width joiner from 3.13). A variant spelled from an older version file
+    reads as an unknown name to the runtime's engine, and Run fails with a
+    NameError.
+    """
+    assert generate_snippets.runtime_python_version() == RUNTIME_VERSION
+    shown = generate_snippets.load_packs(generate_snippets.PACK_VERSION_DEFAULT)
+    runtime = generate_snippets.load_packs(RUNTIME_VERSION)
+    for name in EXPECTED_FILES:
+        slug = name.removesuffix(".py")
+        english = (ONBOARDING / name).read_text(encoding="utf-8")
+        data = json.loads(
+            (emitted / "onboarding" / f"{slug}.json").read_text(encoding="utf-8")
+        )
+        for lang, variant in data["variants"].items():
+            at_runtime = "".join(
+                t
+                for t, _ in generate_snippets.categorize_tokens(english, runtime[lang])
+            )
+            older = "".join(
+                t for t, _ in generate_snippets.categorize_tokens(english, shown[lang])
+            )
+            assert variant["code"] == at_runtime, (
+                f"{slug}/{lang}: spelled from {generate_snippets.PACK_VERSION_DEFAULT}"
+                if variant["code"] == older
+                else f"{slug}/{lang}"
+            )
+
+
 def test_the_three_onboarding_sources_exist_and_are_english_python():
     assert sorted(p.name for p in ONBOARDING.glob("*.py")) == sorted(EXPECTED_FILES)
     for name in EXPECTED_FILES:
@@ -149,7 +188,7 @@ def test_onboarding_variants_are_emitted_for_every_language(emitted):
 def test_community_variants_keep_names_comments_and_docstrings_as_written(emitted):
     """Standard mode: pack words only. The pilot glossaries are not applied."""
     glossaries = generate_snippets.load_identifier_glossaries(SNIPPETS)
-    bundles = generate_snippets.load_packs()
+    bundles = generate_snippets.load_packs(RUNTIME_VERSION)
     for name in EXPECTED_FILES:
         slug = name.removesuffix(".py")
         english = (ONBOARDING / name).read_text(encoding="utf-8")

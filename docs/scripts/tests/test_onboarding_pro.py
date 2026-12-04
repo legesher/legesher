@@ -114,6 +114,7 @@ def test_requests_ask_for_enhanced_mode_with_the_key_from_the_environment(
         assert body["enhanced"] is True
         assert body["source_lang"] == "en"
         assert body["target_lang"] == "si"
+        assert body["python_version"] == generate_snippets.runtime_python_version()
     assert sorted(body["source"] for _, body in seen) == sorted(
         p.read_text(encoding="utf-8") for p in ONBOARDING.glob("*.py")
     )

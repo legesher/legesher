@@ -345,7 +345,7 @@ def emit_artifacts(
             json.dumps(payload, ensure_ascii=False) + "\n", encoding="utf-8"
         )
 
-    emit_onboarding(snippets_dir, out_dir, bundles, ordered)
+    emit_onboarding(snippets_dir, out_dir, bundles, ordered, version)
 
     if stories_dir is not None:
         from stories import StoryError, emit_stories  # stories imports this module
@@ -367,6 +367,20 @@ ONBOARDING_DIR = "onboarding"
 # (enhanced mode of the Legesher Bridge API) and saved under
 # docs/snippets/onboarding/pro/ by generate_onboarding_pro.py.
 PRO_NOTE = "Written by Legesher's model. Not reviewed by a native speaker."
+
+# The playground runs the examples in the browser on the Python that the
+# vendored runtime ships (wheels-manifest.json `pythonTag`), and its engine
+# reads that version's pack file when it translates the code back to English.
+# A pack can respell a word between versions (Sinhala `print` gains a
+# zero-width joiner from 3.13), so the onboarding examples are spelled from
+# the runtime's version, not PACK_VERSION_DEFAULT, or Run fails on them.
+RUNTIME_MANIFEST = (
+    Path(__file__).resolve().parents[1] / "public" / "wheels" / "wheels-manifest.json"
+)
+
+
+def runtime_python_version() -> str:
+    return json.loads(RUNTIME_MANIFEST.read_text(encoding="utf-8"))["pythonTag"]
 
 
 def source_digest(source: str) -> str:
@@ -429,7 +443,11 @@ def load_pro_views(
 
 
 def emit_onboarding(
-    snippets_dir: Path, out_dir: Path, bundles: dict[str, dict], ordered: list[str]
+    snippets_dir: Path,
+    out_dir: Path,
+    bundles: dict[str, dict],
+    ordered: list[str],
+    version: str = PACK_VERSION_DEFAULT,
 ) -> None:
     """Write onboarding/<slug>.json: Community variants plus any Pro views.
 
@@ -453,6 +471,9 @@ def emit_onboarding(
             raise SystemExit(1)
         sources[src_file.stem] = source
     pro = load_pro_views(src_dir / "pro", sources, set(bundles))
+    runtime_version = runtime_python_version()
+    if runtime_version != version:
+        bundles = load_packs(runtime_version)
     (out_dir / ONBOARDING_DIR).mkdir(parents=True, exist_ok=True)
     for slug, source in sources.items():
         variants = {

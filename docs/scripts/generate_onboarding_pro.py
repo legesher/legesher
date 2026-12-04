@@ -70,7 +70,16 @@ def translate_enhanced(
     source: str, lang: str, key: str, api_base: str, urlopen: Callable
 ) -> dict:
     body = json.dumps(
-        {"source": source, "source_lang": "en", "target_lang": lang, "enhanced": True}
+        {
+            "source": source,
+            "source_lang": "en",
+            "target_lang": lang,
+            "enhanced": True,
+            # The pack version the playground runs, so Pro spells every pack
+            # word the way the in-browser engine reads it (see
+            # generate_snippets.runtime_python_version).
+            "python_version": generate_snippets.runtime_python_version(),
+        }
     ).encode("utf-8")
     for attempt in range(MAX_RATE_LIMIT_RETRIES + 1):
         request = urllib.request.Request(
