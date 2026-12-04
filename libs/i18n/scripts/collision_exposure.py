@@ -88,7 +88,7 @@ PACKS_PATH = "libs/i18n/language-packs/python"
 #: Directories left out of a corpus (hidden directories are left out too).
 SKIPPED_DIRS = frozenset({"site-packages", "test", "tests", "idle_test", "__pycache__"})
 
-_BOM = "﻿"
+_BOM = "\ufeff"
 
 
 class Unusable(Exception):
@@ -270,6 +270,11 @@ def changed_languages(commit: str, repo: Path) -> list[str]:
     return sorted(code for code in codes if code in active and code != "en")
 
 
+def _one_line(error: Exception) -> str:
+    """An error as one line, so it sits in one table row."""
+    return " ".join(str(error).split()) or type(error).__name__
+
+
 def _measure_one(
     language: str,
     paths: list[str],
@@ -288,7 +293,9 @@ def _measure_one(
             corpus,
         )
     except Exception as error:  # noqa: BLE001 - reported, never raised
-        now = Exposure(language, "working tree", files=len(corpus), error=str(error))
+        now = Exposure(
+            language, "working tree", files=len(corpus), error=_one_line(error)
+        )
     if base is None:
         return now, None
     label = base_label or base
@@ -306,7 +313,7 @@ def _measure_one(
                 language, label, translator_from(module_dir, language), corpus
             )
     except Exception as error:  # noqa: BLE001 - reported, never raised
-        before = Exposure(language, label, files=len(corpus), error=str(error))
+        before = Exposure(language, label, files=len(corpus), error=_one_line(error))
     return now, before
 
 
@@ -424,7 +431,12 @@ def main(argv: list[str] | None = None) -> int:
         elif start is not None:
             languages = changed_languages(start, repo)
             if not languages:
-                print(f"No pack changed since {args.changed_since}.")
+                if args.json:
+                    print(
+                        json.dumps({"python": platform.python_version(), "packs": []})
+                    )
+                else:
+                    print(f"No pack changed since {args.changed_since}.")
                 return 0
         else:
             languages = sorted(

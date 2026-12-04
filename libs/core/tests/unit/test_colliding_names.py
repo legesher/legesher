@@ -107,8 +107,10 @@ def test_compiles_takes_no_future_flags_of_its_own():
     assert compiles("x = 1\n")
     assert not compiles("x = (\n")
     assert not compiles("x = 1\0\n")
-    # Under the annotations future import this does not compile.
-    assert compiles("def f(a: (b := 1)):\n    pass\n")
+    # Under the annotations future import, which round_trip.py has, this does
+    # not compile before Python 3.14; from 3.14 it never compiles.
+    if sys.version_info < (3, 14):
+        assert compiles("def f(a: (b := 1)):\n    pass\n")
 
 
 def test_from_pack_uses_the_python_version_it_is_given():

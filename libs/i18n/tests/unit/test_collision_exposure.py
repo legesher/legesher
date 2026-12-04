@@ -21,6 +21,7 @@ import keyword
 import shutil
 import subprocess
 import sys
+import tarfile
 import unicodedata
 from pathlib import Path
 
@@ -199,11 +200,51 @@ def test_tied_words_are_listed_alphabetically():
         translator, table, lambda term: keyword.iskeyword(term) and term != first[1]
     )
     assert second
-    corpus = [("a.py", f"{first[0]} = 1\n"), ("b.py", f"{second[0]} = 1\n")]
+    # The word that sorts later goes first, so insertion order is not enough.
+    later, earlier = sorted(
+        [first, second], key=lambda p: f"{p[0]}={p[1]}", reverse=True
+    )
+    corpus = [("a.py", f"{later[0]} = 1\n"), ("b.py", f"{earlier[0]} = 1\n")]
+    gap = any(
+        _gap_1(text, translator.translate_code(text)) or (OLD_TOKENIZER and _marks(w))
+        for (_, text), w in zip(corpus, (later[0], earlier[0]))
+    )
     result = measure(language, "working tree", translator, corpus)
-    if result.not_measured or OLD_TOKENIZER and (_marks(first[0]) or _marks(second[0])):
+    if gap:
+        assert _no_collision(result)
         return
-    assert list(result.words) == sorted(result.words)
+    assert list(result.words) == [
+        f"{earlier[0]}={earlier[1]}",
+        f"{later[0]}={later[1]}",
+    ]
+
+
+class _ChangesSpacing:
+    """A stand-in for an engine whose return trip changes something other
+    than a name (the engine has such cases; the report counts them apart)."""
+
+    mapper = None
+
+    def translate_code(self, text):
+        return text
+
+    def reverse(self):
+        return _SpacingBack()
+
+
+class _SpacingBack:
+    def translate_code(self, text):
+        return text.replace("1 + 2", "1+2")
+
+
+def test_a_file_that_differs_with_no_name_to_blame_is_counted_apart():
+    result = measure("xx", "made up", _ChangesSpacing(), [("a.py", "zqy = 1 + 2\n")])
+    assert (result.other_differences, result.breaks, result.changes_meaning) == (
+        1,
+        0,
+        0,
+    )
+    assert result.words == {} and result.not_measured == 0
 
 
 def test_shares_are_over_the_files_measured():
@@ -211,6 +252,13 @@ def test_shares_are_over_the_files_measured():
     assert result.share(0) == "n/a"
     result = Exposure("hi", "working tree", files=10, not_measured=6, breaks=1)
     assert result.share(result.breaks) == "25.0%"
+
+
+def test_the_comparison_is_over_the_files_measured():
+    now = Exposure("hi", "working tree", files=10, not_measured=5, breaks=1)
+    before = Exposure("hi", "origin/main", files=10, breaks=1)
+    text = "\n".join(report_lines([(now, before)], "a corpus"))
+    assert "hi: files affected +10.0 points against origin/main." in text
 
 
 def test_the_comparison_names_the_words_a_change_adds_and_removes():
@@ -312,12 +360,13 @@ def test_changed_since_measures_from_the_merge_base(pack_repo, tmp_path, capsys)
     corpus = tmp_path / "corpus"
     corpus.mkdir()
     (corpus / "a.py").write_text(f"{word} = 1\n", encoding="utf-8")
-    # A branch ahead of this one; the merge base is still this branch's
-    # commit, so only the working tree's change counts.
+    # A branch ahead of this one puts the real word back; the merge base is
+    # still this branch's commit, where the word was renamed, so the base
+    # holds no collision. Measured at the branch itself, it would.
     _git(repo, "stash", "-q")
-    _git(repo, "branch", "ahead")
-    _git(repo, "checkout", "-q", "ahead")
-    _git(repo, "commit", "-q", "--allow-empty", "-m", "ahead")
+    _git(repo, "checkout", "-q", "-b", "ahead")
+    _git(repo, "stash", "apply", "-q")
+    _git(repo, "commit", "-q", "-am", "ahead")
     _git(repo, "checkout", "-q", "main")
     _git(repo, "stash", "pop", "-q")
     args = ["--repo", str(repo), "--corpus", str(corpus), "--jobs", "1", "--json"]
@@ -336,8 +385,19 @@ def test_a_bad_reference_or_corpus_exits_2(pack_repo, tmp_path):
     repo, _, language, *_ = pack_repo
     assert main(["--repo", str(repo), "--base", "no-such-ref", "--lang", language]) == 2
     assert main(["--repo", str(repo), "--base=--output=x", "--lang", language]) == 2
-    assert not (Path.cwd() / "x").exists()
+    assert not (Path.cwd() / "x").exists() and not (repo / "x").exists()
     assert main(["--corpus", str(tmp_path / "missing"), "--lang", language]) == 2
+
+
+def test_an_archive_with_a_link_out_of_the_tree_is_refused(pack_repo, tmp_path):
+    repo, _, language, *_ = pack_repo
+    link = repo / PACKS_PATH / language / f"legesher_i18n_python_{language}" / "outside"
+    link.symlink_to("/etc/passwd")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "link")
+    commit = _git(repo, "rev-parse", "HEAD")
+    with pytest.raises(tarfile.TarError):
+        pack_at(commit, language, tmp_path / "out", repo)
 
 
 def test_a_pack_that_cannot_load_is_a_row_not_a_crash(tmp_path, capsys):
