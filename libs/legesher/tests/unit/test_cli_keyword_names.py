@@ -73,6 +73,16 @@ def _named(label: str, word: str, english: str, language: str) -> str:
     )
 
 
+def _warning(label: str, word: str, english: str, language: str) -> str:
+    """Exactly what ``legesher translate`` prints for one such file."""
+    return (
+        f"Warning: {_named(label, word, english, language)}\n"
+        f"  The English written for {label} does not compile.\n"
+        f"  A keyword's word is reserved everywhere, as '{english}' is in English "
+        "Python. Rename the name.\n"
+    )
+
+
 def _run_script(
     tmp_path: Path, script: Path, *args: str
 ) -> subprocess.CompletedProcess:
@@ -131,12 +141,7 @@ def test_translate_to_english_warns_and_still_writes(language, tmp_path, request
     )
     assert result.exit_code == 0, result.output
     # Exactly the note, once: nothing more on stderr.
-    assert result.stderr == (
-        f"Warning: {_named(str(source_file), word, english, language)}\n"
-        f"  The English written for {source_file} does not compile.\n"
-        f"  A keyword's word is reserved everywhere, as '{english}' is in English "
-        "Python. Rename the name.\n"
-    )
+    assert result.stderr == _warning(str(source_file), word, english, language)
     assert output_file.read_text(encoding="utf-8") == f"{english} = 1\n{english} += 1\n"
 
 
@@ -160,11 +165,7 @@ def test_translate_to_english_names_the_file_in_a_directory(tmp_path, request):
         ]
     )
     assert result.exit_code == 0, result.output
-    assert (
-        f"Warning: {_named(str(folder / 'named.py'), word, english, language)}"
-        in result.stderr
-    )
-    assert "clean.py:" not in result.stderr
+    assert result.stderr == _warning(str(folder / "named.py"), word, english, language)
 
 
 def test_translate_to_english_from_stdin_names_stdin(request):
@@ -173,7 +174,7 @@ def test_translate_to_english_from_stdin_names_stdin(request):
     xfail_if_name_is_fragmented(request, source)
     result = _translate(["--from", language, "--to", "en"], input=source)
     assert result.exit_code == 0, result.output
-    assert f"Warning: {_named('<stdin>', word, english, language)}" in result.stderr
+    assert result.stderr == _warning("<stdin>", word, english, language)
 
 
 #: Errors where no keyword's word is used as a name.

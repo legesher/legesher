@@ -14,15 +14,18 @@ every keyword in it was read as one.
 On the logical line the parse error points to, each word the engine read as
 a hard keyword is tried as a name instead, nearest the error first. A
 reading counts when the file then parses, or when its parse error moves to a
-later line that holds one of the same words, which is where a name used
-again would fail next. An error that only moves to the next line's
-indentation does not count. When no single word qualifies, pairs are tried,
-then every use of one word on the line (``[i * i för i i ...]``) and each
-of those but one. A line where nothing qualifies (an ordinary syntax error,
-such as a missing colon) gives no finding: a wrong hint is worse than none.
-One case cannot be told apart: an expression cut short right after a
-keyword's word (``x = no`` meant as ``x = not ...``) reads exactly like that
-word used as a name, and is named.
+later line; an IndentationError never counts, since a missing colon read as
+a call leaves the body's indent unexpected. A word for ``else``, ``try``,
+``finally`` or ``except`` first on its line before a colon is the keyword.
+When no single word qualifies, pairs are tried, then every use of one word on
+the line (``[i * i för i i ...]``) and each of those but one. A line where
+nothing qualifies (an ordinary syntax error, such as a missing colon) gives
+no finding: a wrong hint is worse than none.
+
+One class cannot be told apart from a name: a keyword's word followed by
+something that also reads as an expression after a name, such as an
+expression cut short (``x = no`` meant as ``x = not ...``), ``if not :`` or
+``return (a, b=1)``. Read as a name, the line parses, and the word is named.
 
 The trial is the parser's verdict on one line, not a reading of the file:
 which occurrence is meant as a name is a question of position that the
@@ -51,10 +54,10 @@ __all__ = ["KeywordAsName", "keyword_words_used_as_names"]
 _MAX_SINGLE_TRIALS = 16
 _MAX_PAIR_CANDIDATES = 8
 
-#: Keywords whose own statement is the keyword and a colon. Read as a name
-#: there, ``else: x = 2`` becomes an annotated assignment that parses, so
-#: at the start of a line before a colon such a word is the keyword.
-_KEYWORD_COLON = frozenset({"else", "try", "finally"})
+#: Keywords that can stand alone before a colon. Read as a name there,
+#: ``else: x = 2`` becomes an annotated assignment that parses, so at the
+#: start of a line before a colon such a word is the keyword.
+_KEYWORD_COLON = frozenset({"else", "try", "finally", "except"})
 
 
 @dataclass(frozen=True)
@@ -184,14 +187,10 @@ def keyword_words_used_as_names(
         moved = _parse_error("".join(trial))
         if moved is None:
             return True
-        if isinstance(moved, IndentationError) or (moved.lineno or 0) <= last_line:
-            return False
-        # The error moved on: count it only where a word read as a name here
-        # is used again, the place a name would fail next.
-        words = {written[i].string for i in indices}
-        return any(
-            t.start[0] == moved.lineno and t.type == tokenize.NAME and t.string in words
-            for t in written
+        # A later error counts, unless it is only about indentation: a
+        # missing colon read as a call leaves the body's indent unexpected.
+        return (
+            not isinstance(moved, IndentationError) and (moved.lineno or 0) > last_line
         )
 
     def finding(index: int) -> KeywordAsName:

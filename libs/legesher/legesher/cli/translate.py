@@ -354,7 +354,10 @@ def _note_keyword_names(
 ) -> None:
     """Warn when the English written does not compile because the localized
     file uses a keyword's word as a name (CORE-3053)."""
-    readings = keyword_words_used_as_names(source, translated)
+    # A byte-order mark is not part of the code either text holds.
+    readings = keyword_words_used_as_names(
+        source.removeprefix("\ufeff"), translated.removeprefix("\ufeff")
+    )
     if not readings:
         return
     language = _load_languages_metadata().get(source_lang, {}).get("name", source_lang)

@@ -205,11 +205,13 @@ legesher: programa.py:1:5: 'i' is the Swedish word for the keyword 'in', so it c
 ```
 
 It looks at the line Python's error points to and names each word there that, read as a name instead, lets the
-script parse, or moves the error on to a later line that uses the same word. When more than one reading would, it
-lists them all and you choose. Python stops at the first error, so a later line with the same problem is named once
-this one is fixed. A line with an ordinary syntax error, such as a missing colon, gets Python's error alone, and so
-does an error Python finds in a script that parses, such as `break` outside a loop. Modules the script imports keep
-Python's error as it is.
+script parse, or moves the error on to a later line (never only to the next line's indentation). When more than one
+reading would, it lists them all and you choose. Python stops at the first error, so a later line with the same
+problem is named once this one is fixed. A line with an ordinary syntax error, such as a missing colon, gets
+Python's error alone, and so does an error Python finds in a script that parses, such as `break` outside a loop.
+One kind of error cannot be told apart from a name: a keyword's word followed by something that also reads as an
+expression after a name, such as an expression cut short right after the word for `not`. That gets the note too.
+Modules the script imports keep Python's error as it is.
 
 ### `legesher git`
 

@@ -59,7 +59,7 @@ FIRST_WORD = {
         "zqt = (\n" + "    True, False,\n" * 9 + "    {w},\n)\n",
         11,
     ),
-    "a line separator in a string above": ('zqs = "a b"\n{w} = 1\n', 2),
+    "a line separator in a string above": ('zqs = "a\u2028b"\n{w} = 1\n', 2),
     "a form feed in a comment above": ("# a\x0c b\nzqs = 1\n{w} = 1\n", 3),
     "a walrus in an annotation above": (
         "def zqf(zqa: (zqb := 1)):\n    pass\n{w} = 2\n",
@@ -75,7 +75,7 @@ ORDINARY_ERRORS = {
     "missing colon after elif": "zqx = 1\nif zqx:\n    pass\nelif (zqx > 2)\n    print(zqx)\n",
     "missing colon after a unary condition": "zqx = 1\nif -zqx\n    print(zqx)\n",
     "missing colon after def": "def zqf(zqx)\n    return zqx\n",
-    "a line separator in a comment, then a missing colon": "# a  b\nif True\n    pass\n",
+    "a line separator in a comment, then a missing colon": "# a\u2028 b\nif True\n    pass\n",
     "a form feed in a comment, then a missing colon": "# a\x0c b\nif True\n    pass\n",
     "break outside a loop": "for zqk in range(3):\n    print(zqk)\nbreak\n",
     "continue outside a loop": "def zqf():\n    continue\n",
@@ -83,6 +83,10 @@ ORDINARY_ERRORS = {
     "return a negative outside a function": "zqx = 1\nreturn -1\n",
     "await outside an async function": "import asyncio\nawait (asyncio.sleep(0))\n",
     "else with nothing before it": "zqx = 1\nelse: zqx = 2\n",
+    "except with nothing before it": "zqx = 1\nexcept: zqx = 2\n",
+    "missing colon before a nested if": "zqx = 1\nif (zqx > 0)\n    if zqx:\n        print(zqx)\n",
+    "missing colon before a nested for": "zqx = 1\nwhile (zqx < 3)\n    for zqk in range(zqx):\n        print(zqk)\n",
+    "missing colon before an if-expression": "zqx = 1\nif (zqx > 0)\n    zqy = 1 if zqx else 2\n",
     "a file that parses": "for zqk in range(3):\n    print(zqk)\n",
 }
 
@@ -225,6 +229,40 @@ def test_an_ordinary_syntax_error_names_nothing(code):
         if found:
             wrong.append(f"{name}: {localized!r} gave {found}")
     assert not wrong, f"{code}:\n" + "\n".join(wrong)
+
+
+@pytest.mark.parametrize("code", LANGUAGES)
+def test_the_first_of_two_problems_is_named(code):
+    """Python stops at the first error; the note names the word there, even
+    when the next error is another word used as a name, or something else."""
+    (first_kw, first), (second_kw, second) = words(code)[0], words(code)[1]
+    forward, back = translators(code)
+    for source in (
+        f"{first} = 0\n{second} = 1\nprint({first}, {second})\n",
+        f"for {first} in range(3):\n    print({first})\nzqx = 1 +\n",
+    ):
+        localized = forward.translate_code(source)
+        returned = back.translate_code(localized)
+        found = keyword_words_used_as_names(localized, returned)
+        if PURE_PYTHON_TOKENIZER and (
+            fragmenting_renderings([first, second])
+            or translated_fragments(source, localized)
+        ):
+            # Gap 1: nothing, or the right word on line 1.
+            assert all(
+                (item.word, item.keyword, item.line) == (first, first_kw, 1)
+                for reading in found
+                for item in reading
+            ), (GAP_1, found)
+            continue
+        names = [
+            b
+            for a, b in zip(_tokens(source), _tokens(localized))
+            if a.type == tokenize.NAME and a.string == first and a.start[0] == 1
+        ]
+        assert found == [(KeywordAsName(first, first_kw, 1, names[0].start[1] + 1),)], (
+            f"{code}: {localized!r} read as {returned!r}"
+        )
 
 
 def test_several_readings_are_all_returned_in_the_order_they_stand():
