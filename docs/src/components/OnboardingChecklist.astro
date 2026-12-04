@@ -51,7 +51,7 @@ const total = CHECKLIST_STEPS.length;
                 {SETUP_WAYS.map((way) => (
                   <div class="onb-way" data-way={way.id}>
                     <p class="onb-way-title">{way.title}</p>
-                    <Code code={way.command} lang="bash" wrap />
+                    <Code code={way.command} lang="bash" frame="none" wrap />
                   </div>
                 ))}
               </div>

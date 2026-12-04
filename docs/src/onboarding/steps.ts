@@ -17,11 +17,15 @@ export interface Agent {
 
 const MCP_README = 'libs/mcp/README.md';
 
-const mcpServers = JSON.stringify(
-  { mcpServers: { legesher: { command: 'uvx', args: ['legesher-mcp'] } } },
-  null,
-  2,
-);
+// Configs keep the README's own layout, less its optional `env` line.
+const mcpServers = `{
+  "mcpServers": {
+    "legesher": {
+      "command": "uvx",
+      "args": ["legesher-mcp"]
+    }
+  }
+}`;
 
 /** The clients in the order the README's "Client configuration" lists them. */
 export const AGENTS: Agent[] = [
@@ -51,22 +55,31 @@ export const AGENTS: Agent[] = [
     name: 'VS Code',
     where:
       '`.vscode/mcp.json` (workspace) or the user-level `mcp.json` (Command Palette: *MCP: Open User Configuration*)',
-    code: JSON.stringify(
-      { servers: { legesher: { type: 'stdio', command: 'uvx', args: ['legesher-mcp'] } } },
-      null,
-      2,
-    ),
+    code: `{
+  "servers": {
+    "legesher": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["legesher-mcp"]
+    }
+  }
+}`,
     lang: 'json',
   },
   {
     id: 'zed',
     name: 'Zed',
     where: '`settings.json` → `context_servers`',
-    code: JSON.stringify(
-      { context_servers: { legesher: { command: { path: 'uvx', args: ['legesher-mcp'] } } } },
-      null,
-      2,
-    ),
+    code: `{
+  "context_servers": {
+    "legesher": {
+      "command": {
+        "path": "uvx",
+        "args": ["legesher-mcp"]
+      }
+    }
+  }
+}`,
     lang: 'json',
   },
 ];

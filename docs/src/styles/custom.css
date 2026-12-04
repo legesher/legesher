@@ -95,6 +95,11 @@
 :root:has(.onb-wide) {
 	--sl-content-width: 60rem;
 }
+/* Its title and the content under it read as one block. */
+:root:has(.onb-wide) .content-panel + .content-panel {
+	border-top: 0;
+	padding-top: 0;
+}
 .onb-wide > * + * {
 	margin-top: 2rem;
 }
