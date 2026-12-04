@@ -141,6 +141,10 @@ as, and says whether the English that comes back still compiles. The translation
 already lists is skipped, so it is not checked again, and source that Python cannot split into tokens is passed
 through as written and unchecked.
 
+**Reading a localized file back to English.** When the English written does not compile because the file uses a
+keyword's word as a name, the command names the word in a warning on stderr, the same way `legesher run` does
+(see below). The English is still written and the exit status does not change.
+
 **Code inside f-strings.** The code inside an f-string's braces, such as `f"{len(items)} items"`, is localized
 on Python 3.12 and later. Python 3.10 and 3.11 hand a whole f-string over as one piece of text, so there the code
 inside the braces is left as written. On those versions `legesher translate` and `legesher run` print a note
@@ -187,6 +191,23 @@ SyntaxError: invalid syntax
 legesher: programa.py was read as English (en), because no language is configured here.
 legesher: if it is written in another language, pass --lang <code>, or set one with: legesher init
 ```
+
+A language pack's word for a keyword is as reserved as the keyword is in English, so it cannot be a name.
+Swedish writes `in` as `i`: a loop variable named `i` reads as `in`, and the script does not compile. After
+Python's error, the command names the word, where it stands and the keyword it stands for:
+
+```text
+  File "/path/to/programa.py", line 1
+    för i i omfattning(3):
+syntaxfel: invalid syntax
+legesher: programa.py:1:5: 'i' is the Swedish word for the keyword 'in', so it cannot be used as a name.
+  A keyword's word is reserved everywhere, as 'in' is in English Python. Rename the name.
+```
+
+It looks at the line Python's error points to and names each word there that, read as a name instead, lets the
+script compile. When more than one would, it lists them all and you choose. Python stops at the first error, so a
+later line with the same problem is named once this one is fixed. A line with an ordinary syntax error, such as
+a missing colon, gets Python's error alone. Modules the script imports keep Python's error as it is.
 
 ### `legesher git`
 

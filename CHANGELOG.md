@@ -11,6 +11,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- **legesher**: a localized script that uses a keyword's word as a name now
+  says which word. A pack's word for a keyword is as reserved as the keyword
+  is in English, so Swedish `för i i omfattning(3):` does not compile; until
+  now `legesher run` printed only Python's "invalid syntax". It now names the
+  file, line and column, the word and the keyword it stands for, after
+  Python's error. `legesher translate` into English names it in a warning.
+
 - **docs**: a Legesher Bridge API section on docs.legesher.io. Five guide pages
   (overview and first request, keys and sign-in, errors and limits, languages,
   versioning) and an endpoint reference that `starlight-openapi` generates at

@@ -277,7 +277,12 @@ def test_directory_fail_on_collision_skips_the_file_and_exits_1(
 
 def test_translating_to_english_runs_no_collision_check(tmp_path) -> None:
     """The check covers English source only. Read back, a colliding native
-    file gives the same native text again, so the trip shows nothing."""
+    file gives the same native text again, so the trip shows nothing.
+
+    The English such a file reads as does not compile, and the note that
+    names the keyword's word says so (CORE-3053,
+    ``test_cli_keyword_names.py``); that note is not this check, and
+    ``--fail-on-collision`` does not turn it into an error."""
     name, _ = _colliding_keyword("hi")
     source = f"{name} = 1\n"
     source_file = tmp_path / "program.py"
@@ -288,7 +293,8 @@ def test_translating_to_english_runs_no_collision_check(tmp_path) -> None:
     )
 
     assert result.exit_code == 0, result.output
-    assert result.stderr == ""
+    assert f"the name '{name}' is also" not in result.stderr
+    assert "--fail-on-collision" not in result.stderr
 
 
 def _colliding_keywords(language: str, count: int) -> list[tuple[str, str]]:
