@@ -9,6 +9,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- The README's round-trip claim now holds on Python 3.12 and later unless a
+  name is spelled like one of the pack's words, and says what differs on 3.10
+  and 3.11. `docs/names-and-pack-words.md` states the rule (a pack word is as
+  reserved as the English word it stands for) and where the engine does not
+  yet follow it; a test across every pack checks it against the engine.
+
 ## [0.28.3] - 2026-11-24
 
 ## [0.28.2] - 2026-11-23
