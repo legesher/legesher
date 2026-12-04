@@ -39,7 +39,7 @@ const parts = (text: string): Part[] =>
             {parts(agent.where).map((p) => (p.code ? <code>{p.text}</code> : p.em ? <em>{p.text}</em> : p.text))}
           </p>
         )}
-        <Code code={agent.code} lang={agent.lang} wrap />
+        <Code code={agent.code} lang={agent.lang} frame="none" wrap />
       </div>
     ))}
     <p class="onb-agents-more">

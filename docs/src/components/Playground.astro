@@ -147,8 +147,18 @@ const firstLang = offered.find((l) => l.code === defaultLang);
           <div class="pg-codefoot">
             <span class="pg-seg pg-planseg" role="group" aria-label="Plan">
               <button type="button" data-plan="community" aria-pressed="true">Community</button>
-              <button type="button" data-plan="pro" aria-pressed="false" disabled>Pro</button>
+              <button
+                type="button"
+                data-plan="pro"
+                aria-pressed="false"
+                aria-disabled="true"
+                aria-describedby="pg-pro-none"
+                title="No Pro view yet."
+              >
+                Pro
+              </button>
             </span>
+            <span id="pg-pro-none" class="sr-only">No Pro view yet.</span>
             <span class="pg-seg pg-viewseg" role="group" aria-label="Show the code in">
               <button id="pg-view-source" type="button" aria-pressed="true" dir="auto">
                 {firstLang?.native ?? 'English'}
@@ -213,6 +223,7 @@ const firstLang = offered.find((l) => l.code === defaultLang);
   import { mountEditor } from '../playground/editor';
   import { localizedHighlight, toTermSets, type HighlightTerms } from '../playground/highlight';
   import { invertGlossary, swapIdentifiers } from '../playground/identifiers';
+  import { isolateCommentsAndStrings } from '../playground/isolate';
   import { createRunner } from '../playground/runner';
   import { decodeShareCode, encodeShareCode } from '../playground/share';
 
@@ -228,8 +239,9 @@ const firstLang = offered.find((l) => l.code === defaultLang);
   type PgData = { offered: Offered[]; samples: Sample[]; defaultLang: string };
 
   const URL_SYNC_DEBOUNCE_MS = 500;
-  // The title on a Pro button that has no view to show for this language.
-  const PRO_UNAVAILABLE = 'The Pro view is not available for this language.';
+  // Describes a Pro button that has no view to show for this example and
+  // language (also the visually hidden #pg-pro-none text it points at).
+  const PRO_UNAVAILABLE = 'No Pro view yet.';
 
   const dataEl = document.getElementById('pg-data');
   const rootEl = document.getElementById('pg-root');
@@ -276,12 +288,11 @@ const firstLang = offered.find((l) => l.code === defaultLang);
         const pref = localStorage.getItem('legesher-snippet-lang');
         if (isOffered(pref)) currentLang = pref;
       } catch {
-        /* localStorage unavailable — keep default */
+        /* localStorage unavailable: keep the default */
       }
 
-      // Share-URL params (?code=<base64url>&src=en&tgt=<lang>&sample=<slug>,
-      // CORE-1696) win over the stored preference; invalid values fall back
-      // silently.
+      // Share-URL params (?code=<base64url>&src=en&tgt=<lang>&sample=<slug>)
+      // win over the stored preference; invalid values fall back silently.
       if (isOffered(tgtParam)) currentLang = tgtParam;
       const codeParam = params.get('code');
       sharedCode = codeParam == null ? null : decodeShareCode(codeParam);
@@ -305,7 +316,7 @@ const firstLang = offered.find((l) => l.code === defaultLang);
     const seedFor = () =>
       (plan === 'pro' ? proView()?.code : undefined) ?? sampleNow()?.code[currentLang] ?? '';
     // Pilot identifier glossary for the current sample+language, or null
-    // (fallback languages keep English identifiers — no special-casing). On
+    // (fallback languages keep English identifiers, no special-casing). On
     // the side-by-side layout, names change only in a Pro view.
     const glossaryFor = () =>
       side
@@ -346,13 +357,27 @@ const firstLang = offered.find((l) => l.code === defaultLang);
     // Localized highlight terms are generated per-language chunks, lazy-loaded
     // so no pack data rides the page. English needs none: python() already
     // highlights English natively, and the canonical view is English text.
-    const termModules = import.meta.glob<{
+    type TermsModule = {
       default: { k: string[]; a: string[]; b: string[]; s: Record<string, string> };
-    }>('../../.astro/integrations/legesher-snippets/highlight-terms/*.json');
+    };
+    const termModules = import.meta.glob<TermsModule>(
+      '../../.astro/integrations/legesher-snippets/highlight-terms/*.json',
+    );
+    // The side-by-side layout's examples are spelled from the pack version
+    // the runtime reads, so it colours them from that version's terms where
+    // they differ (generated into onboarding/highlight-terms/).
+    const runtimeTermModules = import.meta.glob<TermsModule>(
+      '../../.astro/integrations/legesher-snippets/onboarding/highlight-terms/*.json',
+    );
     const termCache = new Map<string, HighlightTerms>();
     const loadTerms = async (lang: string) => {
       if (lang === 'en' || termCache.has(lang)) return;
       const mod =
+        (side
+          ? runtimeTermModules[
+              `../../.astro/integrations/legesher-snippets/onboarding/highlight-terms/${lang}.json`
+            ]
+          : undefined) ??
         termModules[`../../.astro/integrations/legesher-snippets/highlight-terms/${lang}.json`];
       if (!mod) return;
       try {
@@ -374,6 +399,9 @@ const firstLang = offered.find((l) => l.code === defaultLang);
         localizedHighlight(() =>
           view === 'canonical' ? null : (termCache.get(currentLang) ?? null),
         ),
+        // Comments and strings keep their own direction inside a
+        // right-to-left line (the side-by-side layout only).
+        ...(side ? [isolateCommentsAndStrings()] : []),
       ],
     });
 
@@ -384,7 +412,7 @@ const firstLang = offered.find((l) => l.code === defaultLang);
     };
 
     // Keep the query string shareable: it always mirrors the localized buffer
-    // (src stays 'en' — the canonical source language of every pack). The
+    // (src stays 'en': the canonical source language of every pack). The
     // side-by-side layout has no share link and leaves the address alone.
     const localizedSource = () => (view === 'source' ? editor.getDoc() : savedSource);
     let urlTimer: ReturnType<typeof setTimeout> | null = null;
@@ -510,9 +538,17 @@ const firstLang = offered.find((l) => l.code === defaultLang);
       for (const btn of planBtns) {
         btn.setAttribute('aria-pressed', String(btn.dataset.plan === plan));
         if (btn.dataset.plan === 'pro') {
-          btn.disabled = !available || busy || translating;
-          if (available) btn.removeAttribute('title');
-          else btn.title = PRO_UNAVAILABLE;
+          // Unavailable stays focusable (aria-disabled), so a keyboard or
+          // screen reader reaches the button and its description.
+          btn.disabled = busy || translating;
+          btn.setAttribute('aria-disabled', String(!available));
+          if (available) {
+            btn.removeAttribute('aria-describedby');
+            btn.removeAttribute('title');
+          } else {
+            btn.setAttribute('aria-describedby', 'pg-pro-none');
+            btn.title = PRO_UNAVAILABLE;
+          }
         }
       }
       proNoteEl!.hidden = plan !== 'pro';
@@ -928,7 +964,8 @@ const firstLang = offered.find((l) => l.code === defaultLang);
     color: var(--sl-color-white);
     font-weight: 600;
   }
-  .pg-seg button:disabled {
+  .pg-seg button:disabled,
+  .pg-seg button[aria-disabled='true'] {
     cursor: default;
     opacity: 0.55;
   }

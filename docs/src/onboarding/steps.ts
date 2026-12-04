@@ -86,32 +86,36 @@ export const AGENTS: Agent[] = [
 
 export const AGENTS_SOURCE = MCP_README;
 
-/** The three ways to set up, in step 3 of the checklist: a title and a command. */
+/** The three ways to set up, in step 3 of the checklist: a title and its commands. */
 export interface SetupWay {
   id: string;
   title: string;
-  command: string;
-  /** The repository file that gives this command. */
+  /** One or two short commands, run in order. */
+  commands: string[];
+  /** The repository file that gives every one of these commands. */
   source: string;
 }
 
 export const SETUP_WAYS: SetupWay[] = [
   {
+    // The extension alone starts with a "server missing" warning; the
+    // language server it needs is the second command.
     id: 'ide',
     title: 'IDE Extension',
-    command: 'code --install-extension legesher.legesher-vscode',
-    source: 'docs/src/content/docs/getting-started.mdx',
+    commands: ['code --install-extension legesher.legesher-vscode', 'pipx install legesher-language-server'],
+    source: 'libs/vs-code/README.md',
   },
   {
+    // The only install command a public document gives for the CLI.
     id: 'terminal',
     title: 'Terminal',
-    command: 'pip install legesher',
+    commands: ['pip install legesher'],
     source: 'libs/legesher/README.md',
   },
   {
     id: 'assistant',
     title: 'AI assistant',
-    command: 'claude mcp add legesher -- uvx legesher-mcp',
+    commands: ['claude mcp add legesher -- uvx legesher-mcp'],
     source: MCP_README,
   },
 ];

@@ -278,9 +278,21 @@ test.describe('the playground in its side-by-side layout', () => {
     for (const lang of OFFERED) {
       await page.locator('#pg-lang').selectOption(lang.code);
       const hasPro = EXAMPLES.some((e) => e.pro[lang.code]);
-      if (hasPro) await expect(pro, lang.code).toBeEnabled();
-      else await expect(pro, lang.code).toBeDisabled();
+      await expect(pro, lang.code).toHaveAttribute('aria-disabled', String(!hasPro));
     }
+  });
+
+  test('a Pro button with no view stays reachable and says why', async ({ page }) => {
+    await openOnboarding(page);
+    const pro = page.getByRole('button', { name: 'Pro', exact: true });
+    test.skip(EXAMPLES[0].pro[DEFAULT_LANG] != null, 'the default language has a Pro view');
+    await expect(pro).toHaveAttribute('aria-disabled', 'true');
+    await expect(pro).toHaveAccessibleDescription('No Pro view yet.');
+    await pro.focus();
+    await expect(pro).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(pro).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('button', { name: 'Community', exact: true })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('Pro shows the generated view, marked as model output, and Community returns', async ({ page }) => {
@@ -305,7 +317,7 @@ test.describe('the playground in its side-by-side layout', () => {
     });
     await openOnboarding(page);
     const pro = page.getByRole('button', { name: 'Pro', exact: true });
-    await expect(pro).toBeEnabled();
+    await expect(pro).toHaveAttribute('aria-disabled', 'false');
     await pro.click();
     await expect(pro).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => editorText(page)).toBe(standIn);
@@ -313,7 +325,7 @@ test.describe('the playground in its side-by-side layout', () => {
     await expect(page.locator('#pg-pro-note')).toHaveText(EXAMPLES[0].pro_note);
     // Another example has no Pro view: the page falls back to Community.
     await page.getByRole('tab', { name: 'loops.py' }).click();
-    await expect(pro).toBeDisabled();
+    await expect(pro).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByRole('button', { name: 'Community', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => editorText(page)).toBe(variant('loops', DEFAULT_LANG));
     await expect(page.locator('#pg-pro-note')).toBeHidden();
@@ -385,7 +397,7 @@ test.describe('the Onboarding Checklist', () => {
     const ways = checklist.locator('.onb-way');
     await expect(ways.locator('.onb-way-title')).toHaveText(['IDE Extension', 'Terminal', 'AI assistant']);
     for (const [i, way] of SETUP_WAYS.entries()) {
-      await expect(ways.nth(i).locator('pre')).toContainText(way.command);
+      for (const command of way.commands) await expect(ways.nth(i).locator('pre')).toContainText(command);
     }
     await expect(checklist).not.toContainText('In your browser');
   });
@@ -393,7 +405,7 @@ test.describe('the Onboarding Checklist', () => {
   test('every setup command is one the published docs give', () => {
     for (const way of SETUP_WAYS) {
       const lines = repoFile(way.source).split('\n').map((l) => l.trim());
-      expect(lines, `${way.title}: ${way.source}`).toContain(way.command);
+      for (const command of way.commands) expect(lines, `${way.title}: ${way.source}`).toContain(command);
     }
   });
 
@@ -466,6 +478,93 @@ test.describe('the Onboarding Checklist', () => {
 });
 
 test('every onboarding example is in the generated artifacts', () => {
-  const files = readdirSync(new URL('../generated/onboarding/', import.meta.url)).sort();
+  const files = readdirSync(new URL('../generated/onboarding/', import.meta.url))
+    .filter((name) => name.endsWith('.json'))
+    .sort();
   expect(files).toEqual(['functions.json', 'hello-world.json', 'loops.json']);
+});
+
+test.describe('fix pass', () => {
+  test('in right-to-left code, a left-to-right comment keeps its # at its start', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await openOnboarding(page, `/onboarding/?tgt=${RTL_LANG.code}`);
+    await page.getByRole('tab', { name: 'loops.py' }).click();
+    const comment = EXAMPLES.find((e) => e.slug === 'loops')!.variants.en.code.split('\n')[0];
+    const firstWord = comment.split(' ')[1];
+    const lastWord = comment.split(' ').at(-1)!;
+    await expect(page.locator('#pg-editor .cm-line').first()).toHaveText(comment);
+    // Each comment and string is an isolate that takes its own direction.
+    const isolate = page.locator('#pg-editor .cm-line').first().locator('[dir="auto"]');
+    await expect(isolate).toHaveCount(1);
+    await expect(isolate).toHaveText(comment);
+    const boxes = await page.evaluate(
+      ([text, first, last]) => {
+        const line = document.querySelector('#pg-editor .cm-line')!;
+        const box = (needle: string) => {
+          const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const at = (node.textContent ?? '').indexOf(needle);
+            if (at < 0) continue;
+            const range = document.createRange();
+            range.setStart(node, at);
+            range.setEnd(node, at + needle.length);
+            const r = range.getBoundingClientRect();
+            return { left: r.left, right: r.right };
+          }
+          return null;
+        };
+        void text;
+        return { hash: box('#'), first: box(first), last: box(last) };
+      },
+      [comment, firstWord, lastWord],
+    );
+    // Read left to right: "#", then the first word, then the last with its full stop.
+    expect(boxes.hash!.right).toBeLessThanOrEqual(boxes.first!.left + 1);
+    expect(boxes.first!.right).toBeLessThanOrEqual(boxes.last!.left + 1);
+  });
+
+  test('the /playground page adds no isolates', async ({ page }) => {
+    await page.goto(`/playground/?tgt=${RTL_LANG.code}`);
+    await expect(page.locator('#pg-editor .cm-content')).toBeVisible();
+    await expect(page.locator('#pg-editor .pg-isolate')).toHaveCount(0);
+  });
+
+  test('the side-by-side layout colours from the runtime version\'s terms', async ({ page }) => {
+    // The examples are spelled from the pack version the runtime reads; the
+    // highlight terms the page loads for the default language must hold the
+    // same words, read off the generated variant.
+    const runtimeTerms = JSON.parse(
+      readFileSync(new URL(`../generated/onboarding/highlight-terms/${DEFAULT_LANG}.json`, import.meta.url), 'utf8'),
+    ) as { k: string[]; b: string[] };
+    const words = new Set(variant('hello-world', DEFAULT_LANG).match(/[\p{L}\p{M}_\u200d]+/gu) ?? []);
+    const runtimeWords = [...runtimeTerms.k, ...runtimeTerms.b].filter((w) => words.has(w));
+    expect(runtimeWords.length).toBeGreaterThan(0);
+    const bodies: string[] = [];
+    page.on('response', async (response) => {
+      if (new RegExp(`/${DEFAULT_LANG}\\.[^/]*\\.js$`).test(response.url())) bodies.push(await response.text());
+    });
+    await openOnboarding(page);
+    await expect.poll(() => bodies.length).toBeGreaterThan(0);
+    for (const word of runtimeWords) expect(bodies.join('\n'), word).toContain(word);
+  });
+
+  test('the progress line is announced only when the reader changes it', async ({ page }) => {
+    const html = await (await page.request.get('/onboarding/')).text();
+    const tag = /<p[^>]*id="onb-progress-text"[^>]*>/.exec(html)![0];
+    expect(tag).not.toContain('aria-live');
+    await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ account: true })), CHECKLIST_STORAGE_KEY);
+    await openOnboarding(page);
+    const progress = page.locator('.onb-progress-text');
+    await expect(progress).toHaveText('1 of 4 done');
+    await expect(progress).toHaveAttribute('aria-live', 'polite');
+  });
+
+  test('the agent steps and the setup commands share one frameless style', async ({ page }) => {
+    await openOnboarding(page);
+    await page.getByRole('button', { name: 'Connect Your Agent' }).click();
+    await page.locator('#onb-agents').getByRole('button', { name: 'Claude Code', exact: true }).click();
+    const agentFrame = page.locator('.onb-agent-step:visible .expressive-code .frame');
+    const wayFrame = page.locator('.onb-way .expressive-code .frame').first();
+    expect(await agentFrame.getAttribute('class')).toBe(await wayFrame.getAttribute('class'));
+  });
 });

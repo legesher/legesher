@@ -15,7 +15,7 @@ const total = CHECKLIST_STEPS.length;
 <section class="onb-checklist not-content" aria-labelledby="onb-checklist-title" data-storage-key={CHECKLIST_STORAGE_KEY}>
   <div class="onb-head">
     <h2 id="onb-checklist-title">Onboarding Checklist</h2>
-    <p class="onb-progress-text" id="onb-progress-text" aria-live="polite">0 of {total} done</p>
+    <p class="onb-progress-text" id="onb-progress-text">0 of {total} done</p>
     <div
       class="onb-meter"
       role="progressbar"
@@ -51,7 +51,7 @@ const total = CHECKLIST_STEPS.length;
                 {SETUP_WAYS.map((way) => (
                   <div class="onb-way" data-way={way.id}>
                     <p class="onb-way-title">{way.title}</p>
-                    <Code code={way.command} lang="bash" frame="none" wrap />
+                    <Code code={way.commands.join('\n')} lang="bash" frame="none" wrap />
                   </div>
                 ))}
               </div>
@@ -118,6 +118,9 @@ const total = CHECKLIST_STEPS.length;
       });
     }
     render();
+    // Announce the count only when the reader changes it, not when stored
+    // ticks are restored on load.
+    text?.setAttribute('aria-live', 'polite');
   }
 </script>
 
