@@ -477,10 +477,21 @@ def emit_onboarding(
             raise SystemExit(1)
         sources[src_file.stem] = source
     pro = load_pro_views(src_dir / "pro", sources, set(bundles))
+    (out_dir / ONBOARDING_DIR).mkdir(parents=True, exist_ok=True)
     runtime_version = runtime_python_version()
     if runtime_version != version:
+        shown_terms = _highlight_terms(bundles)
         bundles = load_packs(runtime_version)
-    (out_dir / ONBOARDING_DIR).mkdir(parents=True, exist_ok=True)
+        # The editor colours the runtime's words too: where a language's
+        # terms differ at that version, the onboarding playground gets its
+        # own copy; elsewhere it shares the site's highlight-terms/.
+        hl_dir = out_dir / ONBOARDING_DIR / "highlight-terms"
+        for code, payload in _highlight_terms(bundles).items():
+            if payload != shown_terms.get(code):
+                hl_dir.mkdir(parents=True, exist_ok=True)
+                (hl_dir / f"{code}.json").write_text(
+                    json.dumps(payload, ensure_ascii=False) + "\n", encoding="utf-8"
+                )
     for slug, source in sources.items():
         variants = {
             code: {
