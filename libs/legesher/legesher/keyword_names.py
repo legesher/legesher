@@ -24,7 +24,7 @@ def note_lines(
     """The lines a command prints for ``readings``; none when it is empty.
 
     One reading names the occurrences to rename. Several readings mean
-    Python's parser would accept any one of them as the name, so each is
+    Python's parser would accept any one of them as the names, so each is
     listed and the author chooses. ``language`` is the name of the language
     the pack is for; ``prefix`` starts each first-level line (``legesher: ``
     or ``Warning: ``).
@@ -39,18 +39,19 @@ def note_lines(
                 "so it cannot be used as a name."
             )
     else:
-        first = readings[0][0]
+        first = min(item.line for reading in readings for item in reading)
         lines.append(
-            f"{prefix}{label}:{first.line}: one of these is used as a name, and a "
-            "keyword's word cannot be:"
+            f"{prefix}{label}:{first}: the line reads as Python if one of these is a "
+            "name, and a keyword's word cannot be:"
         )
-        seen: set[tuple[int, int]] = set()
         for reading in readings:
-            for item in reading:
-                if (item.line, item.column) in seen:
-                    continue
-                seen.add((item.line, item.column))
-                lines.append(f"  {item.line}:{item.column}: {_what(item, language)}")
+            lines.append(
+                "  "
+                + " and ".join(
+                    f"{item.line}:{item.column} {_what(item, language)}"
+                    for item in reading
+                )
+            )
     keywords = sorted({item.keyword for reading in readings for item in reading})
     like = f"as '{keywords[0]}' is" if len(keywords) == 1 else "as the keyword is"
     lines.append(

@@ -12,13 +12,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Added
 
 - `legesher_core.keyword_names.keyword_words_used_as_names(localized,
-  english)`: when the English a localized file reads as does not compile,
-  the occurrences on the failing line that the engine read as a hard keyword
-  and that, read as a name instead, let the file compile or move the error
-  past that line. One tuple per reading; empty when the English compiles,
-  when nothing on the line qualifies, or when the two texts do not tokenize
-  one for one. `legesher run` and `legesher translate` use it to name a
-  keyword's word used as a name.
+  english)`: when the English a localized file reads as does not parse, the
+  occurrences on the failing line that the engine read as a hard keyword and
+  that, read as a name instead, let the file parse or move the error on to a
+  later line that uses the same word. One tuple per reading; empty when the
+  English parses, when nothing on the line qualifies, or when the two texts
+  do not tokenize one for one. `legesher run` and `legesher translate` use
+  it to name a keyword's word used as a name.
 
 ## [0.28.3] - 2026-11-24
 

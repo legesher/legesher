@@ -354,13 +354,11 @@ def _note_keyword_names(
 ) -> None:
     """Warn when the English written does not compile because the localized
     file uses a keyword's word as a name (CORE-3053)."""
+    readings = keyword_words_used_as_names(source, translated)
+    if not readings:
+        return
     language = _load_languages_metadata().get(source_lang, {}).get("name", source_lang)
-    lines = keyword_name_lines(
-        keyword_words_used_as_names(source, translated),
-        label,
-        language,
-        prefix="Warning: ",
-    )
+    lines = keyword_name_lines(readings, label, language, prefix="Warning: ")
     if lines:
         lines.insert(-1, f"  The English written for {label} does not compile.")
     for line in lines:

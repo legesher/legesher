@@ -12,11 +12,13 @@ active language, so the suite follows the packs as they change.
 
 from __future__ import annotations
 
+import io
 import json
 import keyword
 import os
 import subprocess
 import sys
+import tokenize
 from pathlib import Path
 from unittest.mock import patch
 
@@ -283,7 +285,7 @@ def test_translating_to_english_runs_no_collision_check(tmp_path) -> None:
     names the keyword's word says so (CORE-3053,
     ``test_cli_keyword_names.py``); that note is not this check, and
     ``--fail-on-collision`` does not turn it into an error."""
-    name, _ = _colliding_keyword("hi")
+    name, english = _colliding_keyword("hi")
     source = f"{name} = 1\n"
     source_file = tmp_path / "program.py"
     source_file.write_text(source, encoding="utf-8")
@@ -293,8 +295,21 @@ def test_translating_to_english_runs_no_collision_check(tmp_path) -> None:
     )
 
     assert result.exit_code == 0, result.output
-    assert f"the name '{name}' is also" not in result.stderr
-    assert "--fail-on-collision" not in result.stderr
+    # Exactly the note, and nothing of the collision check. Where the old
+    # tokenizer splits the word (tests/interpreter_gaps.py, gap 1) there is
+    # no note either.
+    tokens = list(tokenize.generate_tokens(io.StringIO(name).readline))
+    split = sum(t.type == tokenize.NAME for t in tokens) != 1 or any(
+        t.type == tokenize.ERRORTOKEN for t in tokens
+    )
+    note = (
+        f"Warning: {source_file}:1:1: '{name}' is the Hindi word for the keyword "
+        f"'{english}', so it cannot be used as a name.\n"
+        f"  The English written for {source_file} does not compile.\n"
+        f"  A keyword's word is reserved everywhere, as '{english}' is in English "
+        "Python. Rename the name.\n"
+    )
+    assert result.stderr == ("" if split else note)
 
 
 def _colliding_keywords(language: str, count: int) -> list[tuple[str, str]]:

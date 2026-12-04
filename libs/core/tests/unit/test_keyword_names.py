@@ -2,16 +2,20 @@
 
 A pack word is exactly as reserved as the English word it stands for, so a
 hard keyword's word cannot be a name. When a localized file uses one as a
-name, the English it reads as does not compile, and
+name, the English it reads as does not parse, and
 :func:`keyword_words_used_as_names` says which occurrence did it.
 
-Every case is built from each active pack's own keyword table: English
-source that uses the word as a name is localized by the engine, read back,
-and the finding must name that word at that place. Nothing here names a
-word. A word is left out when English source cannot hold it as a plain name
-(not an identifier, an English keyword, soft keyword, builtin or implicit
-parameter), and when the running tokenizer cannot read it whole (CPython
-3.10 and 3.11, ``tests/interpreter_gaps.py`` gap 1).
+Every case is English source written with a word from each active pack's own
+table, localized by the engine and read back. Nothing here names a word. A
+case that uses the word as a name must be found at exactly the places the
+word stands as a name; a case with an ordinary syntax error, or an error
+Python finds only once the file parses, must give nothing.
+
+CPython 3.10 and 3.11 split a word that carries a combining mark
+(``tests/interpreter_gaps.py`` gap 1, CORE-2192): the localized text then
+does not tokenize like the English, and there is often no finding. That is
+the one deviation allowed, case by case; a last test fails when it stops
+costing anything, so a fix announces itself.
 """
 
 from __future__ import annotations
@@ -34,7 +38,6 @@ from tests.interpreter_gaps import (
     PURE_PYTHON_TOKENIZER,
     fragmenting_renderings,
     translated_fragments,
-    xfail_if_unloadable_here,
 )
 
 RUNNING_VERSION = f"{sys.version_info.major}.{sys.version_info.minor}"
@@ -43,7 +46,47 @@ LANGUAGES: tuple[str, ...] = tuple(
     sorted(code for code in get_active_language_codes() if code != "en")
 )
 
-GAP_1 = "tests/interpreter_gaps.py, gap 1; CORE-2192"
+#: ``{w}`` is a keyword's word used as a name; the number is the line whose
+#: uses of it make up the one reading expected.
+EVERY_WORD = {
+    "assignment": ("{w} = 1\nprint({w})\n", 1),
+    "loop variable": ("for {w} in range(3):\n    print({w})\n", 1),
+}
+FIRST_WORD = {
+    "parameter": ("def zqf(zqx, {w}):\n    return {w}\n", 1),
+    "three uses on one line": ("zqs = [{w} * {w} for {w} in range(10)]\n", 1),
+    "after sixteen keywords on its logical line": (
+        "zqt = (\n" + "    True, False,\n" * 9 + "    {w},\n)\n",
+        11,
+    ),
+    "a line separator in a string above": ('zqs = "a b"\n{w} = 1\n', 2),
+    "a form feed in a comment above": ("# a\x0c b\nzqs = 1\n{w} = 1\n", 3),
+    "a walrus in an annotation above": (
+        "def zqf(zqa: (zqb := 1)):\n    pass\n{w} = 2\n",
+        3,
+    ),
+}
+
+#: No keyword's word is used as a name in any of these.
+ORDINARY_ERRORS = {
+    "missing colon": "for zqk in range(3)\n    print(zqk)\n",
+    "missing colon after a bracketed condition": "zqx = 1\nif (zqx > 0)\n    print(zqx)\n",
+    "missing colon after while": "zqx = 1\nwhile (zqx < 3)\n    zqx += 1\n",
+    "missing colon after elif": "zqx = 1\nif zqx:\n    pass\nelif (zqx > 2)\n    print(zqx)\n",
+    "missing colon after a unary condition": "zqx = 1\nif -zqx\n    print(zqx)\n",
+    "missing colon after def": "def zqf(zqx)\n    return zqx\n",
+    "a line separator in a comment, then a missing colon": "# a  b\nif True\n    pass\n",
+    "a form feed in a comment, then a missing colon": "# a\x0c b\nif True\n    pass\n",
+    "break outside a loop": "for zqk in range(3):\n    print(zqk)\nbreak\n",
+    "continue outside a loop": "def zqf():\n    continue\n",
+    "return outside a function": "zqx = 1\nreturn (zqx)\n",
+    "return a negative outside a function": "zqx = 1\nreturn -1\n",
+    "await outside an async function": "import asyncio\nawait (asyncio.sleep(0))\n",
+    "else with nothing before it": "zqx = 1\nelse: zqx = 2\n",
+    "a file that parses": "for zqk in range(3):\n    print(zqk)\n",
+}
+
+GAP_1 = "CORE-2192: pure-Python tokenize (CPython 3.10 and 3.11) splits the word"
 
 
 @functools.cache
@@ -53,17 +96,12 @@ def translators(code: str):
 
 
 @functools.cache
-def pack(code: str):
-    return LanguagePackLoader().load(code, target="python", version=RUNNING_VERSION)
-
-
-@functools.cache
-def plain_name_words(code: str) -> tuple[tuple[str, str], ...]:
-    """``(english keyword, word)`` for each hard keyword whose word English
+def words(code: str) -> tuple[tuple[str, str], ...]:
+    """``(English keyword, word)`` for each hard keyword whose word English
     source can hold as a plain name, in the order of ``keyword.kwlist``."""
-    loaded = pack(code)
+    loaded = LanguagePackLoader().load(code, target="python", version=RUNNING_VERSION)
     implicit = set(loaded.implicit_params or {})
-    words = []
+    found = []
     for english in keyword.kwlist:
         word = (loaded.keywords or {}).get(english)
         if (
@@ -75,146 +113,134 @@ def plain_name_words(code: str) -> tuple[tuple[str, str], ...]:
             and not hasattr(builtins, word)
             and word not in implicit
         ):
-            words.append((english, word))
-    return tuple(words)
+            found.append((english, word))
+    assert found, f"{code}: no hard keyword's word can be a name in English source"
+    return tuple(found)
 
 
-def readable_words(code: str) -> tuple[tuple[str, str], ...]:
-    words = plain_name_words(code)
-    unreadable = set(fragmenting_renderings(word for _, word in words))
-    readable = tuple((kw, word) for kw, word in words if word not in unreadable)
-    if not readable and unreadable:
-        pytest.skip(
-            f"{code}: every keyword's word is split by pure-Python tokenize ({GAP_1})"
-        )
-    assert readable, (
-        f"{code}: no hard keyword's word can be a plain name in English source"
-    )
-    return readable
+def first_word(code: str) -> tuple[str, str]:
+    """The first word that is not a constant's (the cap case uses those)."""
+    return next(p for p in words(code) if p[0] not in ("True", "False", "None"))
 
 
-def localize_and_read_back(code: str, english: str) -> tuple[str, str] | None:
-    """``(localized, English it reads as)``, or None when gap 1 makes the
-    return hop unable to read the localized text."""
+def _tokens(text: str) -> list[tokenize.TokenInfo]:
+    return list(tokenize.generate_tokens(io.StringIO(text).readline))
+
+
+def run_case(code: str, template: str, word: str, english: str, line: int):
+    """``(found, expected, gap)`` for one positive case."""
     forward, back = translators(code)
-    localized = forward.translate_code(english)
-    assert isinstance(localized, str)
-    if translated_fragments(english, localized):
-        return None
+    source = template.format(w=word)
+    localized = forward.translate_code(source)
     returned = back.translate_code(localized)
-    assert isinstance(returned, str)
-    return localized, returned
-
-
-def column_of(localized: str, line: int, nth_name: int) -> int:
-    """1-based column of the ``nth_name``-th NAME token on ``line``."""
-    names = [
-        token
-        for token in tokenize.generate_tokens(io.StringIO(localized).readline)
-        if token.type == tokenize.NAME and token.start[0] == line
+    assert isinstance(localized, str) and isinstance(returned, str)
+    gap = PURE_PYTHON_TOKENIZER and bool(
+        fragmenting_renderings([word]) or translated_fragments(source, localized)
+    )
+    found = keyword_words_used_as_names(localized, returned)
+    if gap:
+        return found, None, True
+    expected = [
+        tuple(
+            KeywordAsName(word, english, b.start[0], b.start[1] + 1)
+            for a, b in zip(_tokens(source), _tokens(localized))
+            if a.type == tokenize.NAME and a.string == word and a.start[0] == line
+        )
     ]
-    return names[nth_name].start[1] + 1
+    return found, expected, False
 
 
-@pytest.fixture(autouse=True)
-def _loadable(request):
-    callspec = getattr(request.node, "callspec", None)
-    code = callspec.params.get("code") if callspec else None
-    if code:
-        xfail_if_unloadable_here(request, code, RUNNING_VERSION)
+def positive_cases(code: str):
+    for name, (template, line) in EVERY_WORD.items():
+        for english, word in words(code):
+            yield name, template, word, english, line
+    english, word = first_word(code)
+    for name, (template, line) in FIRST_WORD.items():
+        yield name, template, word, english, line
 
 
-def check_each(code: str, build) -> None:
-    """Run ``build(english, word) -> (english source, expected readings)``
-    for each word, and fail with every mismatch at once."""
-    wrong, inert, words = [], 0, readable_words(code)
-    for english, word in words:
-        source, expected = build(english, word)
-        pair = localize_and_read_back(code, source)
-        if pair is None:
-            inert += 1
+def check_positive_cases(code: str) -> tuple[list[str], int]:
+    """Every mismatch, and how many cases gap 1 left unfound.
+
+    A case is right when its finding is exactly the expected one. Under gap
+    1 (CPython 3.10 and 3.11, a split word) a case may instead find nothing,
+    the known limit of CORE-2192, or find the right word on the right line
+    (its columns are not checked, since the split moves them). Anything else
+    is wrong.
+    """
+    wrong, missed = [], 0
+    for name, template, word, english, line in positive_cases(code):
+        found, expected, gap = run_case(code, template, word, english, line)
+        if not gap:
+            if found != expected:
+                wrong.append(f"{name} ({word!r}): found {found}, expected {expected}")
             continue
-        localized, returned = pair
-        found = keyword_words_used_as_names(localized, returned)
-        if found != expected(localized):
-            wrong.append(f"{localized!r} (read as {returned!r}): {found}")
-    if inert == len(words):
-        pytest.skip(f"{code}: the return hop cannot read the localized text ({GAP_1})")
+        if not found:
+            missed += 1
+        elif not (
+            len(found) == 1
+            and all(
+                (item.word, item.keyword, item.line) == (word, english, line)
+                for item in found[0]
+            )
+        ):
+            wrong.append(f"{name} ({word!r}, {GAP_1}): found {found}")
+    return wrong, missed
+
+
+@pytest.mark.parametrize("code", LANGUAGES)
+def test_a_keywords_word_used_as_a_name_is_named_where_it_stands(code):
+    wrong, _ = check_positive_cases(code)
     assert not wrong, f"{code}:\n" + "\n".join(wrong)
 
 
 @pytest.mark.parametrize("code", LANGUAGES)
-def test_a_keywords_word_assigned_to_is_named(code):
-    def build(english, word):
-        return f"{word} = 1\nprint({word})\n", lambda localized: [
-            (KeywordAsName(word, english, 1, 1),)
-        ]
-
-    check_each(code, build)
-
-
-@pytest.mark.parametrize("code", LANGUAGES)
-def test_a_keywords_word_as_a_loop_variable_is_named(code):
-    # The loop's own keywords are localized too, and may share the word: in
-    # Swedish ``för i i omfattning(3):`` the first ``i`` is the name.
-    def build(english, word):
-        return f"for {word} in range(3):\n    print({word})\n", lambda localized: [
-            (KeywordAsName(word, english, 1, column_of(localized, 1, 1)),)
-        ]
-
-    check_each(code, build)
-
-
-@pytest.mark.parametrize("code", LANGUAGES)
 def test_two_keywords_words_on_one_line_are_named_together(code):
-    words = readable_words(code)
-    if len(words) < 2:
-        pytest.skip(f"{code}: fewer than two keywords' words can be names")
-    (first_kw, first), (second_kw, second) = words[0], words[1]
-    pair = localize_and_read_back(code, f"{first} = {second} = 1\n")
-    if pair is None:
-        pytest.skip(f"{code}: the return hop cannot read the localized text ({GAP_1})")
-    localized, returned = pair
-    assert keyword_words_used_as_names(localized, returned) == [
+    (first_kw, first), (second_kw, second) = words(code)[0], words(code)[1]
+    source = f"{first} = {second} = 1\n"
+    forward, back = translators(code)
+    localized = forward.translate_code(source)
+    returned = back.translate_code(localized)
+    found = keyword_words_used_as_names(localized, returned)
+    if PURE_PYTHON_TOKENIZER and fragmenting_renderings([first, second]):
+        assert found == [], GAP_1
+        return
+    columns = [t.start[1] + 1 for t in _tokens(localized) if t.type == tokenize.NAME]
+    assert found == [
         (
-            KeywordAsName(first, first_kw, 1, 1),
-            KeywordAsName(second, second_kw, 1, column_of(localized, 1, 1)),
+            KeywordAsName(first, first_kw, 1, columns[0]),
+            KeywordAsName(second, second_kw, 1, columns[1]),
         )
     ], f"{code}: {localized!r} read as {returned!r}"
 
 
 @pytest.mark.parametrize("code", LANGUAGES)
 def test_an_ordinary_syntax_error_names_nothing(code):
-    # A missing colon: no keyword's word is used as a name, so no reading of
-    # one as a name makes the line compile.
-    pair = localize_and_read_back(code, "for k in range(3)\n    print(k)\n")
-    if pair is None:
-        pytest.skip(f"{code}: the return hop cannot read the localized text ({GAP_1})")
-    localized, returned = pair
-    assert keyword_words_used_as_names(localized, returned) == []
+    forward, back = translators(code)
+    wrong = []
+    for name, source in ORDINARY_ERRORS.items():
+        localized = forward.translate_code(source)
+        returned = back.translate_code(localized)
+        found = keyword_words_used_as_names(localized, returned)
+        if found:
+            wrong.append(f"{name}: {localized!r} gave {found}")
+    assert not wrong, f"{code}:\n" + "\n".join(wrong)
 
 
-@pytest.mark.parametrize("code", LANGUAGES)
-def test_a_file_that_compiles_names_nothing(code):
-    pair = localize_and_read_back(code, "for k in range(3):\n    print(k)\n")
-    if pair is None:
-        pytest.skip(f"{code}: the return hop cannot read the localized text ({GAP_1})")
-    localized, returned = pair
-    assert keyword_words_used_as_names(localized, returned) == []
-
-
-def test_several_readings_are_all_returned():
-    # Built from the Spanish pack's own words: ``devolver y - 1`` compiles
-    # with either word read as a name, so both readings come back.
-    words = dict(plain_name_words("es"))
-    return_word, and_word = words["return"], words["and"]
-    english = f"def f(x):\n    return {and_word} - 1\n"
-    pair = localize_and_read_back("es", english)
-    assert pair is not None
-    localized, returned = pair
+def test_several_readings_are_all_returned_in_the_order_they_stand():
+    # From the Spanish pack's own words: ``devolver y - 1`` parses with either
+    # word read as a name, so both readings come back.
+    table = dict(words("es"))
+    return_word, and_word = table["return"], table["and"]
+    forward, back = translators("es")
+    localized = forward.translate_code(f"def zqf(zqx):\n    return {and_word} - 1\n")
+    returned = back.translate_code(localized)
+    names = [
+        t for t in _tokens(localized) if t.type == tokenize.NAME and t.start[0] == 2
+    ]
     assert keyword_words_used_as_names(localized, returned) == [
-        (KeywordAsName(return_word, "return", 2, 5),),
-        (KeywordAsName(and_word, "and", 2, column_of(localized, 2, 1)),),
+        (KeywordAsName(return_word, "return", 2, names[0].start[1] + 1),),
+        (KeywordAsName(and_word, "and", 2, names[1].start[1] + 1),),
     ]
 
 
@@ -223,27 +249,23 @@ def test_texts_whose_tokens_do_not_pair_name_nothing():
     assert keyword_words_used_as_names("a b c\n", "in = 1\n") == []
 
 
-def test_a_byte_order_mark_is_not_a_column():
-    words = dict(plain_name_words("es"))
-    pair = localize_and_read_back("es", f"{words['and']} = 1\n")
-    assert pair is not None
-    localized, returned = pair
-    assert keyword_words_used_as_names("﻿" + localized, "﻿" + returned) == [
-        (KeywordAsName(words["and"], "and", 1, 1),)
-    ]
+def test_gap_1_costs_cases_on_3_10_and_3_11_and_none_from_3_12():
+    """Latin proves nothing, and the gap-1 allowance must stay earned.
 
-
-def test_the_sweep_reaches_words_that_carry_combining_marks():
-    """Latin proves nothing: the words swept must include some that carry a
-    combining mark, or the filters above have quietly dropped them."""
+    From Python 3.12 the cases include words with a combining mark and none
+    falls under gap 1. On 3.10 and 3.11 gap 1 leaves some cases unfound;
+    when none is, CORE-2192 is fixed and the allowance should go.
+    """
+    marked, missed = [], 0
+    for code in LANGUAGES:
+        missed += check_positive_cases(code)[1]
+        marked += [
+            f"{code}:{word}"
+            for _, _, word, _, _ in positive_cases(code)
+            if any(unicodedata.category(ch) in ("Mn", "Mc") for ch in word)
+        ]
+    assert marked, "no word with a combining mark is swept"
     if PURE_PYTHON_TOKENIZER:
-        pytest.skip(
-            f"words with combining marks are split by pure-Python tokenize ({GAP_1})"
-        )
-    marked = [
-        f"{code}:{word}"
-        for code in LANGUAGES
-        for _, word in plain_name_words(code)
-        if any(unicodedata.category(ch) in ("Mn", "Mc") for ch in word)
-    ]
-    assert marked, "no keyword's word with a combining mark is swept"
+        assert missed, f"{GAP_1}: no case is left unfound any more; drop the allowance"
+    else:
+        assert missed == 0

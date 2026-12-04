@@ -130,10 +130,13 @@ def test_translate_to_english_warns_and_still_writes(language, tmp_path, request
         ]
     )
     assert result.exit_code == 0, result.output
-    assert (
-        f"Warning: {_named(str(source_file), word, english, language)}" in result.stderr
+    # Exactly the note, once: nothing more on stderr.
+    assert result.stderr == (
+        f"Warning: {_named(str(source_file), word, english, language)}\n"
+        f"  The English written for {source_file} does not compile.\n"
+        f"  A keyword's word is reserved everywhere, as '{english}' is in English "
+        "Python. Rename the name.\n"
     )
-    assert f"The English written for {source_file} does not compile." in result.stderr
     assert output_file.read_text(encoding="utf-8") == f"{english} = 1\n{english} += 1\n"
 
 
@@ -173,10 +176,19 @@ def test_translate_to_english_from_stdin_names_stdin(request):
     assert f"Warning: {_named('<stdin>', word, english, language)}" in result.stderr
 
 
+#: Errors where no keyword's word is used as a name.
+ORDINARY_ERRORS = (
+    "for zqk in range(3)\n    print(zqk)\n",
+    "zqx = 1\nif (zqx > 0)\n    print(zqx)\n",
+    "for zqk in range(3):\n    print(zqk)\nbreak\n",
+    "zqx = 1\nreturn (zqx)\n",
+)
+
+
 def _missing_colon(language: str) -> str:
     """A missing colon, in the pack's own words."""
     native = TokenTranslator.from_language_pack(language).translate_code(
-        "for k in range(3)\n    print(k)\n"
+        ORDINARY_ERRORS[0]
     )
     assert isinstance(native, str)
     return native
@@ -186,11 +198,16 @@ def _missing_colon(language: str) -> str:
 def test_an_ordinary_syntax_error_gets_no_keyword_note_from_translate(
     language, tmp_path
 ):
-    script = tmp_path / "programa.py"
-    script.write_text(_missing_colon(language), encoding="utf-8")
-    translated = _translate([str(script), "--from", language, "--to", "en"])
-    assert translated.exit_code == 0, translated.output
-    assert "word for the keyword" not in translated.stderr
+    translator = TokenTranslator.from_language_pack(language)
+    for number, source in enumerate(ORDINARY_ERRORS):
+        script = tmp_path / f"programa{number}.py"
+        script.write_text(translator.translate_code(source), encoding="utf-8")
+        translated = _translate([str(script), "--from", language, "--to", "en"])
+        assert translated.exit_code == 0, translated.output
+        assert "word for the keyword" not in translated.stderr, (
+            source,
+            translated.stderr,
+        )
 
 
 def test_an_ordinary_syntax_error_gets_no_keyword_note_from_run(tmp_path):

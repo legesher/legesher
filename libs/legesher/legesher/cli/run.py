@@ -192,12 +192,15 @@ def run(script: str, lang: str | None, args: str | None):
         if tb is None and not compile_error:
             raise
         sys.excepthook(type(exc), exc, tb)
-        if compile_error and native_code is not None and code is not None:
+        readings = (
+            keyword_words_used_as_names(native_code, code)
+            if compile_error and native_code is not None and code is not None
+            else []
+        )
+        if readings:
+            language_name = get_language_name(language)
             for line in keyword_name_lines(
-                keyword_words_used_as_names(native_code, code),
-                script,
-                get_language_name(language),
-                prefix="legesher: ",
+                readings, script, language_name, prefix="legesher: "
             ):
                 click.echo(line, err=True)
         if compile_error and lang is None:
