@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from legesher_i18n.pack_loader import LanguagePack
 
 __all__ = [
+    "CollidingName",
     "Divergence",
     "DivergenceKind",
     "FINDING_TICKETS",
@@ -51,6 +52,7 @@ __all__ = [
     "all_divergences",
     "classified",
     "classify_divergence",
+    "colliding_names",
     "first_divergence",
     "verify_round_trip",
 ]
@@ -260,6 +262,60 @@ def _iter_divergences(expected: str, actual: str) -> Iterator[Divergence]:
                 actual=actual_text,
                 kind=DivergenceKind.LINE_COUNT,
             )
+
+
+@dataclass(frozen=True)
+class CollidingName:
+    """A name that went out as written and came back as another word.
+
+    ``line`` and ``column`` are 1-based, in the source as written.
+    """
+
+    name: str
+    reads_as: str
+    line: int
+    column: int
+
+
+def _tokens_whole(text: str) -> list[tokenize.TokenInfo] | None:
+    try:
+        return list(tokenize.generate_tokens(io.StringIO(text).readline))
+    except (tokenize.TokenError, SyntaxError):
+        return None
+
+
+def colliding_names(
+    written: str, sent: str, returned: str
+) -> list[CollidingName] | None:
+    """The names of ``written`` that a round trip gives back as another word.
+
+    ``sent`` is ``written`` localized and ``returned`` is ``sent`` read back,
+    both by the engine and pack in use, so the answer follows the pack as it
+    changes. Localizing swaps one token for one, so the three token streams
+    line up: a name collides when it went out as written and came back as
+    another word (Swedish writes ``in`` as ``i``, so a name ``i`` comes back
+    as ``in``). A pack word that went out translated is not one.
+
+    Returns None when the three do not tokenize one for one, which CPython
+    3.10 and 3.11 do to a word that carries a combining mark; the caller
+    falls back to :func:`verify_round_trip`'s collision lines. One
+    implementation for every caller: ``legesher translate``'s warning and
+    the collision exposure report read it.
+    """
+    before, out, after = (
+        _tokens_whole(written),
+        _tokens_whole(sent),
+        _tokens_whole(returned),
+    )
+    if before is None or out is None or after is None:
+        return None
+    if not len(before) == len(out) == len(after):
+        return None
+    return [
+        CollidingName(a.string, c.string, a.start[0], a.start[1] + 1)
+        for a, b, c in zip(before, out, after)
+        if a.type == tokenize.NAME and b.string == a.string and c.string != a.string
+    ]
 
 
 def first_divergence(expected: str, actual: str) -> Divergence | None:

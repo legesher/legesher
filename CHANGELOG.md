@@ -11,6 +11,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- **i18n**: `libs/i18n/scripts/collision_exposure.py`, an advisory report of
+  how many names in real code a pack's words take. For each pack it localizes
+  every file of the corpus (the running interpreter's standard library by
+  default) and reads it back, then gives the share of files that no longer
+  compile or that compile but differ, and the words responsible. With
+  `--changed-since origin/main` it reports the packs a change touches beside
+  their words at that revision. It never blocks.
+
 - **docs**: a Legesher Bridge API section on docs.legesher.io. Five guide pages
   (overview and first request, keys and sign-in, errors and limits, languages,
   versioning) and an endpoint reference that `starlight-openapi` generates at

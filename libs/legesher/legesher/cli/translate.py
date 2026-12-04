@@ -30,7 +30,7 @@ from legesher.fstring_fields import (
 from legesher_core import TokenTranslator
 from legesher_core.exceptions import TranslationError
 from legesher_core.name_positions import SOFT_KEYWORDS
-from legesher_core.round_trip import Layer, verify_round_trip
+from legesher_core.round_trip import Layer, colliding_names, verify_round_trip
 from legesher_core.utils import normalize_newlines
 
 
@@ -97,14 +97,6 @@ class _Collisions:
 
 
 _BOM = "\ufeff"
-
-
-def _tokens(source: str) -> list[tokenize.TokenInfo] | None:
-    """The tokens of ``source``, or None when it does not tokenize whole."""
-    try:
-        return list(tokenize.generate_tokens(io.StringIO(source).readline))
-    except (tokenize.TokenError, SyntaxError):
-        return None
 
 
 def _names_by_line(source: str) -> dict[int, list[tokenize.TokenInfo]]:
@@ -181,28 +173,13 @@ class _CollisionCheck:
             else:
                 found[key] = _CollidingName(name, reads_as, [(line, column)])
 
-        written, sent, back = _tokens(read), _tokens(forward), _tokens(returned)
-        if (
-            written is not None
-            and sent is not None
-            and back is not None
-            and len(written) == len(sent) == len(back)
-        ):
-            # Translation swaps one token for one, so the three line up. A
-            # name collides when it went out as written and came back as
-            # another word; a pack word that went out translated is not one.
-            for before, out, after in zip(written, sent, back):
-                if (
-                    before.type == tokenize.NAME
-                    and out.string == before.string
-                    and after.string != before.string
-                ):
-                    record(
-                        before.string,
-                        after.string,
-                        before.start[0],
-                        before.start[1] + 1,
-                    )
+        # Translation swaps one token for one, so the three line up
+        # (legesher_core.round_trip.colliding_names); where they do not, the
+        # round-trip check's collision lines say where.
+        names = colliding_names(read, forward, returned)
+        if names is not None:
+            for item in names:
+                record(item.name, item.reads_as, item.line, item.column)
         else:
             self._find_by_line(read, forward, returned, record)
         if not found:

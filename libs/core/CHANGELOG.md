@@ -9,6 +9,17 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `legesher_core.round_trip.colliding_names(written, sent, returned)`: the
+  names of the source that a round trip gives back as another word, with
+  where each stands, or None when the three texts do not tokenize one for
+  one. `legesher translate`'s collision warning and the collision exposure
+  report both read it.
+- `TokenTranslator.from_pack(pack)`: the translator `from_language_pack`
+  builds, from a pack already loaded, such as one taken from another
+  revision. `from_language_pack` now loads the pack and calls it.
+
 ## [0.28.3] - 2026-11-24
 
 ## [0.28.2] - 2026-11-23
