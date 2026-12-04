@@ -1,0 +1,153 @@
+---
+// "Connect Your Agent": one button that opens, in place, a short list of the
+// AI agents Legesher's MCP server documents. Picking one shows that agent's
+// one step. Names are text; there are no logos. The steps come from the MCP
+// server's README (src/onboarding/steps.ts says how, and the onboarding spec
+// checks them against it).
+import { Code } from '@astrojs/starlight/components';
+import { AGENTS } from '../onboarding/steps';
+
+const README_URL = 'https://github.com/legesher/legesher/tree/main/libs/mcp#client-configuration';
+
+// The README's location sentences use `code` and *emphasis*; render both.
+type Part = { text: string; code?: boolean; em?: boolean };
+const parts = (text: string): Part[] =>
+  text.split(/(`[^`]+`|\*[^*]+\*)/).filter(Boolean).map((chunk) => {
+    if (chunk.startsWith('`')) return { text: chunk.slice(1, -1), code: true };
+    if (chunk.startsWith('*')) return { text: chunk.slice(1, -1), em: true };
+    return { text: chunk };
+  });
+---
+
+<div class="onb-connect not-content">
+  <button type="button" id="onb-connect-btn" class="onb-connect-btn" aria-expanded="false" aria-controls="onb-agents">
+    Connect Your Agent
+  </button>
+  <div id="onb-agents" class="onb-agents" hidden>
+    <p class="onb-agents-lead">Pick your agent to see how to connect it.</p>
+    <div class="onb-agent-list" role="group" aria-label="Your agent">
+      {AGENTS.map((agent) => (
+        <button type="button" aria-pressed="false" aria-controls={`onb-agent-${agent.id}`} data-agent={agent.id}>
+          {agent.name}
+        </button>
+      ))}
+    </div>
+    {AGENTS.map((agent) => (
+      <div class="onb-agent-step" id={`onb-agent-${agent.id}`} data-agent={agent.id} hidden>
+        {agent.where && (
+          <p class="onb-agent-where">
+            {parts(agent.where).map((p) => (p.code ? <code>{p.text}</code> : p.em ? <em>{p.text}</em> : p.text))}
+          </p>
+        )}
+        <Code code={agent.code} lang={agent.lang} frame="none" wrap />
+      </div>
+    ))}
+    <p class="onb-agents-more">
+      Every setting is in the <a href={README_URL}>MCP server's README</a>.
+    </p>
+  </div>
+</div>
+
+<script>
+  const button = document.getElementById('onb-connect-btn');
+  const panel = document.getElementById('onb-agents');
+  if (button && panel) {
+    const choices = Array.from(panel.querySelectorAll<HTMLButtonElement>('.onb-agent-list button'));
+    const steps = Array.from(panel.querySelectorAll<HTMLElement>('.onb-agent-step'));
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(open));
+      panel.hidden = !open;
+    });
+    for (const choice of choices) {
+      choice.addEventListener('click', () => {
+        const id = choice.dataset.agent;
+        for (const other of choices) other.setAttribute('aria-pressed', String(other === choice));
+        for (const step of steps) step.hidden = step.dataset.agent !== id;
+      });
+    }
+  }
+</script>
+
+<style>
+  .onb-connect {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+  .onb-connect-btn {
+    padding: 0.7rem 1.4rem;
+    border: 1px solid var(--sl-color-text-accent);
+    border-radius: 999rem;
+    background: var(--sl-color-text-accent);
+    color: var(--sl-color-black);
+    font: inherit;
+    font-size: var(--sl-text-base);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .onb-connect-btn:hover {
+    background: var(--sl-color-white);
+    border-color: var(--sl-color-white);
+  }
+  .onb-connect-btn:focus-visible,
+  .onb-agent-list button:focus-visible {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
+  }
+  .onb-agents {
+    width: 100%;
+    max-width: 40rem;
+    padding: 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+  }
+  .onb-agents[hidden] {
+    display: none;
+  }
+  .onb-agents > * + * {
+    margin-top: 0.75rem;
+  }
+  .onb-agents-lead,
+  .onb-agents-more,
+  .onb-agent-where {
+    margin: 0;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+  .onb-agent-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .onb-agent-list button {
+    padding: 0.35rem 0.85rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 999rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-gray-1);
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    cursor: pointer;
+  }
+  .onb-agent-list button[aria-pressed='true'] {
+    border-color: var(--sl-color-text-accent);
+    color: var(--sl-color-white);
+    font-weight: 600;
+  }
+  .onb-agent-step[hidden] {
+    display: none;
+  }
+  .onb-agent-step > * + * {
+    margin-top: 0.5rem;
+  }
+  .onb-agent-where code {
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+  }
+  .onb-agents-more a {
+    color: var(--sl-color-text-accent);
+  }
+</style>

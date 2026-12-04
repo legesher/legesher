@@ -9,6 +9,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "generate:snippets": "python3 scripts/generate_snippets.py --snippets snippets --out generated",
+    "generate:onboarding-pro": "python3 scripts/generate_onboarding_pro.py",
     "test:e2e": "playwright test"
   },
   "dependencies": {
