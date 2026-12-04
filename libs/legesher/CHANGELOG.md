@@ -11,6 +11,17 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- A localized script that uses a keyword's word as a name says which word.
+  A pack's word for a keyword is as reserved as the keyword is in English
+  Python, so in Swedish, where `in` is `i`, a loop variable named `i` reads
+  as `in` and the script does not compile. `legesher run` printed only
+  Python's "invalid syntax"; after that error it now names the file, line and
+  column, the word and the keyword it stands for. When more than one reading
+  of the line would parse, each is listed. `legesher translate` into English
+  prints the same as a warning, and still writes the English. A line with an
+  ordinary syntax error, and an error Python finds in a script that parses
+  (`break` outside a loop), get nothing new. Modules the script imports keep
+  Python's error as it is.
 - On Python 3.10 and 3.11, `legesher translate` and `legesher run` print a
   note for each language-pack word inside an f-string's braces that was left
   as written. Those interpreters hand a whole f-string over as one piece of

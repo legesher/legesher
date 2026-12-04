@@ -27,8 +27,10 @@ from legesher.fstring_fields import (
     note_lines,
     unread_pack_words,
 )
+from legesher.keyword_names import note_lines as keyword_name_lines
 from legesher_core import TokenTranslator
 from legesher_core.exceptions import TranslationError
+from legesher_core.keyword_names import keyword_words_used_as_names
 from legesher_core.name_positions import SOFT_KEYWORDS
 from legesher_core.round_trip import Layer, verify_round_trip
 from legesher_core.utils import normalize_newlines
@@ -347,6 +349,25 @@ def _note_unread_fstring_words(
         click.echo(line, err=True)
 
 
+def _note_keyword_names(
+    source: str, translated: str, label: str, source_lang: str
+) -> None:
+    """Warn when the English written does not compile because the localized
+    file uses a keyword's word as a name (CORE-3053)."""
+    # A byte-order mark is not part of the code either text holds.
+    readings = keyword_words_used_as_names(
+        source.removeprefix("\ufeff"), translated.removeprefix("\ufeff")
+    )
+    if not readings:
+        return
+    language = _load_languages_metadata().get(source_lang, {}).get("name", source_lang)
+    lines = keyword_name_lines(readings, label, language, prefix="Warning: ")
+    if lines:
+        lines.insert(-1, f"  The English written for {label} does not compile.")
+    for line in lines:
+        click.echo(line, err=True)
+
+
 def _create_llm_backend(
     llm_backend: str,
     llm_base_url: str | None,
@@ -605,6 +626,10 @@ def translate(
         # those interpreters say which pack words were left as written.
         note_fstrings = not full and READS_FSTRINGS_AS_ONE_STRING
 
+        # A localized file read back to English that uses a keyword's word
+        # as a name gives English that does not compile; say which word.
+        note_keyword_names = not full and source_lang != "en" and target_lang == "en"
+
         # Determine input mode
         if input is None or input == "-":
             # Stdin mode
@@ -615,6 +640,7 @@ def translate(
                 output,
                 collision_check=collision_check,
                 note_fstrings=note_fstrings,
+                note_keyword_names=note_keyword_names,
                 fail_on_collision=fail_on_collision,
             )
         elif Path(input).is_file():
@@ -627,6 +653,7 @@ def translate(
                 output,
                 collision_check=collision_check,
                 note_fstrings=note_fstrings,
+                note_keyword_names=note_keyword_names,
                 fail_on_collision=fail_on_collision,
             )
         elif Path(input).is_dir():
@@ -640,6 +667,7 @@ def translate(
                 checkpoint_path=checkpoint,
                 collision_check=collision_check,
                 note_fstrings=note_fstrings,
+                note_keyword_names=note_keyword_names,
                 fail_on_collision=fail_on_collision,
             )
         else:
@@ -676,6 +704,7 @@ def _handle_stdin(
     output: str | None,
     collision_check: _CollisionCheck | None = None,
     note_fstrings: bool = False,
+    note_keyword_names: bool = False,
     fail_on_collision: bool = False,
 ):
     """Handle translation from stdin.
@@ -703,6 +732,8 @@ def _handle_stdin(
         _note_unread_fstring_words(
             translator, source_code, "<stdin>", source_lang, target_lang
         )
+    if note_keyword_names:
+        _note_keyword_names(source_code, translated_code, "<stdin>", source_lang)
 
     if collision_check is not None:
         collisions = collision_check.find(source_code, translated_code)
@@ -740,6 +771,7 @@ def _handle_file(
     output_path: str | None,
     collision_check: _CollisionCheck | None = None,
     note_fstrings: bool = False,
+    note_keyword_names: bool = False,
     fail_on_collision: bool = False,
 ):
     """Handle single file translation.
@@ -774,6 +806,8 @@ def _handle_file(
         _note_unread_fstring_words(
             translator, source_code, input_path, source_lang, target_lang
         )
+    if note_keyword_names:
+        _note_keyword_names(source_code, translated_code, input_path, source_lang)
 
     if collision_check is not None:
         collisions = collision_check.find(source_code, translated_code)
@@ -825,6 +859,7 @@ def _handle_directory(
     checkpoint_path: str | None = None,
     collision_check: _CollisionCheck | None = None,
     note_fstrings: bool = False,
+    note_keyword_names: bool = False,
     fail_on_collision: bool = False,
 ):
     """Handle recursive directory translation.
@@ -933,6 +968,10 @@ def _handle_directory(
             if note_fstrings:
                 _note_unread_fstring_words(
                     translator, source_code, str(py_file), source_lang, target_lang
+                )
+            if note_keyword_names:
+                _note_keyword_names(
+                    source_code, translated_code, str(py_file), source_lang
                 )
             _report_collisions(collisions, translator, target_lang, str(py_file), False)
 
