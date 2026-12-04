@@ -133,13 +133,16 @@ legesher translate src/ --to zh --full \
 - `--fail-on-collision`: Exit with an error, and write nothing for that file, when a name in English source is
   also a word of the target language pack (see below). Not used with `--full` or when translating to English
 
-**Names that are also words of the language pack.** Swedish writes `in` as `i`, so a loop variable named `i`
-is left alone on the way out and read as `in` on the way back. When translating from English, the command runs
-the round trip and warns on stderr for each such name, with the file, line and column and what the name reads
-as, and says whether the English that comes back still compiles. The translation is still written unless
-`--fail-on-collision` is set. Rename the name in the source to keep the two apart. A file that a `--checkpoint`
-already lists is skipped, so it is not checked again, and source that Python cannot split into tokens is passed
-through as written and unchecked.
+**Names that are also words of the language pack.** A pack word is exactly as reserved as the English word it
+stands for. Swedish writes `in` as `i`, so `i` cannot be a name in Swedish code, as `in` cannot be in English: a
+loop variable named `i` is left alone on the way out and read as `in` on the way back. The rule for keywords,
+soft keywords and builtins, and where the engine does not yet follow it, is in
+[names-and-pack-words.md](https://github.com/legesher/legesher/blob/main/libs/core/docs/names-and-pack-words.md).
+When translating from English, the command runs the round trip and warns on stderr for each such name, with the
+file, line and column and what the name reads as, and says whether the English that comes back still compiles.
+The translation is still written unless `--fail-on-collision` is set. Rename the name in the source to keep the
+two apart. A file that a `--checkpoint` already lists is skipped, so it is not checked again, and source that
+Python cannot split into tokens is passed through as written and unchecked.
 
 **Reading a localized file back to English.** When the English written does not compile because the file uses a
 keyword's word as a name, the command names the word in a warning on stderr, the same way `legesher run` does
@@ -192,7 +195,9 @@ legesher: programa.py was read as English (en), because no language is configure
 legesher: if it is written in another language, pass --lang <code>, or set one with: legesher init
 ```
 
-A language pack's word for a keyword is as reserved as the keyword is in English, so it cannot be a name.
+A language pack's word for a keyword is as reserved as the keyword is in English, so it cannot be a name (the rule
+in full is in
+[names-and-pack-words.md](https://github.com/legesher/legesher/blob/main/libs/core/docs/names-and-pack-words.md)).
 Swedish writes `in` as `i`: a loop variable named `i` reads as `in`, and the script does not compile. After
 Python's error, the command names the word, where it stands and the keyword it stands for:
 

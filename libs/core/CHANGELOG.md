@@ -15,10 +15,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   english)`: when the English a localized file reads as does not parse, the
   occurrences on the failing line that the engine read as a hard keyword and
   that, read as a name instead, let the file parse or move the error on to a
-  later line, other than as an indentation error. One tuple per reading; empty when the
-  English parses, when nothing on the line qualifies, or when the two texts
-  do not tokenize one for one. `legesher run` and `legesher translate` use
-  it to name a keyword's word used as a name.
+  later line, other than as an indentation error. One tuple per reading;
+  empty when the English parses, when nothing on the line qualifies, or when
+  the two texts do not tokenize one for one. `legesher run` and
+  `legesher translate` use it to name a keyword's word used as a name.
+
+### Changed
+
+- The README's round-trip claim now holds on Python 3.12 and later unless a
+  name is spelled like one of the pack's words, and says what differs on 3.10
+  and 3.11. `docs/names-and-pack-words.md` states the rule (a pack word is as
+  reserved as the English word it stands for) and where the engine does not
+  yet follow it; a test across every pack checks it against the engine.
 
 ## [0.28.3] - 2026-11-24
 
