@@ -315,9 +315,13 @@ def test_the_onboarding_highlight_terms_follow_the_runtime_version(emitted):
     shown = generate_snippets._highlight_terms(
         generate_snippets.load_packs(generate_snippets.PACK_VERSION_DEFAULT)
     )
-    runtime = generate_snippets._highlight_terms(generate_snippets.load_packs(RUNTIME_VERSION))
+    runtime = generate_snippets._highlight_terms(
+        generate_snippets.load_packs(RUNTIME_VERSION)
+    )
     terms_dir = emitted / "onboarding" / "highlight-terms"
-    written = sorted(p.stem for p in terms_dir.glob("*.json")) if terms_dir.is_dir() else []
+    written = (
+        sorted(p.stem for p in terms_dir.glob("*.json")) if terms_dir.is_dir() else []
+    )
     expected = sorted(lang for lang in runtime if runtime[lang] != shown[lang])
     assert written == expected
     for lang in written:
