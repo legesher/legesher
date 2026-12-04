@@ -25,7 +25,7 @@
 
 ## Review Status
 
-<!-- For packs moving from experimental to accepted, list reviewer sign-offs -->
+<!-- For packs moving from experimental to reviewed, list reviewer sign-offs -->
 
 - [ ] Reviewer 1: <!-- @username -->
 - [ ] Reviewer 2: <!-- @username -->

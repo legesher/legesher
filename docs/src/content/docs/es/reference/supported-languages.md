@@ -15,7 +15,7 @@ permite escribir código Python plenamente funcional en tu idioma nativo.
 
 ## Paquetes de idioma
 
-Todos los paquetes de idioma tienen actualmente el estado **experimental**. Los paquetes se generan inicialmente con los modelos Aya de Cohere y después esperan la validación de la comunidad antes de pasar al estado **aceptado**.
+Todos los paquetes de idioma tienen actualmente el estado **experimental**. Los paquetes se generan inicialmente con los modelos Aya de Cohere y después esperan la revisión de la comunidad para pasar a los estados **revisado** y **oficial**.
 
 | Código | Idioma            | Nombre nativo    | RTL | Estado       |
 |--------|-------------------|------------------|-----|--------------|
@@ -90,10 +90,13 @@ El árabe, el hebreo, el persa y el urdu son idiomas que se escriben de derecha 
 
 - **Experimental**: las traducciones funcionan, pero aún no han sido validadas por miembros de la comunidad
   hablantes nativos. Es el estado actual de los 56 paquetes.
-- **Disponible**: las traducciones han sido revisadas y aprobadas por hablantes nativos. Este estado se asignará
+- **Revisado**: las traducciones han sido revisadas y aprobadas por hablantes nativos. Este estado se asignará
   tras la validación comunitaria (prevista para la v1.0.0).
-- **Obsoleto**: el paquete de idioma ya no se mantiene activamente y queda excluido de las listas de idiomas
-  activos.
+- **Oficial**: la etapa posterior a revisado, para un paquete que ha superado una revisión certificada más
+  exhaustiva. Ningún paquete es oficial todavía.
+
+Un paquete de idioma que ya no se mantiene se marca como **obsoleto** y queda excluido de las listas de
+idiomas activos.
 
 ## Añade tu idioma
 

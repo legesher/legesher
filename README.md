@@ -310,7 +310,7 @@ This lets the apps iterate without waiting on the foundation.
   ko, lv, mk, ml, mn, ms, my, ne, nl, no, pl, pt, ro, ru, si, sr, su, sv, sw, te, th, tl, tr, uk, ur, uz, vi, xh, zh
 
 Each pack supports Python 3.10-3.14 with version-aware inheritance. All packs currently have **experimental** status,
-awaiting community validation before being marked as **accepted**.
+awaiting community review before moving up to **reviewed** and **official**.
 
 **For release documentation**, see [.github/RELEASE_CHECKLIST.md](.github/RELEASE_CHECKLIST.md).
 
