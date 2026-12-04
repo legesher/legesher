@@ -1,28 +1,36 @@
 """A pack word is exactly as reserved as the English word it stands for (CORE-2151).
 
-``libs/core/docs/names-and-pack-words.md`` states that rule and says where
-the engine does not yet follow it. This sweep holds the page to the engine
-for every hard keyword's word of every active pack, read from the pack's own
-table, on both backends, English to native and back:
+``libs/core/docs/names-and-pack-words.md`` states that rule and lists where
+the engine does not yet follow it. This sweep holds the page's statements
+to the engine, English to native and back, for every active pack and both
+backends, with every word read from the pack's own table:
 
-* Used as a name (an assignment target, a keyword-argument name), the word
-  reads as the keyword. That is the rule: Swedish ``i`` is ``in``, so a
-  variable ``i`` comes back as ``in``. If the engine starts reading these
-  words by position (CORE-2548), this sweep fails by design; change the page
-  in the same pull request.
-* After a dot and as an imported module name the word is kept as written,
-  which is more than English Python allows (it refuses ``x.in``). Two words
-  can stand in those places as keywords, so they read as the keyword there:
-  the word for ``import`` after a dot (``from . import x``) and the word for
-  ``as`` after a module name (``import m as n``).
+* A hard keyword's word used as a name reads as the keyword (the rule), in
+  every position the page names: an assignment, a keyword-argument name, a
+  class attribute, a name imported from a module, a ``global`` name, a
+  function name, an ``except ... as`` name, a decorator, and a bare use of a
+  module imported under that name. If the engine starts reading these words
+  by position (CORE-2548), this fails by design; change the page with it.
+* It is kept as written after a dot, as a module name in ``import`` and
+  ``from``, in a dotted import path, and before a dot in a file that imports
+  a module so named, with the exceptions the page lists: the word for
+  ``import`` after a dot and as the first name after ``from``, and the word
+  for ``as`` as the first name of a plain ``import``.
+* A name spelled like the pack's word for a soft keyword comes back as the
+  soft keyword, and one spelled like its word for a builtin comes back as the
+  builtin, except where the engine keeps it (after a dot, a keyword-argument
+  name, a module name), which it does only while the file does not bind it.
 
-A word is left out when English source cannot hold it as a plain name: it
-is not an identifier, it is the English keyword itself or another English
-keyword or soft keyword, or the forward hop would translate it (an English
-builtin or implicit parameter). Words the running tokenizer cannot read
-whole (CPython 3.10 and 3.11, ``tests/interpreter_gaps.py`` gap 1) are left
-out too: the return hop never sees them, so they would pass without testing
-anything.
+A word is left out when English source cannot hold it as a plain name: it is
+not an identifier, it is the English keyword itself, another English keyword
+or soft keyword, or a word the forward hop would translate (an English
+builtin or implicit parameter).
+
+CPython 3.10 and 3.11 split a word that carries a combining mark
+(``tests/interpreter_gaps.py`` gap 1, CORE-2192), and the token backend then
+cannot read it back. Those cases are not dropped: on the token backend they
+are a strict xfail of their own, naming the ticket, and the tree-sitter
+backend checks every word on every interpreter.
 """
 
 from __future__ import annotations
@@ -42,7 +50,6 @@ from tests.interpreter_gaps import (
     PURE_PYTHON_TOKENIZER,
     fragmenting_renderings,
     translated_fragments,
-    xfail_if_unloadable_here,
 )
 
 RUNNING_VERSION = f"{sys.version_info.major}.{sys.version_info.minor}"
@@ -51,12 +58,51 @@ LANGUAGES: tuple[str, ...] = tuple(
     sorted(code for code in get_active_language_codes() if code != "en")
 )
 
-#: Where the word for this keyword can itself stand as the keyword, so it
-#: reads as the keyword there: ``from . import x`` and ``import m as n``.
-KEYWORD_AFTER_A_DOT = "import"
-KEYWORD_AFTER_A_MODULE_NAME = "as"
+GAP_1 = (
+    "CORE-2192: pure-Python tokenize (CPython 3.10 and 3.11) splits a word that "
+    "carries a combining mark, so the token backend cannot read it back "
+    "(tests/interpreter_gaps.py, gap 1)"
+)
 
-GAP_1 = "tests/interpreter_gaps.py, gap 1; CORE-2192"
+#: ``(English source, English it reads as)``. ``{w}`` is the pack's word,
+#: ``{k}`` the English keyword it stands for.
+KEYWORD_POSITIONS: tuple[tuple[str, str], ...] = (
+    ("{w} = 1\n", "{k} = 1\n"),
+    ("zqf({w}=1)\n", "zqf({k}=1)\n"),
+    ("class Zq:\n    {w} = 1\n", "class Zq:\n    {k} = 1\n"),
+    ("from zqm import {w}\n", "from zqm import {k}\n"),
+    ("def zqf():\n    global {w}\n", "def zqf():\n    global {k}\n"),
+    ("def {w}():\n    pass\n", "def {k}():\n    pass\n"),
+    (
+        "try:\n    pass\nexcept Exception as {w}:\n    pass\n",
+        "try:\n    pass\nexcept Exception as {k}:\n    pass\n",
+    ),
+    ("@{w}\ndef zqf():\n    pass\n", "@{k}\ndef zqf():\n    pass\n"),
+)
+
+#: Kept as written, with the English keywords whose word stands there as
+#: the keyword instead, and what it reads as then.
+KEPT_POSITIONS: tuple[tuple[str, dict[str, str]], ...] = (
+    ("zqx.{w} = 1\n", {"import": "zqx.import = 1\n"}),
+    ("import {w}\n", {"as": "import as\n"}),
+    ("from {w} import zqx\n", {"import": "from import import zqx\n"}),
+    ("import zqa.{w}\n", {}),
+    ("import {w}\nzqy = {w}.path\n", {"as": "import as\nzqy = as.path\n"}),
+)
+
+#: Kept before a dot, read as the keyword where it stands bare.
+MODULE_THEN_BARE = (
+    "import {w}\nzqz = hasattr({w}, 'x')\n",
+    "import {w}\nzqz = hasattr({k}, 'x')\n",
+    {"as": "import as\nzqz = hasattr(as, 'x')\n"},
+)
+
+#: Where a soft keyword's or builtin's word is kept as written, unless the
+#: file binds the name.
+KEPT_UNLESS_BOUND = ("zqx.{w} = 1\n", "zqf({w}=1)\n", "import {w}\n")
+
+#: The file binds the name, so it reads as the word's term after a dot too.
+BOUND_THEN_DOT = ("{w} = 1\nzqx.{w} = 2\n", "{k} = 1\nzqx.{k} = 2\n")
 
 
 @functools.cache
@@ -72,135 +118,152 @@ def pack(code: str):
     return LanguagePackLoader().load(code, target="python", version=RUNNING_VERSION)
 
 
-def plain_name_words(code: str) -> dict[str, str]:
-    """``{english keyword: word}`` for every hard keyword whose word English
-    source can hold as a plain name, as the pack spells it today."""
+def _plain(word: str, english: str, implicit: set[str]) -> bool:
+    return (
+        word.isidentifier()
+        and word != english
+        and not keyword.iskeyword(word)
+        and not keyword.issoftkeyword(word)
+        and not hasattr(builtins, word)
+        and word not in implicit
+    )
+
+
+@functools.cache
+def words(code: str, kind: str) -> tuple[tuple[str, str], ...]:
+    """``(English word, pack word)`` of one kind (``hard``, ``soft`` or
+    ``builtin``) that English source can hold as a plain name."""
     loaded = pack(code)
     implicit = set(loaded.implicit_params or {})
-    words: dict[str, str] = {}
-    for english in keyword.kwlist:
-        word = (loaded.keywords or {}).get(english)
-        if (
-            not word
-            or not word.isidentifier()
-            or word == english
-            or keyword.iskeyword(word)
-            or keyword.issoftkeyword(word)
-            or hasattr(builtins, word)
-            or word in implicit
-        ):
-            continue
-        words[english] = word
-    return words
-
-
-def readable_words(code: str) -> dict[str, str]:
-    """:func:`plain_name_words` less the words gap 1 splits; skips the test
-    when that leaves none."""
-    words = plain_name_words(code)
-    unreadable = set(fragmenting_renderings(words.values()))
-    readable = {kw: word for kw, word in words.items() if word not in unreadable}
-    if not readable and unreadable:
-        pytest.skip(
-            f"{code}: every keyword's word is split by pure-Python tokenize ({GAP_1})"
-        )
-    assert readable, (
-        f"{code}: no hard keyword's word can be a plain name in English source"
+    if kind == "hard":
+        table = {k: (loaded.keywords or {}).get(k) for k in keyword.kwlist}
+    elif kind == "soft":
+        table = {k: (loaded.keywords or {}).get(k) for k in keyword.softkwlist}
+    else:
+        table = dict(loaded.builtins or {})
+    return tuple(
+        (english, word)
+        for english, word in sorted(table.items())
+        if word and _plain(word, english, implicit)
     )
-    return readable
 
 
-def mismatches(code: str, tree_sitter: bool, cases: list[tuple[str, str]]) -> list[str]:
-    """Each ``(source, expected)`` the round trip does not return as expected.
+def cases(code: str, kind: str) -> list[tuple[str, str, str]]:
+    """``(pack word, English source, English it must read as)`` for every
+    statement the page makes about words of this kind."""
+    out = []
+    for english, word in words(code, kind):
+        if kind == "hard":
+            for source, expected in KEYWORD_POSITIONS:
+                out.append((word, source.format(w=word), expected.format(k=english)))
+            for source, exceptions in KEPT_POSITIONS:
+                text = source.format(w=word)
+                out.append((word, text, exceptions.get(english, text)))
+            source, expected, exceptions = MODULE_THEN_BARE
+            out.append(
+                (
+                    word,
+                    source.format(w=word),
+                    exceptions.get(english, expected.format(w=word, k=english)),
+                )
+            )
+        else:
+            out.append((word, f"{word} = 1\n", f"{english} = 1\n"))
+            for source in KEPT_UNLESS_BOUND:
+                text = source.format(w=word)
+                out.append((word, text, text))
+            source, expected = BOUND_THEN_DOT
+            out.append((word, source.format(w=word), expected.format(k=english)))
+    return out
 
-    A case whose translation holds another pack word the running tokenizer
-    splits (gap 1: the word for ``import`` in Hindi on CPython 3.10) is
-    inert, since the return hop cannot read that word; the test is skipped
-    when every case is.
+
+def split_by_gap_1(
+    code: str, tree_sitter: bool, all_cases: list[tuple[str, str, str]]
+) -> tuple[list[tuple[str, str, str]], list[tuple[str, str, str]]]:
+    """The cases the running backend can read back, and the gap-1 ones.
+
+    Only the token backend on CPython 3.10 and 3.11 has gap-1 cases: the
+    word itself, or another pack word in the localized text, is split.
     """
-    forward, back = translators(code, tree_sitter)
-    wrong: list[str] = []
-    inert = 0
-    for source, expected in cases:
+    if tree_sitter or not PURE_PYTHON_TOKENIZER:
+        return all_cases, []
+    forward, _ = translators(code, tree_sitter)
+    readable, gap = [], []
+    for case in all_cases:
+        word, source, _ = case
         native = forward.translate_code(source)
-        assert isinstance(native, str)
-        if translated_fragments(source, native):
-            inert += 1
-            continue
-        returned = back.translate_code(native)
+        split = fragmenting_renderings([word]) or translated_fragments(source, native)
+        (gap if split else readable).append(case)
+    return readable, gap
+
+
+def mismatches(
+    code: str, tree_sitter: bool, checked: list[tuple[str, str, str]]
+) -> list[str]:
+    forward, back = translators(code, tree_sitter)
+    wrong = []
+    for _, source, expected in checked:
+        returned = back.translate_code(forward.translate_code(source))
         if returned != expected:
             wrong.append(f"{source!r} came back as {returned!r}, not {expected!r}")
-    if inert == len(cases):
-        pytest.skip(f"{code}: the return hop cannot read the translation ({GAP_1})")
     return wrong
-
-
-@pytest.fixture(autouse=True)
-def _loadable(request):
-    callspec = getattr(request.node, "callspec", None)
-    code = callspec.params.get("code") if callspec else None
-    if code:
-        xfail_if_unloadable_here(request, code, RUNNING_VERSION)
 
 
 BACKENDS = pytest.mark.parametrize(
     "tree_sitter", [False, True], ids=["token", "tree-sitter"]
 )
+KINDS = pytest.mark.parametrize("kind", ["hard", "soft", "builtin"])
 
 
 @BACKENDS
+@KINDS
 @pytest.mark.parametrize("code", LANGUAGES)
-def test_a_keywords_word_used_as_a_name_reads_as_the_keyword(code, tree_sitter):
-    """The rule: a hard keyword's word is reserved, as the keyword is in English."""
-    cases = []
-    for english, word in readable_words(code).items():
-        cases.append((f"{word} = 1\n", f"{english} = 1\n"))
-        cases.append((f"f({word}=1)\n", f"f({english}=1)\n"))
-    wrong = mismatches(code, tree_sitter, cases)
+def test_the_page_holds_for_every_word_of_the_pack(code, kind, tree_sitter):
+    all_cases = cases(code, kind)
+    if not all_cases:
+        assert kind != "hard", f"{code}: no hard keyword's word can be a plain name"
+        pytest.skip(f"{code}: no {kind} word can be a plain name in English source")
+    readable, _ = split_by_gap_1(code, tree_sitter, all_cases)
+    if not readable:
+        pytest.skip(
+            f"{code}: every case is split on this interpreter; the gap-1 test pins them"
+        )
+    wrong = mismatches(code, tree_sitter, readable)
     assert not wrong, (
-        f"{code}: a keyword's word used as a name no longer reads as the keyword. "
-        "If that is intended (CORE-2548), update libs/core/docs/names-and-pack-words.md:\n"
+        f"{code} ({kind}): the engine no longer does what "
+        "libs/core/docs/names-and-pack-words.md says. If that is intended "
+        "(CORE-2548, CORE-2613, CORE-2614), change the page with it:\n"
         + "\n".join(wrong)
     )
 
 
-@BACKENDS
+@KINDS
 @pytest.mark.parametrize("code", LANGUAGES)
-def test_a_keywords_word_after_a_dot_is_kept(code, tree_sitter):
-    cases = []
-    for english, word in readable_words(code).items():
-        source = f"x.{word} = 1\n"
-        expected = f"x.{english} = 1\n" if english == KEYWORD_AFTER_A_DOT else source
-        cases.append((source, expected))
-    wrong = mismatches(code, tree_sitter, cases)
-    assert not wrong, f"{code}: after a dot:\n" + "\n".join(wrong)
+def test_gap_1_cases_on_the_token_backend(code, kind, request):
+    """The cases :func:`split_by_gap_1` sets aside are a known failure, not
+    a skip: a strict xfail, so a fix (or a floor of Python 3.12) reports."""
+    _, gap = split_by_gap_1(code, False, cases(code, kind))
+    if not gap:
+        pytest.skip(f"{code}: no {kind} case is split on Python {RUNNING_VERSION}")
+    request.applymarker(pytest.mark.xfail(strict=True, reason=GAP_1))
+    assert not mismatches(code, False, gap)
 
 
-@BACKENDS
-@pytest.mark.parametrize("code", LANGUAGES)
-def test_a_keywords_word_as_an_imported_module_name_is_kept(code, tree_sitter):
-    cases = []
-    for english, word in readable_words(code).items():
-        source = f"import {word}\n"
-        expected = (
-            f"import {english}\n" if english == KEYWORD_AFTER_A_MODULE_NAME else source
-        )
-        cases.append((source, expected))
-    wrong = mismatches(code, tree_sitter, cases)
-    assert not wrong, f"{code}: as an imported module name:\n" + "\n".join(wrong)
-
-
-def test_the_sweep_reaches_words_that_carry_combining_marks():
-    """Latin proves nothing: the words swept must include some that carry a
-    combining mark, or the filters above have quietly dropped them."""
+def test_the_sweep_reads_back_words_that_carry_combining_marks():
+    """Latin proves nothing: on the token backend, the words actually read
+    back must include some with a combining mark, and from Python 3.12 no
+    case may be set aside."""
+    marked, set_aside = [], 0
+    for code in LANGUAGES:
+        readable, gap = split_by_gap_1(code, False, cases(code, "hard"))
+        set_aside += len(gap)
+        marked += [
+            f"{code}:{word}"
+            for word, _, _ in readable
+            if any(unicodedata.category(ch) in ("Mn", "Mc") for ch in word)
+        ]
     if PURE_PYTHON_TOKENIZER:
-        pytest.skip(
-            f"words with combining marks are split by pure-Python tokenize ({GAP_1})"
-        )
-    marked = sorted(
-        f"{code}:{word}"
-        for code in LANGUAGES
-        for word in plain_name_words(code).values()
-        if any(unicodedata.category(ch) in ("Mn", "Mc") for ch in word)
-    )
-    assert marked, "no keyword's word with a combining mark is swept"
+        assert set_aside, "gap 1 should set cases aside on CPython 3.10 and 3.11"
+    else:
+        assert set_aside == 0, "no case is set aside from Python 3.12"
+        assert marked, "no word with a combining mark is read back"

@@ -34,6 +34,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The README says which names cannot be used in localized code: a pack's
+  word is as reserved as the English word it stands for, so a keyword's word
+  (Swedish `i` for `in`) cannot be a name. It points to the page that states
+  the rule in full.
 - Requires `legesher-core` and `legesher-i18n` 0.28.3 or later. An upgrade
   leaves an installed dependency alone while it meets the floor, so with the
   0.28.0 floors `pip install -U legesher` could keep `legesher-i18n` at 0.28.0
