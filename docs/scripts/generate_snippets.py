@@ -402,11 +402,16 @@ def load_pro_views(
         data = json.loads(path.read_text(encoding="utf-8"))
         lang = data.get("language")
         if lang != path.stem or lang not in languages or lang == "en":
-            _pro_error(path, f"language {lang!r} does not match a shipped pack named by the file")
+            _pro_error(
+                path,
+                f"language {lang!r} does not match a shipped pack named by the file",
+            )
         if data.get("mode_used") != "enhanced":
             _pro_error(path, "mode_used is not 'enhanced', so this is not model output")
         if data.get("reviewed") is not False:
-            _pro_error(path, "reviewed must be false: Pro views are unreviewed model output")
+            _pro_error(
+                path, "reviewed must be false: Pro views are unreviewed model output"
+            )
         for slug, entry in (data.get("files") or {}).items():
             if slug not in sources:
                 _pro_error(path, f"{slug} is not one of the onboarding examples")
@@ -415,7 +420,8 @@ def load_pro_views(
             views[slug][lang] = {
                 "code": _nfc(entry["code"]),
                 "identifier_glossary": {
-                    _nfc(k): _nfc(v) for k, v in (entry.get("identifier_glossary") or {}).items()
+                    _nfc(k): _nfc(v)
+                    for k, v in (entry.get("identifier_glossary") or {}).items()
                 },
                 "reviewed": False,
             }
@@ -450,7 +456,9 @@ def emit_onboarding(
     (out_dir / ONBOARDING_DIR).mkdir(parents=True, exist_ok=True)
     for slug, source in sources.items():
         variants = {
-            code: {"code": "".join(t for t, _ in categorize_tokens(source, bundles[code]))}
+            code: {
+                "code": "".join(t for t, _ in categorize_tokens(source, bundles[code]))
+            }
             for code in ordered
         }
         payload = {

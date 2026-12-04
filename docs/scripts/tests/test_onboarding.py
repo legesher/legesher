@@ -87,7 +87,11 @@ def _pro_file(src: Path, lang: str, files: dict, **overrides) -> Path:
 
 def _pro_entry(slug: str, code: str, glossary: dict | None = None) -> dict:
     english = (ONBOARDING / f"{slug}.py").read_text(encoding="utf-8")
-    return {"source_sha256": _sha(english), "code": code, "identifier_glossary": glossary or {}}
+    return {
+        "source_sha256": _sha(english),
+        "code": code,
+        "identifier_glossary": glossary or {},
+    }
 
 
 def test_the_three_onboarding_sources_exist_and_are_english_python():
@@ -126,10 +130,15 @@ def test_the_onboarding_sources_run_the_same_program_as_the_docs_samples():
 
 
 def test_onboarding_variants_are_emitted_for_every_language(emitted):
-    langs = [entry["code"] for entry in json.loads((emitted / "snippet-langs.json").read_text())]
+    langs = [
+        entry["code"]
+        for entry in json.loads((emitted / "snippet-langs.json").read_text())
+    ]
     for name in EXPECTED_FILES:
         slug = name.removesuffix(".py")
-        data = json.loads((emitted / "onboarding" / f"{slug}.json").read_text(encoding="utf-8"))
+        data = json.loads(
+            (emitted / "onboarding" / f"{slug}.json").read_text(encoding="utf-8")
+        )
         assert data["slug"] == slug
         assert data["file"] == name
         assert sorted(data["variants"]) == sorted(langs)
@@ -144,25 +153,36 @@ def test_community_variants_keep_names_comments_and_docstrings_as_written(emitte
     for name in EXPECTED_FILES:
         slug = name.removesuffix(".py")
         english = (ONBOARDING / name).read_text(encoding="utf-8")
-        data = json.loads((emitted / "onboarding" / f"{slug}.json").read_text(encoding="utf-8"))
+        data = json.loads(
+            (emitted / "onboarding" / f"{slug}.json").read_text(encoding="utf-8")
+        )
         for lang, variant in data["variants"].items():
-            expected = "".join(t for t, _ in generate_snippets.categorize_tokens(english, bundles[lang]))
+            expected = "".join(
+                t
+                for t, _ in generate_snippets.categorize_tokens(english, bundles[lang])
+            )
             assert variant["code"] == expected, f"{slug}/{lang}"
             for line in english.splitlines():
                 stripped = line.strip()
                 if stripped.startswith("#") or stripped.startswith('"""'):
-                    assert stripped in variant["code"], f"{slug}/{lang}: {stripped!r} changed"
+                    assert stripped in variant["code"], (
+                        f"{slug}/{lang}: {stripped!r} changed"
+                    )
             for localized in glossaries.get(lang, {}).get(slug, {}).values():
                 if localized not in english:
-                    assert localized not in variant["code"], f"{slug}/{lang}: glossary word {localized!r} applied"
+                    assert localized not in variant["code"], (
+                        f"{slug}/{lang}: glossary word {localized!r} applied"
+                    )
 
 
-def test_docs_snippets_and_the_playground_samples_are_unchanged_by_the_onboarding_copies(emitted):
+def test_docs_snippets_and_the_playground_samples_are_unchanged_by_the_onboarding_copies(
+    emitted,
+):
     committed = DOCS / "generated" / "snippets"
     for path in sorted(committed.glob("*.json")):
-        assert (emitted / "snippets" / path.name).read_text(encoding="utf-8") == path.read_text(
+        assert (emitted / "snippets" / path.name).read_text(
             encoding="utf-8"
-        ), path.name
+        ) == path.read_text(encoding="utf-8"), path.name
     assert sorted(p.name for p in (emitted / "snippets").glob("*.json")) == sorted(
         p.name for p in committed.glob("*.json")
     )
@@ -173,24 +193,36 @@ def test_no_pro_view_is_emitted_without_a_model_output_file(tmp_path):
     proc = _run_generator(src, tmp_path / "out")
     assert proc.returncode == 0, proc.stderr
     for name in EXPECTED_FILES:
-        data = json.loads((tmp_path / "out" / "onboarding" / name.replace(".py", ".json")).read_text())
+        data = json.loads(
+            (tmp_path / "out" / "onboarding" / name.replace(".py", ".json")).read_text()
+        )
         assert data["pro"] == {}
 
 
 def test_a_current_pro_view_is_carried_through_byte_for_byte(tmp_path):
     src = _copy_snippets(tmp_path)
     code = f"{SINHALA_ZWJ} = 1\n"
-    _pro_file(src, "si", {"hello-world": _pro_entry("hello-world", code, {"greet": SINHALA_ZWJ})})
+    _pro_file(
+        src,
+        "si",
+        {"hello-world": _pro_entry("hello-world", code, {"greet": SINHALA_ZWJ})},
+    )
     proc = _run_generator(src, tmp_path / "out")
     assert proc.returncode == 0, proc.stderr
-    data = json.loads((tmp_path / "out" / "onboarding" / "hello-world.json").read_text(encoding="utf-8"))
+    data = json.loads(
+        (tmp_path / "out" / "onboarding" / "hello-world.json").read_text(
+            encoding="utf-8"
+        )
+    )
     pro = data["pro"]["si"]
     assert pro["code"].encode("utf-8") == code.encode("utf-8")
     assert unicodedata.is_normalized("NFC", pro["code"])
     assert pro["identifier_glossary"] == {"greet": SINHALA_ZWJ}
     assert pro["reviewed"] is False
     assert data["pro_note"]
-    other = json.loads((tmp_path / "out" / "onboarding" / "loops.json").read_text(encoding="utf-8"))
+    other = json.loads(
+        (tmp_path / "out" / "onboarding" / "loops.json").read_text(encoding="utf-8")
+    )
     assert other["pro"] == {}
 
 
@@ -213,7 +245,9 @@ def test_a_pro_view_made_from_an_older_source_fails_the_build(tmp_path):
         ({"language": "xx"}, "language"),
     ],
 )
-def test_a_pro_file_without_the_model_output_markers_fails_the_build(tmp_path, overrides, needle):
+def test_a_pro_file_without_the_model_output_markers_fails_the_build(
+    tmp_path, overrides, needle
+):
     src = _copy_snippets(tmp_path)
     path = _pro_file(src, "si", {"loops": _pro_entry("loops", "x = 1\n")}, **overrides)
     proc = _run_generator(src, tmp_path / "out")
