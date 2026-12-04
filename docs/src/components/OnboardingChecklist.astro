@@ -1,0 +1,246 @@
+---
+// The Onboarding Checklist: a progress line and four steps the reader ticks.
+// The docs site does not know who is signed in, so the reader marks each step
+// done. Ticks are remembered in this browser only (localStorage), and the page
+// works the same when storage is blocked: the ticks then last until the page
+// is left.
+import { Code } from '@astrojs/starlight/components';
+import { CHECKLIST_STEPS, CHECKLIST_STORAGE_KEY, SETUP_WAYS } from '../onboarding/steps';
+
+const SIGN_UP = 'https://app.legesher.io/signup';
+const REPOSITORIES = 'https://app.legesher.io/repositories';
+const total = CHECKLIST_STEPS.length;
+---
+
+<section class="onb-checklist not-content" aria-labelledby="onb-checklist-title" data-storage-key={CHECKLIST_STORAGE_KEY}>
+  <div class="onb-head">
+    <h2 id="onb-checklist-title">Onboarding Checklist</h2>
+    <p class="onb-progress-text" id="onb-progress-text" aria-live="polite">0 of {total} done</p>
+    <div
+      class="onb-meter"
+      role="progressbar"
+      aria-labelledby="onb-progress-text"
+      aria-valuemin="0"
+      aria-valuemax={total}
+      aria-valuenow="0"
+    >
+      <i></i>
+    </div>
+  </div>
+  <ol class="onb-steps">
+    {
+      CHECKLIST_STEPS.map((step) => (
+        <li class="onb-step" data-step={step.id}>
+          <input type="checkbox" class="onb-tick" id={`onb-step-${step.id}`} data-step={step.id} />
+          <div class="onb-step-body">
+            <label class="onb-step-title" for={`onb-step-${step.id}`}>
+              {step.title}
+            </label>
+            {step.id === 'account' && (
+              <p class="onb-step-action">
+                <a href={SIGN_UP}>Create an account</a>
+              </p>
+            )}
+            {step.id === 'languages' && (
+              <p class="onb-step-action">
+                <a href="/reference/supported-languages/">See the supported languages</a>
+              </p>
+            )}
+            {step.id === 'setup' && (
+              <div class="onb-ways">
+                {SETUP_WAYS.map((way) => (
+                  <div class="onb-way" data-way={way.id}>
+                    <p class="onb-way-title">{way.title}</p>
+                    <Code code={way.command} lang="bash" wrap />
+                  </div>
+                ))}
+              </div>
+            )}
+            {step.id === 'repository' && (
+              <p class="onb-step-action">
+                <a href={REPOSITORIES}>Open Repositories</a>
+              </p>
+            )}
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.onb-checklist');
+  if (root) {
+    const key = root.dataset.storageKey ?? '';
+    const ticks = Array.from(root.querySelectorAll<HTMLInputElement>('.onb-tick'));
+    const ids = ticks.map((t) => t.dataset.step ?? '');
+    const text = root.querySelector('.onb-progress-text');
+    const meter = root.querySelector<HTMLElement>('.onb-meter');
+
+    // Storage can be missing, blocked or hold something else: every access is
+    // guarded, and anything that is not a record of known steps is ignored.
+    const read = (): Set<string> => {
+      try {
+        const value = JSON.parse(localStorage.getItem(key) ?? '{}');
+        if (value && typeof value === 'object' && !Array.isArray(value)) {
+          return new Set(ids.filter((id) => (value as Record<string, unknown>)[id] === true));
+        }
+      } catch {
+        /* no storage, or not our record */
+      }
+      return new Set();
+    };
+    const write = (done: Set<string>) => {
+      try {
+        localStorage.setItem(key, JSON.stringify(Object.fromEntries(ids.filter((id) => done.has(id)).map((id) => [id, true]))));
+      } catch {
+        /* no storage: the ticks last until the page is left */
+      }
+    };
+    const render = () => {
+      const count = ticks.filter((t) => t.checked).length;
+      if (text) text.textContent = `${count} of ${ticks.length} done`;
+      if (meter) {
+        meter.setAttribute('aria-valuenow', String(count));
+        meter.style.setProperty('--onb-done', String(count / ticks.length));
+      }
+    };
+
+    const done = read();
+    for (const tick of ticks) {
+      tick.checked = done.has(tick.dataset.step ?? '');
+      tick.addEventListener('change', () => {
+        const id = tick.dataset.step ?? '';
+        if (tick.checked) done.add(id);
+        else done.delete(id);
+        write(done);
+        render();
+      });
+    }
+    render();
+  }
+</script>
+
+<style>
+  .onb-checklist {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    overflow: hidden;
+  }
+  .onb-head {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+  }
+  .onb-head h2 {
+    margin: 0;
+    font-size: var(--sl-text-h4);
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  .onb-progress-text {
+    margin: 0.25rem 0 0;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+  .onb-meter {
+    --onb-done: 0;
+    height: 0.5rem;
+    margin-top: 0.6rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 999rem;
+    background: var(--sl-color-gray-6);
+    overflow: hidden;
+  }
+  .onb-meter i {
+    display: block;
+    height: 100%;
+    width: calc(var(--onb-done) * 100%);
+    background: var(--sl-color-text-accent);
+    transition: width 0.2s ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .onb-meter i {
+      transition: none;
+    }
+  }
+  .onb-steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .onb-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    padding: 1rem 1.25rem;
+  }
+  .onb-step + .onb-step {
+    border-top: 1px solid var(--sl-color-gray-5);
+  }
+  .onb-tick {
+    flex: none;
+    appearance: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 50%;
+    background: var(--sl-color-bg);
+    cursor: pointer;
+  }
+  .onb-tick:checked {
+    border-color: var(--sl-color-text-accent);
+    background: var(--sl-color-text-accent)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+      center / 0.9rem no-repeat;
+  }
+  .onb-tick:focus-visible {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
+  }
+  .onb-step-body {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .onb-step-title {
+    display: block;
+    padding-top: 0.1rem;
+    font-weight: 600;
+    color: var(--sl-color-white);
+    cursor: pointer;
+  }
+  .onb-step:has(.onb-tick:checked) .onb-step-title {
+    color: var(--sl-color-gray-3);
+  }
+  .onb-step-action {
+    margin: 0.35rem 0 0;
+    font-size: var(--sl-text-sm);
+  }
+  .onb-step-action a {
+    color: var(--sl-color-text-accent);
+  }
+  .onb-ways {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+  .onb-way {
+    min-width: 0;
+    padding: 0.75rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background: var(--sl-color-gray-6);
+  }
+  .onb-way-title {
+    margin: 0 0 0.5rem;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  @media (max-width: 50rem) {
+    .onb-ways {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

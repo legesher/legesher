@@ -41,6 +41,7 @@ export default defineConfig({
 			],
 			customCss: ['./src/styles/custom.css'],
 			components: {
+				PageTitle: './src/components/PageTitle.astro',
 				Sidebar: './src/components/Sidebar.astro',
 				SocialIcons: './src/components/SocialIcons.astro',
 			},
@@ -86,6 +87,7 @@ export default defineConfig({
 							translations: { es: 'Inicio rápido', ar: 'البدء السريع' },
 							slug: 'getting-started',
 						},
+						{ label: 'Onboarding', slug: 'onboarding' },
 						{
 							label: 'Playground',
 							translations: { es: 'Zona de pruebas', ar: 'ساحة التجريب' },

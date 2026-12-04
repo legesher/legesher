@@ -87,3 +87,14 @@
 	border-color: var(--lg-badge-review-border);
 	color: var(--lg-badge-review-text);
 }
+
+/*
+ * The onboarding page sets its playground side by side, so its column takes
+ * the room a table of contents would. Only a page holding .onb-wide changes.
+ */
+:root:has(.onb-wide) {
+	--sl-content-width: 60rem;
+}
+.onb-wide > * + * {
+	margin-top: 2rem;
+}

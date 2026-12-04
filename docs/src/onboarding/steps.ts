@@ -1,0 +1,119 @@
+// What the onboarding page offers, as data. Every command and config here is
+// copied from a published document, named in `source`, and
+// tests/onboarding.spec.ts checks each one against that document, so a step
+// that is not documented cannot appear on the page.
+
+/** One way to connect an AI agent to Legesher's MCP server. */
+export interface Agent {
+  id: string;
+  /** The client's name, as the MCP server's README heads its section. */
+  name: string;
+  /** Where the config goes, as the README says it (inline code in backticks). */
+  where: string | null;
+  /** The command or the config. JSON configs leave out the optional `env` block. */
+  code: string;
+  lang: 'bash' | 'json';
+}
+
+const MCP_README = 'libs/mcp/README.md';
+
+const mcpServers = JSON.stringify(
+  { mcpServers: { legesher: { command: 'uvx', args: ['legesher-mcp'] } } },
+  null,
+  2,
+);
+
+/** The clients in the order the README's "Client configuration" lists them. */
+export const AGENTS: Agent[] = [
+  {
+    id: 'claude-desktop',
+    name: 'Claude Desktop',
+    where: '`claude_desktop_config.json` (Settings → Developer → Edit Config)',
+    code: mcpServers,
+    lang: 'json',
+  },
+  {
+    id: 'claude-code',
+    name: 'Claude Code',
+    where: null,
+    code: 'claude mcp add legesher -- uvx legesher-mcp',
+    lang: 'bash',
+  },
+  {
+    id: 'cursor',
+    name: 'Cursor',
+    where: '`.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global)',
+    code: mcpServers,
+    lang: 'json',
+  },
+  {
+    id: 'vs-code',
+    name: 'VS Code',
+    where:
+      '`.vscode/mcp.json` (workspace) or the user-level `mcp.json` (Command Palette: *MCP: Open User Configuration*)',
+    code: JSON.stringify(
+      { servers: { legesher: { type: 'stdio', command: 'uvx', args: ['legesher-mcp'] } } },
+      null,
+      2,
+    ),
+    lang: 'json',
+  },
+  {
+    id: 'zed',
+    name: 'Zed',
+    where: '`settings.json` → `context_servers`',
+    code: JSON.stringify(
+      { context_servers: { legesher: { command: { path: 'uvx', args: ['legesher-mcp'] } } } },
+      null,
+      2,
+    ),
+    lang: 'json',
+  },
+];
+
+export const AGENTS_SOURCE = MCP_README;
+
+/** The three ways to set up, in step 3 of the checklist: a title and a command. */
+export interface SetupWay {
+  id: string;
+  title: string;
+  command: string;
+  /** The repository file that gives this command. */
+  source: string;
+}
+
+export const SETUP_WAYS: SetupWay[] = [
+  {
+    id: 'ide',
+    title: 'IDE Extension',
+    command: 'code --install-extension legesher.legesher-vscode',
+    source: 'docs/src/content/docs/getting-started.mdx',
+  },
+  {
+    id: 'terminal',
+    title: 'Terminal',
+    command: 'pip install legesher',
+    source: 'libs/legesher/README.md',
+  },
+  {
+    id: 'assistant',
+    title: 'AI assistant',
+    command: 'claude mcp add legesher -- uvx legesher-mcp',
+    source: MCP_README,
+  },
+];
+
+export interface ChecklistStep {
+  id: string;
+  title: string;
+}
+
+export const CHECKLIST_STEPS: ChecklistStep[] = [
+  { id: 'account', title: 'Create your account' },
+  { id: 'languages', title: 'Choose your languages' },
+  { id: 'setup', title: 'Set up where you code' },
+  { id: 'repository', title: 'Connect a repository' },
+];
+
+/** The ticks live in this browser only, under this key. */
+export const CHECKLIST_STORAGE_KEY = 'legesher-onboarding-checklist';
