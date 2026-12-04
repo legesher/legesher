@@ -64,6 +64,7 @@ for its options.
 | --- | --- |
 | `verify_pack_regen.py` | Checks that regenerating from the database reproduces the shipped pack files |
 | `audit_collisions.py` | Finds two terms that share a word, in the database and in the packs |
+| `collision_exposure.py` | Advisory: how many names in real code each pack's words take, beside a git revision |
 | `translate/screen_terms.py` | The term-screening harness; `--gate` fails when a pack changed since it was last screened |
 | `analyze/analyze_packs.py` | Reports multi-word, punctuated and duplicate translations across the packs |
 | `require_pack_version_bump.py` | Refuses a pack change that has no version bump |
