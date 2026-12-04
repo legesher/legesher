@@ -31,6 +31,8 @@ curl https://api.legesher.io/v1/languages
 | `pack_available` | Whether a Python language pack is installed for the language.                  |
 
 A new pack starts as `experimental`.
+The rest of these docs name a pack's review stages experimental, reviewed and official; the API reports a reviewed
+or official pack as `available`. Every pack is experimental today.
 [Supported Languages](/reference/supported-languages/) lists every language.
 
 ## Read a language's terms

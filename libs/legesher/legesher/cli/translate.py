@@ -11,11 +11,9 @@ Example:
 
 import io
 import json
-import keyword
 import shutil
 import sys
 import tokenize
-import warnings
 from dataclasses import dataclass
 from importlib.resources import files as resource_files
 from pathlib import Path
@@ -31,8 +29,13 @@ from legesher.keyword_names import note_lines as keyword_name_lines
 from legesher_core import TokenTranslator
 from legesher_core.exceptions import TranslationError
 from legesher_core.keyword_names import keyword_words_used_as_names
-from legesher_core.name_positions import SOFT_KEYWORDS
-from legesher_core.round_trip import Layer, verify_round_trip
+from legesher_core.round_trip import (
+    Layer,
+    colliding_names,
+    compiles,
+    term_kind,
+    verify_round_trip,
+)
 from legesher_core.utils import normalize_newlines
 
 
@@ -101,14 +104,6 @@ class _Collisions:
 _BOM = "\ufeff"
 
 
-def _tokens(source: str) -> list[tokenize.TokenInfo] | None:
-    """The tokens of ``source``, or None when it does not tokenize whole."""
-    try:
-        return list(tokenize.generate_tokens(io.StringIO(source).readline))
-    except (tokenize.TokenError, SyntaxError):
-        return None
-
-
 def _names_by_line(source: str) -> dict[int, list[tokenize.TokenInfo]]:
     """The NAME tokens of ``source``, grouped by the line each starts on."""
     names: dict[int, list[tokenize.TokenInfo]] = {}
@@ -120,24 +115,6 @@ def _names_by_line(source: str) -> dict[int, list[tokenize.TokenInfo]]:
         # Unfinished source: the names read so far are still the names.
         pass
     return names
-
-
-def _compiles(source: str) -> bool:
-    """Whether ``source`` compiles as Python on the running interpreter.
-
-    Compiled, never run, and with Python's own warnings kept off the
-    terminal: an invalid escape in the author's string is theirs to hear
-    about from Python, not from this check. A file the interpreter cannot
-    compile for a reason other than its syntax (a null byte, an expression
-    too deep for the compiler) counts as not compiling.
-    """
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            compile(source, "<translated back>", "exec")
-    except (SyntaxError, ValueError, RecursionError, MemoryError, OverflowError):
-        return False
-    return True
 
 
 class _CollisionCheck:
@@ -183,34 +160,19 @@ class _CollisionCheck:
             else:
                 found[key] = _CollidingName(name, reads_as, [(line, column)])
 
-        written, sent, back = _tokens(read), _tokens(forward), _tokens(returned)
-        if (
-            written is not None
-            and sent is not None
-            and back is not None
-            and len(written) == len(sent) == len(back)
-        ):
-            # Translation swaps one token for one, so the three line up. A
-            # name collides when it went out as written and came back as
-            # another word; a pack word that went out translated is not one.
-            for before, out, after in zip(written, sent, back):
-                if (
-                    before.type == tokenize.NAME
-                    and out.string == before.string
-                    and after.string != before.string
-                ):
-                    record(
-                        before.string,
-                        after.string,
-                        before.start[0],
-                        before.start[1] + 1,
-                    )
+        # Translation swaps one token for one, so the three line up
+        # (legesher_core.round_trip.colliding_names); where they do not, the
+        # round-trip check's collision lines say where.
+        names = colliding_names(read, forward, returned)
+        if names is not None:
+            for item in names:
+                record(item.name, item.reads_as, item.line, item.column)
         else:
             self._find_by_line(read, forward, returned, record)
         if not found:
             return _Collisions([])
-        compiles = _compiles(returned) if _compiles(read) else None
-        return _Collisions(list(found.values()), compiles=compiles)
+        still_compiles = compiles(returned) if compiles(read) else None
+        return _Collisions(list(found.values()), compiles=still_compiles)
 
     def _find_by_line(self, read: str, forward: str, returned: str, record) -> None:
         """The fallback for tokens that do not pair up (CPython 3.10 and 3.11
@@ -271,12 +233,9 @@ def _collision_warning(
             "the language pack, so it reads differently when translated back "
             "to English."
         )
-    if keyword.iskeyword(item.reads_as) or item.reads_as in SOFT_KEYWORDS:
-        kind = "the keyword "
-    elif item.reads_as in translator.mapper.builtin_map:
-        kind = "the built-in name "
-    else:
-        kind = ""
+    kind = {"keyword": "the keyword ", "builtin": "the built-in name "}.get(
+        term_kind(item.reads_as, translator.mapper) or "", ""
+    )
     places = "" if item.count == 1 else f" ({item.count} places)"
     return (
         f"Warning: {where}: the name '{item.name}' is also {language} for "

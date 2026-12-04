@@ -11,7 +11,7 @@ import sys
 import tokenize
 import unicodedata
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from .cultural_comments import CulturalCommentParser
 from .exceptions import InvalidCodeError
@@ -20,6 +20,9 @@ from .native_digits import read_native_code
 from .token_mapper import TokenMapper
 from .types import CulturalCommentMetadata
 from .utils import validate_utf8_encoding, normalize_newlines
+
+if TYPE_CHECKING:
+    from legesher_i18n.pack_loader import LanguagePack
 
 # Configure logger
 logger = logging.getLogger(__name__)
@@ -468,7 +471,7 @@ class TokenTranslator:
             Concurrent calls are thread-safe.
         """
         # Import here to avoid circular dependency
-        from legesher_i18n import CANONICAL_LANGUAGE, LanguagePackLoader
+        from legesher_i18n import LanguagePackLoader
 
         # Auto-detect Python version if not provided
         if python_version is None:
@@ -484,6 +487,22 @@ class TokenTranslator:
             f"Loaded language pack: {pack.language} ({len(pack.keywords)} keywords, "
             f"{len(pack.builtins)} builtins) for Python {pack.version}"
         )
+        return cls.from_pack(pack, python_version)
+
+    @classmethod
+    def from_pack(
+        cls, pack: "LanguagePack", python_version: str | None = None
+    ) -> "TokenTranslator":
+        """Create a translator from a language pack already loaded.
+
+        The tables come from ``pack`` (a ``legesher_i18n`` ``LanguagePack``):
+        its keywords, its builtins with its exceptions merged in, and its
+        implicit parameters. ``python_version`` defaults to the pack's own.
+        :meth:`from_language_pack` loads the pack and calls this, so a pack
+        loaded some other way (another version's tables, a test's own pack)
+        gives the same translator the default loader would.
+        """
+        from legesher_i18n import CANONICAL_LANGUAGE
 
         # Merge exceptions into builtin_map (PascalCase remapping)
         from .utils import merge_exception_translations
@@ -502,7 +521,7 @@ class TokenTranslator:
             keyword_map=pack.keywords,
             builtin_map=builtin_map,
             implicit_param_map=implicit_param_map,
-            python_version=python_version,
+            python_version=python_version or pack.version,
             source_language=CANONICAL_LANGUAGE,
             target_language=pack.language,
         )
