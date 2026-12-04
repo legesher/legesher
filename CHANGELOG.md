@@ -24,7 +24,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   default) and reads it back, then gives the share of files that no longer
   compile or that compile but differ, and the words responsible. With
   `--changed-since origin/main` it reports the packs a change touches beside
-  their words where the branch left `origin/main`. It never blocks.
+  their words where the branch left `origin/main`. It never blocks. Taking a
+  pack from a revision always goes through tarfile's `data` filter; a Python
+  without extraction filters (before 3.10.12 and 3.11.4) refuses instead of
+  extracting unfiltered.
 
 - **docs**: a Legesher Bridge API section on docs.legesher.io. Five guide pages
   (overview and first request, keys and sign-in, errors and limits, languages,

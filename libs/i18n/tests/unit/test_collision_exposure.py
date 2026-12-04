@@ -400,6 +400,16 @@ def test_an_archive_with_a_link_out_of_the_tree_is_refused(pack_repo, tmp_path):
         pack_at(commit, language, tmp_path / "out", repo)
 
 
+def test_no_extraction_without_tarfile_filters(pack_repo, tmp_path, monkeypatch):
+    """Without tarfile's extraction filters there is no unfiltered fallback:
+    pack_at refuses, and the base row says why."""
+    repo, commit, language, *_ = pack_repo
+    monkeypatch.delattr(tarfile, "data_filter")
+    with pytest.raises(RuntimeError, match="extraction filters"):
+        pack_at(commit, language, tmp_path / "out", repo)
+    assert not (tmp_path / "out").exists()
+
+
 def test_a_pack_that_cannot_load_is_a_row_not_a_crash(tmp_path, capsys):
     (tmp_path / "a.py").write_text("x = 1\n", encoding="utf-8")
     language = LANGUAGES[0]
