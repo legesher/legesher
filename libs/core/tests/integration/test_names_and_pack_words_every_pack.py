@@ -28,9 +28,10 @@ builtin or implicit parameter).
 
 CPython 3.10 and 3.11 split a word that carries a combining mark
 (``tests/interpreter_gaps.py`` gap 1, CORE-2192), and the token backend then
-cannot read it back. Those cases are not dropped: on the token backend they
-are a strict xfail of their own, naming the ticket, and the tree-sitter
-backend checks every word on every interpreter.
+cannot read it back. No case is dropped: every case runs, a token-backend
+case on those interpreters may differ only where gap 1 explains it, and a
+last test fails when gap 1 stops explaining anything, so a fix announces
+itself. The tree-sitter backend checks every word on every interpreter.
 """
 
 from __future__ import annotations
@@ -86,7 +87,9 @@ KEPT_POSITIONS: tuple[tuple[str, dict[str, str]], ...] = (
     ("zqx.{w} = 1\n", {"import": "zqx.import = 1\n"}),
     ("import {w}\n", {"as": "import as\n"}),
     ("from {w} import zqx\n", {"import": "from import import zqx\n"}),
+    ("from zqa.{w} import zqx\n", {"import": "from zqa.import import zqx\n"}),
     ("import zqa.{w}\n", {}),
+    ("import zqa, {w}\n", {"as": "import zqa, as\n"}),
     ("import {w}\nzqy = {w}.path\n", {"as": "import as\nzqy = as.path\n"}),
 )
 
@@ -103,6 +106,17 @@ KEPT_UNLESS_BOUND = ("zqx.{w} = 1\n", "zqf({w}=1)\n", "import {w}\n")
 
 #: The file binds the name, so it reads as the word's term after a dot too.
 BOUND_THEN_DOT = ("{w} = 1\nzqx.{w} = 2\n", "{k} = 1\nzqx.{k} = 2\n")
+
+#: English soft keywords used as names: ``(English source, its localized
+#: text)``, with ``{m}`` and ``{c}`` the pack's words for ``match`` and
+#: ``case``. Each comes back to English unchanged.
+ENGLISH_SOFT_NAMES = (
+    ("zqr.match(zqp)\n", "zqr.match(zqp)\n"),
+    ("zqf(match=1)\n", "zqf(match=1)\n"),
+    ("match = zqr.match(zqp)\n", "{m} = zqr.{m}(zqp)\n"),
+    ("zqf(case=1)\n", "zqf(case=1)\n"),
+    ("case = 1\n", "{c} = 1\n"),
+)
 
 
 @functools.cache
@@ -140,7 +154,8 @@ def words(code: str, kind: str) -> tuple[tuple[str, str], ...]:
     elif kind == "soft":
         table = {k: (loaded.keywords or {}).get(k) for k in keyword.softkwlist}
     else:
-        table = dict(loaded.builtins or {})
+        # Builtins and exceptions, as the engine holds them.
+        table = dict(translators(code, False)[0].mapper.builtin_map)
     return tuple(
         (english, word)
         for english, word in sorted(table.items())
@@ -177,36 +192,31 @@ def cases(code: str, kind: str) -> list[tuple[str, str, str]]:
     return out
 
 
-def split_by_gap_1(
-    code: str, tree_sitter: bool, all_cases: list[tuple[str, str, str]]
-) -> tuple[list[tuple[str, str, str]], list[tuple[str, str, str]]]:
-    """The cases the running backend can read back, and the gap-1 ones.
-
-    Only the token backend on CPython 3.10 and 3.11 has gap-1 cases: the
-    word itself, or another pack word in the localized text, is split.
-    """
+def gap_1(code: str, tree_sitter: bool, word: str, source: str) -> bool:
+    """Whether gap 1 can explain a miss: only the token backend on CPython
+    3.10 and 3.11, when the word or another pack word in the localized text
+    is split."""
     if tree_sitter or not PURE_PYTHON_TOKENIZER:
-        return all_cases, []
-    forward, _ = translators(code, tree_sitter)
-    readable, gap = [], []
-    for case in all_cases:
-        word, source, _ = case
-        native = forward.translate_code(source)
-        split = fragmenting_renderings([word]) or translated_fragments(source, native)
-        (gap if split else readable).append(case)
-    return readable, gap
+        return False
+    native = translators(code, tree_sitter)[0].translate_code(source)
+    return bool(fragmenting_renderings([word]) or translated_fragments(source, native))
 
 
-def mismatches(
-    code: str, tree_sitter: bool, checked: list[tuple[str, str, str]]
-) -> list[str]:
+def check(code: str, kind: str, tree_sitter: bool) -> tuple[list[str], int]:
+    """Every case that does not read as the page says, and how many cases gap
+    1 explains. A case gap 1 explains is allowed to differ, case by case; one
+    it does not explain is wrong."""
     forward, back = translators(code, tree_sitter)
-    wrong = []
-    for _, source, expected in checked:
+    wrong, explained = [], 0
+    for word, source, expected in cases(code, kind):
         returned = back.translate_code(forward.translate_code(source))
-        if returned != expected:
-            wrong.append(f"{source!r} came back as {returned!r}, not {expected!r}")
-    return wrong
+        if returned == expected:
+            continue
+        if gap_1(code, tree_sitter, word, source):
+            explained += 1
+            continue
+        wrong.append(f"{source!r} came back as {returned!r}, not {expected!r}")
+    return wrong, explained
 
 
 BACKENDS = pytest.mark.parametrize(
@@ -219,16 +229,10 @@ KINDS = pytest.mark.parametrize("kind", ["hard", "soft", "builtin"])
 @KINDS
 @pytest.mark.parametrize("code", LANGUAGES)
 def test_the_page_holds_for_every_word_of_the_pack(code, kind, tree_sitter):
-    all_cases = cases(code, kind)
-    if not all_cases:
+    if not cases(code, kind):
         assert kind != "hard", f"{code}: no hard keyword's word can be a plain name"
         pytest.skip(f"{code}: no {kind} word can be a plain name in English source")
-    readable, _ = split_by_gap_1(code, tree_sitter, all_cases)
-    if not readable:
-        pytest.skip(
-            f"{code}: every case is split on this interpreter; the gap-1 test pins them"
-        )
-    wrong = mismatches(code, tree_sitter, readable)
+    wrong, _ = check(code, kind, tree_sitter)
     assert not wrong, (
         f"{code} ({kind}): the engine no longer does what "
         "libs/core/docs/names-and-pack-words.md says. If that is intended "
@@ -237,33 +241,53 @@ def test_the_page_holds_for_every_word_of_the_pack(code, kind, tree_sitter):
     )
 
 
-@KINDS
+@BACKENDS
 @pytest.mark.parametrize("code", LANGUAGES)
-def test_gap_1_cases_on_the_token_backend(code, kind, request):
-    """The cases :func:`split_by_gap_1` sets aside are a known failure, not
-    a skip: a strict xfail, so a fix (or a floor of Python 3.12) reports."""
-    _, gap = split_by_gap_1(code, False, cases(code, kind))
-    if not gap:
-        pytest.skip(f"{code}: no {kind} case is split on Python {RUNNING_VERSION}")
-    request.applymarker(pytest.mark.xfail(strict=True, reason=GAP_1))
-    assert not mismatches(code, False, gap)
+def test_english_soft_keywords_used_as_names(code, tree_sitter):
+    """``match`` and ``case`` as English names: kept after a dot and as a
+    keyword-argument name, shown as the pack's word where the file binds
+    them, and back to English unchanged either way."""
+    forward, back = translators(code, tree_sitter)
+    words = {
+        "m": forward.mapper.keyword_map.get("match"),
+        "c": forward.mapper.keyword_map.get("case"),
+    }
+    if not all(words.values()):
+        pytest.skip(f"{code}: no word for match or case")
+    wrong = []
+    for source, localized in ENGLISH_SOFT_NAMES:
+        expected = localized.format(**words)
+        native = forward.translate_code(source)
+        returned = back.translate_code(native)
+        if native == expected and returned == source:
+            continue
+        if gap_1(code, tree_sitter, words["m"], source) or gap_1(
+            code, tree_sitter, words["c"], source
+        ):
+            continue
+        wrong.append(f"{source!r} -> {native!r} -> {returned!r}, not {expected!r}")
+    assert not wrong, f"{code}:\n" + "\n".join(wrong)
 
 
-def test_the_sweep_reads_back_words_that_carry_combining_marks():
-    """Latin proves nothing: on the token backend, the words actually read
-    back must include some with a combining mark, and from Python 3.12 no
-    case may be set aside."""
-    marked, set_aside = [], 0
-    for code in LANGUAGES:
-        readable, gap = split_by_gap_1(code, False, cases(code, "hard"))
-        set_aside += len(gap)
-        marked += [
+def test_the_sweep_reaches_marked_words_and_gap_1_stays_earned():
+    """Latin proves nothing, and the gap-1 allowance must stay earned.
+
+    Every kind of word includes some with a combining mark. From Python 3.12
+    gap 1 explains nothing; on 3.10 and 3.11 it explains some cases on the
+    token backend, and when it explains none, CORE-2192 is fixed and the
+    allowance should go.
+    """
+    explained = 0
+    for kind in ("hard", "soft", "builtin"):
+        marked = [
             f"{code}:{word}"
-            for word, _, _ in readable
+            for code in LANGUAGES
+            for _, word in words(code, kind)
             if any(unicodedata.category(ch) in ("Mn", "Mc") for ch in word)
         ]
+        assert marked, f"no {kind} word with a combining mark is swept"
+        explained += sum(check(code, kind, False)[1] for code in LANGUAGES)
     if PURE_PYTHON_TOKENIZER:
-        assert set_aside, "gap 1 should set cases aside on CPython 3.10 and 3.11"
+        assert explained, f"{GAP_1}: it explains no case any more; drop the allowance"
     else:
-        assert set_aside == 0, "no case is set aside from Python 3.12"
-        assert marked, "no word with a combining mark is read back"
+        assert explained == 0

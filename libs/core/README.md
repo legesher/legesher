@@ -13,8 +13,8 @@ Production-ready translation engine for multilingual Python with two complete tr
 - **Round-Trip**: On Python 3.12 and later, English → another language → English is byte-identical unless a
   name in the source is spelled like one of that language pack's words. A pack word is exactly as reserved as the
   English word it stands for, so a hard keyword's word (Swedish `i` for `in`) cannot be a name. On 3.10 and 3.11
-  the token backend also cannot read back words that carry combining marks, in 12 packs (CORE-2192). The rule,
-  where the engine does not yet follow it, and the 3.10 and 3.11 differences are in
+  the token backend also cannot read back words that carry combining marks (CORE-2192). The rule, where the
+  engine does not yet follow it, and the 3.10 and 3.11 differences are in
   [names-and-pack-words.md](https://github.com/legesher/legesher/blob/main/libs/core/docs/names-and-pack-words.md)
 - **RTL Languages**: Arabic, Hebrew, Persian, and Urdu translate like any other language. Values are stored in
   logical order with no bidi control characters, so display order is the terminal's or editor's to decide

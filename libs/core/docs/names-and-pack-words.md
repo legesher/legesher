@@ -35,8 +35,9 @@ version's words can conflict with a later version's words.
   file. See the CLI's README.
 - `legesher_core.round_trip.verify_round_trip` reports such a name under the layer `collision`
   (`round-trip-verification.md`).
-- `tests/integration/test_names_and_pack_words_every_pack.py` checks the statements below for every word of
-  every pack, read from the pack's own table, on both backends.
+- `tests/integration/test_names_and_pack_words_every_pack.py` checks the statements in the next section for
+  every keyword's, soft keyword's, builtin's and exception's word of every pack, read from the engine's own
+  tables, and for English `match` and `case` used as names, on both backends.
 
 ## Where the engine does not yet follow the rule
 
@@ -50,9 +51,9 @@ as written:
   `import a.i`);
 - before a dot, in a file that imports a module so named (`import i` then `i.path`).
 
-Three uses read as the keyword there instead, because the keyword itself can stand in that place: the word for
-`import` after a dot outside an import path (`from . import x`) and as the first name after `from`, and the
-word for `as` as the first name of a plain `import`.
+Two words read as the keyword in some of those places, because the keyword itself can stand there: the word for
+`import` after a dot outside an import (`from . import x`) and anywhere in the module path of a `from` statement,
+and the word for `as` as the first name of any clause of a plain `import` (`import a, as`).
 
 Everywhere else the word reads as the keyword: as an assignment target, a keyword-argument name, a class
 attribute, a function name, a `global` name, an `except ... as` name, a decorator, a name imported from a
@@ -101,7 +102,8 @@ both as strict xfails naming CORE-1840, so a change that resolves one shows as a
 
 ## Python 3.10 and 3.11
 
-- The default token backend cannot read back a word that carries a combining mark, in 12 packs (CORE-2192).
+- The default token backend cannot read back a word that carries a combining mark (CORE-2192), which affects
+  every pack written in a script that uses such marks.
   On those interpreters code in those languages does not come back from a round trip even when no name is
   spelled like a pack word. The tree-sitter backend reads these words.
 - The token backend leaves the code inside an f-string's braces as written (CORE-3029), so a keyword's word

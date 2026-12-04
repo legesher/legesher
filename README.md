@@ -195,9 +195,8 @@ See [libs/vs-code/README.md](libs/vs-code/README.md) for full documentation.
   name in the source is spelled like one of that language pack's words. A pack word is exactly as reserved as the
   English word it stands for: Swedish writes `in` as `i`, so `i` cannot be a variable in Swedish code, as `in`
   cannot be in English. `legesher translate` warns about each such name. On 3.10 and 3.11 the token backend also
-  cannot read back words that carry combining marks, in 12 packs (CORE-2192). The rule, where the engine does
-  not yet follow it, and the 3.10 and 3.11 differences are in
-  [names-and-pack-words.md](libs/core/docs/names-and-pack-words.md)
+  cannot read back words that carry combining marks (CORE-2192). The rule, where the engine does not yet follow
+  it, and the 3.10 and 3.11 differences are in [names-and-pack-words.md](libs/core/docs/names-and-pack-words.md)
 - **Format Preservation:** Maintains all indentation, blank lines, comments, docstrings
 - **Graceful Degradation:** Handles incomplete code and syntax errors
 

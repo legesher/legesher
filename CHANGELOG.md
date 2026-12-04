@@ -36,9 +36,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   language pack: the word is exactly as reserved as the English word it
   stands for, so a hard keyword's word (Swedish `i` for `in`) cannot be a
   name. The round-trip claim now says so, and what differs on Python 3.10
-  and 3.11, instead of promising a byte-identical trip for every file. `libs/core/docs/names-and-pack-words.md`
-  holds the rule and where the engine does not yet follow it, and a test
-  across every pack holds the page to the engine.
+  and 3.11, instead of promising a byte-identical trip for every file.
+  `libs/core/docs/names-and-pack-words.md` holds the rule and where the
+  engine does not yet follow it, and a test across every pack holds the page
+  to the engine.
 - **install**: the one-line installers install `legesher` 0.28.3 and
   `legesher-language-server` 0.3.1, with `legesher-core` and `legesher-i18n`
   0.28.3. Running one again over an earlier install upgrades it.
