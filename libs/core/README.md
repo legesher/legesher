@@ -10,8 +10,11 @@ Production-ready translation engine for multilingual Python with two complete tr
 - **Complete Keyword Translation**: All 39 Python keywords across 3.10-3.14
 - **56 Languages Supported**: Via independent language pack system
 - **Perfect Formatting**: Preserves indentation, comments, docstrings
-- **Round-Trip**: EN→ES→EN is byte-identical for the corpus the sweep covers; the known exceptions are listed as
-  strict xfails in `libs/mcp/tests/test_roundtrip_sweep.py`
+- **Round-Trip**: English → another language → English is byte-identical unless a name in the source is spelled
+  like one of that language pack's words. A pack word is exactly as reserved as the English word it stands for,
+  so a hard keyword's word (Swedish `i` for `in`) cannot be a name. The rule, and where the engine does not yet
+  follow it, are in
+  [names-and-pack-words.md](https://github.com/legesher/legesher/blob/main/libs/core/docs/names-and-pack-words.md)
 - **RTL Languages**: Arabic, Hebrew, Persian, and Urdu translate like any other language. Values are stored in
   logical order with no bidi control characters, so display order is the terminal's or editor's to decide
 - **Native Punctuation**: the Arabic comma and semicolon (`،` `؛`) and the fullwidth comma, semicolon, colon and

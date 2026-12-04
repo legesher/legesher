@@ -48,5 +48,5 @@ commands and the testing contract; this file covers what is specific to this pac
 - **The language server keeps its own copy of the renaming rule** (it does not depend on this package).
   Changing how names are renamed here fails `libs/language-server/tests/test_proxy_engine_parity.py` until the
   proxy follows.
-- Design notes: `libs/core/docs/` (round-trip verification, translation memory, repository attribution,
-  adding languages, the tree-sitter ADR).
+- Design notes: `libs/core/docs/` (round-trip verification, names spelled like a pack's words, translation
+  memory, repository attribution, adding languages, the tree-sitter ADR).

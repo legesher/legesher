@@ -337,7 +337,8 @@ languages = TreeSitterTranslator.list_available_languages()
 ✅ **Error Tolerance** - Handles incomplete code gracefully
 ✅ **Formatting Preservation** - Maintains exact whitespace, comments, indentation
 ✅ **Language Pack Integration** - Works with existing language packs
-✅ **Round-trip Translation** - EN → ES → EN produces equivalent code
+✅ **Round-trip Translation** - EN → ES → EN produces equivalent code, unless a name is spelled like a word of
+the pack (see [names-and-pack-words.md](../../docs/names-and-pack-words.md))
 
 ### Example: Round-trip Translation
 

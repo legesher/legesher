@@ -191,8 +191,11 @@ See [libs/vs-code/README.md](libs/vs-code/README.md) for full documentation.
 - **70 Exception Classes:** Translated exception hierarchy
 - **Two Translation Backends:** Token-based (pure stdlib, the default) and Tree-sitter (AST-based, behind the
   optional `treesitter` extra)
-- **Round-Trip:** EN→ES→EN is byte-identical for the corpus the sweep covers. The known exceptions are listed as
-  strict xfails in `libs/mcp/tests/test_roundtrip_sweep.py`, so a fix announces itself
+- **Round-Trip:** English → another language → English is byte-identical unless a name in the source is spelled
+  like one of that language pack's words. A pack word is exactly as reserved as the English word it stands for:
+  Swedish writes `in` as `i`, so `i` cannot be a variable in Swedish code, as `in` cannot be in English.
+  `legesher translate` warns about each such name. The rule and where the engine does not yet follow it are in
+  [names-and-pack-words.md](libs/core/docs/names-and-pack-words.md)
 - **Format Preservation:** Maintains all indentation, blank lines, comments, docstrings
 - **Graceful Degradation:** Handles incomplete code and syntax errors
 
