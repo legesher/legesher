@@ -41,7 +41,7 @@ def _enhanced(source: str, lang: str) -> dict:
         "translated_source": f"{SINHALA_ZWJ} = {len(source)}\n",
         "source_lang": "en",
         "target_lang": lang,
-        "python_version": "3.13",
+        "python_version": generate_snippets.runtime_python_version(),
         "pivoted": False,
         "mode_used": "enhanced",
         "mode_fallback": False,
@@ -263,3 +263,84 @@ def test_english_and_unknown_languages_are_refused(tmp_path, monkeypatch, capsys
     assert seen == []
     err = capsys.readouterr().err
     assert "en" in err and "xx" in err
+
+
+def test_a_result_flagged_as_fallback_is_never_saved_even_if_marked_enhanced(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setenv(pro.KEY_ENV, KEY)
+    src = _snippets_copy(tmp_path)
+
+    def flagged(body):
+        result = _enhanced(body["source"], "si")
+        result.update(mode_fallback=True, fallback_reason="model_budget_exhausted")
+        return FakeResponse(result)
+
+    code = pro.main(
+        ["--snippets", str(src), "--langs", "si", "--no-regenerate"],
+        urlopen=_opener(flagged),
+    )
+    assert code != 0
+    assert not (src / "onboarding" / "pro" / "si.json").exists()
+
+
+def test_a_result_for_another_python_version_is_never_saved(
+    tmp_path, monkeypatch, capsys
+):
+    """A pack can respell words between versions; Run needs the runtime's spelling."""
+    monkeypatch.setenv(pro.KEY_ENV, KEY)
+    src = _snippets_copy(tmp_path)
+
+    def other_version(body):
+        result = _enhanced(body["source"], "si")
+        result.update(python_version="3.12")
+        return FakeResponse(result)
+
+    code = pro.main(
+        ["--snippets", str(src), "--langs", "si", "--no-regenerate"],
+        urlopen=_opener(other_version),
+    )
+    assert code != 0
+    assert not (src / "onboarding" / "pro" / "si.json").exists()
+    err = capsys.readouterr().err
+    assert "3.12" in err and generate_snippets.runtime_python_version() in err
+
+
+def test_a_saved_view_records_the_runtime_python_version(tmp_path, monkeypatch):
+    monkeypatch.setenv(pro.KEY_ENV, KEY)
+    src = _snippets_copy(tmp_path)
+    pro.main(
+        ["--snippets", str(src), "--langs", "si", "--no-regenerate"],
+        urlopen=_opener(lambda body: FakeResponse(_enhanced(body["source"], "si"))),
+    )
+    saved = json.loads(
+        (src / "onboarding" / "pro" / "si.json").read_text(encoding="utf-8")
+    )
+    assert saved["python_version"] == generate_snippets.runtime_python_version()
+
+
+@pytest.mark.parametrize(
+    "base", ["http://api.legesher.io", "file:///etc", "api.legesher.io"]
+)
+def test_the_key_is_only_ever_sent_over_https(tmp_path, monkeypatch, capsys, base):
+    monkeypatch.setenv(pro.KEY_ENV, KEY)
+    seen = []
+    code = pro.main(
+        [
+            "--snippets",
+            str(_snippets_copy(tmp_path)),
+            "--langs",
+            "si",
+            "--api-base",
+            base,
+            "--no-regenerate",
+        ],
+        urlopen=_opener(
+            lambda body: FakeResponse(_enhanced(body["source"], "si")), seen
+        ),
+    )
+    assert code != 0
+    assert seen == []
+    err = capsys.readouterr().err
+    assert "https" in err
+    assert KEY not in err

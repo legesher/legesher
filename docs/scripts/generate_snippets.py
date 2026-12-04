@@ -405,7 +405,7 @@ def load_pro_views(
     """Read pro/<lang>.json → {slug: {lang: {code, identifier_glossary, reviewed}}}.
 
     Each file is model output and must say so (`mode_used: enhanced`,
-    `reviewed: false`). A view whose recorded source digest no longer matches
+    `reviewed: false`), made for the Python version the playground runs. A view whose recorded source digest no longer matches
     the English source is stale: it would show a different program from the
     Community view, so it fails the build instead of shipping.
     """
@@ -422,6 +422,12 @@ def load_pro_views(
             )
         if data.get("mode_used") != "enhanced":
             _pro_error(path, "mode_used is not 'enhanced', so this is not model output")
+        if data.get("python_version") != runtime_python_version():
+            _pro_error(
+                path,
+                f"python_version {data.get('python_version')!r} is not "
+                f"{runtime_python_version()!r}, the version the playground runs",
+            )
         if data.get("reviewed") is not False:
             _pro_error(
                 path, "reviewed must be false: Pro views are unreviewed model output"

@@ -115,12 +115,20 @@ def translate_enhanced(
 def views_for_language(
     lang: str, sources: dict[str, str], key: str, api_base: str, urlopen: Callable
 ) -> dict:
+    runtime_version = generate_snippets.runtime_python_version()
     files = {}
     for slug, source in sources.items():
         result = translate_enhanced(source, lang, key, api_base, urlopen)
         if result.get("mode_used") != "enhanced" or result.get("mode_fallback"):
             reason = result.get("fallback_reason") or "the model pass did not run"
             raise SkipLanguage(f"{slug}: served in standard mode ({reason})")
+        # A pack can respell a word between Python versions, and the playground
+        # runs the runtime's version: any other spelling fails on Run.
+        if result.get("python_version") != runtime_version:
+            raise SkipLanguage(
+                f"{slug}: translated for Python {result.get('python_version')}, "
+                f"not {runtime_version}, the version the playground runs"
+            )
         metadata = result.get("metadata") or {}
         files[slug] = {
             "source_sha256": generate_snippets.source_digest(source),
@@ -132,7 +140,7 @@ def views_for_language(
         "language": lang,
         "mode_used": "enhanced",
         "reviewed": False,
-        "python_version": result.get("python_version"),
+        "python_version": runtime_version,
         "files": files,
     }
 
@@ -157,6 +165,15 @@ def main(
         help="save the views without rerunning generate_snippets.py",
     )
     args = parser.parse_args(argv)
+
+    # urllib keeps the Authorization header across redirects, so the key is
+    # only ever sent to an https address.
+    if not args.api_base.startswith("https://"):
+        print(
+            "error: --api-base must be an https:// address; the key is never sent otherwise.",
+            file=sys.stderr,
+        )
+        return 2
 
     active = set(generate_snippets.get_active_language_codes())
     langs = (

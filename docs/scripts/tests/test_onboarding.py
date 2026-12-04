@@ -76,6 +76,7 @@ def _pro_file(src: Path, lang: str, files: dict, **overrides) -> Path:
         "language": lang,
         "mode_used": "enhanced",
         "reviewed": False,
+        "python_version": RUNTIME_VERSION,
         "files": files,
     }
     body.update(overrides)
@@ -282,6 +283,8 @@ def test_a_pro_view_made_from_an_older_source_fails_the_build(tmp_path):
         ({"reviewed": True}, "reviewed"),
         ({"mode_used": "standard"}, "mode_used"),
         ({"language": "xx"}, "language"),
+        ({"python_version": "3.12"}, "python_version"),
+        ({"python_version": None}, "python_version"),
     ],
 )
 def test_a_pro_file_without_the_model_output_markers_fails_the_build(
