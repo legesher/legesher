@@ -1,13 +1,16 @@
 """The collision exposure report counts what its docstring says (CORE-3024).
 
 Every case is built from each active pack's own table: a name spelled like
-the pack's word for a hard keyword breaks the file read back, a name spelled
-like its word for a builtin changes the file's meaning with no error, and a
-file with neither costs nothing. No word is written into these tests.
+the pack's word for a hard keyword breaks the file read back, one spelled
+like its word for a builtin or a soft keyword changes the file's meaning with
+no error, and a file with neither costs nothing. No word is written into
+these tests.
 
-Where the running tokenizer splits the word (CPython 3.10 and 3.11 and a
-word that carries a combining mark, ``tests/interpreter_gaps.py`` gap 1),
-the report counts the file as not measured, and the test says so.
+CPython 3.10 and 3.11 split a word that carries a combining mark
+(``tests/interpreter_gaps.py`` gap 1, CORE-2192). Whether that applies is
+decided from the texts, never from the report's output: where it does, the
+report must count no collision for the file (it is not measured, or the
+engine leaves the word alone); everywhere else the counts are exact.
 """
 
 from __future__ import annotations
@@ -15,19 +18,23 @@ from __future__ import annotations
 import builtins
 import json
 import keyword
+import shutil
 import subprocess
 import sys
 import unicodedata
 from pathlib import Path
 
 import pytest
+import yaml
+
+pytest.importorskip("legesher_core", reason="the report runs the engine")
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "scripts"))
 from collision_exposure import (  # noqa: E402
-    SKIPPED_DIRS,
-    Exposure,
-    corpus_files,
     PACKS_PATH,
+    Exposure,
+    changed_languages,
+    corpus_files,
     main,
     measure,
     pack_at,
@@ -41,8 +48,9 @@ from legesher_i18n import get_active_language_codes  # noqa: E402
 
 LANGUAGES = sorted(code for code in get_active_language_codes() if code != "en")
 PYTHON = f"{sys.version_info.major}.{sys.version_info.minor}"
+OLD_TOKENIZER = sys.version_info < (3, 12)
 REPO = Path(__file__).resolve().parents[4]
-GAP_1 = "tests/interpreter_gaps.py, gap 1; CORE-2192"
+MARKS = ("Mn", "Mc", "Cf")
 
 
 def _english_terms(translator: TokenTranslator) -> set[str]:
@@ -57,94 +65,164 @@ def _english_terms(translator: TokenTranslator) -> set[str]:
     )
 
 
-def _keyword_word(translator: TokenTranslator) -> tuple[str, str]:
-    """The first hard keyword, in English order, whose word can be a name."""
-    terms = _english_terms(translator)
-    for english, word in sorted(translator.mapper.keyword_map.items()):
-        if keyword.iskeyword(english) and word not in terms and word.isidentifier():
-            return word, english
-    raise AssertionError("no hard keyword's word can be a name")
-
-
-def _builtin_word(translator: TokenTranslator) -> tuple[str, str] | None:
-    """The first builtin whose word can be a name and is not a keyword's word."""
+def _word(
+    translator: TokenTranslator, table: dict[str, str], wanted
+) -> tuple[str, str] | None:
+    """The first ``(word, English term)`` of ``table`` that English source can
+    hold as a plain name, among the terms ``wanted`` accepts."""
     terms = _english_terms(translator)
     keyword_words = set(translator.mapper.keyword_map.values())
-    for english, word in sorted(translator.mapper.builtin_map.items()):
-        if word not in terms and word not in keyword_words and word.isidentifier():
+    for english, word in sorted(table.items()):
+        if (
+            wanted(english)
+            and word not in terms
+            and word.isidentifier()
+            and (english in translator.mapper.keyword_map or word not in keyword_words)
+        ):
             return word, english
     return None
 
 
-def _file(name: str) -> tuple[str, str]:
-    return ("program.py", f"{name} = 1\nprint({name})\n")
+def _marks(text: str) -> set[str]:
+    return {ch for ch in text if unicodedata.category(ch) in MARKS}
 
 
-def _skip_if_not_measured(result: Exposure) -> None:
-    if result.not_measured:
-        pytest.skip(
-            f"{result.language}: the tokens do not line up on Python {PYTHON} ({GAP_1})"
-        )
+def _gap_1(source: str, sent: str) -> bool:
+    """Gap 1 applies: the old tokenizer, and a mark in the localized text
+    that the English does not have (a split word)."""
+    return OLD_TOKENIZER and bool(_marks(sent) - _marks(source))
+
+
+def _measure_name(language: str, word: str) -> tuple[Exposure, bool]:
+    translator = TokenTranslator.from_language_pack(language, PYTHON)
+    source = f"{word} = 1\nprint({word})\n"
+    result = measure(language, "working tree", translator, [("program.py", source)])
+    return result, _gap_1(source, translator.translate_code(source)) or (
+        OLD_TOKENIZER and bool(_marks(word))
+    )
+
+
+def _no_collision(result: Exposure) -> bool:
+    return (result.breaks, result.changes_meaning, result.words) == (0, 0, {})
+
+
+def _check(language: str, word: str, english: str, *, breaks: bool, kind: str) -> None:
+    result, gap = _measure_name(language, word)
+    if gap:
+        assert _no_collision(result), result
+        return
+    assert result.not_measured == 0, result
+    assert (result.breaks, result.changes_meaning) == ((1, 0) if breaks else (0, 1))
+    counts = (result.keyword_files, result.builtin_files, result.other_name_files)
+    assert (
+        counts == {"keyword": (1, 0, 0), "builtin": (0, 1, 0), "other": (0, 0, 1)}[kind]
+    )
+    assert result.words == {f"{word}={english}": 1}
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_a_name_spelled_like_a_keywords_word_breaks_the_file(language):
     translator = TokenTranslator.from_language_pack(language, PYTHON)
-    word, english = _keyword_word(translator)
-    result = measure(language, "working tree", translator, [_file(word)])
-    _skip_if_not_measured(result)
-    assert (result.files, result.breaks, result.changes_meaning) == (1, 1, 0)
-    assert (result.keyword_files, result.builtin_files) == (1, 0)
-    assert result.words == {f"{word}={english}": 1}
+    found = _word(translator, translator.mapper.keyword_map, keyword.iskeyword)
+    assert found, f"{language}: no hard keyword's word can be a name"
+    _check(language, *found, breaks=True, kind="keyword")
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_a_name_spelled_like_a_builtins_word_changes_the_meaning(language):
     translator = TokenTranslator.from_language_pack(language, PYTHON)
-    found = _builtin_word(translator)
+    found = _word(translator, translator.mapper.builtin_map, lambda term: True)
     if found is None:
         pytest.skip(f"{language}: no builtin's word can be a name")
-    word, english = found
-    result = measure(language, "working tree", translator, [_file(word)])
-    _skip_if_not_measured(result)
-    # The name comes back as the builtin, e.g. `str = 1`: it compiles, and
-    # means something else.
-    assert (result.breaks, result.changes_meaning) == (0, 1)
-    assert (result.keyword_files, result.builtin_files) == (0, 1)
-    assert result.words == {f"{word}={english}": 1}
+    _check(language, *found, breaks=False, kind="builtin")
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_name_spelled_like_a_soft_keywords_word_counts_as_a_keyword(language):
+    translator = TokenTranslator.from_language_pack(language, PYTHON)
+    found = _word(
+        translator, translator.mapper.keyword_map, lambda term: term == "match"
+    )
+    if found is None:
+        pytest.skip(f"{language}: no word for match that can be a name")
+    _check(language, *found, breaks=False, kind="keyword")
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_name_spelled_like_the_word_for_self_counts_as_another_word(language):
+    translator = TokenTranslator.from_language_pack(language, PYTHON)
+    found = _word(
+        translator, translator.mapper.implicit_param_map, lambda term: term == "self"
+    )
+    if found is None:
+        pytest.skip(f"{language}: no word for self that can be a name")
+    _check(language, *found, breaks=False, kind="other")
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_a_file_with_no_such_name_costs_nothing(language):
-    translator = TokenTranslator.from_language_pack(language, PYTHON)
-    result = measure(language, "working tree", translator, [_file("total")])
-    assert (result.breaks, result.changes_meaning, result.not_measured) == (0, 0, 0)
-    assert result.words == {}
+    result, gap = _measure_name(language, "total")
+    assert _no_collision(result), result
+    assert result.other_differences == 0
+    if not gap:
+        assert result.not_measured == 0, result
 
 
-def test_words_are_counted_by_files_not_occurrences():
+def test_words_are_counted_by_files():
     language = LANGUAGES[0]
     translator = TokenTranslator.from_language_pack(language, PYTHON)
-    word, english = _keyword_word(translator)
-    corpus = [_file(word), ("b.py", f"{word} = 2\n{word} += {word}\n"), _file("total")]
+    found = _word(translator, translator.mapper.keyword_map, keyword.iskeyword)
+    assert found
+    word, english = found
+    corpus = [
+        ("a.py", f"{word} = 1\n{word} += 1\n"),
+        ("b.py", f"{word} = 2\n"),
+        ("c.py", "total = 1\n"),
+    ]
     result = measure(language, "working tree", translator, corpus)
-    _skip_if_not_measured(result)
-    assert result.files == 3
-    assert result.words == {f"{word}={english}": 2}
-    assert result.share(result.breaks) == pytest.approx(200 / 3)
+    if _gap_1(corpus[0][1], translator.translate_code(corpus[0][1])) or (
+        OLD_TOKENIZER and _marks(word)
+    ):
+        assert _no_collision(result)
+        return
+    assert result.files == 3 and result.words == {f"{word}={english}": 2}
+    assert result.share(result.breaks) == "66.7%"
+
+
+def test_tied_words_are_listed_alphabetically():
+    language = LANGUAGES[0]
+    translator = TokenTranslator.from_language_pack(language, PYTHON)
+    table = translator.mapper.keyword_map
+    first = _word(translator, table, keyword.iskeyword)
+    assert first
+    second = _word(
+        translator, table, lambda term: keyword.iskeyword(term) and term != first[1]
+    )
+    assert second
+    corpus = [("a.py", f"{first[0]} = 1\n"), ("b.py", f"{second[0]} = 1\n")]
+    result = measure(language, "working tree", translator, corpus)
+    if result.not_measured or OLD_TOKENIZER and (_marks(first[0]) or _marks(second[0])):
+        return
+    assert list(result.words) == sorted(result.words)
+
+
+def test_shares_are_over_the_files_measured():
+    result = Exposure("hi", "working tree", files=10, not_measured=10)
+    assert result.share(0) == "n/a"
+    result = Exposure("hi", "working tree", files=10, not_measured=6, breaks=1)
+    assert result.share(result.breaks) == "25.0%"
 
 
 def test_the_comparison_names_the_words_a_change_adds_and_removes():
     now = Exposure("sv", "working tree", files=10, breaks=3, words={"i=in": 3})
     before = Exposure("sv", "origin/main", files=10, breaks=1, words={"o=or": 1})
-    lines = report_lines([(now, before)], "a corpus")
-    text = "\n".join(lines)
+    text = "\n".join(report_lines([(now, before)], "a corpus"))
     assert "files affected +20.0 points against origin/main" in text
     assert "New words taking names: i=in" in text
     assert "No longer taking names: o=or" in text
 
 
-def test_the_corpus_leaves_out_tests_and_installed_packages(tmp_path):
+def test_the_corpus_leaves_out_tests_hidden_and_installed_packages(tmp_path):
     kept = ["json/decoder.py", "email/mime/text.py", "testing_tools.py"]
     left_out = [
         "test/test_json.py",
@@ -152,6 +230,7 @@ def test_the_corpus_leaves_out_tests_and_installed_packages(tmp_path):
         "ctypes/tests/test_bytes.py",
         "idlelib/idle_test/test_run.py",
         "site-packages/pkg/mod.py",
+        ".venv/lib/mod.py",
         "__pycache__/x.py",
     ]
     for name in kept + left_out:
@@ -163,84 +242,138 @@ def test_the_corpus_leaves_out_tests_and_installed_packages(tmp_path):
 
 def test_the_default_corpus_is_the_standard_library():
     root, files = stdlib_corpus()
-    assert files, "the standard library has no .py file"
-    assert all(path.is_relative_to(root) for path in files)
-    for path in files:
-        assert not SKIPPED_DIRS & set(path.relative_to(root).parts[:-1]), path
+    assert files and all(path.is_relative_to(root) for path in files)
 
 
-def test_a_pack_taken_from_a_revision_loads_with_its_inheritance(tmp_path):
-    """``--base`` reads a pack as it was at a revision; at HEAD, for a pack the
-    working tree has not changed, it gives the same words as the loader."""
-    language = next(
-        (
-            code
-            for code in LANGUAGES
-            if subprocess.run(
-                [
-                    "git",
-                    "-C",
-                    str(REPO),
-                    "diff",
-                    "--quiet",
-                    "HEAD",
-                    "--",
-                    f"{PACKS_PATH}/{code}",
-                ],
-                check=False,
-            ).returncode
-            == 0
-        ),
-        None,
-    )
-    if language is None:
-        pytest.skip("every pack differs from HEAD in this working tree")
-    module_dir = pack_at("HEAD", language, tmp_path, REPO)
-    assert module_dir is not None, f"git archive found no {language} pack at HEAD"
-    taken = translator_from(module_dir, language)
-    loaded = TokenTranslator.from_language_pack(language, PYTHON)
-    assert taken.mapper.keyword_map == loaded.mapper.keyword_map
-    assert taken.mapper.builtin_map == loaded.mapper.builtin_map
+# -- comparing with another revision, in a repository of its own --------------
 
 
-def test_a_pack_that_did_not_exist_at_a_revision_is_none(tmp_path):
-    assert pack_at("HEAD", "xx-not-a-pack", tmp_path, REPO) is None
+def _git(repo: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
 
 
-def test_main_prints_json_for_a_corpus_directory(tmp_path, capsys):
+@pytest.fixture
+def pack_repo(tmp_path):
+    """A repository holding one real pack. Its commit renames the pack's word
+    for one hard keyword; the working tree has the real word back. Returns
+    the repository, the commit, the language, the word and the keyword."""
     language = LANGUAGES[0]
-    word, english = _keyword_word(TokenTranslator.from_language_pack(language, PYTHON))
-    (tmp_path / "a.py").write_text(f"{word} = 1\n", encoding="utf-8")
-    (tmp_path / "b.py").write_text("x = 1\n", encoding="utf-8")
-    (tmp_path / "c.py").write_text("def broken(:\n", encoding="utf-8")
+    translator = TokenTranslator.from_language_pack(language, PYTHON)
+    found = _word(translator, translator.mapper.keyword_map, keyword.iskeyword)
+    assert found
+    word, english = found
+    repo = tmp_path / "repo"
+    pack = repo / PACKS_PATH / language
+    shutil.copytree(REPO / PACKS_PATH / language, pack)
+    base_file = pack / f"legesher_i18n_python_{language}" / "packs" / "3.10.yml"
+    original = base_file.read_text(encoding="utf-8")
+    data = yaml.safe_load(original)
+    assert data["keywords"][english] == word, (
+        f"{language}: {english} is not in the 3.10 file"
+    )
+    data["keywords"][english] = f"zq{word}"
+    _git(repo, "init", "-q", "-b", "main")
+    base_file.write_text(
+        yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8"
+    )
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "renamed")
+    commit = _git(repo, "rev-parse", "HEAD")
+    base_file.write_text(original, encoding="utf-8")
+    return repo, commit, language, word, english
+
+
+def test_a_pack_is_read_as_it_was_at_the_revision(pack_repo, tmp_path):
+    repo, commit, language, word, english = pack_repo
+    module_dir = pack_at(commit, language, tmp_path / "out", repo)
+    assert module_dir is not None
     assert (
-        main(["--lang", language, "--corpus", str(tmp_path), "--jobs", "1", "--json"])
+        translator_from(module_dir, language).mapper.keyword_map[english] == f"zq{word}"
+    )
+
+
+def test_a_pack_absent_at_the_revision_is_none(pack_repo, tmp_path):
+    repo, commit, *_ = pack_repo
+    assert pack_at(commit, "xx", tmp_path / "out", repo) is None
+
+
+def test_changed_languages_reads_the_working_tree_against_the_revision(pack_repo):
+    repo, commit, language, *_ = pack_repo
+    assert changed_languages(commit, repo) == [language]
+
+
+def test_changed_since_measures_from_the_merge_base(pack_repo, tmp_path, capsys):
+    repo, commit, language, word, english = pack_repo
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    (corpus / "a.py").write_text(f"{word} = 1\n", encoding="utf-8")
+    # A branch ahead of this one; the merge base is still this branch's
+    # commit, so only the working tree's change counts.
+    _git(repo, "stash", "-q")
+    _git(repo, "branch", "ahead")
+    _git(repo, "checkout", "-q", "ahead")
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "ahead")
+    _git(repo, "checkout", "-q", "main")
+    _git(repo, "stash", "pop", "-q")
+    args = ["--repo", str(repo), "--corpus", str(corpus), "--jobs", "1", "--json"]
+    assert main([*args, "--changed-since", "ahead"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    [pair] = report["packs"]
+    assert pair["now"]["language"] == language
+    assert commit[:9] in pair["base"]["pack_version"]
+    assert pair["base"]["error"] is None
+    if not (OLD_TOKENIZER and _marks(word)):
+        assert pair["now"]["words"] == {f"{word}={english}": 1}
+        assert pair["base"]["words"] == {}
+
+
+def test_a_bad_reference_or_corpus_exits_2(pack_repo, tmp_path):
+    repo, _, language, *_ = pack_repo
+    assert main(["--repo", str(repo), "--base", "no-such-ref", "--lang", language]) == 2
+    assert main(["--repo", str(repo), "--base=--output=x", "--lang", language]) == 2
+    assert not (Path.cwd() / "x").exists()
+    assert main(["--corpus", str(tmp_path / "missing"), "--lang", language]) == 2
+
+
+def test_a_pack_that_cannot_load_is_a_row_not_a_crash(tmp_path, capsys):
+    (tmp_path / "a.py").write_text("x = 1\n", encoding="utf-8")
+    language = LANGUAGES[0]
+    assert (
+        main(
+            [
+                "--lang",
+                "xx",
+                "--lang",
+                language,
+                "--corpus",
+                str(tmp_path),
+                "--jobs",
+                "1",
+            ]
+        )
         == 0
     )
-    report = json.loads(capsys.readouterr().out)
-    now = report["packs"][0]["now"]
-    # The file that does not compile as English is not in the corpus.
-    assert now["files"] == 2
-    if now["not_measured"]:
-        pytest.skip(
-            f"{language}: the tokens do not line up on Python {PYTHON} ({GAP_1})"
-        )
-    assert now["words"] == {f"{word}={english}": 1}
+    out = capsys.readouterr().out
+    assert "| xx | working tree | could not measure:" in out
+    assert f"| {language} | working tree | 0 (0.0%)" in out
 
 
 def test_the_sweep_reaches_words_that_carry_combining_marks():
-    """Latin proves nothing: some pack's keyword word chosen above must carry
-    a combining mark, or the cases never leave Latin script."""
-    if sys.version_info < (3, 12):
-        pytest.skip(
-            f"words with combining marks are split by pure-Python tokenize ({GAP_1})"
-        )
-    marked = [
-        code
-        for code in LANGUAGES
-        if any(
-            unicodedata.category(ch) in ("Mn", "Mc")
-            for ch in _keyword_word(TokenTranslator.from_language_pack(code, PYTHON))[0]
-        )
-    ]
+    """Latin proves nothing: some pack's chosen keyword word carries a mark,
+    and gap 1 applies on 3.10 and 3.11 and nowhere else."""
+    marked, gapped = [], []
+    for code in LANGUAGES:
+        translator = TokenTranslator.from_language_pack(code, PYTHON)
+        found = _word(translator, translator.mapper.keyword_map, keyword.iskeyword)
+        assert found
+        if _marks(found[0]):
+            marked.append(code)
+        if _measure_name(code, found[0])[1]:
+            gapped.append(code)
     assert marked, "no pack's chosen keyword word carries a combining mark"
+    assert bool(gapped) == OLD_TOKENIZER, gapped

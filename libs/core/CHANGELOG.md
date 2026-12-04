@@ -16,6 +16,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   where each stands, or None when the three texts do not tokenize one for
   one. `legesher translate`'s collision warning and the collision exposure
   report both read it.
+- `legesher_core.round_trip.term_kind(word, mapper)` says whether a word a
+  name came back as is a keyword, a builtin or exception name, or another
+  word, and `compiles(source)` whether source compiles with none of the
+  caller's future flags. `legesher translate` and the collision exposure
+  report both use them.
 - `TokenTranslator.from_pack(pack)`: the translator `from_language_pack`
   builds, from a pack already loaded, such as one taken from another
   revision. `from_language_pack` now loads the pack and calls it.

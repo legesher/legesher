@@ -17,7 +17,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   default) and reads it back, then gives the share of files that no longer
   compile or that compile but differ, and the words responsible. With
   `--changed-since origin/main` it reports the packs a change touches beside
-  their words at that revision. It never blocks.
+  their words where the branch left `origin/main`. It never blocks.
 
 - **docs**: a Legesher Bridge API section on docs.legesher.io. Five guide pages
   (overview and first request, keys and sign-in, errors and limits, languages,

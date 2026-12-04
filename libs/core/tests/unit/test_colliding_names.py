@@ -17,7 +17,7 @@ import sys
 import pytest
 
 from legesher_core import TokenTranslator
-from legesher_core.round_trip import CollidingName, colliding_names
+from legesher_core.round_trip import CollidingName, colliding_names, compiles, term_kind
 from legesher_core.utils import merge_exception_translations
 from legesher_i18n import get_active_language_codes
 from legesher_i18n.pack_loader import LanguagePackLoader
@@ -68,7 +68,7 @@ def test_a_name_spelled_like_a_keywords_word_is_named_where_it_stands(code):
     if found is None:
         # Gap 1: the pack's word for `for` or `in` is split on this interpreter.
         assert translated_fragments(source, sent), (sent, returned)
-        pytest.skip(f"{code}: the tokens do not line up on Python {PYTHON} (gap 1)")
+        return  # gap 1, asserted just above
     assert found == [CollidingName(word, english, 3, 14)]
 
 
@@ -77,9 +77,12 @@ def test_a_file_that_comes_back_whole_has_none(code):
     translator = TokenTranslator.from_language_pack(code, PYTHON)
     source = "total = 0\nfor k in range(3):\n    total += k\n"
     sent, returned = _trip(translator, source)
+    found = colliding_names(source, sent, returned)
     if translated_fragments(source, sent):
-        pytest.skip(f"{code}: the tokens do not line up on Python {PYTHON} (gap 1)")
-    assert colliding_names(source, sent, returned) == []
+        # Gap 1: the tokens do not line up, so there is no answer.
+        assert found is None
+        return
+    assert found == []
 
 
 def test_a_word_that_went_out_translated_is_not_a_collision():
@@ -88,6 +91,30 @@ def test_a_word_that_went_out_translated_is_not_a_collision():
     assert colliding_names("f(len, y)\n", "f(longitud, y)\n", "f(size, and)\n") == [
         CollidingName("y", "and", 1, 8)
     ]
+
+
+def test_term_kind_says_what_a_word_is():
+    mapper = TokenTranslator.from_language_pack(LANGUAGES[0], PYTHON).mapper
+    assert term_kind("in", mapper) == "keyword"
+    assert term_kind("match", mapper) == "keyword"
+    assert term_kind("len", mapper) == "builtin"
+    assert term_kind("ValueError", mapper) == "builtin"
+    assert term_kind("self", mapper) is None
+    assert term_kind("zqx", mapper) is None
+
+
+def test_compiles_takes_no_future_flags_of_its_own():
+    assert compiles("x = 1\n")
+    assert not compiles("x = (\n")
+    assert not compiles("x = 1\0\n")
+    # Under the annotations future import this does not compile.
+    assert compiles("def f(a: (b := 1)):\n    pass\n")
+
+
+def test_from_pack_uses_the_python_version_it_is_given():
+    pack = LanguagePackLoader().load(LANGUAGES[0], target="python", version="3.10")
+    assert TokenTranslator.from_pack(pack, "3.12").python_version == "3.12"
+    assert TokenTranslator.from_pack(pack).python_version == "3.10"
 
 
 def test_texts_that_do_not_tokenize_one_for_one_give_none():
