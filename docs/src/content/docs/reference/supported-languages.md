@@ -90,8 +90,8 @@ an RTL language is active.
   community members. This is the current status for all 56 packs.
 - **Reviewed**: Translations have been reviewed and approved by native speakers. This status will be
   assigned after community validation (planned for v1.0.0).
-- **Official**: A reviewed pack that has also passed a certified review and a screening of its terms.
-  The criteria for this stage are still being defined.
+- **Official**: The stage after reviewed, for a pack that has passed a deeper, certified review. No pack
+  is official yet.
 
 A pack that is no longer maintained is marked **deprecated** and is excluded from active language
 lists.

@@ -92,8 +92,8 @@ El árabe, el hebreo, el persa y el urdu son idiomas que se escriben de derecha 
   hablantes nativos. Es el estado actual de los 56 paquetes.
 - **Revisado**: las traducciones han sido revisadas y aprobadas por hablantes nativos. Este estado se asignará
   tras la validación comunitaria (prevista para la v1.0.0).
-- **Oficial**: un paquete revisado que además ha pasado una revisión certificada y una comprobación de sus
-  términos. Los criterios de esta etapa aún se están definiendo.
+- **Oficial**: la etapa posterior a revisado, para un paquete que ha superado una revisión certificada más
+  exhaustiva. Ningún paquete es oficial todavía.
 
 Un paquete de idioma que ya no se mantiene se marca como **obsoleto** y queda excluido de las listas de
 idiomas activos.
