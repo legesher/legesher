@@ -1,11 +1,14 @@
-"""Shared fixtures: the built artifacts, the tree they come from, the registry."""
+"""Shared fixtures: the built artifacts, the tree they come from, the registry,
+and the clean environments the installed wheels are tried in."""
 
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import zipfile
 from dataclasses import dataclass
@@ -146,6 +149,40 @@ def built(tmp_path_factory) -> Built:
     assert len(wheels) == 1 and len(sdists) == 1, via_sdist
     assert len(direct) == 1, direct
     return Built(read_wheel(wheels[0]), read_sdist(sdists[0]), read_wheel(direct[0]))
+
+
+def venv_python(venv: Path) -> Path:
+    if sys.platform == "win32":  # pragma: no cover - the push matrix only
+        return venv / "Scripts" / "python.exe"
+    return venv / "bin" / "python"
+
+
+def minimal_env(venv: Path) -> dict[str, str]:
+    """No PYTHONPATH, no VIRTUAL_ENV, no workspace: only the new environment."""
+    env = {"PATH": os.pathsep.join([str(venv_python(venv).parent), os.defpath])}
+    for name in ("SYSTEMROOT", "TEMP", "TMP"):  # Windows needs these to start
+        if name in os.environ:
+            env[name] = os.environ[name]
+    return env
+
+
+def copy_of_i18n(dest: Path) -> Path:
+    """What the legesher-i18n wheel is built from, outside the source tree.
+
+    Its build hook copies the packs into ``legesher_i18n/bundled_packs/`` and
+    skips the copy when that folder exists, so a build in the source tree that
+    is interrupted can leave a partial copy that the next build ships.
+    """
+    source = REPO_ROOT / "libs" / "i18n"
+    dest.mkdir()
+    for name in ("pyproject.toml", "README.md", "LICENSE", "pdm_build.py"):
+        shutil.copy2(source / name, dest / name)
+    ignore = shutil.ignore_patterns(
+        "__pycache__", "*.pyc", "translations.db*", "bundled_packs"
+    )
+    for folder in ("legesher_i18n", "language-packs"):
+        shutil.copytree(source / folder, dest / folder, ignore=ignore)
+    return dest
 
 
 @pytest.fixture(scope="session")
