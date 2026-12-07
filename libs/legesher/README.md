@@ -408,7 +408,8 @@ fails validation; a file that is not valid YAML has to be fixed by hand.
 - `pack_versions`: The release of each language's pack the project's code is written in (`sv: 0.0.5`),
   recorded by `legesher init`. Set one with `legesher config set pack_versions.sv 0.0.5`; the value is a
   release number, never `latest`. Read from the project file only, never from the user file, and never set
-  with `--global`. A language with no entry is read as it always was
+  with `--global`. A language with no entry is read as it always was. Write a code that YAML reads as a word
+  in quotes (`'no': 0.0.3`); an entry that cannot be read is not used, and the commands say why
 - `python_version`: Target Python version (e.g., `3.12`, `3.11`), or `null` to auto-detect
 - `git.canonical_language`: written as `en` by `legesher init` and `legesher git setup` for compatibility; the
   filter does not read it, because each file is stored in its author's language

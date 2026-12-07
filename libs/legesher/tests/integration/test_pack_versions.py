@@ -220,6 +220,7 @@ def test_a_code_yaml_reads_as_false_is_written_and_read_back_as_the_code(repo):
         ("pack_versions.sv", "0.0.05", "not a pack release number"),
         ("pack_versions. ", "0.0.5", "not a language code"),
         ("pack_versions.sv ", "0.0.5", "not a language code"),
+        ("pack_versions.SV", "0.0.5", "not a language code"),
         ("pack_versions", "0.0.5", "one language's pack release at a time"),
         ("pack_versions.sv.x", "0.0.5", "one language's pack release at a time"),
     ],
@@ -238,18 +239,58 @@ def test_config_refuses_what_an_entry_cannot_hold(repo, key, value, says):
     [
         ("pack_versions: 0.0.5\n", "must map a language code"),
         ("pack_versions:\n  sv: 1.0\n", "not a pack release number"),
-        ("pack_versions:\n  no: 0.0.3\n", "write the code in quotes"),
+        ("pack_versions:\n  no: 0.0.3\n", "in quotes, such as 'no'"),
         ('pack_versions:\n  sv: "0.0.5\\n"\n', "not a pack release number"),
     ],
 )
-def test_a_file_with_an_entry_it_cannot_hold_is_left_out(repo, text, says):
+def test_an_entry_the_file_cannot_hold_is_not_used_and_the_rest_is(
+    repo, text, says, caplog
+):
     config_path(repo).parent.mkdir(exist_ok=True)
     config_path(repo).write_text("language: sv\n" + text, encoding="utf-8")
-    config = LegesherConfig.load()
-    assert config.language == "en"
+    with caplog.at_level("WARNING", logger="legesher.config"):
+        config = LegesherConfig.load()
+    assert config.language == "sv"
     assert config.pack_versions == {}
-    ((path, problem),) = config.left_out
-    assert says in problem
+    assert config.left_out == []
+    assert "pack_versions is not used" in caplog.text
+    assert says in caplog.text
+
+
+def test_init_force_keeps_the_releases_of_a_file_left_out(repo):
+    first = MARKED[0]
+    config_path(repo).parent.mkdir(exist_ok=True)
+    config_path(repo).write_text(
+        f"language: {first}\nmetadata:\n  directory: /absolute\n"
+        f"pack_versions:\n  {first}: {older(released(first))}\n",
+        encoding="utf-8",
+    )
+    assert LegesherConfig.load().left_out
+    legesher(
+        "init", "-l", first, "-p", "3.13", "--no-git", "--no-ai-context", "--force"
+    )
+    assert read_config(repo)["pack_versions"] == {first: older(released(first))}
+
+
+def test_init_force_refuses_releases_it_cannot_read(repo):
+    first = MARKED[0]
+    config_path(repo).parent.mkdir(exist_ok=True)
+    text = f"language: {first}\npack_versions:\n  no: 0.0.3\n"
+    config_path(repo).write_text(text, encoding="utf-8")
+    refused = legesher(
+        "init",
+        "-l",
+        first,
+        "-p",
+        "3.13",
+        "--no-git",
+        "--no-ai-context",
+        "--force",
+        ok=False,
+    )
+    assert refused.exit_code == 1
+    assert "names pack releases that cannot be read" in refused.output
+    assert config_path(repo).read_text(encoding="utf-8") == text
 
 
 # --- the check, off ----------------------------------------------------------
@@ -356,6 +397,10 @@ def test_the_migrate_line_quotes_what_a_shell_would_split(tmp_path):
     )
     assert line == "legesher migrate 'मेरी परियोजना' --lang hi --to 0.0.2"
     assert shlex.split(line)[2] == root.name
+    option_like = pack_version_check.migrate_command(
+        mismatch, tmp_path / "-x" / ".legesher" / "config.yml", cwd=tmp_path
+    )
+    assert shlex.split(option_like)[2] == "./-x"
 
 
 def test_a_project_ahead_of_the_installed_pack_is_told_to_upgrade(repo, check_on):

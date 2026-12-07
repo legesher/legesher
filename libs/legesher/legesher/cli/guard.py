@@ -327,13 +327,13 @@ def _pack_versions_at(repo: Path, commit: str) -> dict[str, str]:
     Empty when the file is missing or cannot be used, as for a project that
     names none.
     """
-    from legesher.config import pack_versions_section, parse_config_text
+    from legesher.config import parse_config_text, usable_pack_versions
 
     text = _blob(repo, f"{commit}:.legesher/config.yml")
     if text is None:
         return {}
     data, _problem = parse_config_text(text)
-    return pack_versions_section((data or {}).get("pack_versions"))
+    return usable_pack_versions((data or {}).get("pack_versions"))[0]
 
 
 def _refuse_on_pack_version_mismatch(

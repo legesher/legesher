@@ -201,9 +201,19 @@ def merge_config_data(user_data: object, project_data: object) -> dict:
     return merged
 
 
-#: A language code as a ``pack_versions`` key: letters, optionally followed by
-#: subtags (``sv``, ``zh-Hant``), with no space anywhere.
-_LANGUAGE_CODE = re.compile(r"^[A-Za-z]{2,8}(?:[-_][A-Za-z0-9]{1,8})*\Z")
+#: A language code as a ``pack_versions`` key: two or three lowercase ASCII
+#: letters, the codes packs are found under (``sv``, ``fil``).
+_LANGUAGE_CODE = re.compile(r"^[a-z]{2,3}\Z")
+
+
+def usable_pack_versions(value: object) -> tuple[dict[str, str], str | None]:
+    """A ``pack_versions`` value as every reader uses it: ``(entries, None)``,
+    or ``({}, problem)`` when it cannot be read. A bad section never makes
+    the rest of the file unusable; it is not used, and the reader says why."""
+    try:
+        return pack_versions_section(value), None
+    except ValueError as e:
+        return {}, str(e)
 
 
 def pack_versions_section(value: object) -> dict[str, str]:
@@ -232,7 +242,8 @@ def pack_versions_section(value: object) -> dict[str, str]:
             # YAML reads a bare `no:` (Norwegian) as false.
             raise ValueError(
                 f"pack_versions has the key {language!r}, which is not a "
-                "language code; write the code in quotes, such as 'no'"
+                "language code such as sv; write a code YAML reads as a word in "
+                "quotes, such as 'no'"
             )
         if not isinstance(release, str) or not PACK_VERSION_PATTERN.match(release):
             raise ValueError(
@@ -459,6 +470,14 @@ def _report_left_out(config_path: Path, problem: str) -> None:
         logger.warning(f"Ignoring {config_path}: {problem}")
 
 
+def _report_unused(config_path: Path, key: str, problem: str) -> None:
+    """Warn once per process that one key of a usable file is not used."""
+    reported = (str(config_path), f"{key}: {problem}")
+    if reported not in _REPORTED:
+        _REPORTED.add(reported)
+        logger.warning(f"{config_path}: {key} is not used: {problem}")
+
+
 def _section(value: object) -> dict:
     """A config section as a mapping; anything else reads as empty."""
     return value if isinstance(value, dict) else {}
@@ -618,7 +637,7 @@ class LegesherConfig:
         config = cls(
             language=language,
             languages=language_list(data.get("languages")),
-            pack_versions=pack_versions_section(data.get("pack_versions")),
+            pack_versions=usable_pack_versions(data.get("pack_versions"))[0],
             python_version=data.get("python_version"),
             git_canonical_language=git_config.get("canonical_language", "en"),
             git_filter_enabled=git_config.get("filter_enabled", True),
@@ -817,6 +836,9 @@ class LegesherConfig:
                 break
         if project_path is not None and project_data is not None:
             config.project_source = project_path
+            _entries, problem = usable_pack_versions(project_data.get("pack_versions"))
+            if problem is not None:
+                _report_unused(project_path, "pack_versions", problem)
         return config
 
     @staticmethod
