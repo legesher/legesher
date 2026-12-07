@@ -3,6 +3,9 @@ contact_links:
 - name: Review a language pack
   url: https://github.com/legesher/in-your-language#start-here
   about: Language reviews arrive as pull requests in legesher/in-your-language. Start there.
+- name: Request a new language
+  url: https://app.legesher.io/profile#languages
+  about: Add the language to your Legesher profile. Once a first draft of its pack exists, review it in legesher/in-your-language.
 - name: GitHub Discussions
   url: https://github.com/legesher/legesher/discussions
   about: Ask questions and discuss ideas with the community

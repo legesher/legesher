@@ -100,4 +100,4 @@ idiomas activos.
 
 ## Añade tu idioma
 
-Si tu idioma no aparece en la lista anterior, [solicita un idioma nuevo](https://github.com/legesher/legesher/issues/new?template=add_language.yml) en GitHub. Si aparece, ayúdalo a avanzar más allá de experimental [revisando su paquete](/es/contribute/review-a-language-pack/).
+Si tu idioma no aparece en la lista anterior, añádelo a tu [perfil de Legesher](https://app.legesher.io/profile#languages); cuando exista un primer borrador de su paquete, podrás revisarlo. Si aparece, ayúdalo a avanzar más allá de experimental [revisando su paquete](/es/contribute/review-a-language-pack/).

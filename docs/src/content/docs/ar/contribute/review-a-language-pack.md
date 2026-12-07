@@ -58,6 +58,7 @@ Python.
 - [ابدأ من هنا](https://github.com/legesher/in-your-language#start-here) في مستودع in-your-language (بالإنجليزية)
 - [دليل المراجعة](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md) (بالإنجليزية): كيف تختار كلمة، ومن يمكنه المراجعة، وكيف تصبح الحزمة
   رسمية
-- لغتك ليس لها حزمة بعد؟ [اطلب لغة جديدة](https://github.com/legesher/legesher/issues/new?template=add_language.yml).
+- لغتك ليس لها حزمة بعد؟ أضفها إلى [ملفك الشخصي في Legesher](https://app.legesher.io/profile#languages). وعندما تتوفر مسودة أولى
+  لحزمتها، راجعها في مستودع in-your-language.
 
 ستتوفر طرق أخرى للمساهمة قريبًا.

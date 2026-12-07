@@ -56,6 +56,7 @@ Python pack.
 - [Start here](https://github.com/legesher/in-your-language#start-here) in the in-your-language repository
 - [The reviewing guide](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md): how to choose a word, who can review, and how a pack becomes
   official
-- Your language has no pack yet? [Request a new language](https://github.com/legesher/legesher/issues/new?template=add_language.yml).
+- Your language has no pack yet? Add it to your [Legesher profile](https://app.legesher.io/profile#languages). Once a first draft of
+  its pack exists, review it in the in-your-language repository.
 
 More ways to contribute are coming.

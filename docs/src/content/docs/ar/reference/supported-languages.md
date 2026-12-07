@@ -102,4 +102,4 @@ sidebar:
 
 ## أضف لغتك
 
-إذا لم تكن لغتك مذكورة أعلاه، [اطلب لغة جديدة](https://github.com/legesher/legesher/issues/new?template=add_language.yml) على GitHub. وإن كانت مذكورة، فساعدها على تجاوز المرحلة التجريبية عبر [مراجعة حزمتها](/ar/contribute/review-a-language-pack/).
+إذا لم تكن لغتك مذكورة أعلاه، فأضفها إلى [ملفك الشخصي في Legesher](https://app.legesher.io/profile#languages)، وعندما تتوفر مسودة أولى لحزمتها يمكنك مراجعتها. وإن كانت مذكورة، فساعدها على تجاوز المرحلة التجريبية عبر [مراجعة حزمتها](/ar/contribute/review-a-language-pack/).

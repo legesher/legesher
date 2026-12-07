@@ -874,10 +874,12 @@ What that means for you:
    [Your contributions and your data](CONTRIBUTOR_PRIVACY.md). It is short, and it covers what
    happens to your word, how you are identified (you are not — credit is opt-in), what we never
    publish, and how to withdraw.
-5. **Requesting a new language** starts with a
-   [new language request](https://github.com/legesher/legesher/issues/new?template=add_language.yml).
-   Packs are generated from the shared database, so the path to a new language runs through
-   collecting its options, not hand-writing pack files.
+5. **Requesting a new language** starts in your
+   [Legesher profile](https://app.legesher.io/profile#languages): add the language there. Once a
+   first draft of its pack exists, review it in the
+   [in-your-language repository](https://github.com/legesher/in-your-language#start-here). Packs are
+   generated from the shared database, so the path to a new language runs through collecting its
+   options, not hand-writing pack files.
 
 ## Questions?
 
