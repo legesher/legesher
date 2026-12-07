@@ -1366,6 +1366,36 @@ def test_main_wires_every_push_gate_and_pushes_last(
     assert (out.parent / f"{out.name}-verify").exists()
 
 
+def test_main_refuses_a_push_without_the_packs_manifest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The pairing is a push gate: no manifest, no push, and nothing written."""
+    called: list[str] = []
+    monkeypatch.setattr(
+        export_packs, "preflight_hub_auth", lambda: called.append("auth")
+    )
+    monkeypatch.setattr(export_packs, "push_to_hub", lambda *_a: called.append("push"))
+    monkeypatch.setenv(export_packs.PUSH_ENV_VAR, "1")
+    monkeypatch.setattr(
+        export_packs,
+        "git_describe",
+        lambda _repo: _source(tag=export_packs.RELEASE_TAG),
+    )
+    out = tmp_path / "packs"
+    argv = [
+        "export_packs.py",
+        "--out",
+        str(out),
+        "--push",
+        "--governance-signoff",
+        export_packs.GOVERNANCE_TICKET,
+    ]
+    with mock.patch.object(sys, "argv", argv):
+        with pytest.raises(export_packs.ExportRefused, match="--packs-manifest"):
+            export_packs.main()
+    assert called == [] and not out.exists()
+
+
 def test_main_refuses_push_flags_without_push(tmp_path: Path) -> None:
     """A forgotten --push must not exit 0 looking like a successful publish."""
     argv = [
