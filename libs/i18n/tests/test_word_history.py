@@ -270,3 +270,21 @@ def test_the_build_script_adds_each_pack_and_keeps_the_rest(tmp_path: Path) -> N
     refused = subprocess.run(command, capture_output=True, text=True, check=False)
     assert refused.returncode == 1
     assert "never change" in refused.stderr
+
+
+def test_a_history_too_large_to_be_a_packs_is_refused_before_it_is_built(
+    tmp_path: Path,
+) -> None:
+    """A few kilobytes must not make a reader build sets it will refuse."""
+    from legesher_i18n.word_history import MAX_TERMS, MAX_TIERS
+
+    tiers = {f"3.{n}": {"keywords": {"in": "i"}} for n in range(MAX_TIERS + 1)}
+    history = new_history("sv")
+    history["releases"] = {"0.0.1": "sha256:" + "0" * 64}
+    history["words"] = {"sha256:" + "0" * 64: tiers}
+    with pytest.raises(WordHistoryError, match="tiers"):
+        WordHistory.load(write(history, tmp_path / "a"))
+    wide = {f"t{n}": "w" for n in range(MAX_TERMS + 1)}
+    history["words"] = {"sha256:" + "0" * 64: {"3.10": {"builtins": wide}}}
+    with pytest.raises(WordHistoryError, match="terms"):
+        WordHistory.load(write(history, tmp_path / "b"))
