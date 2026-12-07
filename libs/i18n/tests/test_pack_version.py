@@ -29,7 +29,10 @@ from legesher_i18n import (
     read_pack_version,
 )
 from legesher_i18n.pack_loader import _tier_versions
-from legesher_i18n.schema_validator import interpreter_needed_for_identifier
+from legesher_i18n.schema_validator import (
+    LanguagePackSchema,
+    interpreter_needed_for_identifier,
+)
 from tests.interpreter_gaps import needs_identifier_rules_of
 
 try:
@@ -73,13 +76,12 @@ def _xy(tier: str) -> tuple[int, int]:
 
 #: The sections whose values are identifiers, which the schema checks with the
 #: running interpreter's rules.
-IDENTIFIER_SECTIONS = (
-    "keywords",
-    "builtins",
-    "exceptions",
-    "implicit_params",
-    "members",
-    "variable_conventions",
+IDENTIFIER_SECTIONS = tuple(
+    field
+    for name in ("validate_mappings", "validate_variable_conventions")
+    for field in LanguagePackSchema.__pydantic_decorators__.field_validators[
+        name
+    ].info.fields
 )
 
 
@@ -183,11 +185,29 @@ def test_a_missing_oversized_or_undecodable_file_reads_as_none(
 
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no named pipes here")
 def test_a_named_pipe_is_not_read(tmp_path: Path) -> None:
-    """A FIFO reports size 0 and would block a read forever."""
+    """A FIFO reports size 0 and would block a read forever, so the read runs
+    in a child process with a timeout: a reader that blocks fails this test
+    instead of hanging the run."""
     pipe = tmp_path / "pipe"
     pipe.mkdir()
     os.mkfifo(pipe / "__init__.py")
-    assert read_pack_version(pipe) is None
+    code = (
+        "import sys; from pathlib import Path; "
+        "from legesher_i18n import read_pack_version; "
+        "print(read_pack_version(Path(sys.argv[1])))"
+    )
+    try:
+        result = subprocess.run(
+            [sys.executable, "-c", code, str(pipe)],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        pytest.fail("reading a pack directory whose __init__.py is a FIFO blocked")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "None"
 
 
 # --- one source -------------------------------------------------------------

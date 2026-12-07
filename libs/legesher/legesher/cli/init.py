@@ -18,6 +18,7 @@ from collections.abc import Sequence
 
 import click
 import questionary
+import yaml
 
 try:
     import tomllib  # Python 3.11+
@@ -37,7 +38,7 @@ from legesher.config import (
     home_is_the_repository,
     is_user_config,
     project_root,
-    read_config_file,
+    usable_pack_versions,
 )
 
 
@@ -155,6 +156,10 @@ def init(
         click.echo(f"   Config found at: {config_path}\n")
         click.echo("   Use --force to overwrite existing configuration.")
         sys.exit(1)
+
+    # A replaced file's recorded releases are kept (CORE-1893), so read them
+    # before anything is written; one that cannot be read stops here.
+    recorded = _recorded_pack_versions(config_path) if config_path.exists() else {}
 
     # Step 1: Detect Python version
     detected_version = _detect_python_version(root)
@@ -280,7 +285,7 @@ def init(
     # migrate` moves it (CORE-1893).
     pack_versions = {
         **installed_pack_versions(selected_languages),
-        **_recorded_pack_versions(config_path),
+        **recorded,
     }
     _generate_config(
         config_path,
@@ -465,9 +470,30 @@ def _select_working_language(languages: Sequence[str]) -> str | None:
 
 
 def _recorded_pack_versions(config_path: Path) -> dict[str, str]:
-    """The ``pack_versions`` a config file being replaced names, if usable."""
-    data, _problem = read_config_file(config_path)
-    return dict((data or {}).get("pack_versions") or {})
+    """The ``pack_versions`` a config file being replaced names.
+
+    Read on its own, so a file left out for another reason still gives its
+    recorded releases. Nothing when the file cannot be read as YAML at all.
+
+    Raises:
+        click.ClickException: When the file names releases that cannot be
+            read; replacing them with the installed releases would hide a
+            project written with other words.
+    """
+    try:
+        raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, yaml.YAMLError, RecursionError):
+        return {}
+    if not isinstance(raw, dict) or raw.get("pack_versions") is None:
+        return {}
+    entries, problem = usable_pack_versions(raw["pack_versions"])
+    if problem is not None:
+        raise click.ClickException(
+            f"{config_path} names pack releases that cannot be read: {problem}. "
+            "Fix pack_versions there, or remove it to record the installed "
+            "releases, then run legesher init --force again."
+        )
+    return entries
 
 
 def _generate_config(

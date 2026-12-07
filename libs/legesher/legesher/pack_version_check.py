@@ -160,6 +160,8 @@ def migrate_command(
             target = Path(os.path.relpath(root, here)).as_posix()
         except ValueError:  # another drive on Windows
             target = root.as_posix()
+        if target.startswith("-"):  # never read as an option
+            target = f"./{target}"
     return (
         f"legesher migrate {shlex.quote(target)} --lang "
         f"{shlex.quote(mismatch.language)} --to {mismatch.installed}"
