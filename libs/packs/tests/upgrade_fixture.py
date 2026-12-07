@@ -31,6 +31,7 @@ both package versions and both wheel paths).
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import keyword
 import re
@@ -137,7 +138,8 @@ def harness_languages(tree: Path = TREE) -> list[str]:
 
     The second condition keeps the choice the same on every interpreter: a
     pack whose identifiers need a newer Unicode table (``si`` and ``ja`` from
-    3.13) cannot load on the floor at all.
+    3.13) cannot load on the floor at all. A language whose tiers give the
+    term more than one word is passed over; Swedish must give one.
     """
     from legesher_i18n.language_registry import get_active_language_codes
     from legesher_i18n.schema_validator import interpreter_needed_for_identifier
@@ -145,8 +147,12 @@ def harness_languages(tree: Path = TREE) -> list[str]:
     codes = sorted(get_active_language_codes())
     if SWEDISH not in codes:
         raise FixtureError(f"{SWEDISH!r} is not in the language registry")
+    word_for(tree, SWEDISH)  # Swedish must have one word to change
     for code in codes:
-        word, _ = word_for(tree, code)
+        try:
+            word, _ = word_for(tree, code)
+        except FixtureError:  # no single word for the term: not a candidate
+            continue
         if not has_combining_mark(word):
             continue
         text = "".join(p.read_text(encoding="utf-8") for p in tier_files(tree, code))
@@ -283,8 +289,18 @@ def write_history(
     tree: Path, out: Path, codes: list[str], previous: Path | None
 ) -> Path | None:
     """The word history of ``codes`` as ``tree`` holds them, added to
-    ``previous``; None while the tree has no history writer (CORE-1893)."""
+    ``previous``; None while the tree has no history writer (CORE-1893).
+
+    Once the engine has the history (``legesher_i18n.word_history``), a
+    missing writer is an error: a build without a history would keep the
+    migration checks failing for a reason that is not theirs.
+    """
     if not HISTORY_WRITER.is_file():
+        if importlib.util.find_spec("legesher_i18n.word_history") is not None:
+            raise FixtureError(
+                f"legesher_i18n.word_history exists but {HISTORY_WRITER} does not: "
+                "the fixture writes the history with that script"
+            )
         return None
     source = out.parent / f"{out.name}-source"
     (source / TARGET).mkdir(parents=True)
@@ -312,13 +328,10 @@ def write_history(
     return out
 
 
-def build_wheel(package: Path, out: Path, settings: dict[str, str]) -> Path:
-    """``uv build --wheel`` of ``package`` with ``-C`` settings; the wheel."""
+def _uv_build(package: Path, out: Path, *args: str) -> None:
     if shutil.which("uv") is None:  # pragma: no cover - uv is the repo's toolchain
-        raise FixtureError("the pair is built with `uv`, which is not on PATH")
-    command = ["uv", "build", str(package), "--wheel", "--out-dir", str(out)]
-    for key, value in settings.items():
-        command += ["-C", f"{key}={value}"]
+        raise FixtureError("the wheels are built with `uv`, which is not on PATH")
+    command = ["uv", "build", str(package), "--wheel", "--out-dir", str(out), *args]
     result = subprocess.run(
         command, cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8"
     )
@@ -326,10 +339,52 @@ def build_wheel(package: Path, out: Path, settings: dict[str, str]) -> Path:
         raise FixtureError(
             f"{' '.join(command)} failed:\n{result.stdout}{result.stderr}"
         )
+
+
+def build_wheel(package: Path, out: Path, settings: dict[str, str]) -> Path:
+    """``uv build --wheel`` of ``package`` with ``-C`` settings; the wheel."""
+    args = [arg for key, value in settings.items() for arg in ("-C", f"{key}={value}")]
+    _uv_build(package, out, *args)
     wheels = sorted(out.glob("*.whl"))
     if len(wheels) != 1:
         raise FixtureError(f"expected one wheel in {out}, found {wheels}")
     return wheels[0]
+
+
+def copy_of_i18n(dest: Path) -> Path:
+    """What the legesher-i18n wheel is built from, outside the source tree.
+
+    Its build hook copies the packs into ``legesher_i18n/bundled_packs/`` and
+    skips the copy when that folder exists, so a build in the source tree that
+    is interrupted can leave a partial copy that the next build ships.
+    """
+    source = REPO_ROOT / "libs" / "i18n"
+    dest.mkdir()
+    for name in ("pyproject.toml", "README.md", "LICENSE", "pdm_build.py"):
+        shutil.copy2(source / name, dest / name)
+    ignore = shutil.ignore_patterns(
+        "__pycache__", "*.pyc", "translations.db*", "bundled_packs"
+    )
+    for folder in ("legesher_i18n", "language-packs"):
+        shutil.copytree(source / folder, dest / folder, ignore=ignore)
+    return dest
+
+
+def build_engine_wheels(
+    out: Path, packages: tuple[str, ...] = ("core", "runtime", "legesher")
+) -> list[Path]:
+    """Wheels of legesher-i18n and of ``packages`` (folders under ``libs/``),
+    built from this tree against the published names, not the workspace.
+
+    The legesher-i18n wheel still bundles the packs, as its next release
+    will, so a loader beside an installed legesher-packs has the bundled copy
+    to choose instead.
+    """
+    out.mkdir(parents=True)
+    _uv_build(copy_of_i18n(out.parent / f"{out.name}-i18n-source"), out, "--no-sources")
+    for name in packages:
+        _uv_build(REPO_ROOT / "libs" / name, out, "--no-sources")
+    return sorted(out.glob("*.whl"))
 
 
 def build_first(out: Path, history_languages: list[str]) -> Build:

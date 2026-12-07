@@ -24,8 +24,10 @@ is installed over the first, and:
 says ``expected_failure`` each one is a strict expected failure naming
 CORE-1893, so the day ``legesher migrate`` lands they pass, strictness fails
 the run, and the change that lands it sets the state to ``pass``. The packs
-release run reads the same file: while the checks are expected failures, a
-release that changes a word is refused.
+release run (CORE-3102) is to read the same file and refuse a release that
+changes a word while the checks are expected failures. A plain check holds the
+state to the installed CLI: ``expected_failure`` while it has no ``migrate``,
+``pass`` once it has.
 
 Before Python 3.12 the pure-Python tokenizer reads a word with a combining
 mark as fragments (interpreter gap 1, ``libs/core/tests/interpreter_gaps.py``),
@@ -49,10 +51,9 @@ from pathlib import Path
 import pytest
 import yaml
 from legesher_core.round_trip import compiles
+from legesher_i18n.language_registry import get_language_name
 
 from tests.conftest import (
-    REPO_ROOT,
-    copy_of_i18n,
     declared_version,
     minimal_env,
     tree_release_number,
@@ -63,6 +64,7 @@ from tests.upgrade_fixture import (
     TREE,
     Build,
     Change,
+    build_engine_wheels,
     build_first,
     build_second,
     has_combining_mark,
@@ -146,6 +148,26 @@ def _read_whole(word: str) -> bool:
         and tokens[0].type == tokenize.NAME
         and tokens[0].string == word
     )
+
+
+def _names(text: str) -> list[tuple[str, int, int]]:
+    """Every NAME token of ``text``: the word, its line and 1-based column."""
+    return [
+        (token.string, token.start[0], token.start[1] + 1)
+        for token in tokenize.generate_tokens(io.StringIO(text).readline)
+        if token.type == tokenize.NAME
+    ]
+
+
+def _respelled(text: str, name: str, word: str) -> str:
+    """``text`` with every NAME token ``name`` written as ``word``."""
+    lines = text.splitlines(keepends=True)
+    for _, row, column in sorted(
+        (t for t in _names(text) if t[0] == name), key=lambda t: (-t[1], -t[2])
+    ):
+        line = lines[row - 1]
+        lines[row - 1] = line[: column - 1] + word + line[column - 1 + len(name) :]
+    return "".join(lines)
 
 
 def _words(code: str) -> tuple[str, str]:
@@ -248,36 +270,8 @@ def _run(command: list[str], **kwargs) -> subprocess.CompletedProcess:
 @pytest.fixture(scope="session")
 def engine_wheels(tmp_path_factory) -> list[Path]:
     """legesher-i18n, legesher-core, legesher-runtime and the CLI, built from
-    this tree. The legesher-i18n wheel still bundles the packs, as its next
-    release will, so the loader has the bundled copy to choose instead."""
-    base = tmp_path_factory.mktemp("engine")
-    out = base / "wheels"
-    _run(
-        [
-            "uv",
-            "build",
-            str(copy_of_i18n(base / "i18n")),
-            "--no-sources",
-            "--wheel",
-            "--out-dir",
-            str(out),
-        ],
-        cwd=base,
-    )
-    for name in ("core", "runtime", "legesher"):
-        _run(
-            [
-                "uv",
-                "build",
-                str(REPO_ROOT / "libs" / name),
-                "--no-sources",
-                "--wheel",
-                "--out-dir",
-                str(out),
-            ],
-            cwd=REPO_ROOT,
-        )
-    return sorted(out.glob("*.whl"))
+    this tree. The legesher-i18n wheel still bundles the packs."""
+    return build_engine_wheels(tmp_path_factory.mktemp("engine") / "wheels")
 
 
 @pytest.fixture(scope="session")
@@ -478,6 +472,7 @@ def test_the_loader_reads_the_second_builds_words(upgrade):
             "the bundled copy was missing, so the loader had no choice"
         )
         assert _under(report["module_dir"], report["packs_root"]), report["module_dir"]
+    assert change.old_word != change.new_word, "the second build changes nothing"
     assert upgrade.before["words"], "no tier loaded"
     assert set(upgrade.before["words"]) == set(upgrade.after["words"])
     assert set(upgrade.before["words"].values()) == {change.old_word}
@@ -499,20 +494,38 @@ def test_the_languages_release_number_is_the_second_builds(upgrade):
 @pytest.mark.parametrize("upgrade", READING, indirect=True)
 def test_the_stored_file_no_longer_reads_back(upgrade):
     """Present behaviour: nothing reads the file with the words it was written in."""
+    change = upgrade.change
     stored = upgrade.stored["program"]
-    assert upgrade.change.old_word in stored
+    assert change.old_word in [name for name, _, _ in _names(stored)], stored
     under_first = upgrade.before["read_back"]["program"]
-    assert under_first.get("text") == PROGRAM, (
+    assert under_first == {"text": PROGRAM}, (
         f"did not read back under the first build: {under_first}"
     )
     assert compiles(under_first["text"])
+    # Today the old word is left as a name where the keyword stood.
     under_second = upgrade.after["read_back"]["program"]
-    assert "error" in under_second or (
-        under_second["text"] != PROGRAM and not compiles(under_second["text"])
-    ), f"the stored file reads back under the second build: {under_second}"
+    assert under_second == {"text": _respelled(PROGRAM, TERM, change.old_word)}, (
+        f"the stored file reads differently under the second build: {under_second}"
+    )
+    assert not compiles(under_second["text"])
 
 
 # -- the migration checks (CORE-1893) ---------------------------------------------
+
+
+@pytest.mark.parametrize("upgrade", ANY_PYTHON, indirect=True)
+def test_the_state_matches_the_installed_cli(upgrade, tmp_path):
+    """``expected_failure`` exactly while the CLI built from this tree has no
+    ``migrate``, so the migration checks cannot keep failing for another
+    reason once it lands."""
+    result = upgrade.legesher("migrate", "--help", cwd=tmp_path)
+    output = result.stdout + result.stderr
+    if STATE.get("state") == "expected_failure":
+        assert result.returncode == 2 and "No such command 'migrate'" in output, (
+            f"the CLI has migrate; set the state in {STATE_FILE.name} to pass\n{output}"
+        )
+    else:
+        assert result.returncode == 0, output
 
 
 def _project(root: Path, upgrade: Upgrade, *names: str) -> dict[str, bytes]:
@@ -585,18 +598,22 @@ def test_migrate_reports_a_name_spelled_like_the_new_word_and_writes_nothing(
     before = _project(tmp_path, upgrade, "program", "conflict")
     stored = upgrade.stored["conflict"]
     places = [
-        (token.start[0], token.start[1] + 1)
-        for token in tokenize.generate_tokens(io.StringIO(stored).readline)
-        if token.type == tokenize.NAME and token.string == change.new_word
+        (line, column)
+        for name, line, column in _names(stored)
+        if name == change.new_word
     ]
     assert places, f"the stored file holds no name {change.new_word!r}"
     result = _migrate(upgrade, tmp_path, change.second_release)
     output = result.stdout + result.stderr
     assert result.returncode == 1, output
+    language = get_language_name(change.language)
     for line, column in places:
-        assert f"conflict.py:{line}:{column}: the name '{change.new_word}'" in output, (
-            output
+        expected = (
+            f"conflict.py:{line}:{column}: the name '{change.new_word}' would read as "
+            f"the keyword '{change.term}' with {language} {change.second_release}; "
+            f"rename it, for example to '{change.new_word}_'"
         )
+        assert expected in output, output
     assert _snapshot(tmp_path) == before, "migrate wrote a file"
 
 

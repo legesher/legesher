@@ -166,25 +166,6 @@ def minimal_env(venv: Path) -> dict[str, str]:
     return env
 
 
-def copy_of_i18n(dest: Path) -> Path:
-    """What the legesher-i18n wheel is built from, outside the source tree.
-
-    Its build hook copies the packs into ``legesher_i18n/bundled_packs/`` and
-    skips the copy when that folder exists, so a build in the source tree that
-    is interrupted can leave a partial copy that the next build ships.
-    """
-    source = REPO_ROOT / "libs" / "i18n"
-    dest.mkdir()
-    for name in ("pyproject.toml", "README.md", "LICENSE", "pdm_build.py"):
-        shutil.copy2(source / name, dest / name)
-    ignore = shutil.ignore_patterns(
-        "__pycache__", "*.pyc", "translations.db*", "bundled_packs"
-    )
-    for folder in ("legesher_i18n", "language-packs"):
-        shutil.copytree(source / folder, dest / folder, ignore=ignore)
-    return dest
-
-
 @pytest.fixture(scope="session")
 def registry() -> list[str]:
     from legesher_i18n.language_registry import get_active_language_codes

@@ -57,8 +57,8 @@ tests stopped being collected, so find out why.
 - language-server: `644 passed, 5 deselected, 3 xfailed`
 - mcp: `367 passed, 10 deselected, 1 xfailed`
 - runtime: `57 passed`
-- packs: `392 passed, 6 xfailed` (3.13; the xfails are the upgrade harness's migration checks, CORE-1893). On 3.10,
-  `389 passed, 9 xfailed`: also the `ja` and `si` comparisons (the identifier gap) and the harness's checks that
+- packs: `394 passed, 6 xfailed` (3.13; the xfails are the upgrade harness's migration checks, CORE-1893). On 3.10,
+  `391 passed, 9 xfailed`: also the `ja` and `si` comparisons (the identifier gap) and the harness's checks that
   read a file in its combining-mark language, Bengali today (tokenizer gap 1)
 - scripts/tests: `1924 passed, 118 skipped`
 
@@ -107,9 +107,10 @@ Where this and generic testing advice disagree, this wins.
   `STALE_VERSION_MAX` in `libs/core/tests/integration/test_all_languages_parametrized.py`;
   `INDEX_ENTRY_PENDING` in `libs/i18n/tests/test_baseline_against_stdlib.py` (a Python release the term inventory
   registers before `version-index.yml` lists it); and `libs/packs/tests/migration_checks.json`, the state of the
-  upgrade harness's migration checks (strict xfails naming CORE-1893 while it says `expected_failure`). The packs
-  release run reads that file and refuses a release that changes a word until it says `pass`, so the change that
-  makes the checks pass sets it. Add to an existing ledger before inventing a new one.
+  upgrade harness's migration checks (strict xfails naming CORE-1893 while it says `expected_failure`; a check
+  holds it to whether the CLI has `migrate`). The change that makes the checks pass sets it to `pass`. The packs
+  release run (CORE-3102) is to read it and refuse a release that changes a word until then. Add to an existing
+  ledger before inventing a new one.
 - **Parametrize language coverage from `get_active_language_codes()`.** A frozen `["es", "ar"]` with the rest
   commented out passes while testing almost nothing.
 - **One corpus.** Cross-pack constructs go in `libs/core/tests/fixtures/corpus/`, registered in

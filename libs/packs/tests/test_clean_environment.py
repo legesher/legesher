@@ -36,12 +36,12 @@ from legesher_i18n.language_registry import get_active_language_codes
 from legesher_i18n.pack_loader import LanguagePackLoader, _tier_versions
 from legesher_i18n.schema_validator import interpreter_needed_for_identifier
 
+from tests.upgrade_fixture import copy_of_i18n
 from tests.conftest import (
     TARGET,
     TREE,
     VERSION_IN_INIT,
     build,
-    copy_of_i18n,
     minimal_env,
     module_dir,
     tree_release_number,
