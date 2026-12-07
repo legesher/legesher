@@ -318,10 +318,18 @@ jobs:
           name: legesher-packs-record
           path: ${{ runner.temp }}/release/
 
+      # A re-run after a push that landed with its tag has nothing to push.
+      - name: Read whether the Hub holds this revision
+        id: hub
+        if: needs.plan.outputs.push_dataset == 'true'
+        run: >-
+          uv run --frozen python scripts/release_packs.py dataset-pushed
+          --work "$RUNNER_TEMP/release"
+
       # Exported again here because the push re-exports from the tagged
       # checkout; it must equal what the plan built and showed.
       - name: Check the export equals the planned one
-        if: needs.plan.outputs.push_dataset == 'true'
+        if: needs.plan.outputs.push_dataset == 'true' && steps.hub.outputs.pushed != 'true'
         run: |
           uv run --frozen python libs/i18n/scripts/export_packs.py \
             --out "$RUNNER_TEMP/check" --packs-manifest "$RUNNER_TEMP/release/manifest.json"
@@ -333,7 +341,7 @@ jobs:
       # clean worktree, the exact dataset tag on this commit, the licence, the
       # pairing, Hub auth, and a version the Hub has not tagged yet.
       - name: Push the dataset revision
-        if: needs.plan.outputs.push_dataset == 'true'
+        if: needs.plan.outputs.push_dataset == 'true' && steps.hub.outputs.pushed != 'true'
         env:
           HF_TOKEN: ${{ secrets.HF_PACKS_DATASET_TOKEN }}
           LEGESHER_HF_PUSH_APPROVED: ${{ vars.LEGESHER_HF_PUSH_APPROVED }}

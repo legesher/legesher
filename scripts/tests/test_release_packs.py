@@ -1300,6 +1300,19 @@ def test_a_token_that_can_write_the_dataset_passes(answer):
             "no write",
         ),
         (_whoami("fineGrained", []), "no write"),
+        (
+            _whoami(
+                "fineGrained",
+                [_scope(rp.DATASET_REPO, "repo.content.read", "discussion.write")],
+            ),
+            "no write",
+        ),
+        (
+            _whoami(
+                "fineGrained", [_scope(rp.DATASET_OWNER, "inference.endpoints.write")]
+            ),
+            "no write",
+        ),
     ],
 )
 def test_a_token_that_cannot_write_the_dataset_stops_the_run_before_tagging(
@@ -1343,15 +1356,167 @@ def test_the_token_check_is_the_scripts_and_stops_the_job(workflow):
     assert "HF_TOKEN" not in step["run"], "the token stays out of the command line"
 
 
-def test_a_rerun_keeps_a_tag_on_this_commit_and_stops_at_one_on_another(workflow):
-    step = next(
-        step
+@pytest.fixture
+def tag_step(workflow, tmp_path):
+    """The workflow's tag step, run in a repository made here.
+
+    A stand-in ``git`` first on PATH records each push and passes every other
+    command to the real one, so the step runs as written and pushes nothing.
+    """
+    script = next(
+        step["run"]
         for step in workflow["jobs"]["release"]["steps"]
         if step.get("name") == "Tag the release commit"
     )
-    run = step["run"]
-    assert 'elif [ "$existing" != "$SHA" ]' in run and "exit 1" in run
-    assert run.index("tag_here()") < run.index('tag_here "$TAG"')
+    real_git = shutil.which("git")
+    if real_git is None or shutil.which("bash") is None:  # pragma: no cover
+        pytest.skip("needs git and bash")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    pushed = tmp_path / "pushed"
+    stand_in = bin_dir / "git"
+    stand_in.write_text(
+        "#!/bin/bash\n"
+        f'if [ "$1" = push ]; then echo "$@" >> "{pushed}"; exit 0; fi\n'
+        f'exec "{real_git}" "$@"\n',
+        encoding="utf-8",
+    )
+    stand_in.chmod(0o755)
+
+    def git(*args: str) -> str:
+        return subprocess.run(
+            [
+                real_git,
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@example.invalid",
+                *args,
+            ],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+
+    git("init", "-q")
+    git("commit", "-q", "--allow-empty", "-m", "one")
+    first = git("rev-parse", "HEAD")
+    git("commit", "-q", "--allow-empty", "-m", "two")
+    head = git("rev-parse", "HEAD")
+
+    def run(tag_dataset: bool = True) -> tuple[int, list[str], str]:
+        result = subprocess.run(
+            ["bash", "-e", "-c", script],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            env={
+                "PATH": f"{bin_dir}:/usr/bin:/bin",
+                "HOME": str(tmp_path),
+                "SHA": head,
+                "TAG": "legesher-packs-v0.1.0",
+                "TAG_PACKAGE": "true",
+                "DATASET_TAG": "language-packs-v0.6.0",
+                "TAG_DATASET": "true" if tag_dataset else "false",
+                "RELEASE_TOKEN": "token",
+                "REPOSITORY": "owner/repo",
+            },
+        )
+        lines = pushed.read_text().splitlines() if pushed.exists() else []
+        if pushed.exists():
+            pushed.unlink()
+        return result.returncode, lines, result.stdout + result.stderr
+
+    return run, git, first, head
+
+
+def test_the_tag_step_tags_the_commit_and_pushes_both_tags_at_once(tag_step):
+    run, git, _, head = tag_step
+    code, pushes, output = run()
+    assert code == 0, output
+    assert len(pushes) == 1 and "--atomic" in pushes[0]
+    assert "refs/tags/legesher-packs-v0.1.0" in pushes[0]
+    assert "refs/tags/language-packs-v0.6.0" in pushes[0]
+    assert git("rev-parse", "legesher-packs-v0.1.0^{commit}") == head
+
+
+def test_a_rerun_keeps_the_tags_already_on_the_commit(tag_step):
+    run, git, _, head = tag_step
+    git("tag", "legesher-packs-v0.1.0", head)
+    code, pushes, output = run()
+    assert code == 0, output
+    assert pushes == [
+        "push --atomic https://x-access-token:token@github.com/owner/repo.git "
+        "refs/tags/language-packs-v0.6.0"
+    ]
+    # Both tags are on the commit now: a second re-run pushes nothing.
+    code, pushes, output = run()
+    assert code == 0 and pushes == [], output
+
+
+def test_a_tag_on_another_commit_stops_the_step_and_pushes_nothing(tag_step):
+    run, git, first, head = tag_step
+    git("tag", "language-packs-v0.6.0", first)
+    code, pushes, output = run()
+    assert code == 1 and pushes == []
+    assert f"language-packs-v0.6.0 already names {first}, not {head}" in output
+
+
+# -- a re-run after a push that landed --------------------------------------
+
+
+@pytest.fixture
+def pushed_work(tmp_path) -> Path:
+    work = tmp_path / "work"
+    work.mkdir()
+    _plan_file(work, version="0.1.0")
+    (work / "manifest.json").write_text(
+        json.dumps({"version": "0.1.0", "fingerprint": "sha256:f"}), encoding="utf-8"
+    )
+    return work
+
+
+def test_a_revision_the_hub_holds_for_this_build_is_not_pushed_again(pushed_work):
+    net = FakeNet()
+    assert rp.dataset_pushed(pushed_work, net) is False
+    net.put_hub_tags({"language-packs-v0.6.0": "c" * 40})
+    net.put_hub(
+        "language-packs-v0.6.0",
+        {
+            "version": "0.6.0",
+            "legesher_packs": {"version": "0.1.0", "fingerprint": "sha256:f"},
+        },
+    )
+    assert rp.dataset_pushed(pushed_work, net) is True
+
+
+def test_a_revision_under_the_tag_for_another_build_is_refused(pushed_work):
+    net = FakeNet()
+    net.put_hub_tags({"language-packs-v0.6.0": "c" * 40})
+    net.put_hub(
+        "language-packs-v0.6.0",
+        {
+            "version": "0.6.0",
+            "legesher_packs": {"version": "0.1.0", "fingerprint": "sha256:g"},
+        },
+    )
+    with pytest.raises(rp.ReleaseRefused, match="a version is published once"):
+        rp.dataset_pushed(pushed_work, net)
+
+
+def test_the_push_steps_wait_on_whether_the_hub_holds_the_revision(workflow):
+    steps = workflow["jobs"]["release"]["steps"]
+    names = [step.get("name", "") for step in steps]
+    read = names.index("Read whether the Hub holds this revision")
+    for name in (
+        "Check the export equals the planned one",
+        "Push the dataset revision",
+    ):
+        assert names.index(name) > read
+        assert "steps.hub.outputs.pushed != 'true'" in steps[names.index(name)]["if"]
 
 
 # -- verify, when the package was published by an earlier run ---------------

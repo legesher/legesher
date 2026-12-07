@@ -1052,7 +1052,7 @@ def hub_token_problem(whoami: dict[str, Any]) -> str | None:
             return None
         for entry in scoped:
             name = (entry.get("entity") or {}).get("name")
-            writes = any("write" in str(p) for p in entry.get("permissions") or [])
+            writes = "repo.write" in (entry.get("permissions") or [])
             if writes and name in (DATASET_REPO, DATASET_OWNER):
                 return None
         return f"the token's scopes give no write on {DATASET_REPO}"
@@ -1092,6 +1092,34 @@ def check_hub_token(environ: dict[str, str], fetch: Any = None) -> None:
     problem = hub_token_problem(answer)
     if problem:
         raise ReleaseRefused(f"{problem}; nothing was tagged")
+
+
+def dataset_pushed(work: Path, net: Net) -> bool:
+    """Whether the Hub already holds this release's dataset revision.
+
+    True when the release tag is on the Hub and that revision names this
+    build: a re-run of a job that pushed and then stopped goes on to the
+    checks after it. A revision under the tag that names another build is
+    refused.
+    """
+    the_plan = Plan.read(work)
+    if the_plan.dataset_tag not in net.hub_tags():
+        return False
+    built = json.loads((work / "manifest.json").read_text(encoding="utf-8"))
+    hub = net.hub_manifest(the_plan.dataset_tag) or {}
+    expected = {
+        "version": built.get("version"),
+        "fingerprint": built.get("fingerprint"),
+    }
+    if (
+        hub.get("version") != the_plan.dataset_version
+        or hub.get("legesher_packs") != expected
+    ):
+        raise ReleaseRefused(
+            f"the Hub's {the_plan.dataset_tag} names {hub.get('legesher_packs')}, not "
+            f"this build ({expected}); a version is published once"
+        )
+    return True
 
 
 # -- the command line --------------------------------------------------------
@@ -1140,6 +1168,7 @@ def main(argv: list[str] | None = None, net: Net | None = None) -> int:
     s.add_argument("--planned", type=Path, required=True)
     s.add_argument("--pushed", type=Path, required=True)
     sub.add_parser("check-hub-token")
+    sub.add_parser("dataset-pushed").add_argument("--work", type=Path, required=True)
     v = sub.add_parser("verify")
     v.add_argument("--work", type=Path, required=True)
     v.add_argument("--installed", type=Path, required=True)
@@ -1186,6 +1215,8 @@ def main(argv: list[str] | None = None, net: Net | None = None) -> int:
     elif args.command == "check-build":
         package = check_build(args.work, args.dist, net)
         _outputs({"fingerprint": package["fingerprint"]})
+    elif args.command == "dataset-pushed":
+        _outputs({"pushed": dataset_pushed(args.work, net)})
     elif args.command == "check-hub-token":
         check_hub_token(dict(os.environ))
         print("the dataset token can push")
