@@ -166,11 +166,20 @@ def test_native_digits_and_punctuation_stay_as_typed(code):
     assert moved.text == typed.replace(f" {old_word} ", f" {new_word} ")
 
 
-def test_a_word_spelled_another_way_that_did_not_change_stays(releases):
-    old, new, old_word, new_word = releases
-    stored = localize(old, "print(1 in [1])\n")
+def test_a_word_spelled_another_way_that_did_not_change_stays():
+    """Swedish ``för`` (for) decomposes; its word did not change, so it keeps
+    the spelling it was typed in."""
+    old, new, old_word, new_word = _release_pair(
+        "sv" if "sv" in get_active_language_codes() else LANGUAGE
+    )
+    stored = localize(old, "for x in [1]:\n    print(1 in [1])\n")
     spelled = unicodedata.normalize("NFD", stored)
+    assert spelled != stored
     moved = migrate_text(spelled, old, new)
+    if reads_in_pieces(spelled):
+        # Before 3.12 a combining mark splits the word: the move refuses.
+        assert sys.version_info < (3, 12) and moved.unreadable is not None
+        return
     assert moved.ok
     assert moved.text == spelled.replace(
         unicodedata.normalize("NFD", f" {old_word} "), f" {new_word} "

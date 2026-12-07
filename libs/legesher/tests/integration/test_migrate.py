@@ -356,8 +356,10 @@ def test_a_write_that_fails_part_way_leaves_every_file_as_it_was(
 
     monkeypatch.setattr("legesher.cli.migrate.os.replace", flaky)
     result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", release, "--write")
-    assert result.exit_code != 0
+    assert result.exit_code == 1
+    assert "every file and the project's entry are as they were" in result.output
     assert {p: p.read_bytes() for p in paths} == before
+    assert not list(project.glob(".*.legesher-migrate"))
     assert entry(project) == OLD
 
 
@@ -711,3 +713,21 @@ def test_a_history_from_another_installation_cannot_vouch(
     found, where = pack_version_check.project_mismatches([LANGUAGE])
     assert [m.words_differ for m in found] == [None]
     assert "not the installed pack's" in (found[0].history_problem or "")
+
+
+def test_a_section_with_an_entry_it_cannot_read_stops_the_move(history, project):
+    release, _ = installed()
+    path = config(project, OLD)
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            "pack_versions:\n", "pack_versions:\n  no: 0.0.3\n"
+        ),
+        encoding="utf-8",
+    )
+    text = path.read_text(encoding="utf-8")
+    assert "no: 0.0.3" in text
+    write_old(project, "a.py")
+    result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", release, "--write")
+    assert result.exit_code == 2
+    assert "entries that cannot be read" in result.output
+    assert path.read_text(encoding="utf-8") == text
