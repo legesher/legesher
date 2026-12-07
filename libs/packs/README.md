@@ -4,18 +4,18 @@ Legesher's language packs as one package: what each natural language calls Pytho
 exceptions, for every language Legesher supports. `legesher-i18n` finds the installed package and loads its files.
 The package holds data only and has no dependencies.
 
-The same pack files are published as the Hugging Face dataset
-[`legesher/language-packs`](https://huggingface.co/datasets/legesher/language-packs).
+The Hugging Face dataset [`legesher/language-packs`](https://huggingface.co/datasets/legesher/language-packs) is
+built from the same pack tree and keeps its own version line.
 
 ## What is inside
 
-| Path under `legesher_packs/`                                  | What it is                                                |
-| ------------------------------------------------------------- | --------------------------------------------------------- |
-| `python/version-index.yml`                                    | What each Python version added                            |
-| `python/<code>/legesher_i18n_python_<code>/packs/<X.Y>.yml`   | One language's tables for one Python version              |
-| `python/<code>/legesher_i18n_python_<code>/__init__.py`       | That language's own release number (`__version__`)       |
-| `manifest.json`                                               | Each language's number, a checksum per file, the source   |
-| `history/`                                                    | The word history, one file per pack, once a release has one |
+| Path under `legesher_packs/`                                | What it is                                                  |
+| ----------------------------------------------------------- | ----------------------------------------------------------- |
+| `python/version-index.yml`                                  | What each Python version added                              |
+| `python/<code>/legesher_i18n_python_<code>/packs/<X.Y>.yml` | One language's tables for one Python version                |
+| `python/<code>/legesher_i18n_python_<code>/__init__.py`     | That language's own release number (`__version__`)          |
+| `manifest.json`                                             | Each language's number, a checksum per file, the source     |
+| `history/`                                                  | The word history, one file per pack, once a release has one |
 
 The pack files are byte-for-byte the files under `libs/i18n/language-packs/` in the commit the manifest names.
 

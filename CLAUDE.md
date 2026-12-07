@@ -2,8 +2,8 @@
 
 Guidance for AI coding sessions in this repository. This file holds what applies everywhere. Package detail
 lives in each package's own `CLAUDE.md` (`libs/core`, `libs/i18n`, `libs/legesher`, `libs/language-server`,
-`libs/vs-code`); `libs/mcp`, `libs/runtime` and `libs/packs` have a README instead. Human setup is in `DEVELOPMENT.md`, and
-contribution rules (licensing, DCO, release trains) are in `CONTRIBUTING.md`.
+`libs/vs-code`); `libs/mcp`, `libs/runtime` and `libs/packs` have a README instead. Human setup is in
+`DEVELOPMENT.md`, and contribution rules (licensing, DCO, release trains) are in `CONTRIBUTING.md`.
 
 ## What this repository is
 
@@ -57,6 +57,7 @@ tests stopped being collected, so find out why.
 - language-server: `644 passed, 5 deselected, 3 xfailed`
 - mcp: `367 passed, 10 deselected, 1 xfailed`
 - runtime: `57 passed`
+- packs: `367 passed` (3.13; on 3.10 the `ja` and `si` comparisons are strict xfails, the identifier gap)
 - scripts/tests: `1924 passed, 118 skipped`
 
 The deselected tests are the `scheduled` release-tier suites, which have their own targets:

@@ -11,7 +11,7 @@ layout under this directory:
   file, the source commit, and the generation record when the build had one.
 * ``history/``: the word history, one file per pack, once a release writes it.
 
-The same files are published as the Hugging Face dataset ``DATASET``.
+The Hugging Face dataset ``DATASET`` is built from the same pack tree.
 """
 
 from importlib.metadata import PackageNotFoundError, version
@@ -22,7 +22,7 @@ try:
 except PackageNotFoundError:  # imported from a source checkout
     __version__ = "0+unknown"
 
-#: The Hugging Face dataset published from the same pack files.
+#: The Hugging Face dataset built from the same pack tree.
 DATASET = "legesher/language-packs"
 
 #: This package's directory, which holds one folder per target language.
