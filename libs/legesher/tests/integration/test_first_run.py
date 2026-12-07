@@ -29,6 +29,7 @@ import pytest
 import yaml
 from click.testing import CliRunner
 from legesher_core import TokenTranslator
+from legesher_i18n import LanguagePackLoader
 from legesher_i18n.language_registry import get_active_language_codes
 
 from legesher.cli.main import cli
@@ -465,6 +466,7 @@ class TestWhatInitWrites:
         assert read_config(project) == {
             "language": "ar",
             "languages": ["ar"],
+            "pack_versions": {"ar": LanguagePackLoader().pack_version("ar")},
             "python_version": "3.12",
             "git": {"canonical_language": "en", "filter_enabled": False},
             "metadata": {

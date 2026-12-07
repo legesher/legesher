@@ -47,6 +47,12 @@ The ``telemetry`` section is the exception: it is consent, so it is read
 from the user config only and a project config cannot change it. A
 committed project file must not be able to opt every collaborator in, or
 switch a user's telemetry back on.
+
+``pack_versions`` is the exception the other way: it names the release of
+each language pack the project's code is written in (``sv: 0.0.5``), which
+is a fact about the project, so it is read from the project config only and
+a user config cannot supply one (CORE-1893). ``legesher init`` writes it. A
+project with no entry for a language behaves as it always has.
 """
 
 import copy
@@ -92,6 +98,9 @@ DEFAULT_CONFIG = {
 
 #: Top-level config keys a project config may not set (see the module docstring).
 USER_ONLY_SECTIONS = ("telemetry",)
+
+#: Top-level config keys a user config may not set (see the module docstring).
+PROJECT_ONLY_SECTIONS = ("pack_versions",)
 
 #: Where a config file lives under its project (or home) directory.
 CONFIG_RELATIVE_PATH = Path(".legesher") / "config.yml"
@@ -176,13 +185,56 @@ def merge_config_data(user_data: object, project_data: object) -> dict:
     project file says. No other default is filled in, so what comes back is
     what the files say.
 
+    ``pack_versions`` is the other exception: the project file's, or none,
+    whatever the user file says.
+
     The loader and ``legesher config`` both merge through this, so the
     command reports what the runtime uses.
     """
     merged = normalize_config_data(user_data)
-    merged.update(normalize_config_data(project_data))
+    project = normalize_config_data(project_data)
+    for section in PROJECT_ONLY_SECTIONS:
+        merged.pop(section, None)
+    merged.update(project)
     merged["telemetry"] = user_telemetry(user_data)
     return merged
+
+
+def pack_versions_section(value: object) -> dict[str, str]:
+    """A ``pack_versions`` value as ``{language: release}`` (CORE-1893).
+
+    ``null`` or a missing section reads as no entries. Anything else must be
+    a mapping from a language code to a pack release number (``0.0.5``),
+    both written as text.
+
+    Raises:
+        ValueError: For any other shape. The file is then left out like any
+            file holding a value that fails validation (``parse_config_text``).
+    """
+    from legesher_i18n.pack_loader import PACK_VERSION_PATTERN
+
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ValueError(
+            "pack_versions must map a language code to a pack release "
+            f"(sv: 0.0.5), not a {type(value).__name__}"
+        )
+    versions: dict[str, str] = {}
+    for language, release in value.items():
+        if not _is_language(language):
+            # YAML reads a bare `no:` (Norwegian) as false.
+            raise ValueError(
+                f"pack_versions has the key {language!r}, which is not a "
+                "language code; write the code in quotes, such as 'no'"
+            )
+        if not isinstance(release, str) or not PACK_VERSION_PATTERN.match(release):
+            raise ValueError(
+                f"pack_versions.{language} is {release!r}, which is not a pack "
+                "release number such as 0.0.5"
+            )
+        versions[language] = release
+    return versions
 
 
 def dump_config(data: dict) -> str:
@@ -439,6 +491,9 @@ class LegesherConfig:
             in a file that has no ``language`` (``normalize_config_data``).
         language_source: The config file ``load()`` took ``language`` from,
             or None when no file names one and it is the default.
+        project_source: The project config file ``load()`` used, or None
+            when there is none or it was left out; ``pack_versions`` comes
+            from it alone.
         left_out: The config files ``load()`` could not use, each with the
             reason, as ``(path, problem)`` pairs.
         python_version: Python version (e.g., "3.13", None for auto-detect)
@@ -449,6 +504,9 @@ class LegesherConfig:
         metadata_track_in_git: Whether to track metadata files in git (default: True)
         metadata_verbose_history: Include detailed history in metadata (default: False)
         metadata_max_history_entries: Maximum history entries per file (default: 100)
+        pack_versions: The release of each language's pack the project's code
+            is written in (``{"sv": "0.0.5"}``), from the project config only;
+            empty when it names none (CORE-1893)
 
     Example:
         >>> # Load configuration
@@ -474,6 +532,7 @@ class LegesherConfig:
         telemetry_enabled: bool = True,
         telemetry_repo_attribution: bool = False,
         languages: list[str] | None = None,
+        pack_versions: dict[str, str] | None = None,
     ) -> None:
         """Initialize configuration with values.
 
@@ -490,10 +549,12 @@ class LegesherConfig:
             telemetry_enabled: Telemetry switch, read from the user config only
             telemetry_repo_attribution: Repository attribution opt-in, user only
             languages: Every language chosen for the project, as a record
+            pack_versions: The pack release each language is written in
         """
         self.language = language
         self.languages = list(languages) if languages else None
         self.language_source: Path | None = None  # set by load()
+        self.project_source: Path | None = None  # set by load()
         self.left_out: list[tuple[Path, str]] = []  # set by load()
         self.python_version = python_version
         self.git_canonical_language = git_canonical_language
@@ -506,6 +567,7 @@ class LegesherConfig:
         self.metadata_max_history_entries = metadata_max_history_entries
         self.telemetry_enabled = telemetry_enabled
         self.telemetry_repo_attribution = telemetry_repo_attribution
+        self.pack_versions = pack_versions_section(pack_versions)
 
         # Validate metadata configuration
         self._validate_metadata_config()
@@ -539,6 +601,7 @@ class LegesherConfig:
         config = cls(
             language=language,
             languages=language_list(data.get("languages")),
+            pack_versions=pack_versions_section(data.get("pack_versions")),
             python_version=data.get("python_version"),
             git_canonical_language=git_config.get("canonical_language", "en"),
             git_filter_enabled=git_config.get("filter_enabled", True),
@@ -573,6 +636,9 @@ class LegesherConfig:
         # The record of every language chosen sits beside the one in use.
         if self.languages:
             result["languages"] = list(self.languages)
+        # The release each language's code is written in (CORE-1893).
+        if self.pack_versions:
+            result["pack_versions"] = dict(self.pack_versions)
         result.update(
             {
                 "python_version": self.python_version,
@@ -732,6 +798,8 @@ class LegesherConfig:
             ):
                 config.language_source = source
                 break
+        if project_path is not None and project_data is not None:
+            config.project_source = project_path
         return config
 
     @staticmethod
@@ -827,8 +895,12 @@ class LegesherConfig:
         config_path = user_config_path()
         config_path.parent.mkdir(exist_ok=True)
 
-        # The file's own telemetry section is one of the keys left as it is.
-        self._write_config(config_path, self.file_dict())
+        # The file's own telemetry section is one of the keys left as it is,
+        # and a project's pack versions are never written to it.
+        data = self.file_dict()
+        for section in PROJECT_ONLY_SECTIONS:
+            data.pop(section, None)
+        self._write_config(config_path, data)
 
         logger.info(f"Saved user config to {config_path}")
         return config_path

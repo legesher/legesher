@@ -314,10 +314,59 @@ def _language(
         from legesher.config import LegesherConfig
 
         language = LegesherConfig.load(repo).language
+    _refuse_on_pack_version_mismatch(repo, language, base)
     try:
         return keyword_table(language)
     except Exception as exc:
         raise GuardError(f"cannot load the '{language}' language pack: {exc}") from exc
+
+
+def _pack_versions_at(repo: Path, commit: str) -> dict[str, str]:
+    """The ``pack_versions`` a commit's own ``.legesher/config.yml`` names.
+
+    Empty when the file is missing or cannot be used, as for a project that
+    names none.
+    """
+    from legesher.config import pack_versions_section, parse_config_text
+
+    text = _blob(repo, f"{commit}:.legesher/config.yml")
+    if text is None:
+        return {}
+    data, _problem = parse_config_text(text)
+    return pack_versions_section((data or {}).get("pack_versions"))
+
+
+def _refuse_on_pack_version_mismatch(
+    repo: Path | None, language: str, base: str | None
+) -> None:
+    """Refuse when the project names another release of the pack (CORE-1893).
+
+    The guard judges stored keywords with the installed pack's words, which
+    are not the words of a project written with another release. With
+    ``--diff`` the release is the one ``HEAD`` names, since the files read
+    are ``HEAD``'s; otherwise the project's config. Off until ``legesher
+    migrate`` exists (``MISMATCH_CHECK_ENABLED``).
+    """
+    from legesher import pack_version_check
+
+    if not pack_version_check.MISMATCH_CHECK_ENABLED:
+        return
+    if repo is not None and base is not None:
+        config_path: Path | None = repo / ".legesher" / "config.yml"
+        found = pack_version_check.mismatches(
+            _pack_versions_at(repo, "HEAD"), [language]
+        )
+    else:
+        found, config_path = pack_version_check.project_mismatches(
+            [language], repo_root=repo
+        )
+    if found:
+        prefix = "legesher guard: "
+        lines = pack_version_check.refusal_lines(
+            found, config_path, prefix=prefix, outcome="the guard did not run"
+        )
+        # The command prints the error after its own prefix.
+        raise GuardError("\n".join(lines).removeprefix(prefix))
 
 
 def check_staged(repo: Path, local: KeywordTable) -> tuple[int, list[Finding]]:
