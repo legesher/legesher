@@ -235,6 +235,20 @@ jobs:
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           permission-contents: write
 
+      # Before anything is tagged: a run that tags and then cannot push leaves
+      # the release half done.
+      - name: Check the dataset push can run
+        if: needs.plan.outputs.push_dataset == 'true'
+        env:
+          HF_TOKEN: ${{ secrets.HF_PACKS_DATASET_TOKEN }}
+          LEGESHER_HF_PUSH_APPROVED: ${{ vars.LEGESHER_HF_PUSH_APPROVED }}
+        run: |
+          if [ "$LEGESHER_HF_PUSH_APPROVED" != "1" ] || [ -z "$HF_TOKEN" ]; then
+            echo "::error::The release environment holds no dataset token or approval key; nothing was tagged."
+            exit 1
+          fi
+          curl -fsS -o /dev/null -H "Authorization: Bearer $HF_TOKEN" https://huggingface.co/api/whoami-v2
+
       - name: Checkout code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:

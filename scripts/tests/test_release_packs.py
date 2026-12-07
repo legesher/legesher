@@ -953,3 +953,18 @@ def test_the_release_is_announced_only_after_the_install_checks_out(workflow):
     assert announce["needs"] == ["plan", "verify"]
     assert "needs.verify.result == 'success'" in announce["if"]
     assert "--latest=false" in announce["steps"][-1]["run"]
+
+
+def test_the_push_is_checked_before_anything_is_tagged(workflow):
+    """A run that tags and then cannot push would leave the release half done."""
+    steps = workflow["jobs"]["release"]["steps"]
+    names = [step.get("name", "") for step in steps]
+    check = names.index("Check the dataset push can run")
+    assert (
+        check
+        < names.index("Tag the release commit")
+        < names.index("Push the dataset revision")
+    )
+    assert steps[check]["env"] == next(
+        step["env"] for step in steps if step.get("name") == "Push the dataset revision"
+    )
