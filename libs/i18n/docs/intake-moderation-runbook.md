@@ -25,8 +25,8 @@ week with an empty queue still ends with the queue checked.
 ## The queue
 
 Until the issue forms were archived, community submissions arrived as GitHub
-issues from four forms, each carrying `contrib:localization`. Issues already
-filed are handled as described below:
+issues from four forms, each carrying `contrib:localization`. The table records
+what each form asked for:
 
 | form | what lands | intake shape |
 | --- | --- | --- |
@@ -35,8 +35,9 @@ filed are handled as described below:
 | Native Reviewer Signup | a reviewer, a language, a credit choice | an identity, no corpus rows |
 | Pack Feedback or Term Flag | a flag against an existing option | one flag, routed to review |
 
-Everything below applies to the first two. Signups mint an identity and never
-write corpus rows, so they need consent recorded and a reply, nothing more.
+`import-issue` reads only Review a Language Pack issues, so the import steps
+below apply to those. Signups mint an identity and never write corpus rows,
+so they need consent recorded and a reply, nothing more.
 Flags write no options; they route to native review and are tracked to a
 resolution on the option.
 
@@ -172,7 +173,7 @@ What matters beyond the flags is the contract the importer honours:
   that address, and the address is part of the digest. Importing it again
   records a second session. Before importing an issue opened before the
   rename, check for the `contrib:imported` label or an import reply on the
-  issue.
+  issue. If either is there, do not import it again.
 - Nothing it writes is visible to rankings, and nothing it writes is included
   in a corpus export, until step 4 clears it.
 - Contact details never enter the database from a public issue. Contributors

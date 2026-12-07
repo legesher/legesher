@@ -13,9 +13,9 @@ shape the Stage-1 review app emits, so one pipeline serves every lane:
 Sessions mint ``method='github'``, ``elicited='quick'`` (the importer's lane
 parameters). The issue's URL/number/author ride the bundle's ``source`` block,
 which is part of the canonical bytes — the same issue always re-mints the
-same session uid, so re-import is a no-op. The exception is a repository
-rename between the two imports: GitHub then returns the issue under its new
-address, and the bundle mints a different uid.
+same session uid, so re-import is a no-op. One exception needs no edit to
+the issue: after a repository rename GitHub returns it under its new address,
+so the bundle's bytes, and the session uid minted from them, differ.
 
 One format today: the ``language_pack_review`` form, tagged in
 :data:`STAGE0_KIT_VERSION`. A second form layout slots in beside it by adding
