@@ -463,3 +463,15 @@ def test_the_filter_warns_only_on_other_words(history, project, capsys):
     config(project, OLD)
     _warn_on_pack_version_mismatch(LANGUAGE)
     assert "legesher-filter: warning:" in capsys.readouterr().err
+
+
+def test_an_empty_pack_versions_section_names_no_release(history, project):
+    release, _ = installed()
+    path = config(project, None)
+    path.write_text(
+        path.read_text(encoding="utf-8") + "pack_versions:\n", encoding="utf-8"
+    )
+    write_old(project, "a.py")
+    result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", release)
+    assert result.exit_code == 0, result.output
+    assert "(found from the files)" in result.output

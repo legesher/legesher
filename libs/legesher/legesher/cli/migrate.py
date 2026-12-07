@@ -333,7 +333,7 @@ def migrate(
         if problem is not None:
             click.echo(f"{prefix}cannot use {config_path}: {problem}", err=True)
             sys.exit(2)
-        entry = (data or {}).get("pack_versions", {}).get(language)
+        entry = ((data or {}).get("pack_versions") or {}).get(language)
 
     results = [FileResult(file, _shown(file)) for file in _python_files(root)]
     for result in results:
