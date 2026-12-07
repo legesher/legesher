@@ -339,13 +339,13 @@ def _pack_versions_at(repo: Path, commit: str) -> dict[str, str]:
 def _refuse_on_pack_version_mismatch(
     repo: Path | None, language: str, base: str | None
 ) -> None:
-    """Refuse when the project names another release of the pack (CORE-1893).
+    """Refuse when the project's release has other words (CORE-1893).
 
     The guard judges stored keywords with the installed pack's words, which
-    are not the words of a project written with another release. With
-    ``--diff`` the release is the one ``HEAD`` names, since the files read
-    are ``HEAD``'s; otherwise the project's config. Off until ``legesher
-    migrate`` exists (``MISMATCH_CHECK_ENABLED``).
+    are not the words of a project written with a release whose words
+    differ. With ``--diff`` the release is the one ``HEAD`` names, since the
+    files read are ``HEAD``'s; otherwise the project's config. A release the
+    installed packs cannot compare is a warning (``pack_version_check``).
     """
     from legesher import pack_version_check
 
@@ -362,8 +362,12 @@ def _refuse_on_pack_version_mismatch(
         found, config_path = pack_version_check.project_mismatches(
             [language], repo_root=repo
         )
-    if found:
-        prefix = "legesher guard: "
+    prefix = "legesher guard: "
+    for line in pack_version_check.uncertain_lines(
+        found, config_path, prefix=prefix, source=source
+    ):
+        click.echo(line, err=True)
+    if pack_version_check.refuses(found):
         lines = pack_version_check.refusal_lines(
             found,
             config_path,

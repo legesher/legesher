@@ -17,6 +17,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   found is not replaced by a later one, so with both installed the
   `legesher-packs` files are loaded. Installed per-language distributions
   still replace all three until that step is retired. [CORE-3101]
+- `legesher_i18n.word_history`: the words of every release of a pack, one
+  history file per pack, read and checked offline. A release's words never
+  change once written; releases with the same words share them; a file
+  changed after it was written is refused. `scripts/build_word_history.py`
+  adds each pack's current release to a history directory. The packs
+  publish runbook says what a release that changes a word needs.
 - A loaded pack carries its release number as `metadata.pack_version`
   (`0.0.5`), beside `version`, the Python grammar it was loaded for. The
   loader reads it from `__version__` in the pack's own `__init__.py`, as text,

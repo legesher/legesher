@@ -131,12 +131,12 @@ def _filter(
     except UnicodeDecodeError:
         return data
     try:
-        language = language or _get_language_from_config()
+        config, language = _config_and_language(language)
         git_filter = GitFilter(language=language, python_version=python_version)
     except Exception as e:
         logger.error(f"Filter error: {e}")
         return data
-    _warn_on_pack_version_mismatch(language)
+    _warn_on_pack_version_mismatch(language, config)
     if mode == "clean":
         result = git_filter.clean_text(text, path)
     else:
@@ -159,8 +159,9 @@ def _serve_process(
 
     reader = BatchStoredReader()
     git_filter = None
+    config = None
     try:
-        language = language or _get_language_from_config()
+        config, language = _config_and_language(language)
         git_filter = GitFilter(
             language=language,
             python_version=python_version,
@@ -172,7 +173,7 @@ def _serve_process(
         logger.error(f"Filter error: {e}")
     else:
         # Once per process, so once per git command.
-        _warn_on_pack_version_mismatch(language)
+        _warn_on_pack_version_mismatch(language, config)
     try:
         return FilterProcess(git_filter, smudge=keyword_smudge).serve(
             sys.stdin.buffer, sys.stdout.buffer, handshake=handshake
@@ -184,19 +185,24 @@ def _serve_process(
         reader.close()
 
 
-def _warn_on_pack_version_mismatch(language: str) -> None:
-    """Warn when the project names another release of the pack (CORE-1893).
+def _warn_on_pack_version_mismatch(language: str, config: object = None) -> None:
+    """Warn when the project's release has other words (CORE-1893).
 
     The filter only warns, on stderr, and filters with the installed words:
     a refusing filter would make ``git add`` fail inside git, and the
-    commands and the guard already refuse. Off until ``legesher migrate``
-    exists, and a no-op without the ``legesher`` package, which owns the
-    project config.
+    commands and the guard already refuse. It warns only where the installed
+    word history shows the words differ, so a release that changed no word
+    says nothing on every ``git add``. A no-op without the ``legesher``
+    package, which owns the project config. ``config`` is the configuration
+    the filter already loaded, so the files are read once.
     """
     try:
         from legesher import pack_version_check
 
-        found, config_path = pack_version_check.project_mismatches([language])
+        found, config_path = pack_version_check.project_mismatches(
+            [language],
+            config,  # type: ignore[arg-type]
+        )
         lines = pack_version_check.warning_lines(
             found, config_path, prefix="legesher-filter: "
         )
@@ -208,16 +214,25 @@ def _warn_on_pack_version_mismatch(language: str) -> None:
     sys.stderr.flush()
 
 
-def _get_language_from_config() -> str:
-    """The configured language, or English when there is no configuration."""
+def _config_and_language(language: str | None) -> tuple[object, str]:
+    """``(configuration, language)``: the language given, else the configured
+    one, and the configuration when it was loaded for it (else None)."""
+    if language is not None:
+        return None, language
     try:
         from legesher.config import LegesherConfig
 
-        return LegesherConfig.load().language
+        config = LegesherConfig.load()
+        return config, config.language
     except Exception as e:
         logger.error(f"Could not load config: {e}")
         logger.warning("Defaulting to English (en)")
-        return "en"
+        return None, "en"
+
+
+def _get_language_from_config() -> str:
+    """The configured language, or English when there is no configuration."""
+    return _config_and_language(None)[1]
 
 
 if __name__ == "__main__":
