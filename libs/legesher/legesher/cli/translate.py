@@ -26,7 +26,12 @@ from legesher.fstring_fields import (
     unread_pack_words,
 )
 from legesher.keyword_names import note_lines as keyword_name_lines
-from legesher.pack_version_check import project_mismatches, refusal_lines
+from legesher.pack_version_check import (
+    project_mismatches,
+    refusal_lines,
+    refuses,
+    uncertain_lines,
+)
 from legesher_core import TokenTranslator
 from legesher_core.exceptions import TranslationError
 from legesher_core.keyword_names import keyword_words_used_as_names
@@ -516,7 +521,9 @@ def translate(
     # read nor written with the installed ones (CORE-1893); off until
     # legesher migrate exists.
     found, config_path = project_mismatches([source_lang, target_lang])
-    if found:
+    for line in uncertain_lines(found, config_path, prefix="legesher: "):
+        click.echo(line, err=True)
+    if refuses(found):
         for line in refusal_lines(
             found, config_path, prefix="legesher: ", outcome="nothing was translated"
         ):

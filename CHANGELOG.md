@@ -20,6 +20,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `legesher-packs` ahead of the copy bundled in `legesher-i18n`; the monorepo
   tree still comes first.
 
+- **legesher**: `legesher migrate` moves a project's code to another release
+  of a language pack's words, reporting every name the new words would read
+  as something else; `legesher run`, `translate` and `guard` refuse a project
+  whose recorded release has other words than the installed pack, and the git
+  filter warns. **legesher-i18n**: each pack's word history, read offline.
 - **legesher**: a project records the release of each language's pack its
   code is written in, as `pack_versions` in `.legesher/config.yml`, written
   by `legesher init`. **legesher-i18n**: a loaded pack carries that release as

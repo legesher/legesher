@@ -192,6 +192,23 @@ Before pushing, confirm the card's figures match the artifact rather than any
 milestone or release description. Those are hand-written and have carried stale
 locale counts in both directions; the artifact and `languages.json` are the answer.
 
+## When a release changes a word
+
+Code is stored with the words of the pack release its project names in `pack_versions`, so a changed word
+changes how stored code reads. A release that changes, adds or removes a word needs, in the same change:
+
+1. A new release number for the pack. `require-pack-version-bump` refuses a content change without one, and
+   a released number never names other words.
+2. The pack's word history updated with the new release, so `legesher migrate` can read code written with
+   any earlier release and write it with this one. `scripts/build_word_history.py` adds every pack's
+   current release to a history directory and refuses a release already there with other words.
+3. A note in the pack's changelog naming each word that changed, old and new, so a project knows why
+   `legesher run` asks it to run `legesher migrate`.
+
+A release that changes no word (a note, a message, the file format) still gets a new number. Its history
+entry shares the previous release's words, and `legesher run` reads a project on either number without
+asking it to move.
+
 ## Why not the database
 
 `canon_selections` (v2) and `selected_translations` (v1) both carry selections

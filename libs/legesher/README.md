@@ -409,7 +409,9 @@ fails validation; a file that is not valid YAML has to be fixed by hand.
   recorded by `legesher init`. Set one with `legesher config set pack_versions.sv 0.0.5`; the value is a
   release number, never `latest`. Read from the project file only, never from the user file, and never set
   with `--global`. A language with no entry is read as it always was. Write a code that YAML reads as a word
-  in quotes (`'no': 0.0.3`); an entry that cannot be read is not used, and the commands say why
+  in quotes (`'no': 0.0.3`); an entry that cannot be read is not used, and the commands say why.
+  `legesher migrate` moves the project's code to another release and updates the entry (see
+  [`legesher migrate`](#legesher-migrate))
 - `python_version`: Target Python version (e.g., `3.12`, `3.11`), or `null` to auto-detect
 - `git.canonical_language`: written as `en` by `legesher init` and `legesher git setup` for compatibility; the
   filter does not read it, because each file is stored in its author's language
@@ -417,6 +419,40 @@ fails validation; a file that is not valid YAML has to be fixed by hand.
 - `runtime.cache_size`: Translation cache size. Honoured when present; neither command writes it out
 - `metadata.enabled`, `metadata.directory`, `metadata.track_in_git`,
   `metadata.verbose_history`, `metadata.max_history_entries`: Metadata tracking
+
+### `legesher migrate`
+
+Move a project's code to another release of a language pack's words. Each file is stored with the words of
+the release its project names in `pack_versions`; when a release changes a word, this command reads each
+file with the old words and writes it with the new ones.
+
+```bash
+# Show what would change, and every conflict; writes nothing
+legesher migrate . --lang sv --to 0.0.6
+
+# Write every file, or none, then set pack_versions.sv to the release moved to
+legesher migrate . --lang sv --to latest --write
+```
+
+- Only the words that changed take a new spelling. Names, strings, comments, docstrings, whitespace and line
+  endings stay byte for byte, and so does a file written in English.
+- The English a file reads as is the same before and after. A name that the new words would read as
+  something else (a name spelled like the new word for a keyword or a builtin) is a conflict: it is listed
+  with its file, line and column, what it would read as, and a name to use instead. The command never
+  renames anything itself, writes nothing, and exits 1 while there is a conflict.
+- `--to latest` moves to the newest release the installed language packs carry, and records its number.
+- The release the code is written in is `--from`, or else the project's `pack_versions` entry. When neither
+  names one, each file is read with every release the installed packs carry, and the release that reads
+  them all is used. When two releases read a file differently, the command asks for `--from`.
+- Moving back to an earlier release works the same way, with `--to` naming it.
+- On Python 3.10 and 3.11, a word inside an f-string's braces cannot be changed, because those
+  interpreters read an f-string as text; the command names it and writes nothing. Run it on 3.12 or later.
+
+`legesher run`, `legesher translate` and `legesher guard` refuse a project whose `pack_versions` names a
+release whose words differ from the installed pack's, and print the `legesher migrate` line that moves it.
+A release with the same words is read as it is. When the installed language packs carry no word history
+for the project's release, the commands warn and read the code with the installed words. The git filter
+only warns, and only when the words differ.
 
 ### `legesher metadata`
 

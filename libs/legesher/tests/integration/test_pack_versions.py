@@ -15,6 +15,7 @@ The runs use scripts with combining marks.
 
 from __future__ import annotations
 
+import json
 import os
 import shlex
 import subprocess
@@ -26,7 +27,7 @@ import pytest
 import yaml
 from click.testing import CliRunner
 from legesher_core import TokenTranslator
-from legesher_i18n import CANONICAL_LANGUAGE, LanguagePackLoader
+from legesher_i18n import CANONICAL_LANGUAGE, LanguagePackLoader, word_history
 from legesher_i18n.language_registry import get_active_language_codes, get_language_name
 
 from legesher import pack_version_check
@@ -102,8 +103,32 @@ def repo(tmp_path, monkeypatch) -> Path:
 
 
 @pytest.fixture
-def check_on(monkeypatch):
+def check_on(monkeypatch, tmp_path_factory):
+    """The check on, with a word history in which ``older(release)`` has
+    other words than the installed release, so a project behind it is
+    refused; a newer release is one the history lacks."""
     monkeypatch.setattr(pack_version_check, "MISMATCH_CHECK_ENABLED", True)
+    root = tmp_path_factory.mktemp("history")
+    loader = LanguagePackLoader()
+    for language in MARKED:
+        module = loader._discover_packs()[f"python-{language}"]
+        release, words = word_history.words_of_pack(module, language)
+        other = json.loads(json.dumps(words))
+        for tier in other:
+            other[tier]["keywords"]["in"] = other[tier]["keywords"]["in"] * 2
+        data = word_history.add_release(
+            word_history.new_history(language), older(release), other
+        )
+        data = word_history.add_release(data, release, words)
+        path = word_history.history_path(root, language)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(word_history.dump_history(data), encoding="utf-8")
+    monkeypatch.setattr(word_history, "installed_history_root", lambda: root)
+
+
+@pytest.fixture
+def check_off(monkeypatch):
+    monkeypatch.setattr(pack_version_check, "MISMATCH_CHECK_ENABLED", False)
 
 
 def legesher(*args: str, ok: bool = True):
@@ -296,9 +321,8 @@ def test_init_force_refuses_releases_it_cannot_read(repo):
 # --- the check, off ----------------------------------------------------------
 
 
-def test_with_the_check_off_a_mismatch_changes_nothing(repo):
-    """The state every release has until ``legesher migrate`` exists."""
-    assert pack_version_check.MISMATCH_CHECK_ENABLED is False
+def test_with_the_check_off_a_mismatch_changes_nothing(repo, check_off):
+    """Switched off, nothing is read or compared."""
     language = MARKED[0]
     write_config(repo, language, {language: older(released(language))})
     script = repo / "program.py"
@@ -318,11 +342,10 @@ def test_with_the_check_off_a_mismatch_changes_nothing(repo):
 
 
 def run_cli(*args: str, check_on: bool = False, cwd: Path | None = None):
-    """The CLI in a subprocess, with the comparison switched on if asked."""
+    """The CLI in a subprocess, with the comparison switched on or off."""
     switch = (
-        "import legesher.pack_version_check as c; c.MISMATCH_CHECK_ENABLED = True; "
-        if check_on
-        else ""
+        "import legesher.pack_version_check as c; "
+        f"c.MISMATCH_CHECK_ENABLED = {check_on}; "
     )
     return subprocess.run(
         [
@@ -362,8 +385,8 @@ def test_run_refuses_a_project_behind_the_installed_pack(repo, language, check_o
     name = get_language_name(language)
     assert (
         f"legesher: this project's code is written with the {name} pack {named} "
-        f"(pack_versions in {config_path(repo)}), but the installed {name} pack "
-        f"is {installed}." in refused.output
+        f"(pack_versions in {os.path.join('.legesher', 'config.yml')}), but the installed {name} pack "
+        f"is {installed} with other words." in refused.output
     )
     assert (
         f"legesher: nothing was run; move the project with: legesher migrate . "
@@ -403,17 +426,27 @@ def test_the_migrate_line_quotes_what_a_shell_would_split(tmp_path):
     assert shlex.split(option_like)[2] == "./-x"
 
 
-def test_a_project_ahead_of_the_installed_pack_is_told_to_upgrade(repo, check_on):
+def test_a_project_ahead_of_the_installed_pack_is_told_to_upgrade(
+    repo, check_on, request
+):
+    """The installed history cannot know a newer release's words, so the
+    command warns, says to upgrade, and reads with the installed words."""
     language = MARKED[0]
     named = newer(released(language))
     write_config(repo, language, {language: named})
     script = repo / "program.py"
     script.write_text(native(language), encoding="utf-8")
-    refused = legesher("run", str(script), ok=False)
-    assert refused.exit_code == 1
-    assert f"is {released(language)}, which is older." in refused.output
-    assert "upgrade Legesher's language packs to a release that has" in refused.output
-    assert "legesher migrate" not in refused.output
+    xfail_if_return_hop_is_inert(
+        request, PROGRAM.format(marker="ran"), native(language)
+    )
+    warned = run_cli("run", str(script), check_on=True)
+    assert warned.returncode == 0, warned.stderr
+    assert warned.stdout.decode("utf-8") == "ran\n"
+    err = warned.stderr.decode("utf-8")
+    assert f"is {released(language)}, which is older." in err
+    assert "warning:" in err
+    assert "upgrade Legesher's language packs to a release that has" in err
+    assert "legesher migrate" not in err
 
 
 def test_english_and_languages_with_no_entry_are_never_compared(repo, check_on):
@@ -606,9 +639,8 @@ def mismatched_project(repo: Path) -> tuple[str, bytes, bytes]:
 
 
 def test_with_the_check_off_the_pull_request_check_and_the_filter_say_nothing(
-    repo, capsys
+    repo, capsys, check_off
 ):
-    assert pack_version_check.MISMATCH_CHECK_ENABLED is False
     language, typed, stored = mismatched_project(repo)
     base = git(repo, "rev-parse", "HEAD").stdout.strip()
     (repo / "program.py").write_text(native(language), encoding="utf-8")

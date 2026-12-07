@@ -1,0 +1,218 @@
+"""Move code from one release of a language pack's words to another (CORE-1893).
+
+A file is stored in its author's language, with the words of the pack release
+it was written in. When a release changes a word, the file has to move to the
+new words before it is read with them. This module moves one file's text.
+
+The swap is the localizer's own, one token for one. The file is read with the
+old release's words, which gives its English; that English is written with the
+new release's words; and only the names that were the old release's words take
+the new spelling. Everything else stays byte for byte: names the author chose,
+strings, comments, docstrings, whitespace, line endings, digits, punctuation,
+and any English word the file holds.
+
+The English the file reads as must be the same before and after. A name that
+reads as another word under the new release (``inom`` when the new release
+writes ``in`` that way, or a name spelled like the new release's word for a
+builtin) changes it: that is a conflict, reported with where it is and a name
+to use instead. The rename is the author's to make; this module never
+rewrites a name.
+"""
+
+from __future__ import annotations
+
+import io
+import keyword
+import re
+import tokenize
+from dataclasses import dataclass, field
+
+from .round_trip import compiles, first_divergence
+from .transformer import TokenTranslator
+
+#: Python's soft keywords (``match``, ``case``, ``type``, ``_``).
+_SOFT_KEYWORDS = frozenset(keyword.softkwlist)
+
+
+@dataclass(frozen=True)
+class Conflict:
+    """A name whose English reading the new words would change.
+
+    ``line`` and ``column`` are 1-based, in the file as stored.
+    """
+
+    name: str
+    reads_as: str
+    line: int
+    column: int
+    suggestion: str
+
+
+@dataclass(frozen=True)
+class TextMigration:
+    """What moving one file's text gives.
+
+    Attributes:
+        text: The file with the new words, or the text unchanged when it
+            does not read with the old words or cannot be lined up.
+        words_changed: How many words took a new spelling.
+        conflicts: Names whose English reading would change.
+        unreadable: Why the text does not read with the old words, or why
+            this interpreter cannot line it up; None when it reads.
+        english: The file's English reading with the old words.
+    """
+
+    text: str
+    words_changed: int = 0
+    conflicts: list[Conflict] = field(default_factory=list)
+    unreadable: str | None = None
+    english: str | None = None
+
+    @property
+    def ok(self) -> bool:
+        """Whether the move can be written: it reads, and nothing conflicts."""
+        return self.unreadable is None and not self.conflicts
+
+
+def _tokens(text: str) -> list[tokenize.TokenInfo] | None:
+    try:
+        return list(tokenize.generate_tokens(io.StringIO(text).readline))
+    except (tokenize.TokenError, SyntaxError):
+        return None
+
+
+def _line_starts(text: str) -> list[int]:
+    """The offset of each line's first character, as ``tokenize`` numbers
+    lines when it reads ``text`` through ``io.StringIO`` (split at ``\\n``)."""
+    return [0] + [match.end() for match in re.finditer("\n", text)]
+
+
+def _splice(text: str, edits: list[tuple[tokenize.TokenInfo, str]]) -> str:
+    starts = _line_starts(text)
+    out: list[str] = []
+    position = 0
+    for token, replacement in sorted(edits, key=lambda edit: edit[0].start):
+        begin = starts[token.start[0] - 1] + token.start[1]
+        end = starts[token.end[0] - 1] + token.end[1]
+        out.append(text[position:begin])
+        out.append(replacement)
+        position = end
+    out.append(text[position:])
+    return "".join(out)
+
+
+def _localize(translator: TokenTranslator, text: str) -> str:
+    result = translator.translate_code(text)
+    assert isinstance(result, str)  # no metadata was asked for
+    return result
+
+
+def _words_of(translator: TokenTranslator) -> set[str]:
+    """Every word a translator writes: the spellings a name must avoid."""
+    mapper = translator.mapper
+    words: set[str] = set()
+    for table in (mapper.keyword_map, mapper.builtin_map, mapper.implicit_param_map):
+        words.update(table.values())
+    return words
+
+
+def suggest_name(name: str, avoid: set[str]) -> str:
+    """A name to use instead of ``name``: ``name_``, then ``name_2`` and on,
+    the first that is an identifier and none of ``avoid``, an English
+    keyword or a soft keyword."""
+    candidates = [f"{name}_"] + [f"{name}_{n}" for n in range(2, 1000)]
+    for candidate in candidates:
+        if (
+            candidate.isidentifier()
+            and candidate not in avoid
+            and not keyword.iskeyword(candidate)
+            and candidate not in _SOFT_KEYWORDS
+        ):
+            return candidate
+    return f"{name}_renamed"
+
+
+def migrate_text(
+    text: str, old: TokenTranslator, new: TokenTranslator
+) -> TextMigration:
+    """``text`` moved from ``old``'s words to ``new``'s.
+
+    ``old`` and ``new`` localize from English into one language with two
+    releases' words, for one Python tier. The result is written only when
+    :attr:`TextMigration.ok`; this function writes nothing.
+    """
+    read_old = old.reverse()
+    read_new = new.reverse()
+    english = _localize(read_old, text)
+    if not compiles(english):
+        return TextMigration(
+            text,
+            unreadable="it does not read as Python with these words",
+            english=english,
+        )
+    written = _localize(new, english)
+    stored, read, rewritten = _tokens(text), _tokens(english), _tokens(written)
+    if (
+        stored is None
+        or read is None
+        or rewritten is None
+        or not len(stored) == len(read) == len(rewritten)
+    ):
+        return TextMigration(
+            text,
+            unreadable=(
+                "this Python reads some of its words in pieces, so they cannot be "
+                "matched one for one; run the migration on Python 3.12 or later"
+            ),
+            english=english,
+        )
+    edits = [
+        (before, after.string)
+        for before, english_token, after in zip(stored, read, rewritten)
+        if before.type == tokenize.NAME
+        and before.string != english_token.string
+        and after.string != before.string
+    ]
+    migrated = _splice(text, edits)
+
+    english_after = _localize(read_new, migrated)
+    after_tokens = _tokens(english_after)
+    taken = {token.string for token in stored if token.type == tokenize.NAME}
+    avoid = _words_of(new) | taken
+    conflicts: list[Conflict] = []
+    if after_tokens is not None and len(after_tokens) == len(read):
+        for before, english_token, english_after_token in zip(
+            stored, read, after_tokens
+        ):
+            if english_after_token.string != english_token.string:
+                conflicts.append(
+                    Conflict(
+                        name=before.string,
+                        reads_as=english_after_token.string,
+                        line=before.start[0],
+                        column=before.start[1] + 1,
+                        suggestion=suggest_name(before.string, avoid),
+                    )
+                )
+    if not conflicts and english_after != english:
+        # The English changed somewhere no name lines up with: report the
+        # first place it differs, with no name to rename.
+        divergence = first_divergence(english, english_after)
+        conflicts.append(
+            Conflict(
+                name="",
+                reads_as="",
+                line=divergence.line if divergence else 1,
+                column=(divergence.offset or 1) if divergence else 1,
+                suggestion="",
+            )
+        )
+    return TextMigration(
+        migrated if not conflicts else text,
+        words_changed=len(edits),
+        conflicts=conflicts,
+        english=english,
+    )
+
+
+__all__ = ["Conflict", "TextMigration", "migrate_text", "suggest_name"]

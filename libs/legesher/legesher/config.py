@@ -517,6 +517,27 @@ def user_telemetry(user_data: object) -> dict:
     return dict(DEFAULT_TELEMETRY)
 
 
+def set_pack_version(config_path: Path, language: str, release: str) -> None:
+    """Record ``release`` as ``pack_versions.<language>`` in a project file.
+
+    Every other key the file holds is kept, and the entry is checked by the
+    rule every reader applies (``pack_versions_section``).
+
+    Raises:
+        ValueError: When the file is not a YAML mapping, or the entry is not
+            one the file can hold.
+    """
+    raw = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"{config_path} is not a YAML mapping")
+    entries = dict(pack_versions_section(raw.get("pack_versions")))
+    entries[language] = release
+    raw["pack_versions"] = pack_versions_section(entries)
+    # LF on every platform, so the file is the same bytes everywhere.
+    with open(config_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(dump_config(raw))
+
+
 class LegesherConfig:
     """Legesher configuration manager.
 
