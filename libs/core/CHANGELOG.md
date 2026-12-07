@@ -9,6 +9,102 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `legesher_core.round_trip.colliding_names(written, sent, returned)`: the
+  names of the source that a round trip gives back as another word, with
+  where each stands, or None when the three texts do not tokenize one for
+  one. `legesher translate`'s collision warning and the collision exposure
+  report both read it.
+- `legesher_core.round_trip.term_kind(word, mapper)` says whether a word a
+  name came back as is a keyword, a builtin or exception name, or another
+  word, and `compiles(source)` whether source compiles with none of the
+  caller's future flags. `legesher translate` and the collision exposure
+  report both use them.
+- `TokenTranslator.from_pack(pack)`: the translator `from_language_pack`
+  builds, from a pack already loaded, such as one taken from another
+  revision. `from_language_pack` now loads the pack and calls it.
+- `legesher_core.keyword_names.keyword_words_used_as_names(localized,
+  english)`: when the English a localized file reads as does not parse, the
+  occurrences on the failing line that the engine read as a hard keyword and
+  that, read as a name instead, let the file parse or move the error on to a
+  later line, other than as an indentation error. One tuple per reading;
+  empty when the English parses, when nothing on the line qualifies, or when
+  the two texts do not tokenize one for one. `legesher run` and
+  `legesher translate` use it to name a keyword's word used as a name.
+
+### Changed
+
+- The README's round-trip claim now holds on Python 3.12 and later unless a
+  name is spelled like one of the pack's words, and says what differs on 3.10
+  and 3.11. `docs/names-and-pack-words.md` states the rule (a pack word is as
+  reserved as the English word it stands for) and where the engine does not
+  yet follow it; a test across every pack checks it against the engine.
+
+## [0.28.3] - 2026-11-24
+
+## [0.28.2] - 2026-11-23
+
+### Changed
+
+- The package declares Python 3.14 and 3.15 in its classifiers.
+
+## [0.28.1] - 2026-11-19
+
+### Fixed
+
+- Requires `legesher-i18n` 0.28.0 or later. The native-digit reader imports
+  the registry's digit and decimal-separator lookups, which 0.27.0 and older
+  do not have, so `legesher-core` 0.28.0 next to an older `legesher-i18n`
+  failed at import.
+
+## [0.28.0] - 2026-11-19
+
+### Added
+
+- A numeric literal typed in the source language's own digits is read as
+  ASCII, in the token and tree-sitter backends: Arabic-Indic for Arabic,
+  Extended Arabic-Indic for Persian and Urdu, Devanagari for Hindi and
+  Nepali, and the digits of Bengali, Gujarati, Kannada, Malayalam, Telugu,
+  Thai and Burmese, as the language registry records them. A program that
+  writes `x = ١٢٣ + 456` now translates and runs; before, the English form
+  failed with `SyntaxError: invalid character`. Every form is read digit for
+  digit: grouping underscores, leading zeros, exponents and imaginary
+  literals, and in Arabic, Persian and Urdu both `٫` and `.` as the decimal
+  point. Each literal is read on its own: one that mixes native and ASCII
+  digits, uses another script's digits or runs into a name is left as typed,
+  and so are prefixed literals (`0x`, `0b`, `0o`). Strings, comments,
+  f-string text and identifiers keep their digits. One character is replaced
+  by one, so line and column numbers do not move.
+  `legesher_core.native_digits.fold_code_digits` holds the rules.
+- `TokenTranslator` and `TreeSitterTranslator` carry `source_language` and
+  `target_language`. `from_language_pack` sets them, `reverse()` swaps them,
+  and the source language decides which digits are read. A translator built
+  from maps has neither and reads ASCII digits only.
+- The engine reads native digits and never writes them. A translation for
+  display and the return leg of a round trip carry ASCII digits, and the git
+  clean filter does not touch digits, so git stores the file as typed. The
+  round-trip check reports such source as not byte-identical under the new
+  layer `digits`. A line holding both a native mark and a native digit is
+  named for the cause of its first differing character; a line with a fold
+  and a second difference is classified by the second and reported at its
+  column. The language server does not read native digits yet, so the
+  editor still marks such a literal as an error.
+- `legesher_core.native_digits.read_native_code` reads source as the engine
+  does, native punctuation first and then native digits; both backends and
+  the round-trip check call it, so the order is decided in one place.
+- `legesher_core.utils.continues_identifier` is the identifier-continuation
+  rule the import hook and the digit fold share: a native digit after a
+  combining mark (`संख्या१`) stays part of its identifier on CPython 3.10 and
+  3.11, whose tokenizer splits the word there.
+
+### Changed
+
+- `round_trip.SCHEMA_VERSION` is 1.2.0. `RoundTripReport`'s keys are
+  unchanged; the version moves because `layer` can now be `punctuation`
+  (added in 0.26.0 without a bump) or `digits`, so a reader keyed on the
+  version can tell the set of values grew.
+
 ## [0.27.0] - 2026-11-18
 
 ## [0.26.0] - 2026-11-18

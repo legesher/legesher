@@ -21,7 +21,7 @@ dependencies = [
     "jsonschema>=4.21.0",
 ]
 name = "legesher-i18n"
-version = "0.27.0"
+version = "0.28.3"
 description = "Language packs for Legesher: version-aware loading, inheritance, and schema validation"
 readme = "README.md"
 keywords = ["translation", "i18n", "l10n", "programming", "multilingual", "languages"]
@@ -34,6 +34,8 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Software Development :: Internationalization",
     "Topic :: Software Development :: Localization",
     "Operating System :: OS Independent",

@@ -9,6 +9,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "generate:snippets": "python3 scripts/generate_snippets.py --snippets snippets --out generated",
+    "generate:onboarding-pro": "python3 scripts/generate_onboarding_pro.py",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -22,7 +23,8 @@
     "@lezer/highlight": "^1.2.3",
     "astro": "^7.4.8",
     "codemirror": "^6.0.2",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "starlight-openapi": "^0.27.1"
   },
   "packageManager": "pnpm@10.14.0+sha512.ad27a79641b49c3e481a16a805baa71817a04bbe06a38d17e60e2eaee83f6a146c6a688125f5792e48dd5ba30e7da52a5cda4c3992b9ccf333f9ce223af84748",
   "devDependencies": {

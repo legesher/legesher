@@ -9,12 +9,89 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- A localized script that uses a keyword's word as a name says which word.
+  A pack's word for a keyword is as reserved as the keyword is in English
+  Python, so in Swedish, where `in` is `i`, a loop variable named `i` reads
+  as `in` and the script does not compile. `legesher run` printed only
+  Python's "invalid syntax"; after that error it now names the file, line and
+  column, the word and the keyword it stands for. When more than one reading
+  of the line would parse, each is listed. `legesher translate` into English
+  prints the same as a warning, and still writes the English. A line with an
+  ordinary syntax error, and an error Python finds in a script that parses
+  (`break` outside a loop), get nothing new. Modules the script imports keep
+  Python's error as it is.
+- On Python 3.10 and 3.11, `legesher translate` and `legesher run` print a
+  note for each language-pack word inside an f-string's braces that was left
+  as written. Those interpreters hand a whole f-string over as one piece of
+  text, so the code inside its braces is not localized there; it is on Python
+  3.12 and later, which is now the stated rule. Until now a file written on
+  3.12 or later failed on 3.10 and 3.11 with a bare `NameError`. The note
+  gives the file, line and column, the word and what it stands for. Python
+  3.12 and later print nothing.
+- `legesher translate` warns when a name in English source is also a word of
+  the target language pack. Swedish writes `in` as `i`, so `for i in range(3)`
+  comes back from Swedish as `for in in range(3)`, which does not run; until
+  now the command said nothing. It now runs the round trip and names each such
+  name on stderr with its file, line and column and the keyword or built-in
+  name it reads as, then says whether the English that comes back still
+  compiles. The translation is still written. `--fail-on-collision` exits 1
+  and writes nothing for that file. The check uses the pack and the
+  translator in use, so it follows the packs as they change. It does not run
+  with `--full` or when translating to English, a file a `--checkpoint`
+  already lists is skipped and so is not checked again, and it adds about
+  twice the translation time.
+
+### Changed
+
+- The README says which names cannot be used in localized code: a pack's
+  word is as reserved as the English word it stands for, so a keyword's word
+  (Swedish `i` for `in`) cannot be a name. It points to the page that states
+  the rule in full.
+- Requires `legesher-core` and `legesher-i18n` 0.28.3 or later. An upgrade
+  leaves an installed dependency alone while it meets the floor, so with the
+  0.28.0 floors `pip install -U legesher` could keep `legesher-i18n` at 0.28.0
+  to 0.28.2, without the i18n fixes released since. Core moves with it.
+
+## [0.28.3] - 2026-11-24
+
+## [0.28.2] - 2026-11-23
+
+### Changed
+
+- The package declares Python 3.14 and 3.15 in its classifiers.
+
+## [0.28.1] - 2026-11-19
+
+### Fixed
+
+- Requires `legesher-core` 0.28.0 and `legesher-i18n` 0.28.0 or later.
+  The 0.28.0 CLI declared the old floors, so `pip install -U legesher` from
+  0.27.0 kept `legesher-core` 0.27.0 and every command failed with
+  `ImportError: cannot import name 'continues_identifier'`.
+
+## [0.28.0] - 2026-11-19
+
+### Added
+
+- `legesher run` and the import hook read numeric literals typed in the
+  language's own digits (through `legesher-core`), and the import hook also
+  loads a module whose only native content is digits (`मान = १२`), which has
+  no keyword to claim it by. The hook's identifier rule now comes from
+  `legesher_core.utils.continues_identifier`, shared with the digit fold.
+
 ### Fixed
 
 - `legesher run`, `legesher translate` and the git clean filter work on a
   Python newer than every tier the language packs have (Python 3.15 today).
   They failed in every language with `PackNotFoundError`; the pack loader in
   `legesher-i18n` now serves each pack's newest tier to a newer interpreter.
+- On Windows, `legesher init`, `legesher config set` and `legesher git setup`
+  write `.legesher/config.yml` (and `config set --global` and
+  `git setup --global` write `~/.legesher/config.yml`) with LF line endings, so
+  the file is the same bytes on every system. They wrote CRLF, so any of them
+  on Windows rewrote every line of a config written on macOS or Linux.
 
 ## [0.27.0] - 2026-11-18
 

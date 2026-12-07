@@ -149,6 +149,7 @@ class Layer(str, Enum):
     STRINGS = "strings"
     COLLISION = "collision"            # identifier spelled like a pack term
     PUNCTUATION = "punctuation"        # native mark in code position, read as ASCII
+    DIGITS = "digits"                  # a literal typed in native digits
 
 def classify_divergence(divergence, expected_source, actual_source, pack, *, native_side) -> Layer | None
 def classified(divergences, expected_source, actual_source, pack, *, native_side) -> list[Divergence]
@@ -213,10 +214,23 @@ Why the classes matter — each maps to a different action:
 | Layer | What a divergence there means | What it changes |
 | --- | --- | --- |
 | keywords / builtins / exceptions / implicit_params | the deterministic layer failed: pack or engine defect | the pack, or the engine |
-| collision | an identifier is spelled like a pack rendering | known class (CORE-1840); not a pack bug |
+| collision | an identifier is spelled like a pack rendering | the author's name, under the rule in `names-and-pack-words.md`: a hard keyword's word is reserved and the name is renamed; not a pack bug |
 | punctuation | the source uses native punctuation in code position; it runs, and the return writes ASCII | nothing in the pack or engine; the author keeps the mark or types the ASCII one |
 | identifiers | expected today — canonical form retains native identifiers (CORE-1841) | nothing; disclosed, not failed |
 | comments / strings | the writer's fuzzy layer drifted | the writer's own output |
+| digits | a numeric literal was typed in the language's own digits; the engine read it as ASCII and the return leg wrote ASCII | nothing; by design, the source runs and git keeps the digits as typed |
+
+`digits` follows the punctuation rule above. The expected side is classified
+from the source as the engine reads it: native punctuation first, then
+native-digit literals (`native_digits.fold_code_digits`), one character for
+one, because from CPython 3.12 the tokenizer lexes `١٢٣` as a name. Name
+findings and exercised layers are computed from that reading too. A line the
+two folds account for in full is named for the cause of its first differing
+character (`f(١، ٢)` is `digits`, `f(x، ١)` is `punctuation`); a line with a
+fold and a second difference is classified by the second, and its reported
+column is where the reading and the returned line part, not the folded
+character. `FOLD_LAYERS` holds both; a verified trip lists neither as
+uncovered.
 
 ### Layer 3 — the orchestrator
 
@@ -256,7 +270,8 @@ Callers surface it as an error (`EngineError("vacuous_round_trip")` at the
 MCP boundary), never as a verdict.
 
 ```python
-SCHEMA_VERSION = "1.1.0"   # 1.1.0 (CORE-2237): finding_count and findings
+SCHEMA_VERSION = "1.2.0"   # 1.1.0 (CORE-2237): finding_count and findings;
+                           # 1.2.0: layer gains punctuation and digits
 
 @dataclass(frozen=True)
 class RoundTripReport:
@@ -299,7 +314,9 @@ instrument can find, and it must arrive as a report.
 `to_dict()` is the JSONL projection: it omits `forward`/`returned`, and its
 key set is pinned by a test so any shape change fails until
 `SCHEMA_VERSION` is bumped. A version nothing pins is a version that
-versions nothing.
+versions nothing. A new `layer` value changes no key, so that test cannot
+see it; it is a minor bump all the same (1.2.0 for `punctuation` and
+`digits`), so a consumer keyed on the version can tell the value set grew.
 
 ### `verdict_line` — the anti-fabrication surface
 
@@ -423,7 +440,13 @@ is content-free.
 The failure path becomes a playbook keyed on `layer`: pack layer → report a
 pack/engine defect; `collision` → known class, not a pack bug; `identifiers`
 → expected residue, continue; `comments`/`strings` → fix your own output and
-re-verify.
+re-verify; `punctuation`/`digits` → by design, change nothing. The file is
+correct as written only when `forward_valid` is true, at least one divergence
+is listed and none is hidden, every listed divergence is one of the two, and
+`finding_count` is 0 (a failed trip still counts its name findings, and the
+verdict line reports only the failure). The MCP payload carries
+`finding_count` for that check, and `AGENTS-template.md` rule 8 carries the
+same exception.
 
 Tool docstrings are the largest prompt surface this server has and the least
 tested — the three `@mcp.prompt` templates have tests, the six tool

@@ -12,9 +12,14 @@ the repository root, which is said where it applies.
   `api/` (optional translation providers, the `[api]` extra).
 - `language-packs/python/<lang>/legesher_i18n_python_<lang>/packs/3.10.yml` is the full base. `3.11.yml` to
   `3.14.yml` each `extends:` the previous file and hold only that version's additions. `version-index.yml` records
-  what each Python version added. Sections: `keywords`, `builtins`, `exceptions`, `implicit_params` (`self`/`cls`),
-  the optional vocabulary sections `symbols` and `variable_conventions` (`docs/pack-vocabulary.md`), and the
-  optional `messages` section for localized error messages (`docs/pack-messages.md`; es and ar carry it).
+  what each Python version added. A new Python release is registered first in `legesher_i18n/term_definitions.py`
+  (`VERSION_ADDITIONS`); the index gains its entry in the change that ships the pack files for that release, because
+  the pack tests and the review-template contract read the index as the list of files every pack has. A release's
+  row is checked against the interpreter only when the tests run on that release, so run
+  `tests/test_baseline_against_stdlib.py` on the new interpreter before trusting a new row. Sections:
+  `keywords`, `builtins`, `exceptions`, `implicit_params` (`self`/`cls`), the optional vocabulary sections `symbols`
+  and `variable_conventions` (`docs/pack-vocabulary.md`), and the optional `messages` section for localized error
+  messages (`docs/pack-messages.md`; es and ar carry it).
 - `scripts/` (this package's): DB writers, the regen gate, migrations, exporters. `scripts/translate/`: the
   generation pipeline, `yaml_exporter.py`, prompts. Root `scripts/` holds the REFERENCE.md and README-count
   generators.
@@ -162,10 +167,12 @@ skips an incomplete section rather than shipping it half-filled.
    translations (a test holds that); on a fresh database, `scripts/translate/import_yaml_to_db.py` restores the
    ones the packs carry.
 3. `scripts/add_message_locale.py --file <addition>.json`: a new locale for existing templates. All-or-nothing,
-   checks placeholder parity and bidi hygiene, requires `source`. Never INSERT directly and never invent a
-   `version_added` for a locale.
+   checks placeholder parity, bidi hygiene and that a translation is empty exactly when its English template is,
+   requires `source`. Never INSERT directly and never invent a `version_added` for a locale.
 4. `scripts/translate/generate_messages.py --all-missing` (or `--locales fr am`): model renderings, each written
-   through step 3's checks with model provenance. `--dry-run` renders the prompts without calling a model.
+   through step 3's checks with model provenance. `--dry-run` renders the prompts without calling a model. A real
+   run needs `--model` (or `LEGESHER_ANTHROPIC_MODEL`) set to a current model, and the rates configured so the
+   budget ceiling can be enforced. A locale whose response was cut off or declined is listed by that reason.
 5. Regenerate the packs of every locale whose translations changed (`export_language`, "Changing pack values"
    step 2): the exporter writes their `messages` sections. Then the pack version bump, the regen gate and the
    REFERENCE.md regeneration, as for any pack change.
@@ -183,7 +190,10 @@ package until step 5 puts it in a pack.
 
 ## Adding a language
 
-Database first, like any value change: a `languages` row with `in_registry = 1`, then `generate_languages.py`.
+Database first, like any value change: a `languages` row with `in_registry = 1`, its `numeral_system` (the CLDR
+identifier of the locale's native numbering system, `latn` for ASCII digits; a new identifier also needs its zero in
+`legesher_i18n/numerals.py`) and `decimal_separator`, then `generate_languages.py`, which refuses a published row
+without them.
 Register a `ScriptPolicy` (the walkthrough is the `script_policy.py` module docstring; the checklist is
 `tests/test_new_language_onboarding.py`). Select every term DB-first (`scripts/translate/backfill_common.py` is the
 shared machinery the recent per-language backfills use), export the pack, copy the package scaffold

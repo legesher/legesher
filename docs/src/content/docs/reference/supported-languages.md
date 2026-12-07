@@ -88,10 +88,13 @@ an RTL language is active.
 
 - **Experimental**: Translations are functional but have not yet been validated by native-speaking
   community members. This is the current status for all 56 packs.
-- **Available**: Translations have been reviewed and approved by native speakers. This status will be
+- **Reviewed**: Translations have been reviewed and approved by native speakers. This status will be
   assigned after community validation (planned for v1.0.0).
-- **Deprecated**: Language pack is no longer actively maintained and is excluded from active language
-  lists.
+- **Official**: The stage after reviewed, for a pack that has passed a deeper, certified review. No pack
+  is official yet.
+
+A pack that is no longer maintained is marked **deprecated** and is excluded from active language
+lists.
 
 ## Adding Your Language
 

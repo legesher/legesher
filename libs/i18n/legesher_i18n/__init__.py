@@ -21,8 +21,11 @@ from .language_registry import (
     LANGUAGE_METADATA,
     get_active_language_codes,
     get_available_language_codes,
+    get_decimal_separator,
     get_language_name,
+    get_native_digits,
     get_native_name,
+    get_numeral_system,
     get_rtl_language_codes,
     is_rtl_language,
     is_supported_language,
@@ -41,7 +44,7 @@ from .style_guides import StyleGuideLoader
 from .version_detector import PythonVersionDetector
 from .version_index import PythonVersionInfo, VersionIndex
 
-__version__ = "0.27.0"
+__version__ = "0.28.3"
 
 __all__ = [
     # Core pack loading
@@ -61,6 +64,9 @@ __all__ = [
     "get_available_language_codes",
     "get_language_name",
     "get_native_name",
+    "get_numeral_system",
+    "get_decimal_separator",
+    "get_native_digits",
     "get_rtl_language_codes",
     "is_rtl_language",
     "is_supported_language",

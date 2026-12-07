@@ -2,11 +2,36 @@
 // In-browser Python playground (CORE-1551): edit localized Python, click Run to
 // translate → execute it entirely client-side via Pyodide.
 //
-// v1 offers LTR pack languages only; RTL editing is CORE-1552. The offered set is
-// snippet-langs filtered to non-RTL languages that have a vendored wheel in
-// wheels-manifest.json. A pack added after the last build_wheels.sh run appears
-// in the static snippets but is held out here until the wheels are rebuilt,
-// rather than offered and failing on Run.
+// The offered set is snippet-langs filtered to languages that have a vendored
+// wheel in wheels-manifest.json. A pack added after the last build_wheels.sh
+// run appears in the static snippets but is held out here until the wheels are
+// rebuilt, rather than offered and failing on Run.
+//
+// Each offered language carries its `rtl` flag from the language registry. A
+// right-to-left language lays out the editor, the output and the controls
+// right-to-left (src/playground/direction.ts). Direction is decided by that
+// flag alone, never by a language code.
+//
+// The section is marked `not-content`. Without it, the site's prose styles add
+// a top margin to every editor line and to the editor's caret and selection
+// layers, and a click lands on a different line from the one under the pointer.
+//
+// Two layouts share one editor, one runner and one script:
+//
+// - `stacked` (the default, the /playground page): toolbar, editor, output, one
+//   above the other; six samples in a picker; Copy link; Show English. The
+//   address mirrors the code so it can be shared.
+// - `side-by-side` (the onboarding page): one frame with the code on the left
+//   and the output on the right (under the code in a narrow column). Three
+//   example files as tabs; under the code a Community / Pro switch and a
+//   switch between the reader's language and English, whose language half
+//   holds the list of languages. No Copy link, and the address is left alone.
+//   It opens on the language in the link (`?tgt=<code>`) when that is not
+//   English, otherwise on Sinhala. The examples are their own copies
+//   (docs/snippets/onboarding/), with a comment and docstrings. Community is
+//   standard mode: names, comments and docstrings as written. Pro is enhanced
+//   mode, written ahead by Legesher's model and saved as generated files; it is
+//   offered only for a language and example that has one.
 //
 // These JSON artifacts are the same ones the static snippets use; importing them
 // statically bundles their contents at build time.
@@ -18,6 +43,15 @@ import functions from '../../.astro/integrations/legesher-snippets/snippets/func
 import classes from '../../.astro/integrations/legesher-snippets/snippets/classes.json';
 import errorHandling from '../../.astro/integrations/legesher-snippets/snippets/error-handling.json';
 import asyncAwait from '../../.astro/integrations/legesher-snippets/snippets/async-await.json';
+import onboardingHelloWorld from '../../.astro/integrations/legesher-snippets/onboarding/hello-world.json';
+import onboardingLoops from '../../.astro/integrations/legesher-snippets/onboarding/loops.json';
+import onboardingFunctions from '../../.astro/integrations/legesher-snippets/onboarding/functions.json';
+
+interface Props {
+  layout?: 'stacked' | 'side-by-side';
+}
+const { layout = 'stacked' } = Astro.props;
+const sideBySide = layout === 'side-by-side';
 
 type LangMeta = { code: string; native: string; name: string; rtl: boolean };
 type Snippet = {
@@ -25,13 +59,21 @@ type Snippet = {
   variants: Record<string, { code: string }>;
   identifiers?: Record<string, Record<string, string>>;
 };
+type ProView = { code: string; identifier_glossary: Record<string, string> };
+type OnboardingExample = {
+  slug: string;
+  file: string;
+  variants: Record<string, { code: string }>;
+  pro: Record<string, ProView>;
+  pro_note: string;
+};
 const meta = langsMeta as LangMeta[];
 
 const vendored = new Set(Object.keys((wheels as { packs: Record<string, string> }).packs));
 const offered = meta
-  .filter((l) => !l.rtl && vendored.has(l.code))
-  .map((l) => ({ code: l.code, native: l.native, name: l.name }));
-const rtlNative = meta.filter((l) => l.rtl).map((l) => l.native);
+  .filter((l) => vendored.has(l.code))
+  .map((l) => ({ code: l.code, native: l.native, name: l.name, rtl: l.rtl }));
+const isOffered = (code: string) => offered.some((l) => l.code === code);
 
 // Curated samples on a difficulty ladder (CORE-1696). Each lives ONCE as
 // canonical English in docs/snippets/*.py; the localized variants here are
@@ -45,120 +87,243 @@ const sampleEntries: [string, Snippet][] = [
   ['Error handling', errorHandling as Snippet],
   ['Async and await', asyncAwait as Snippet],
 ];
-const samples = sampleEntries.map(([label, snip]) => ({
+const ladder = sampleEntries.map(([label, snip]) => ({
   slug: snip.slug,
   label,
   code: Object.fromEntries(offered.map((l) => [l.code, snip.variants[l.code]?.code ?? ''])),
   // Pilot identifier glossaries ({lang: {english: localized}}); languages
   // without one fall back to English identifiers.
   identifiers: snip.identifiers ?? {},
+  pro: {} as Record<string, ProView>,
 }));
 
-const data = { offered, samples, defaultLang: 'es' };
+// The onboarding examples, generated from docs/snippets/onboarding/ with no
+// identifier glossary, plus whatever Pro views exist for them.
+const examples = [onboardingHelloWorld, onboardingLoops, onboardingFunctions] as OnboardingExample[];
+const onboarding = examples.map((ex) => ({
+  slug: ex.slug,
+  label: ex.file,
+  code: Object.fromEntries(offered.map((l) => [l.code, ex.variants[l.code]?.code ?? ''])),
+  identifiers: {},
+  pro: Object.fromEntries(
+    Object.entries(ex.pro)
+      .filter(([code]) => isOffered(code))
+      .map(([code, view]) => [code, { code: view.code, identifier_glossary: view.identifier_glossary }]),
+  ),
+}));
+const proNote = examples[0]?.pro_note ?? '';
+
+const samples = sideBySide ? onboarding : ladder;
+const defaultLang = sideBySide ? (isOffered('si') ? 'si' : 'en') : 'es';
+const data = { offered, samples, defaultLang };
 // Escape "<" so the JSON payload can't break out of the <script> element.
 const dataJson = JSON.stringify(data).replace(/</g, '\\u003c');
+const firstLang = offered.find((l) => l.code === defaultLang);
 ---
 
-<section class="pg" aria-label="Python playground">
-  <div class="pg-toolbar">
-    <label class="pg-lang-label">
-      Language
-      <select id="pg-lang" aria-label="Editor language">
-        {offered.map((l) => <option value={l.code}>{l.native} ({l.code})</option>)}
-      </select>
-    </label>
-    <label class="pg-lang-label">
-      Sample
-      <select id="pg-sample" aria-label="Code sample">
-        {samples.map((s) => <option value={s.slug}>{s.label}</option>)}
-      </select>
-    </label>
-    <button id="pg-run" type="button" class="pg-run">Run ▶</button>
-    <button id="pg-share" type="button" class="pg-secondary">Copy link</button>
-    <button id="pg-toggle" type="button" class="pg-secondary">Show English</button>
-    <span id="pg-view-note" class="pg-status" hidden>English view</span>
-    <span id="pg-status" class="pg-status" role="status" aria-live="polite" hidden></span>
-  </div>
+{
+  sideBySide ? (
+    <section id="pg-root" class="pg pg-side not-content" data-layout="side-by-side" aria-label="Python playground">
+      <div class="pg-tabs" role="tablist" aria-label="Example file">
+        {samples.map((s, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`pg-tab-${s.slug}`}
+            data-sample={s.slug}
+            aria-selected={i === 0 ? 'true' : 'false'}
+            aria-controls="pg-editor"
+            tabindex={i === 0 ? 0 : -1}
+            dir="ltr"
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+      <div class="pg-body">
+        <div class="pg-codepane">
+          <div id="pg-editor" class="pg-editor" role="tabpanel" aria-labelledby={`pg-tab-${samples[0]?.slug}`} />
+          <p id="pg-pro-note" class="pg-pro-note" dir="ltr" lang="en" hidden>{proNote}</p>
+          <div class="pg-codefoot">
+            <span class="pg-seg pg-planseg" role="group" aria-label="Plan">
+              <button type="button" data-plan="community" aria-pressed="true">Community</button>
+              <button
+                type="button"
+                data-plan="pro"
+                aria-pressed="false"
+                aria-disabled="true"
+                aria-describedby="pg-pro-none"
+                title="No Pro view yet."
+              >
+                Pro
+              </button>
+            </span>
+            <span id="pg-pro-none" class="sr-only">No Pro view yet.</span>
+            <span class="pg-seg pg-viewseg" role="group" aria-label="Show the code in">
+              <button id="pg-view-source" type="button" aria-pressed="true" dir="auto">
+                {firstLang?.native ?? 'English'}
+              </button>
+              <span class="pg-pick">
+                <select id="pg-lang" aria-label="Editor language" dir="ltr">
+                  {offered.map((l) => <option value={l.code} selected={l.code === defaultLang}>{l.native} ({l.code})</option>)}
+                </select>
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </span>
+              <button id="pg-view-en" type="button" aria-pressed="false" hidden={defaultLang === 'en'}>English</button>
+            </span>
+          </div>
+        </div>
+        <div class="pg-output-wrap">
+          <div class="pg-output-head">
+            <span>Output</span>
+            <span id="pg-status" class="pg-status" role="status" aria-live="polite" dir="auto" hidden />
+            <button id="pg-run" type="button" class="pg-run" dir="auto">Run ▶</button>
+          </div>
+          <pre id="pg-output" class="pg-output" aria-live="polite" tabindex="0" />
+        </div>
+      </div>
+      <script type="application/json" id="pg-data" set:html={dataJson} />
+    </section>
+  ) : (
+    <section id="pg-root" class="pg not-content" aria-label="Python playground">
+      <div class="pg-toolbar">
+        <label class="pg-lang-label">
+          Language
+          <select id="pg-lang" aria-label="Editor language" dir="ltr">
+            {offered.map((l) => <option value={l.code}>{l.native} ({l.code})</option>)}
+          </select>
+        </label>
+        <label class="pg-lang-label">
+          Sample
+          <select id="pg-sample" aria-label="Code sample" dir="ltr">
+            {samples.map((s) => <option value={s.slug}>{s.label}</option>)}
+          </select>
+        </label>
+        <button id="pg-run" type="button" class="pg-run" dir="auto">Run ▶</button>
+        <button id="pg-share" type="button" class="pg-secondary" dir="auto">Copy link</button>
+        <button id="pg-toggle" type="button" class="pg-secondary" dir="auto">Show English</button>
+        <span id="pg-view-note" class="pg-status" dir="auto" hidden>English view</span>
+        <span id="pg-status" class="pg-status" role="status" aria-live="polite" dir="auto" hidden></span>
+      </div>
 
-  <div id="pg-editor" class="pg-editor"></div>
+      <div id="pg-editor" class="pg-editor"></div>
 
-  <div class="pg-output-wrap">
-    <div class="pg-output-head">Output</div>
-    <pre id="pg-output" class="pg-output" aria-live="polite" tabindex="0"></pre>
-  </div>
+      <div class="pg-output-wrap">
+        <div class="pg-output-head">Output</div>
+        <pre id="pg-output" class="pg-output" aria-live="polite" tabindex="0"></pre>
+      </div>
 
-  <p class="pg-rtl-note">
-    Right-to-left languages ({rtlNative.join(', ')}) render in the docs but aren’t
-    editable here yet — RTL editing is coming soon.
-  </p>
-
-  <script type="application/json" id="pg-data" set:html={dataJson}></script>
-</section>
+      <script type="application/json" id="pg-data" set:html={dataJson}></script>
+    </section>
+  )
+}
 
 <script>
+  import { directionOf } from '../playground/direction';
   import { mountEditor } from '../playground/editor';
   import { localizedHighlight, toTermSets, type HighlightTerms } from '../playground/highlight';
   import { invertGlossary, swapIdentifiers } from '../playground/identifiers';
+  import { isolateCommentsAndStrings } from '../playground/isolate';
   import { createRunner } from '../playground/runner';
   import { decodeShareCode, encodeShareCode } from '../playground/share';
 
-  type Offered = { code: string; native: string; name: string };
+  type Offered = { code: string; native: string; name: string; rtl: boolean };
+  type ProView = { code: string; identifier_glossary: Record<string, string> };
   type Sample = {
     slug: string;
     label: string;
     code: Record<string, string>;
     identifiers: Record<string, Record<string, string>>;
+    pro: Record<string, ProView>;
   };
   type PgData = { offered: Offered[]; samples: Sample[]; defaultLang: string };
 
   const URL_SYNC_DEBOUNCE_MS = 500;
+  // Describes a Pro button that has no view to show for this example and
+  // language (also the visually hidden #pg-pro-none text it points at).
+  const PRO_UNAVAILABLE = 'No Pro view yet.';
 
   const dataEl = document.getElementById('pg-data');
+  const rootEl = document.getElementById('pg-root');
   const editorParent = document.getElementById('pg-editor');
   const langSel = document.getElementById('pg-lang') as HTMLSelectElement | null;
-  const sampleSel = document.getElementById('pg-sample') as HTMLSelectElement | null;
   const runBtn = document.getElementById('pg-run') as HTMLButtonElement | null;
+  const outputEl = document.getElementById('pg-output');
+  const statusEl = document.getElementById('pg-status');
+  // Stacked layout only.
+  const sampleSel = document.getElementById('pg-sample') as HTMLSelectElement | null;
   const shareBtn = document.getElementById('pg-share') as HTMLButtonElement | null;
   const toggleBtn = document.getElementById('pg-toggle') as HTMLButtonElement | null;
   const viewNoteEl = document.getElementById('pg-view-note');
-  const outputEl = document.getElementById('pg-output');
-  const statusEl = document.getElementById('pg-status');
+  // Side-by-side layout only.
+  const viewSourceBtn = document.getElementById('pg-view-source') as HTMLButtonElement | null;
+  const viewEnBtn = document.getElementById('pg-view-en') as HTMLButtonElement | null;
+  const proNoteEl = document.getElementById('pg-pro-note');
+  const tabBtns = Array.from(rootEl?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []);
+  const planBtns = Array.from(rootEl?.querySelectorAll<HTMLButtonElement>('[data-plan]') ?? []);
 
-  if (dataEl && editorParent && langSel && sampleSel && runBtn && shareBtn && toggleBtn && viewNoteEl && outputEl && statusEl) {
+  const side = rootEl?.dataset.layout === 'side-by-side';
+  const layoutReady = side
+    ? Boolean(viewSourceBtn && viewEnBtn && proNoteEl && tabBtns.length)
+    : Boolean(sampleSel && shareBtn && toggleBtn && viewNoteEl);
+
+  if (dataEl && rootEl && editorParent && langSel && runBtn && outputEl && statusEl && layoutReady) {
     const { offered, samples, defaultLang } = JSON.parse(dataEl.textContent || '{}') as PgData;
+    const isOffered = (code: string | null): code is string => !!code && offered.some((l) => l.code === code);
 
-    // Honor the docs-wide code-language preference when it's an offered pack,
-    // else fall back to the default (Spanish). Fresh visitors get the default.
     let currentLang = defaultLang;
-    try {
-      const pref = localStorage.getItem('legesher-snippet-lang');
-      if (pref && offered.some((l) => l.code === pref)) currentLang = pref;
-    } catch {
-      /* localStorage unavailable — keep default */
-    }
-
-    // Share-URL params (?code=<base64url>&src=en&tgt=<lang>&sample=<slug>,
-    // CORE-1696) win over the stored preference; invalid values fall back
-    // silently.
     const params = new URLSearchParams(location.search);
     const tgtParam = params.get('tgt');
-    if (tgtParam && offered.some((l) => l.code === tgtParam)) currentLang = tgtParam;
-    const codeParam = params.get('code');
-    const sharedCode = codeParam == null ? null : decodeShareCode(codeParam);
+    let sharedCode: string | null = null;
+    let currentSample = samples[0]?.slug ?? '';
+
+    if (side) {
+      // The language named in the link, when it is not English; otherwise the
+      // default (Sinhala). The docs-wide code-language preference does not apply.
+      if (isOffered(tgtParam) && tgtParam !== 'en') currentLang = tgtParam;
+    } else {
+      // Honor the docs-wide code-language preference when it's an offered pack,
+      // else fall back to the default (Spanish). Fresh visitors get the default.
+      try {
+        const pref = localStorage.getItem('legesher-snippet-lang');
+        if (isOffered(pref)) currentLang = pref;
+      } catch {
+        /* localStorage unavailable: keep the default */
+      }
+
+      // Share-URL params (?code=<base64url>&src=en&tgt=<lang>&sample=<slug>)
+      // win over the stored preference; invalid values fall back silently.
+      if (isOffered(tgtParam)) currentLang = tgtParam;
+      const codeParam = params.get('code');
+      sharedCode = codeParam == null ? null : decodeShareCode(codeParam);
+      // sample=<slug> rides the share URL so recipients get the same glossary
+      // context for the toggle; unknown slugs fall back silently.
+      const sampleParam = params.get('sample');
+      if (sampleParam && samples.some((s) => s.slug === sampleParam)) currentSample = sampleParam;
+    }
 
     langSel.value = currentLang;
+    if (sampleSel) sampleSel.value = currentSample;
 
-    let currentSample = samples[0]?.slug ?? '';
-    // sample=<slug> rides the share URL so recipients get the same glossary
-    // context for the toggle; unknown slugs fall back silently.
-    const sampleParam = params.get('sample');
-    if (sampleParam && samples.some((s) => s.slug === sampleParam)) currentSample = sampleParam;
-    sampleSel.value = currentSample;
-    const seedFor = () => samples.find((s) => s.slug === currentSample)?.code[currentLang] ?? '';
+    // Community or Pro (side-by-side only). Pro is offered only where a
+    // generated view exists for the current example and language.
+    let plan: 'community' | 'pro' = 'community';
+    const sampleNow = () => samples.find((s) => s.slug === currentSample);
+    const proView = () => sampleNow()?.pro?.[currentLang] ?? null;
+    const ensurePlan = () => {
+      if (plan === 'pro' && !proView()) plan = 'community';
+    };
+    const seedFor = () =>
+      (plan === 'pro' ? proView()?.code : undefined) ?? sampleNow()?.code[currentLang] ?? '';
     // Pilot identifier glossary for the current sample+language, or null
-    // (fallback languages keep English identifiers — no special-casing).
+    // (fallback languages keep English identifiers, no special-casing). On
+    // the side-by-side layout, names change only in a Pro view.
     const glossaryFor = () =>
-      samples.find((s) => s.slug === currentSample)?.identifiers[currentLang] ?? null;
+      side
+        ? plan === 'pro'
+          ? (proView()?.identifier_glossary ?? null)
+          : null
+        : (sampleNow()?.identifiers[currentLang] ?? null);
 
     // Source ↔ canonical toggle state (CORE-1696). The engine translates both
     // directions in the browser, so both views stay editable. Byte honesty:
@@ -170,16 +335,49 @@ const dataJson = JSON.stringify(data).replace(/</g, '\\u003c');
     let canonicalShown = '';
     let translating = false;
 
+    // Base direction comes from the selected language's own metadata. The
+    // canonical view is English text, so the editor is left-to-right there
+    // whatever the language; the output and the controls stay with the
+    // language, because the program and its output are the same in both views.
+    const langDirection = () => directionOf(offered.find((l) => l.code === currentLang));
+    const editorDirection = () => (view === 'canonical' ? 'ltr' : langDirection());
+    const applyFrameDirection = () => {
+      const direction = langDirection();
+      // The controls mirror for a right-to-left language. For a left-to-right
+      // one the attribute is removed, so they follow the host page, which may
+      // itself be right-to-left. The output is always explicit.
+      if (direction === 'rtl') rootEl.setAttribute('dir', 'rtl');
+      else rootEl.removeAttribute('dir');
+      outputEl.setAttribute('dir', direction);
+    };
+    // Before the first await, so a right-to-left link does not paint a
+    // left-to-right toolbar while the highlight terms load.
+    applyFrameDirection();
+
     // Localized highlight terms are generated per-language chunks, lazy-loaded
     // so no pack data rides the page. English needs none: python() already
     // highlights English natively, and the canonical view is English text.
-    const termModules = import.meta.glob<{
+    type TermsModule = {
       default: { k: string[]; a: string[]; b: string[]; s: Record<string, string> };
-    }>('../../.astro/integrations/legesher-snippets/highlight-terms/*.json');
+    };
+    const termModules = import.meta.glob<TermsModule>(
+      '../../.astro/integrations/legesher-snippets/highlight-terms/*.json',
+    );
+    // The side-by-side layout's examples are spelled from the pack version
+    // the runtime reads, so it colours them from that version's terms where
+    // they differ (generated into onboarding/highlight-terms/).
+    const runtimeTermModules = import.meta.glob<TermsModule>(
+      '../../.astro/integrations/legesher-snippets/onboarding/highlight-terms/*.json',
+    );
     const termCache = new Map<string, HighlightTerms>();
     const loadTerms = async (lang: string) => {
       if (lang === 'en' || termCache.has(lang)) return;
       const mod =
+        (side
+          ? runtimeTermModules[
+              `../../.astro/integrations/legesher-snippets/onboarding/highlight-terms/${lang}.json`
+            ]
+          : undefined) ??
         termModules[`../../.astro/integrations/legesher-snippets/highlight-terms/${lang}.json`];
       if (!mod) return;
       try {
@@ -193,6 +391,7 @@ const dataJson = JSON.stringify(data).replace(/</g, '\\u003c');
     const editor = mountEditor({
       parent: editorParent,
       doc: sharedCode ?? seedFor(),
+      direction: editorDirection(),
       onRun: () => run(),
       // The URL only ever mirrors the localized source, never the canonical view.
       onChange: () => view === 'source' && scheduleUrlSync(),
@@ -200,11 +399,21 @@ const dataJson = JSON.stringify(data).replace(/</g, '\\u003c');
         localizedHighlight(() =>
           view === 'canonical' ? null : (termCache.get(currentLang) ?? null),
         ),
+        // Comments and strings keep their own direction inside a
+        // right-to-left line (the side-by-side layout only).
+        ...(side ? [isolateCommentsAndStrings()] : []),
       ],
     });
 
+    // The editor's direction is always explicit too, and follows the view.
+    const applyDirection = () => {
+      applyFrameDirection();
+      editor.setDirection(editorDirection());
+    };
+
     // Keep the query string shareable: it always mirrors the localized buffer
-    // (src stays 'en' — the canonical source language of every pack).
+    // (src stays 'en': the canonical source language of every pack). The
+    // side-by-side layout has no share link and leaves the address alone.
     const localizedSource = () => (view === 'source' ? editor.getDoc() : savedSource);
     let urlTimer: ReturnType<typeof setTimeout> | null = null;
     const writeUrl = () => {
@@ -216,12 +425,16 @@ const dataJson = JSON.stringify(data).replace(/</g, '\\u003c');
       history.replaceState(null, '', `${location.pathname}?${next}${location.hash}`);
     };
     const scheduleUrlSync = () => {
+      if (side) return;
       if (urlTimer) clearTimeout(urlTimer);
       urlTimer = setTimeout(writeUrl, URL_SYNC_DEBOUNCE_MS);
     };
 
+    const runner = createRunner();
+    let busy = false;
+
     let shareResetTimer: ReturnType<typeof setTimeout> | null = null;
-    shareBtn.addEventListener('click', async () => {
+    shareBtn?.addEventListener('click', async () => {
       if (busy || translating) return;
       let label = 'Copied';
       try {
@@ -258,9 +471,6 @@ const dataJson = JSON.stringify(data).replace(/</g, '\\u003c');
       }, 1500);
     });
 
-    const runner = createRunner();
-    let busy = false;
-
     const setStatus = (text: string) => {
       statusEl.hidden = !text;
       statusEl.textContent = text;
@@ -276,48 +486,111 @@ const dataJson = JSON.stringify(data).replace(/</g, '\\u003c');
       span.textContent = text;
       outputEl.appendChild(span);
     };
+    // One line of output from a right-to-left run: text in an unknown script.
+    // The line starts on the output's right edge and keeps its leading
+    // whitespace there, so indentation survives. The rest is isolated and
+    // takes its direction from its own first strong character, so a Latin
+    // line (or one that starts with a digit) still reads left to right.
+    const appendRtlLine = (line: string, cls?: string) => {
+      const indent = /^[ \t]*/.exec(line)?.[0] ?? '';
+      if (indent) outputEl.appendChild(document.createTextNode(indent));
+      const span = document.createElement('span');
+      if (cls) span.className = cls;
+      span.dir = 'auto';
+      span.textContent = line.slice(indent.length);
+      outputEl.appendChild(span);
+      outputEl.appendChild(document.createTextNode('\n'));
+    };
+
+    // Every control that must wait while code runs or translates.
+    const lockable = [langSel, sampleSel, toggleBtn, shareBtn, viewSourceBtn, viewEnBtn, ...tabBtns, ...planBtns].filter(
+      (el): el is HTMLSelectElement | HTMLButtonElement => el != null,
+    );
+    const lockControls = (locked: boolean) => {
+      for (const el of lockable) el.disabled = locked;
+      updatePlanUi();
+    };
     const setBusy = (b: boolean) => {
       busy = b;
       runBtn.disabled = b;
-      langSel.disabled = b;
-      sampleSel.disabled = b;
-      toggleBtn.disabled = b;
-      shareBtn.disabled = b;
+      lockControls(b);
       runBtn.textContent = b ? 'Running…' : 'Run ▶';
     };
 
     const nativeName = () => offered.find((l) => l.code === currentLang)?.native ?? currentLang;
     const updateToggleUi = () => {
+      if (side) {
+        viewSourceBtn!.textContent = nativeName();
+        viewSourceBtn!.setAttribute('aria-pressed', String(view === 'source'));
+        viewEnBtn!.setAttribute('aria-pressed', String(view === 'canonical'));
+        // With English chosen as the language, the switch shows English alone.
+        viewEnBtn!.hidden = currentLang === 'en';
+        return;
+      }
       // English source is already canonical; the toggle has nothing to show.
-      toggleBtn.hidden = currentLang === 'en';
-      toggleBtn.textContent = view === 'source' ? 'Show English' : `Show ${nativeName()}`;
-      viewNoteEl.hidden = view === 'source';
+      toggleBtn!.hidden = currentLang === 'en';
+      toggleBtn!.textContent = view === 'source' ? 'Show English' : `Show ${nativeName()}`;
+      viewNoteEl!.hidden = view === 'source';
+    };
+    function updatePlanUi() {
+      if (!side) return;
+      const available = proView() != null;
+      for (const btn of planBtns) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.plan === plan));
+        if (btn.dataset.plan === 'pro') {
+          // Unavailable stays focusable (aria-disabled), so a keyboard or
+          // screen reader reaches the button and its description.
+          btn.disabled = busy || translating;
+          btn.setAttribute('aria-disabled', String(!available));
+          if (available) {
+            btn.removeAttribute('aria-describedby');
+            btn.removeAttribute('title');
+          } else {
+            btn.setAttribute('aria-describedby', 'pg-pro-none');
+            btn.title = PRO_UNAVAILABLE;
+          }
+        }
+      }
+      proNoteEl!.hidden = plan !== 'pro';
+    }
+    const updateTabs = () => {
+      for (const tab of tabBtns) {
+        const selected = tab.dataset.sample === currentSample;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        if (selected) editorParent.setAttribute('aria-labelledby', tab.id);
+      }
     };
     updateToggleUi();
+    updatePlanUi();
 
     const setTranslating = (b: boolean) => {
       translating = b;
-      toggleBtn.disabled = b;
       runBtn.disabled = b;
-      langSel.disabled = b;
-      sampleSel.disabled = b;
-      shareBtn.disabled = b;
+      lockControls(b);
     };
 
-    toggleBtn.addEventListener('click', async () => {
+    const toggleView = async () => {
       if (busy || translating) return;
       setTranslating(true);
       try {
         if (view === 'source') {
           savedSource = editor.getDoc();
-          let english = await runner.translate(savedSource, currentLang, 'to-en', bootStatus);
-          // Sample identifiers are localized display-layer tokens the engine
-          // passes through; map them back so the canonical view is English.
-          const glossary = glossaryFor();
-          if (glossary) english = swapIdentifiers(english, invertGlossary(glossary));
+          let english: string;
+          if (side && savedSource === seedFor()) {
+            // An untouched example: its English source, exactly as written.
+            english = sampleNow()?.code.en ?? '';
+          } else {
+            english = await runner.translate(savedSource, currentLang, 'to-en', bootStatus);
+            // Sample identifiers are localized display-layer tokens the engine
+            // passes through; map them back so the canonical view is English.
+            const glossary = glossaryFor();
+            if (glossary) english = swapIdentifiers(english, invertGlossary(glossary));
+          }
           canonicalShown = english;
           view = 'canonical'; // before setDoc so onChange skips the URL sync
           editor.setDoc(english);
+          applyDirection();
         } else {
           const current = editor.getDoc();
           let restored: string;
@@ -330,6 +603,7 @@ const dataJson = JSON.stringify(data).replace(/</g, '\\u003c');
           }
           view = 'source'; // before setDoc so onChange resumes the URL sync
           editor.setDoc(restored);
+          applyDirection();
         }
         updateToggleUi();
       } catch (e) {
@@ -340,6 +614,14 @@ const dataJson = JSON.stringify(data).replace(/</g, '\\u003c');
         setStatus('');
         setTranslating(false);
       }
+    };
+
+    toggleBtn?.addEventListener('click', toggleView);
+    viewSourceBtn?.addEventListener('click', () => {
+      if (view === 'canonical') void toggleView();
+    });
+    viewEnBtn?.addEventListener('click', () => {
+      if (view === 'source') void toggleView();
     });
 
     function run() {
@@ -356,7 +638,13 @@ const dataJson = JSON.stringify(data).replace(/</g, '\\u003c');
             setStatus('Running…');
           }
         },
-        onOutput: (stream, line) => append(line + '\n', stream === 'stderr' ? 'pg-stderr' : undefined),
+        onOutput: (stream, line) => {
+          const cls = stream === 'stderr' ? 'pg-stderr' : undefined;
+          // A left-to-right run keeps the output exactly as before: each line
+          // in the output's own direction, in the order the program printed.
+          if (langDirection() === 'rtl') appendRtlLine(line, cls);
+          else append(line + '\n', cls);
+        },
         onError: (phase, message) => {
           const label =
             phase === 'translate'
@@ -380,11 +668,25 @@ const dataJson = JSON.stringify(data).replace(/</g, '\\u003c');
       });
     }
 
+    // Replace the buffer with the current sample, language and plan.
+    const reseed = () => {
+      view = 'source'; // reseeding replaces the buffer, so leave the canonical view
+      ensurePlan();
+      editor.setDoc(seedFor());
+      applyDirection();
+      outputEl.textContent = '';
+      setStatus('');
+      updateToggleUi();
+      updatePlanUi();
+      updateTabs();
+      scheduleUrlSync();
+    };
+
     langSel.addEventListener('change', async () => {
       const next = langSel.value;
       if (next === currentLang) return;
       currentLang = next;
-      view = 'source'; // reseeding replaces the buffer, so leave the canonical view
+      view = 'source';
       // Gate Run/toggle/copy while the highlight terms load: they must not
       // operate on the old-language buffer under the new language.
       setTranslating(true);
@@ -393,26 +695,44 @@ const dataJson = JSON.stringify(data).replace(/</g, '\\u003c');
       } finally {
         setTranslating(false);
       }
-      editor.setDoc(seedFor());
-      outputEl.textContent = '';
-      setStatus('');
-      updateToggleUi();
-      scheduleUrlSync();
+      reseed();
     });
 
     // A playground, not an IDE: picking a sample replaces the buffer without
     // asking, and the share URL follows along.
-    sampleSel.addEventListener('change', () => {
-      const next = sampleSel.value;
-      if (next === currentSample) return;
+    const selectSample = (next: string) => {
+      if (next === currentSample || busy || translating) return;
       currentSample = next;
-      view = 'source';
-      editor.setDoc(seedFor());
-      outputEl.textContent = '';
-      setStatus('');
-      updateToggleUi();
-      scheduleUrlSync();
+      reseed();
+    };
+    sampleSel?.addEventListener('change', () => selectSample(sampleSel.value));
+
+    // The example tabs: click, or the arrow, Home and End keys.
+    tabBtns.forEach((tab, i) => {
+      tab.addEventListener('click', () => selectSample(tab.dataset.sample ?? ''));
+      tab.addEventListener('keydown', (event) => {
+        const rtl = getComputedStyle(tab).direction === 'rtl';
+        const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[event.key];
+        let target: number | null = null;
+        if (step) target = (i + step + tabBtns.length) % tabBtns.length;
+        else if (event.key === 'Home') target = 0;
+        else if (event.key === 'End') target = tabBtns.length - 1;
+        if (target == null) return;
+        event.preventDefault();
+        tabBtns[target].focus();
+        selectSample(tabBtns[target].dataset.sample ?? '');
+      });
     });
+
+    for (const btn of planBtns) {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.plan === 'pro' ? 'pro' : 'community';
+        if (next === plan || busy || translating) return;
+        if (next === 'pro' && !proView()) return;
+        plan = next;
+        reseed();
+      });
+    }
 
     runBtn.addEventListener('click', run);
   }
@@ -508,20 +828,236 @@ const dataJson = JSON.stringify(data).replace(/</g, '\\u003c');
     white-space: pre-wrap;
     word-break: break-word;
   }
-  .pg-stderr {
+  /* The output's lines are created at run time, so they do not carry this
+     component's style scope: each selector below reaches them with :global. */
+  .pg-output :global(.pg-stderr) {
     color: var(--sl-color-orange-high);
   }
-  .pg-error {
+  .pg-output :global(.pg-error) {
     color: var(--sl-color-red-high);
     font-weight: 600;
   }
-  .pg-muted {
+  .pg-output :global(.pg-muted) {
     color: var(--sl-color-gray-3);
     font-style: italic;
   }
-  .pg-rtl-note {
-    font-size: 0.8125rem;
-    color: var(--sl-color-gray-3);
+  /* A Python traceback is left-to-right text whose indentation carries its
+     structure. Inside a right-to-left output it stays a left-to-right block
+     instead of being pushed flush right line by line. */
+  .pg-output[dir='rtl'] :global(.pg-error) {
+    display: block;
+    direction: ltr;
+    text-align: left;
+  }
+
+  /* The side-by-side layout: one frame, tabs over the code, the output beside
+     it. It sizes itself from its own width, not the window's, so it stacks
+     whenever the column it sits in is narrow. */
+  .pg-side {
+    gap: 0;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    overflow: hidden;
+    container-type: inline-size;
+    background: var(--sl-color-bg);
+  }
+  .pg-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 0.5rem 0.75rem 0;
+    background: var(--sl-color-gray-6);
+    border-bottom: 1px solid var(--sl-color-gray-5);
+    overflow-x: auto;
+  }
+  .pg-tabs [role='tab'] {
+    flex: none;
+    margin-bottom: -1px;
+    padding: 0.45rem 0.8rem;
+    background: none;
+    border: 1px solid transparent;
+    border-bottom: 0;
+    border-radius: 0.375rem 0.375rem 0 0;
+    font-family: var(--__sl-font-mono, ui-monospace, monospace);
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-2);
+    cursor: pointer;
+  }
+  .pg-tabs [role='tab']:hover {
+    color: var(--sl-color-white);
+  }
+  .pg-tabs [role='tab'][aria-selected='true'] {
+    background: var(--lg-code-bg);
+    border-color: var(--sl-color-gray-5);
+    color: var(--sl-color-white);
+    font-weight: 600;
+  }
+  .pg-tabs [role='tab']:disabled {
+    cursor: progress;
+  }
+  .pg-body {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .pg-codepane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--lg-code-bg);
+  }
+  .pg-side .pg-editor {
+    flex: 1 1 auto;
+    border: 0;
+    border-radius: 0;
+    max-height: none;
+  }
+  .pg-side .pg-editor :global(.cm-editor) {
+    min-height: 14rem;
+    max-height: 26rem;
+    border-radius: 0;
+  }
+  .pg-pro-note {
     margin: 0;
+    padding: 0.35rem 0.75rem;
+    border-top: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-bg);
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-3);
+  }
+  .pg-pro-note[hidden] {
+    display: none;
+  }
+  .pg-codefoot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border-top: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-bg);
+  }
+  .pg-seg {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.375rem;
+    overflow: hidden;
+  }
+  .pg-seg > * + * {
+    border-inline-start: 1px solid var(--sl-color-gray-5);
+  }
+  .pg-seg button {
+    min-height: 2rem;
+    padding: 0 0.75rem;
+    background: none;
+    border: 0;
+    font: inherit;
+    font-size: 0.8125rem;
+    color: var(--sl-color-gray-2);
+    cursor: pointer;
+  }
+  .pg-seg button[hidden] {
+    display: none;
+  }
+  .pg-seg button[aria-pressed='true'] {
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-white);
+    font-weight: 600;
+  }
+  .pg-seg button:disabled,
+  .pg-seg button[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.55;
+  }
+  .pg-seg button:focus-visible,
+  .pg-pick:focus-within {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: -2px;
+  }
+  /* The language half: the language's name, then an arrow over which the
+     list of languages sits, so a click on the arrow opens the list. */
+  .pg-viewseg #pg-view-source {
+    padding-inline-end: 0.35rem;
+  }
+  .pg-viewseg #pg-view-source + .pg-pick {
+    border-inline-start: 0;
+  }
+  .pg-viewseg #pg-view-source[aria-pressed='true'] + .pg-pick {
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-white);
+  }
+  .pg-pick {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding-inline: 0.2rem 0.5rem;
+    color: var(--sl-color-gray-2);
+  }
+  .pg-pick select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .pg-pick select:disabled {
+    cursor: progress;
+  }
+  .pg-pick svg {
+    pointer-events: none;
+  }
+  .pg-side .pg-output-wrap {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 0;
+    border-radius: 0;
+    border-inline-start: 1px solid var(--sl-color-gray-5);
+  }
+  .pg-side .pg-output-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding-block: 0.4rem;
+  }
+  .pg-side .pg-output-head .pg-status {
+    flex: 1 1 8rem;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  .pg-side .pg-output-head .pg-run {
+    margin-inline-start: auto;
+    padding: 0.25rem 0.85rem;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  .pg-side .pg-output {
+    flex: 1 1 auto;
+    max-height: 26rem;
+  }
+  .pg-side .pg-output:empty::before {
+    content: 'Run the code to see its output here.';
+    display: block;
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-family: var(--sl-font);
+    color: var(--sl-color-gray-3);
+  }
+  .pg-side .pg-output[dir='rtl']:empty::before {
+    text-align: right;
+  }
+  @container (max-width: 36rem) {
+    .pg-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pg-side .pg-output-wrap {
+      border-inline-start: 0;
+      border-top: 1px solid var(--sl-color-gray-5);
+    }
+    .pg-side .pg-output {
+      min-height: 4rem;
+    }
   }
 </style>

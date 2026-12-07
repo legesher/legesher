@@ -11,15 +11,18 @@ import sys
 import tokenize
 import unicodedata
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from .cultural_comments import CulturalCommentParser
 from .exceptions import InvalidCodeError
 from .name_positions import kept_names
-from .native_punctuation import fold_code_punctuation
+from .native_digits import read_native_code
 from .token_mapper import TokenMapper
 from .types import CulturalCommentMetadata
 from .utils import validate_utf8_encoding, normalize_newlines
+
+if TYPE_CHECKING:
+    from legesher_i18n.pack_loader import LanguagePack
 
 # Configure logger
 logger = logging.getLogger(__name__)
@@ -63,6 +66,9 @@ class TokenTranslator:
         builtin_map: dict[str, str],
         python_version: str = "3.13",
         implicit_param_map: dict[str, str] | None = None,
+        *,
+        source_language: str | None = None,
+        target_language: str | None = None,
     ) -> None:
         """Initialize translator with language maps and Python version.
 
@@ -73,6 +79,11 @@ class TokenTranslator:
             implicit_param_map: Optional mapping of Python conventions like
                 ``self`` and ``cls`` to target language (CORE-710). Defaults
                 to empty so existing callers don't need to change.
+            source_language: The language the input is written in. A numeric
+                literal typed in its native digits is read as ASCII
+                (``native_digits``). ``None`` reads ASCII digits only.
+            target_language: The language the output is written in; becomes
+                the source language of :meth:`reverse`.
 
         Raises:
             ValueError: If keyword_map or builtin_map is empty or None.
@@ -87,6 +98,8 @@ class TokenTranslator:
         """
         self.mapper = TokenMapper(keyword_map, builtin_map, implicit_param_map)
         self.python_version = python_version
+        self.source_language = source_language
+        self.target_language = target_language
 
     def __repr__(self) -> str:
         """Return a developer-friendly string representation for debugging.
@@ -120,11 +133,13 @@ class TokenTranslator:
         1. Normalize line endings (\\r\\n → \\n)
         2. Read native punctuation in code position as its ASCII mark
            (``native_punctuation``)
-        3. Tokenize source code using Python's tokenize module
-        4. Optionally extract cultural comment metadata (for IDE integration)
-        5. For each NAME token, check if it's a keyword or builtin
-        6. Replace with translated version if found in maps
-        7. Reconstruct code using untokenize, preserving formatting
+        3. Read numeric literals typed in the source language's own digits
+           as ASCII (``native_digits``)
+        4. Tokenize source code using Python's tokenize module
+        5. Optionally extract cultural comment metadata (for IDE integration)
+        6. For each NAME token, check if it's a keyword or builtin
+        7. Replace with translated version if found in maps
+        8. Reconstruct code using untokenize, preserving formatting
 
         Args:
             source_code: Python source code to translate
@@ -184,10 +199,12 @@ class TokenTranslator:
             return source_code
 
         # Native punctuation in code position (an Arabic comma, a fullwidth
-        # parenthesis) is read as its ASCII mark; strings and comments keep
-        # theirs. One character for one, so no offset moves. The text as
+        # parenthesis) is read as its ASCII mark, then a numeric literal typed
+        # in the source language's own digits is read as ASCII; strings,
+        # comments and identifiers keep theirs (``native_digits``, which owns
+        # the order). One character for one, so no offset moves. The text as
         # given is what a pass-through below hands back.
-        read = fold_code_punctuation(source_code)
+        read = read_native_code(source_code, self.source_language)
 
         try:
             # Tokenize the source code
@@ -399,6 +416,8 @@ class TokenTranslator:
             builtin_map=reversed_mapper.builtin_map,
             implicit_param_map=reversed_mapper.implicit_param_map,
             python_version=self.python_version,
+            source_language=self.target_language,
+            target_language=self.source_language,
         )
 
     @classmethod
@@ -468,6 +487,22 @@ class TokenTranslator:
             f"Loaded language pack: {pack.language} ({len(pack.keywords)} keywords, "
             f"{len(pack.builtins)} builtins) for Python {pack.version}"
         )
+        return cls.from_pack(pack, python_version)
+
+    @classmethod
+    def from_pack(
+        cls, pack: "LanguagePack", python_version: str | None = None
+    ) -> "TokenTranslator":
+        """Create a translator from a language pack already loaded.
+
+        The tables come from ``pack`` (a ``legesher_i18n`` ``LanguagePack``):
+        its keywords, its builtins with its exceptions merged in, and its
+        implicit parameters. ``python_version`` defaults to the pack's own.
+        :meth:`from_language_pack` loads the pack and calls this, so a pack
+        loaded some other way (another version's tables, a test's own pack)
+        gives the same translator the default loader would.
+        """
+        from legesher_i18n import CANONICAL_LANGUAGE
 
         # Merge exceptions into builtin_map (PascalCase remapping)
         from .utils import merge_exception_translations
@@ -486,7 +521,9 @@ class TokenTranslator:
             keyword_map=pack.keywords,
             builtin_map=builtin_map,
             implicit_param_map=implicit_param_map,
-            python_version=python_version,
+            python_version=python_version or pack.version,
+            source_language=CANONICAL_LANGUAGE,
+            target_language=pack.language,
         )
 
     @classmethod

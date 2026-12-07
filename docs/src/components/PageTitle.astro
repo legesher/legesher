@@ -1,0 +1,47 @@
+---
+// Starlight's page title. A page whose frontmatter sets `titleMark: true` opens
+// on the Legesher mark with its title centered under it (the onboarding page);
+// every other page gets Starlight's own title, unchanged.
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import mark from '../assets/Peggy-Headshot.svg';
+
+const { entry } = Astro.locals.starlightRoute;
+const withMark = (entry.data as { titleMark?: boolean }).titleMark === true;
+---
+
+{
+	withMark ? (
+		<div class="title-with-mark">
+			<span class="onb-mark">
+				<img src={mark.src} width="56" height="56" alt="" />
+			</span>
+			<h1 id="_top">{entry.data.title}</h1>
+		</div>
+	) : (
+		<Default />
+	)
+}
+
+<style>
+	.title-with-mark {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 1rem;
+		margin-top: 1rem;
+		text-align: center;
+	}
+	.onb-mark img {
+		display: block;
+		width: 3.5rem;
+		height: 3.5rem;
+		border-radius: 0.75rem;
+	}
+	h1 {
+		margin: 0;
+		font-size: var(--sl-text-h1);
+		line-height: var(--sl-line-height-headings);
+		font-weight: 600;
+		color: var(--sl-color-white);
+	}
+</style>

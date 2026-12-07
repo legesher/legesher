@@ -4,7 +4,7 @@ description: Los 56 idiomas compatibles con Legesher para programar en tu idioma
 sidebar:
   badge:
     text: revisión
-    variant: caution
+    variant: default
 ---
 
 Legesher es actualmente compatible con **56 idiomas** para el desarrollo en Python. Cada paquete de idioma incluye
@@ -90,10 +90,13 @@ El árabe, el hebreo, el persa y el urdu son idiomas que se escriben de derecha 
 
 - **Experimental**: las traducciones funcionan, pero aún no han sido validadas por miembros de la comunidad
   hablantes nativos. Es el estado actual de los 56 paquetes.
-- **Disponible**: las traducciones han sido revisadas y aprobadas por hablantes nativos. Este estado se asignará
+- **Revisado**: las traducciones han sido revisadas y aprobadas por hablantes nativos. Este estado se asignará
   tras la validación comunitaria (prevista para la v1.0.0).
-- **Obsoleto**: el paquete de idioma ya no se mantiene activamente y queda excluido de las listas de idiomas
-  activos.
+- **Oficial**: la etapa posterior a revisado, para un paquete que ha superado una revisión certificada más
+  exhaustiva. Ningún paquete es oficial todavía.
+
+Un paquete de idioma que ya no se mantiene se marca como **obsoleto** y queda excluido de las listas de
+idiomas activos.
 
 ## Añade tu idioma
 

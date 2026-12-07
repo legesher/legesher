@@ -9,6 +9,126 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- `scripts/README.md` describes the scripts that exist. It described a
+  pipeline whose last step called a script that is no longer in the
+  repository. The docstring of `scripts/extract_python_content.py` says what
+  `--version` and `--versions` do: with the default runtime method they only
+  label the output, and the names come from the interpreter that runs it.
+
+## [0.28.3] - 2026-11-24
+
+### Added
+
+- `scripts/repair_v2_audit_findings.py --validations-only`: the recompute
+  after a validator-version change. It runs the validation phase alone,
+  without the audit-specific phases and without a v1 database, and lists
+  every row whose stored `min_interpreter_ok` changed, marking the ones canon
+  ratifies (`docs/corpus-publish-runbook.md`).
+- `surface_validation.min_interpreter_ok`: the one rule behind the stored
+  verdict of that name. The intake path and the repair script both call it;
+  each had its own copy.
+- `schema_validator.identifier_characters_newer_than` and
+  `describe_newer_identifier_characters` say which characters of a value a
+  release after a given floor added.
+  `schema_validator.TIERED_IDENTIFIER_RELEASE` names the one release boundary
+  a pack keeps two spellings across; the exporter and the review check both
+  read it.
+
+### Changed
+
+- **`VALIDATOR_VERSION` is `py-identifier-v4`**, because the stored
+  `min_interpreter_ok` verdict changed meaning (see Fixed). A corpus database
+  stamped by another validator version is brought up to date with
+  `--validations-only` (see Added). Where no stored rendering carries a 3.14
+  or 3.15 character no verdict changes, but `validator_version` and
+  `checked_at` change on every row.
+- A report that names a character a newer Python added gives the code point,
+  the character's name and the release in one form: `U+200C ZERO WIDTH
+  NON-JOINER (CPython 3.13+)`. This rewords the intake report and the review
+  check for 3.13 characters too; their verdicts are unchanged. An interpreter
+  whose Unicode data predates the character leaves the name out.
+- The vocabulary prompt names every release that added identifier characters,
+  not only 3.13: the text `scripts/translate/generate_vocabulary.py` sends,
+  which now reads the releases from the validator's tables, and both
+  statements of the rule in its specification.
+
+### Fixed
+
+- **The remaining readers of the 3.13 identifier table read every release's
+  table.** A character that Python 3.14 (Unicode 16.0) or 3.15 (Unicode 17.0)
+  added to identifiers was invisible to four places that only knew the 3.13
+  table:
+  - The intake path stored such a rendering as `min_interpreter_ok = 1`,
+    "runs on the oldest supported interpreter". It is now 0, and the report
+    names the code point and the release it needs.
+  - The review check asked the running interpreter about it, so the verdict
+    depended on where the check ran. It now reads the tables: below the
+    release a word needs it is not an identifier, on any interpreter. At or
+    above that release the running interpreter judges, and one with older
+    Unicode tables says it cannot and names the release to run the check on.
+    The `version-tier` warning names the release and counts from the row's
+    own first version. For a character 3.14 or 3.15 added it also says the
+    exporter refuses the word as written.
+  - `scripts/translate/yaml_exporter.py`, run on an interpreter new enough to
+    accept the value, wrote it into the slot's pack file, which every later
+    file extends. Run on an older interpreter it reported the selection as
+    corrupt. It now refuses on any interpreter, when the selections are
+    loaded, naming the slot, the code point and the release.
+  - `scripts/repair_v2_audit_findings.py` recomputed the stored verdict with
+    the 3.13 table only.
+
+  No shipped pack carries such a character, so nothing changes for a shipped
+  pack.
+- A review file whose pinned Python is not a version (`python=3.x`) made the
+  review check raise when a suggestion carried a 3.13 character. It now
+  reports the pin and checks the rows.
+
+## [0.28.2] - 2026-11-23
+
+### Added
+
+- **The term inventory knows the words Python 3.15 added.**
+  `term_definitions` registers the soft keyword `lazy`, the built-ins
+  `frozendict`, `sentinel` and `__lazy_import__`, and the exception
+  `ImportCycleError`. `classify_term`, `get_keywords_for_version`,
+  `get_builtins_for_version`, `get_exceptions_for_version` and
+  `get_all_terms_by_category` return them from 3.15 on and not before. No
+  pack translates them yet, so code that uses them keeps those words in
+  English. The `version-index.yml` entry for 3.15 arrives with the 3.15 pack
+  files, because the index is also the list of files every pack ships.
+- **`VERSION_ADDITIONS`** in `term_definitions`: one table of what each
+  Python release added, with a row for every release from 3.10 to the newest
+  one registered (`NEWEST_REGISTERED_VERSION`). Every version-aware accessor
+  in the module reads it.
+
+### Changed
+
+- `get_builtins_for_version`, `classify_term` and
+  `get_all_terms_by_category` are version-aware for built-ins. They returned
+  the same built-ins for every version, which was correct while no supported
+  release had added one.
+- Version arguments to the `term_definitions` accessors compare as numbers.
+  Compared as text, `"3.9"` sorted after `"3.10"`. A version that is not
+  `X.Y` numbers (`"latest"`, an empty string) now raises `ValueError`; it
+  used to be compared as text and give an arbitrary answer.
+- `scripts/translate/import_yaml_to_db.py` and `scripts/translate/pipeline.py`
+  classify a term at the newest registered release. They are the two places
+  that classify a term before writing its row, and both used the 3.13 lists,
+  which would have filed a built-in type added by a later release as a
+  function, or as unknown. What a default pipeline run translates is
+  unchanged, and is now named (`DEFAULT_RUN_PYTHON_VERSION`).
+- `scripts/extract_python_content.py` reports dunder built-ins:
+  `__import__`, and `__lazy_import__` on Python 3.15. It skipped every name
+  that starts with an underscore, so comparing two releases' extractions
+  missed a new one. `__build_class__` and `__loader__` stay out.
+- The package declares Python 3.14 and 3.15 in its classifiers.
+
+## [0.28.1] - 2026-11-19
+
+## [0.28.0] - 2026-11-19
+
 ### Added
 
 - **The error-message catalog reads translations from the language pack.**
@@ -38,6 +158,28 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   marks its twelve. `MessageRule.slot_kinds` and `MessageRule.kind_of`
   expose it, so a renderer can tell a line number from a value it must copy
   verbatim. [CORE-2630]
+- **The registry records the digits each language writes.** Every language in
+  `languages.json` carries `numeral_system`, the CLDR identifier of its native
+  numbering system (`arab` for Arabic, `arabext` for Persian and Urdu, `deva`
+  for Hindi and Nepali, `beng`, `thai`, `mymr`, `knda`, `gujr`, `mlym`,
+  `telu`; `latn` for ASCII digits, which includes Chinese), and
+  `decimal_separator` (U+066B `٫` for Arabic, Persian and Urdu; `.` for every
+  other language, and always for ASCII digits, since a numeric literal in code
+  uses `.`). Both are generated from the `languages` table of
+  `translations.db`, which gains a `decimal_separator` column.
+  `legesher_i18n.numerals` derives the ten digits from the identifier (every
+  system is a block of ten consecutive code points), and the package gains
+  `get_numeral_system`, `get_decimal_separator` and `get_native_digits`.
+- The style-guide validator checks `supports.native_digits` against the
+  registry both ways, and that each guide's "Digits:" note shows digits from
+  the registry's system. Five languages profile numerals that are not a digit
+  block and stay `latn`: Amharic, Japanese, Korean, Sinhala and Chinese.
+- `scripts/set_numeral_systems.py` fills the identifiers and separators in a
+  working database that predates them. It changes only empty and old values,
+  leaves a recorded CLDR identifier alone, and stops before writing on a row
+  it cannot fill. The generator refuses a registry with a missing or unknown
+  identifier, a separator other than `.` and U+066B, or a separator that is not
+  the one its numeral system is written with.
 
 ### Changed
 
@@ -46,9 +188,31 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   matchers, placeholders and version tiers. With no translations database,
   a locale whose pack carries no messages prints the interpreter's own text.
   A database still wins in a maintainer checkout. [CORE-2630]
+- `languages.numeral_system` holds CLDR identifiers. The values it held before
+  (`western_arabic`, `arabic_indic`, `devanagari` and others) are replaced.
+  Urdu is `arabext`, not Arabic-Indic, and Persian, Burmese and Kannada had no
+  value. `scripts/emit_js_client_pack.py` reads the identifier directly instead
+  of translating the old values, and refuses one the JavaScript engine does not
+  register (today `arab` and `latn`).
+- The style guides' "Digits:" notes for the twelve languages with a native
+  digit block say that numeric literals may be typed in those digits and are
+  read as ASCII 0-9 when the code runs; identifiers keep ASCII digits. The
+  Japanese, Korean and Chinese notes say that code uses ASCII 0-9 and that
+  fullwidth digits (`１２３`) are not read as numbers, nor are Chinese
+  numerals (`一二三`).
 
 ### Fixed
 
+- **The message generation lane can finish a real run.**
+  `scripts/translate/generate_messages.py` asks for its own output ceiling:
+  current models think before they answer, and that thinking counts against
+  it. A response cut off at the ceiling or declined is reported by that
+  reason, writes nothing, and still counts against the run's budget. The
+  prompt asks for sentences in the language's normal orthography, because
+  the style guides describe identifiers, and keeps code inside a template
+  verbatim. `scripts/add_message_locale.py` refuses a translation that is
+  empty where its English template is not, or worded where it is empty.
+  [CORE-2028]
 - On a Python newer than every tier a pack has, `LanguagePackLoader.load` serves
   that pack's newest tier instead of raising `PackNotFoundError`. On Python 3.15,
   with packs up to 3.14, the 3.14 tier is served. Tiers only grow, so a newer
@@ -58,6 +222,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   The rule never goes downward: a request below a pack's floor raises
   `UnsupportedInterpreterError` naming the floor, where it used to raise a
   `PackNotFoundError` that listed every language.
+- The message catalog takes its pack tier from that rule: `load_catalog`
+  reads messages from the tier the loader picks for the interpreter's
+  version, the pack's newest tier on a Python newer than the pack. A tier
+  missing from the middle of a pack is not filled, and nothing is read on the
+  next major version. `pack_message_problems` checks a version past the
+  newest tier as that tier.
 
 ## [0.27.0] - 2026-11-18
 

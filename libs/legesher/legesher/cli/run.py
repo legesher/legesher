@@ -19,9 +19,13 @@ import click
 import legesher_runtime
 
 from legesher.config import LegesherConfig, find_project_config
+from legesher.fstring_fields import note_lines, unread_pack_words
+from legesher.keyword_names import note_lines as keyword_name_lines
 from legesher.runtime import install_error_handler, install_import_hook
 from legesher.runtime.source_mapper import get_source_mapper
 from legesher_core import TokenTranslator
+from legesher_core.keyword_names import keyword_words_used_as_names
+from legesher_i18n.language_registry import get_language_name
 
 logger = logging.getLogger(__name__)
 
@@ -133,6 +137,8 @@ def run(script: str, lang: str | None, args: str | None):
         "__builtins__": __builtins__,
     }
 
+    native_code: str | None = None
+    code: str | None = None
     try:
         with open(script_path, encoding="utf-8") as f:
             native_code = f.read()
@@ -142,6 +148,17 @@ def run(script: str, lang: str | None, args: str | None):
         en_to_native = TokenTranslator.from_language_pack(language)
         native_to_en = en_to_native.reverse()
         code = native_to_en.translate_code(native_code)
+
+        # Before Python 3.12 the code inside an f-string's braces is not
+        # read, so a pack word there reaches Python as an unknown name. Say
+        # which words, before the script meets the NameError.
+        for line in note_lines(
+            unread_pack_words(native_code, native_to_en.mapper),
+            script,
+            get_language_name(language),
+            from_english=False,
+        ):
+            click.echo(line, err=True)
 
         # Register source mapping for error reporting
         source_mapper = get_source_mapper()
@@ -165,14 +182,27 @@ def run(script: str, lang: str | None, args: str | None):
         # CPython prints it without a header), through the installed hook,
         # exit status 1. An error before the script ran, such as a file that
         # cannot be decoded, is the command's own and keeps every frame.
-        # A script that does not compile under a language nobody named on
-        # the command line is followed by a note saying which one it was.
+        # A script that does not compile because it uses a keyword's word as
+        # a name is followed by a note naming the word (CORE-3053); one that
+        # does not compile under a language nobody named on the command line,
+        # by a note saying which language it was read as.
         script_file = str(script_path)
         tb = _from_script(exc.__traceback__, script_file)
         compile_error = isinstance(exc, SyntaxError) and exc.filename == script_file
         if tb is None and not compile_error:
             raise
         sys.excepthook(type(exc), exc, tb)
+        readings = (
+            keyword_words_used_as_names(native_code, code)
+            if compile_error and native_code is not None and code is not None
+            else []
+        )
+        if readings:
+            language_name = get_language_name(language)
+            for line in keyword_name_lines(
+                readings, script, language_name, prefix="legesher: "
+            ):
+                click.echo(line, err=True)
         if compile_error and lang is None:
             click.echo(_language_note(script_path, config), err=True)
         sys.exit(1)

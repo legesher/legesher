@@ -11,24 +11,208 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- **legesher**: a localized script that uses a keyword's word as a name now
+  says which word. A pack's word for a keyword is as reserved as the keyword
+  is in English, so Swedish `för i i omfattning(3):` does not compile; until
+  now `legesher run` printed only Python's "invalid syntax". It now names the
+  file, line and column, the word and the keyword it stands for, after
+  Python's error. `legesher translate` into English names it in a warning.
+
+- **i18n**: `libs/i18n/scripts/collision_exposure.py`, an advisory report of
+  how many names in real code a pack's words take. For each pack it localizes
+  every file of the corpus (the running interpreter's standard library by
+  default) and reads it back, then gives the share of files that no longer
+  compile or that compile but differ, and the words responsible. With
+  `--changed-since origin/main` it reports the packs a change touches beside
+  their words where the branch left `origin/main`. It never blocks. Taking a
+  pack from a revision always goes through tarfile's `data` filter; a Python
+  without extraction filters (before 3.10.12 and 3.11.4) refuses instead of
+  extracting unfiltered.
+
+- **docs**: a Legesher Bridge API section on docs.legesher.io. Five guide pages
+  (overview and first request, keys and sign-in, errors and limits, languages,
+  versioning) and an endpoint reference that `starlight-openapi` generates at
+  build time from `docs/public/api/openapi.json`, which is also served as-is at
+  `/api/openapi.json`. The document is copied in from the API service and not
+  edited here. `tests/api-docs.spec.ts` fails when an operation in the
+  document has no id or no reference page, when the reference links a page the
+  document does not back, or when the served document differs from the source.
+
+- **legesher**: on Python 3.10 and 3.11, `legesher translate` and
+  `legesher run` print a note for each language-pack word inside an
+  f-string's braces that was left as written. Code inside f-string braces is
+  localized on Python 3.12 and later.
+
+- **legesher**: `legesher translate` warns when a name in English source is
+  also a word of the target language pack and so does not survive the trip
+  back (a loop variable `i` in Swedish, where `i` is the word for `in`).
+  `--fail-on-collision` makes it an error and writes nothing for that file.
+
+### Changed
+
+- **docs**: the READMEs state the rule for a name spelled like a word of a
+  language pack: the word is exactly as reserved as the English word it
+  stands for, so a hard keyword's word (Swedish `i` for `in`) cannot be a
+  name. The round-trip claim now says so, and what differs on Python 3.10
+  and 3.11, instead of promising a byte-identical trip for every file.
+  `libs/core/docs/names-and-pack-words.md` holds the rule and where the
+  engine does not yet follow it, and a test across every pack holds the page
+  to the engine.
+- **install**: the one-line installers install `legesher` 0.28.3 and
+  `legesher-language-server` 0.3.1, with `legesher-core` and `legesher-i18n`
+  0.28.3. Running one again over an earlier install upgrades it.
+- **legesher**: requires `legesher-core` and `legesher-i18n` 0.28.3 or later,
+  so `pip install -U legesher` brings them forward too.
+
+### Removed
+
+- **docs**: the privacy page is removed. Its address, in every language,
+  redirects to the Privacy Policy on legesher.io, and the getting-started pages
+  link there. The old claim about translation corrections goes with it.
+- **ci**: the `Monitor Python Releases` workflow. It could only be started by
+  hand, it called a script that no longer exists, and it would have written
+  pack files without going through the translations database.
+  `libs/i18n/scripts/README.md` now describes the scripts that exist.
+
+## [0.28.3] - 2026-11-24
+
+### Fixed
+
+- **i18n**: the review check, the intake report, the pack exporter and the
+  corpus repair script read the identifier tables of every Python release
+  that has one (3.13, 3.14 and 3.15), not only 3.13's. A word that needs
+  Python 3.14 or 3.15 is reported with the release it needs wherever it
+  turns up, and the review check no longer raises on a pinned Python that is
+  not a version. Nothing changes for a shipped pack.
+
+## [0.28.2] - 2026-11-23
+
+### Changed
+
+- **core**, **i18n**, **legesher**, **runtime**, **language-server**,
+  **mcp**: the packages declare Python 3.14 and 3.15 in their classifiers.
+  On 3.15 the CLI works since 0.28.0, which serves each language pack's
+  newest file to a newer Python. The words Python 3.15 added (`lazy`,
+  `frozendict`, `sentinel`, `__lazy_import__`, `ImportCycleError`) are not
+  translated yet and stay in English.
+- **install**: the one-line installers install `legesher` 0.28.1, with
+  `legesher-core` and `legesher-i18n` 0.28.1. Running one again over an
+  earlier install upgrades it.
+
+## [0.28.1] - 2026-11-19
+
+### Fixed
+
+- **legesher**, **core**: upgrading from 0.27.0 with `pip install -U legesher`
+  or `pipx upgrade legesher` installed the 0.28.0 CLI but kept `legesher-core`
+  and `legesher-i18n` at 0.27.0, and every `legesher` command then failed with
+  `ImportError: cannot import name 'continues_identifier' from
+  'legesher_core.utils'`. The CLI now requires `legesher-core` and
+  `legesher-i18n` 0.28.0 or later, and `legesher-core` requires
+  `legesher-i18n` 0.28.0 or later, so an upgrade brings all three up together.
+
+## [0.28.0] - 2026-11-19
+
+### Added
+
 - **i18n**: a language pack can carry the translations of Python's error
   messages and traceback lines, in a `messages` section exported from the
   translations database. The Spanish and Arabic packs carry theirs, and
   tracebacks render from the pack with no change in output. The CPython
   catalog that ships in `legesher-i18n` now holds only the English side. [CORE-2630]
+- **i18n**: the language registry records the digits each language writes:
+  `numeral_system`, the CLDR identifier of its native numbering system (`arab`,
+  `arabext`, `deva`, `beng`, `thai`, `mymr` and others; `latn` for ASCII), and
+  `decimal_separator`. The ten digits derive from the identifier. Urdu's
+  numbering system is corrected to Extended Arabic-Indic, and Persian, Burmese
+  and Kannada gain theirs.
+- **core**: a numeric literal typed in the language's own digits (Arabic
+  `٠١٢٣`, Persian and Urdu `۰۱۲۳`, Hindi `०१२३`, Bengali, Thai, Burmese and
+  others) is read as ASCII, so `x = ١٢٣ + 456` translates and runs. Strings,
+  comments and identifiers keep their digits, prefixed literals stay ASCII,
+  and the engine never writes native digits: display and the return leg of a
+  round trip carry ASCII digits, git stores the file as typed, and the
+  round-trip check reports such source under the new layer `digits`.
+- **docs**: the playground offers the right-to-left pack languages (Arabic,
+  Hebrew, Persian and Urdu). Picking one lays out the editor, the output and
+  the controls from right to left; a left-to-right language stays left to
+  right, including on the Arabic pages. The engine the playground runs in the
+  browser moves from 0.23.0 to 0.27.0.
+- **vs-code**: the extension installs its own language server. When no
+  `legesher-lsp` is found it offers an Install button (and the
+  `Legesher: Install Language Server` command), downloads a pinned,
+  checksum-verified uv into its own storage, and installs Python 3.12 and the
+  server from a hash-locked requirements file that ships with the extension. A
+  new extension release that ships a new lock updates the server on its own.
+  `legesher.serverCommand` is never written: the setting, then `legesher-lsp`
+  on `PATH`, then the extension's install, are tried in that order.
+- **install**: one-line installers, `install/install.sh` for macOS and Linux
+  and `install/install.ps1` for Windows. Each finds or installs a pinned,
+  checksum-verified uv, installs the `legesher` CLI and the `legesher-lsp`
+  language server as uv tools with every package pinned to an exact version,
+  puts uv's tool folder on PATH, and installs the VS Code extension when `code`
+  is on PATH. Neither asks a question; both refuse ARM64 Alpine and Windows on
+  ARM, which lack ready-made builds of a dependency.
 
 ### Changed
 
 - **mcp**: the `libs/mcp/Dockerfile` image installs `legesher-mcp` 0.3.1.
+- **docs**: the header has one language selector, for the page language. The
+  code-language picker moves onto the localized code sample, in a title bar
+  with the programming language and a copy button. The code language is still
+  a separate, saved choice, and the playground still starts from it.
+  [CORE-2761]
 
 ### Fixed
 
+- **mcp**, **core**: the MCP server's output schema, its localized-code skill
+  and its AGENTS template name the round-trip layers `punctuation` and
+  `digits` and say they are by design: git keeps the file as typed, and an
+  agent changes nothing when the canonical form compiles, at least one
+  divergence is listed, none is hidden or in another layer, and no name
+  finding is counted. The MCP
+  `round_trip` result gains `finding_count` for that check. The round-trip
+  report's schema version is 1.2.0.
 - **i18n**, **legesher**: `legesher run`, `translate`, the git filter and
   localized tracebacks work on Python 3.15. A Python newer than every tier of a
   language pack is served the pack's newest tier, so words that 3.15 added stay
   in English until the packs carry a 3.15 tier.
+- **legesher**: on Windows, `legesher init`, `legesher config set` and
+  `legesher git setup` write `.legesher/config.yml` with LF line endings, as on
+  macOS and Linux. They wrote CRLF, so a config shared between Windows and other
+  systems showed as a whole-file diff.
+- **docs**: in the playground editor, a click puts the caret on the line under
+  the pointer, and the caret and selection are drawn on their own line; the
+  site's prose spacing had pushed them down a line or more.
+- **docs**: Cmd+Enter (Ctrl+Enter on Windows and Linux) runs the playground
+  program, as the page says, instead of inserting a blank line.
+- **docs**: playground errors, standard error and the empty-run note get their
+  own colour and weight; the styles never reached output written at run time.
+- **docs**: the playground editor has a dark theme that follows the site's, so
+  code stays readable in dark mode.
+- **docs**: review badges in the sidebar sit a word space after their label
+  again. Astro 7's default HTML compression had dropped the space and put each
+  badge against its label; the docs build now collapses whitespace to one
+  space, as it did on Astro 6.
+- **docs**: code on the docs site shares one palette, the one the ordinary
+  code blocks use (light and dark). The localized sample takes it in full; its
+  yellow and green had fallen below 2:1 in light mode. The playground editor
+  takes it too, in both themes, and leaves builtin and call names in the text
+  colour. Every token stays at 4.5:1 or more at rest and on the selection,
+  word and search matches and bracket highlights, and the search panel
+  follows the theme. The sidebar review badges are one soft amber label in
+  the text font, so Arabic letters join.
 
 ## [0.27.0] - 2026-11-18
+
+### Added
+
+- **docs**: the docs site links to the Legesher account app: a sign-up link for
+  everyone, and a link to the reader's account when they are signed in at
+  app.legesher.io. The site reads the account app's sign-in cookie in the
+  browser to choose; it loads no sign-in code, makes no request and sets no
+  cookie for this, and the privacy page says so. The link is in the header in
+  a wide window and under the sidebar in a narrower one. [CORE-2732]
 
 ### Fixed
 
@@ -62,12 +246,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   of a round trip carry ASCII punctuation, git stores the file as typed, and
   the round-trip check reports such source under the new layer `punctuation`.
   `legesher guard` still refuses the fullwidth marks in code position.
-- **docs**: the docs site links to the Legesher account app: a sign-up link for
-  everyone, and a link to the reader's account when they are signed in at
-  app.legesher.io. The site reads the account app's sign-in cookie in the
-  browser to choose; it loads no sign-in code, makes no request and sets no
-  cookie for this, and the privacy page says so. The link is in the header in
-  a wide window and under the sidebar in a narrower one. [CORE-2732]
 
 ### Changed
 
@@ -1708,10 +1886,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 | Package                  | Version | Changed? |
 | ------------------------ | ------- | -------- |
-| legesher-core            | 0.27.0  | Yes      |
-| legesher-i18n            | 0.27.0  | Yes      |
-| legesher (CLI)           | 0.27.0  | —        |
-| legesher-language-server | 0.3.0   | Yes      |
+| legesher-core            | 0.28.3  | Yes      |
+| legesher-i18n            | 0.28.3  | Yes      |
+| legesher (CLI)           | 0.28.3  | —        |
+| legesher-language-server | 0.3.1   | Yes      |
 | legesher-vscode          | 0.1.8   | —        |
 
 ### Removed

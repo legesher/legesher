@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import vercel from '@astrojs/vercel';
+import starlightOpenAPI, { createOpenAPISidebarGroup } from 'starlight-openapi';
 import { readFileSync } from 'node:fs';
 import { legesherSnippets } from './integrations/legesher-snippets.mjs';
 import { ACCOUNT_MARKER_SCRIPT } from './src/account/marker-script.mjs';
@@ -11,19 +12,38 @@ const snippetLangs = JSON.parse(
 	readFileSync(new URL('./generated/snippet-langs.json', import.meta.url), 'utf-8'),
 ).map((/** @type {{ code: string }} */ l) => l.code);
 
+// The Legesher Bridge API reference: pages generated at build time from the
+// OpenAPI document, which is also served as-is at /api/openapi.json. The
+// document is copied in from the API's repository, never edited here.
+const apiReferenceGroup = createOpenAPISidebarGroup();
+
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://docs.legesher.io',
 	output: 'static',
 	adapter: vercel(),
+	// Astro 7's default ('jsx') drops the whitespace between inline elements,
+	// which puts each sidebar badge flush against its label. `true` collapses
+	// that whitespace to one space instead, as Astro 6 did.
+	compressHTML: true,
 	integrations: [
 		legesherSnippets(),
 		starlight({
 			title: 'Legesher Documentation',
+			plugins: [
+				starlightOpenAPI([
+					{
+						base: 'api/reference',
+						schema: './public/api/openapi.json',
+						sidebar: { label: 'Endpoint reference', group: apiReferenceGroup },
+					},
+				]),
+			],
 			customCss: ['./src/styles/custom.css'],
 			components: {
+				PageTitle: './src/components/PageTitle.astro',
 				Sidebar: './src/components/Sidebar.astro',
-				SocialIcons: './src/components/SnippetLangSelect.astro',
+				SocialIcons: './src/components/SocialIcons.astro',
 			},
 			head: [
 				{
@@ -67,11 +87,23 @@ export default defineConfig({
 							translations: { es: 'Inicio rápido', ar: 'البدء السريع' },
 							slug: 'getting-started',
 						},
+						{ label: 'Onboarding', slug: 'onboarding' },
 						{
 							label: 'Playground',
 							translations: { es: 'Zona de pruebas', ar: 'ساحة التجريب' },
 							slug: 'playground',
 						},
+					],
+				},
+				{
+					label: 'Bridge API',
+					items: [
+						{ label: 'Overview and first request', slug: 'api' },
+						{ label: 'Keys and sign-in', slug: 'api/keys' },
+						{ label: 'Errors and limits', slug: 'api/errors-and-limits' },
+						{ label: 'Languages', slug: 'api/languages' },
+						{ label: 'Versioning', slug: 'api/versioning' },
+						apiReferenceGroup,
 					],
 				},
 				{
@@ -82,11 +114,6 @@ export default defineConfig({
 							label: 'Supported Languages',
 							translations: { es: 'Idiomas compatibles', ar: 'اللغات المدعومة' },
 							slug: 'reference/supported-languages',
-						},
-						{
-							label: 'Privacy Policy',
-							translations: { es: 'Política de privacidad', ar: 'سياسة الخصوصية' },
-							slug: 'privacy',
 						},
 					],
 				},

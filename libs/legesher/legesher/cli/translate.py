@@ -9,16 +9,34 @@ Example:
     $ legesher translate src/ --from es --to en --output translated/
 """
 
+import io
 import json
 import shutil
 import sys
+import tokenize
+from dataclasses import dataclass
 from importlib.resources import files as resource_files
 from pathlib import Path
 
 import click
 
+from legesher.fstring_fields import (
+    READS_FSTRINGS_AS_ONE_STRING,
+    note_lines,
+    unread_pack_words,
+)
+from legesher.keyword_names import note_lines as keyword_name_lines
 from legesher_core import TokenTranslator
 from legesher_core.exceptions import TranslationError
+from legesher_core.keyword_names import keyword_words_used_as_names
+from legesher_core.round_trip import (
+    Layer,
+    colliding_names,
+    compiles,
+    term_kind,
+    verify_round_trip,
+)
+from legesher_core.utils import normalize_newlines
 
 
 def _load_languages_metadata() -> dict[str, dict]:
@@ -42,6 +60,271 @@ def _build_supported_languages_text() -> str:
         if isinstance(info, dict)
     ]
     return "\n".join(lines)
+
+
+@dataclass
+class _CollidingName:
+    """A name in English source that reads as a pack word on the way back.
+
+    ``name`` and ``reads_as`` are None when the line's names could not be
+    paired with the returned line's; the places still locate it. ``places``
+    holds every (line, column) the name stands at, both 1-based, in order.
+    """
+
+    name: str | None
+    reads_as: str | None
+    places: list[tuple[int, int]]
+
+    @property
+    def line(self) -> int:
+        return self.places[0][0]
+
+    @property
+    def column(self) -> int:
+        return self.places[0][1]
+
+    @property
+    def count(self) -> int:
+        return len(self.places)
+
+
+@dataclass
+class _Collisions:
+    """What one file's check found: the names, and whether the English that
+    comes back still compiles. ``compiles`` is None when the source did not
+    compile to begin with, so the trip back changed nothing about that."""
+
+    names: list[_CollidingName]
+    compiles: bool | None = True
+
+    def __bool__(self) -> bool:
+        return bool(self.names)
+
+
+_BOM = "\ufeff"
+
+
+def _names_by_line(source: str) -> dict[int, list[tokenize.TokenInfo]]:
+    """The NAME tokens of ``source``, grouped by the line each starts on."""
+    names: dict[int, list[tokenize.TokenInfo]] = {}
+    try:
+        for token in tokenize.generate_tokens(io.StringIO(source).readline):
+            if token.type == tokenize.NAME:
+                names.setdefault(token.start[0], []).append(token)
+    except (tokenize.TokenError, SyntaxError):
+        # Unfinished source: the names read so far are still the names.
+        pass
+    return names
+
+
+class _CollisionCheck:
+    """Finds the names in English source that come back from a language changed.
+
+    A name spelled like one of the pack's words is left alone on the way out
+    and read as that word on the way back (Swedish writes ``in`` as ``i``).
+    The check runs that trip with the translator in use, so its answer
+    follows the pack and the engine: a name collides when the forward step
+    left it as written and the return step gave back another word.
+
+    One instance serves a whole command: the reverse translator is built
+    once, and the pack is loaded only for a file whose tokens cannot be
+    paired one for one.
+    """
+
+    def __init__(self, translator: TokenTranslator, target_lang: str) -> None:
+        self.translator = translator
+        self.target_lang = target_lang
+        self.back = translator.reverse()
+        self._pack = None
+
+    def find(self, source: str, translated: str) -> _Collisions:
+        """The names of ``source`` that do not survive the trip, given the
+        translation already made."""
+        # The engine reads the file with its line endings normalized, and a
+        # byte-order mark is not a column an editor counts.
+        read = normalize_newlines(source).removeprefix(_BOM)
+        forward = translated.removeprefix(_BOM)
+        returned = self.back.translate_code(forward, self.target_lang, "en")
+        assert isinstance(returned, str)
+        if returned == read:
+            return _Collisions([])
+
+        found: dict[tuple[str | None, str], _CollidingName] = {}
+
+        def record(
+            name: str | None, reads_as: str | None, line: int, column: int
+        ) -> None:
+            key = (name, reads_as or f"line {line}")
+            if key in found:
+                found[key].places.append((line, column))
+            else:
+                found[key] = _CollidingName(name, reads_as, [(line, column)])
+
+        # Translation swaps one token for one, so the three line up
+        # (legesher_core.round_trip.colliding_names); where they do not, the
+        # round-trip check's collision lines say where.
+        names = colliding_names(read, forward, returned)
+        if names is not None:
+            for item in names:
+                record(item.name, item.reads_as, item.line, item.column)
+        else:
+            self._find_by_line(read, forward, returned, record)
+        if not found:
+            return _Collisions([])
+        still_compiles = compiles(returned) if compiles(read) else None
+        return _Collisions(list(found.values()), compiles=still_compiles)
+
+    def _find_by_line(self, read: str, forward: str, returned: str, record) -> None:
+        """The fallback for tokens that do not pair up (CPython 3.10 and 3.11
+        split a word that carries a combining mark): the lines the round-trip
+        check puts in its collision layer, and the names that changed on them.
+        """
+        if self._pack is None:
+            from legesher_i18n import LanguagePackLoader
+
+            self._pack = LanguagePackLoader().load(
+                self.target_lang,
+                target="python",
+                version=self.translator.python_version,
+            )
+
+        def hop(
+            text: str, source_lang: str, through_lang: str, python_version: str
+        ) -> tuple[str, bool]:
+            # Both hops are already made.
+            return (forward if source_lang == "en" else returned), False
+
+        report = verify_round_trip(
+            read,
+            "en",
+            self.target_lang,
+            self.translator.python_version,
+            translate=hop,
+            pack=self._pack,
+            max_divergences=read.count("\n") + 1,
+        )
+        before = _names_by_line(read)
+        after = _names_by_line(returned)
+        for divergence in report.divergences:
+            if divergence.layer is not Layer.COLLISION:
+                continue
+            written = before.get(divergence.line, [])
+            came_back = after.get(divergence.line, [])
+            changed = (
+                [(a, b) for a, b in zip(written, came_back) if a.string != b.string]
+                if len(written) == len(came_back)
+                else []
+            )
+            if not changed:
+                record(None, None, divergence.line, divergence.offset or 1)
+            for a, b in changed:
+                record(a.string, b.string, a.start[0], a.start[1] + 1)
+
+
+def _collision_warning(
+    label: str, item: _CollidingName, translator: TokenTranslator, target_lang: str
+) -> str:
+    """One warning line for one colliding name."""
+    language = _load_languages_metadata().get(target_lang, {}).get("name", target_lang)
+    where = f"{label}:{item.line}:{item.column}"
+    if item.name is None or item.reads_as is None:
+        return (
+            f"Warning: {where}: a name on this line is also a {language} word of "
+            "the language pack, so it reads differently when translated back "
+            "to English."
+        )
+    kind = {"keyword": "the keyword ", "builtin": "the built-in name "}.get(
+        term_kind(item.reads_as, translator.mapper) or "", ""
+    )
+    places = "" if item.count == 1 else f" ({item.count} places)"
+    return (
+        f"Warning: {where}: the name '{item.name}' is also {language} for "
+        f"{kind}'{item.reads_as}'{places}. Translated back to English it reads "
+        f"as '{item.reads_as}'."
+    )
+
+
+def _report_collisions(
+    collisions: _Collisions,
+    translator: TokenTranslator,
+    target_lang: str,
+    label: str,
+    fail_on_collision: bool,
+    output: Path | None = None,
+) -> None:
+    """Print one warning per colliding name, what the trip back does to the
+    file, and what to do about it."""
+    if not collisions:
+        return
+    for item in collisions.names:
+        click.echo(_collision_warning(label, item, translator, target_lang), err=True)
+    if collisions.compiles is None:
+        pass
+    elif collisions.compiles:
+        click.echo(
+            f"  Translated back to English, {label} still compiles, but it no "
+            "longer means the same.",
+            err=True,
+        )
+    else:
+        click.echo(f"  Translated back to English, {label} does not compile.", err=True)
+    if fail_on_collision:
+        kept = (
+            f" The earlier {output} was left as it was."
+            if output is not None and output.exists()
+            else ""
+        )
+        click.echo(
+            f"Error: {label}: not written (--fail-on-collision).{kept} Rename "
+            "the name in the source.",
+            err=True,
+        )
+    else:
+        click.echo(
+            "  Rename the name in the source to keep the two apart. "
+            "--fail-on-collision stops here and writes nothing.",
+            err=True,
+        )
+
+
+def _note_unread_fstring_words(
+    translator: TokenTranslator,
+    source: str,
+    label: str,
+    source_lang: str,
+    target_lang: str,
+) -> None:
+    """Say which pack words inside f-string braces were left as written.
+
+    Only CPython 3.10 and 3.11 have anything to say: there an f-string is
+    one string token, so the code inside its braces is not localized
+    (``legesher.fstring_fields``).
+    """
+    from_english = source_lang == "en"
+    code = target_lang if from_english else source_lang
+    language = _load_languages_metadata().get(code, {}).get("name", code)
+    words = unread_pack_words(source, translator.mapper)
+    for line in note_lines(words, label, language, from_english=from_english):
+        click.echo(line, err=True)
+
+
+def _note_keyword_names(
+    source: str, translated: str, label: str, source_lang: str
+) -> None:
+    """Warn when the English written does not compile because the localized
+    file uses a keyword's word as a name (CORE-3053)."""
+    # A byte-order mark is not part of the code either text holds.
+    readings = keyword_words_used_as_names(
+        source.removeprefix("\ufeff"), translated.removeprefix("\ufeff")
+    )
+    if not readings:
+        return
+    language = _load_languages_metadata().get(source_lang, {}).get("name", source_lang)
+    lines = keyword_name_lines(readings, label, language, prefix="Warning: ")
+    if lines:
+        lines.insert(-1, f"  The English written for {label} does not compile.")
+    for line in lines:
+        click.echo(line, err=True)
 
 
 def _create_llm_backend(
@@ -169,6 +452,18 @@ def _create_llm_backend(
     default=None,
     help="Path to checkpoint file for resuming batch jobs (plain text, one path per line)",
 )
+@click.option(
+    "--fail-on-collision",
+    is_flag=True,
+    default=False,
+    help=(
+        "Exit with an error, and write nothing for that file, when a name in "
+        "English source is also a word of the target language pack. Without "
+        "this the command warns and still writes the translation. Not used "
+        "with --full or when translating to English. A file that a "
+        "--checkpoint already lists is skipped and not checked again."
+    ),
+)
 def translate(
     input: str | None,
     source_lang: str,
@@ -181,6 +476,7 @@ def translate(
     identifier_map: str | None,
     no_identifier_map: bool,
     checkpoint: str | None,
+    fail_on_collision: bool,
 ):
     """Translate Python code between natural languages.
 
@@ -275,13 +571,50 @@ def translate(
                     "then to the target language."
                 )
 
+        # A name in English source that is also a word of the target pack
+        # does not survive the trip back. Only keyword-and-builtin translation
+        # from English can be checked this way: --full renames identifiers,
+        # and a native file read back gives the same native text again.
+        collision_check = (
+            _CollisionCheck(translator, target_lang)
+            if not full and source_lang == "en" and target_lang != "en"
+            else None
+        )
+
+        # Code inside f-string braces is not localized before Python 3.12;
+        # those interpreters say which pack words were left as written.
+        note_fstrings = not full and READS_FSTRINGS_AS_ONE_STRING
+
+        # A localized file read back to English that uses a keyword's word
+        # as a name gives English that does not compile; say which word.
+        note_keyword_names = not full and source_lang != "en" and target_lang == "en"
+
         # Determine input mode
         if input is None or input == "-":
             # Stdin mode
-            _handle_stdin(translator, source_lang, target_lang, output)
+            _handle_stdin(
+                translator,
+                source_lang,
+                target_lang,
+                output,
+                collision_check=collision_check,
+                note_fstrings=note_fstrings,
+                note_keyword_names=note_keyword_names,
+                fail_on_collision=fail_on_collision,
+            )
         elif Path(input).is_file():
             # Single file mode
-            _handle_file(translator, input, source_lang, target_lang, output)
+            _handle_file(
+                translator,
+                input,
+                source_lang,
+                target_lang,
+                output,
+                collision_check=collision_check,
+                note_fstrings=note_fstrings,
+                note_keyword_names=note_keyword_names,
+                fail_on_collision=fail_on_collision,
+            )
         elif Path(input).is_dir():
             # Directory mode
             _handle_directory(
@@ -291,6 +624,10 @@ def translate(
                 target_lang,
                 output,
                 checkpoint_path=checkpoint,
+                collision_check=collision_check,
+                note_fstrings=note_fstrings,
+                note_keyword_names=note_keyword_names,
+                fail_on_collision=fail_on_collision,
             )
         else:
             click.echo(f"Error: Invalid input: {input}", err=True)
@@ -324,6 +661,10 @@ def _handle_stdin(
     source_lang: str,
     target_lang: str,
     output: str | None,
+    collision_check: _CollisionCheck | None = None,
+    note_fstrings: bool = False,
+    note_keyword_names: bool = False,
+    fail_on_collision: bool = False,
 ):
     """Handle translation from stdin.
 
@@ -346,6 +687,26 @@ def _handle_stdin(
     # Translate
     translated_code = translator.translate_code(source_code, source_lang, target_lang)
 
+    if note_fstrings:
+        _note_unread_fstring_words(
+            translator, source_code, "<stdin>", source_lang, target_lang
+        )
+    if note_keyword_names:
+        _note_keyword_names(source_code, translated_code, "<stdin>", source_lang)
+
+    if collision_check is not None:
+        collisions = collision_check.find(source_code, translated_code)
+        _report_collisions(
+            collisions,
+            translator,
+            target_lang,
+            "<stdin>",
+            fail_on_collision,
+            Path(output) if output else None,
+        )
+        if collisions and fail_on_collision:
+            sys.exit(1)
+
     # Output
     if output:
         # Write to file
@@ -367,6 +728,10 @@ def _handle_file(
     source_lang: str,
     target_lang: str,
     output_path: str | None,
+    collision_check: _CollisionCheck | None = None,
+    note_fstrings: bool = False,
+    note_keyword_names: bool = False,
+    fail_on_collision: bool = False,
 ):
     """Handle single file translation.
 
@@ -395,6 +760,26 @@ def _handle_file(
 
     # Translate
     translated_code = translator.translate_code(source_code, source_lang, target_lang)
+
+    if note_fstrings:
+        _note_unread_fstring_words(
+            translator, source_code, input_path, source_lang, target_lang
+        )
+    if note_keyword_names:
+        _note_keyword_names(source_code, translated_code, input_path, source_lang)
+
+    if collision_check is not None:
+        collisions = collision_check.find(source_code, translated_code)
+        _report_collisions(
+            collisions,
+            translator,
+            target_lang,
+            input_path,
+            fail_on_collision,
+            Path(output_path) if output_path else None,
+        )
+        if collisions and fail_on_collision:
+            sys.exit(1)
 
     # Determine output
     if output_path is None:
@@ -431,6 +816,10 @@ def _handle_directory(
     target_lang: str,
     output_dir: str | None,
     checkpoint_path: str | None = None,
+    collision_check: _CollisionCheck | None = None,
+    note_fstrings: bool = False,
+    note_keyword_names: bool = False,
+    fail_on_collision: bool = False,
 ):
     """Handle recursive directory translation.
 
@@ -505,6 +894,24 @@ def _handle_directory(
                 source_code, source_lang, target_lang
             )
 
+            collisions = (
+                collision_check.find(source_code, translated_code)
+                if collision_check is not None
+                else _Collisions([])
+            )
+            if collisions and fail_on_collision:
+                click.echo(" ✗")
+                _report_collisions(
+                    collisions,
+                    translator,
+                    target_lang,
+                    str(py_file),
+                    True,
+                    output_file,
+                )
+                error_count += 1
+                continue
+
             # Write output
             output_file.write_text(translated_code, encoding="utf-8")
 
@@ -517,6 +924,15 @@ def _handle_directory(
 
             click.echo(" ✓")
             success_count += 1
+            if note_fstrings:
+                _note_unread_fstring_words(
+                    translator, source_code, str(py_file), source_lang, target_lang
+                )
+            if note_keyword_names:
+                _note_keyword_names(
+                    source_code, translated_code, str(py_file), source_lang
+                )
+            _report_collisions(collisions, translator, target_lang, str(py_file), False)
 
             # Save checkpoint after each successful file
             if checkpoint_path:

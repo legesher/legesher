@@ -14,6 +14,7 @@ Test Coverage Target: 90%+ of CLI code
 import os
 import re
 import stat
+import sys
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -32,6 +33,11 @@ def setup_mock_translator(
     """
     mock_translator = MagicMock()
     mock_translator.translate_code.return_value = translate_return_value
+    # The collision check on English source loads the pack for the
+    # translator's own Python version, as a real translator carries it.
+    mock_translator.python_version = (
+        f"{sys.version_info.major}.{sys.version_info.minor}"
+    )
 
     # Mock reverse() for X→en translations
     mock_reversed = MagicMock()

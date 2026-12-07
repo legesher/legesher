@@ -209,9 +209,11 @@ is_valid() before inserting a tag here.
 
 - **`numeral_system`** · `TEXT`
 
-  The locale's native digit system, as recorded in v1
-  `languages.numeral_system` (the JS client pack maps it to a CLDR
-  numbering-system id). NULL when not recorded.
+  The locale's native digit system, carried over from v1
+  `languages.numeral_system`: a CLDR numbering-system identifier
+  (`latn`, `arab`, `arabext`, `deva`, ...) in a v2 database built from a
+  v1 database that has them. One built earlier holds the v1 values of
+  its time. NULL when not recorded.
 
 - **`has_case_distinction`** · `INTEGER` · not null · default `1`
 
@@ -1461,9 +1463,9 @@ per-row review data, per CORE-1505).
 
 - **`min_interpreter_ok`** · `INTEGER` · not null · default `1`
 
-  1 when the rendering uses no character that only became valid in
-  identifiers in CPython 3.13, so it runs on the oldest supported
-  interpreter.
+  1 when the rendering uses no character that became valid in
+  identifiers after CPython 3.10 (the 3.13, 3.14 and 3.15 releases each
+  added some), so it runs on the oldest supported interpreter.
 
   Allowed values: `0`, `1`.
 

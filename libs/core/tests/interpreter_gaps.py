@@ -1,9 +1,10 @@
-"""Two interpreter-version gaps, pinned once so every sweep names them.
+"""Three interpreter-version gaps, written down once so every sweep names them.
 
-The packages support CPython 3.10 through 3.14, and two behaviours the
-engine leans on changed inside that range. Both are pinned here as strict
-xfails (or a skip that points at the strict xfail), so a fix, or a
-CPython floor bump, reports as XPASS and never as a silent pass.
+The packages support CPython 3.10 through 3.14, and three behaviours the
+engine leans on changed inside that range. The first two are pinned here as
+strict xfails (or a skip that points at the strict xfail), so a fix, or a
+CPython floor bump, reports as XPASS and never as a silent pass. The third
+is a stated rule with no helper here, because no test waits on it.
 
 1. The pure-Python tokenizer (CPython 3.10 and 3.11)
    ``tokenize`` there spells NAME as ``\\w+``. ``\\w`` is ``str.isalnum``
@@ -40,6 +41,19 @@ CPython floor bump, reports as XPASS and never as a silent pass.
    extend 3.13, so they inherit the constraint. Not a defect, but a fact
    every test that loads a 3.13+ pack on an older interpreter has to
    know; pinning it here keeps that knowledge in one place.
+
+3. F-strings before the PEP 701 tokenizer (CPython 3.10 and 3.11)
+   ``tokenize`` there returns an f-string as one STRING token; from 3.12
+   the code inside its braces arrives as ordinary tokens. The engine reads
+   what the tokenizer gives it, so ``f"{len(x)}"`` is localized inside
+   the braces on 3.12 and later and left as written on 3.10 and 3.11, and a
+   file written on one side does not read the same on the other. The rule
+   is the 3.12 one (CORE-3029, decided 2026-12-03): the older interpreters
+   get no scanner of their own, and the CLI prints a note naming the pack
+   words it left as written (``legesher.fstring_fields``, tested on both
+   sides in ``libs/legesher/tests/unit/test_cli_fstring_note.py``). The
+   round trip is byte-identical on each interpreter by itself, so no sweep
+   in this package fails on it.
 """
 
 from __future__ import annotations

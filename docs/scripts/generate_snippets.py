@@ -10,9 +10,13 @@ else passes through.
 Outputs under --out: snippet-langs.json and legesher-snippets.css (language
 picker + display CSS), snippets/<slug>.json (localized variants with spans
 plus the per-snippet identifier glossaries applied from
-docs/snippets/identifiers/<lang>.yml), and highlight-terms/<lang>.json
+docs/snippets/identifiers/<lang>.yml), highlight-terms/<lang>.json
 (per-language token sets driving the playground's localized syntax
-highlighting).
+highlighting), onboarding/<slug>.json (the onboarding page's three examples
+from docs/snippets/onboarding/, with no identifier glossary, plus any Pro
+views saved under docs/snippets/onboarding/pro/), and stories/<id>.json (the
+What's New pages' feature stories, read from docs/stories/ by default; see
+stories.py).
 """
 
 from __future__ import annotations
@@ -277,7 +281,10 @@ def _validate_glossary(
 
 
 def emit_artifacts(
-    snippets_dir: Path, out_dir: Path, version: str = PACK_VERSION_DEFAULT
+    snippets_dir: Path,
+    out_dir: Path,
+    version: str = PACK_VERSION_DEFAULT,
+    stories_dir: Path | None = None,
 ) -> None:
     bundles = load_packs(version)
     glossaries = load_identifier_glossaries(snippets_dir)
@@ -338,14 +345,188 @@ def emit_artifacts(
             json.dumps(payload, ensure_ascii=False) + "\n", encoding="utf-8"
         )
 
+    emit_onboarding(snippets_dir, out_dir, bundles, ordered, version)
+
+    if stories_dir is not None:
+        from stories import StoryError, emit_stories  # stories imports this module
+
+        try:
+            emit_stories(stories_dir, out_dir, bundles)
+        except StoryError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            raise SystemExit(1)
+
+
+# The onboarding page's playground shows its own copies of three samples, in
+# docs/snippets/onboarding/: the same programs as the docs samples, plus a
+# comment and docstrings, so that its Community and Pro views differ. They
+# live in a subdirectory so the samples every other page shows are unchanged.
+ONBOARDING_DIR = "onboarding"
+
+# Shown wherever a Pro view is shown. Pro views are written by Legesher's model
+# (enhanced mode of the Legesher Bridge API) and saved under
+# docs/snippets/onboarding/pro/ by generate_onboarding_pro.py.
+PRO_NOTE = "Written by Legesher's model. Not reviewed by a native speaker."
+
+# The playground runs the examples in the browser on the Python that the
+# vendored runtime ships (wheels-manifest.json `pythonTag`), and its engine
+# reads that version's pack file when it translates the code back to English.
+# A pack can respell a word between versions (Sinhala `print` gains a
+# zero-width joiner from 3.13), so the onboarding examples are spelled from
+# the runtime's version, not PACK_VERSION_DEFAULT, or Run fails on them.
+RUNTIME_MANIFEST = (
+    Path(__file__).resolve().parents[1] / "public" / "wheels" / "wheels-manifest.json"
+)
+
+
+def runtime_python_version() -> str:
+    return json.loads(RUNTIME_MANIFEST.read_text(encoding="utf-8"))["pythonTag"]
+
+
+def source_digest(source: str) -> str:
+    """The digest a Pro view records of the English source it was made from."""
+    import hashlib
+
+    return hashlib.sha256(source.encode("utf-8")).hexdigest()
+
+
+def _pro_error(path: Path, message: str) -> None:
+    print(
+        f"error: {path.parent.name}/{path.name}: {message}. Regenerate it with "
+        "docs/scripts/generate_onboarding_pro.py, or delete the file.",
+        file=sys.stderr,
+    )
+    raise SystemExit(1)
+
+
+def load_pro_views(
+    pro_dir: Path, sources: dict[str, str], languages: set[str]
+) -> dict[str, dict[str, dict]]:
+    """Read pro/<lang>.json → {slug: {lang: {code, identifier_glossary, reviewed}}}.
+
+    Each file is model output and must say so (`mode_used: enhanced`,
+    `reviewed: false`), made for the Python version the playground runs. A view whose recorded source digest no longer matches
+    the English source is stale: it would show a different program from the
+    Community view, so it fails the build instead of shipping.
+    """
+    views: dict[str, dict[str, dict]] = {slug: {} for slug in sources}
+    if not pro_dir.is_dir():
+        return views
+    for path in sorted(pro_dir.glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        lang = data.get("language")
+        if lang != path.stem or lang not in languages or lang == "en":
+            _pro_error(
+                path,
+                f"language {lang!r} does not match a shipped pack named by the file",
+            )
+        if data.get("mode_used") != "enhanced":
+            _pro_error(path, "mode_used is not 'enhanced', so this is not model output")
+        if data.get("python_version") != runtime_python_version():
+            _pro_error(
+                path,
+                f"python_version {data.get('python_version')!r} is not "
+                f"{runtime_python_version()!r}, the version the playground runs",
+            )
+        if data.get("reviewed") is not False:
+            _pro_error(
+                path, "reviewed must be false: Pro views are unreviewed model output"
+            )
+        for slug, entry in (data.get("files") or {}).items():
+            if slug not in sources:
+                _pro_error(path, f"{slug} is not one of the onboarding examples")
+            if entry.get("source_sha256") != source_digest(sources[slug]):
+                _pro_error(path, f"{slug} was made from an older version of {slug}.py")
+            views[slug][lang] = {
+                "code": _nfc(entry["code"]),
+                "identifier_glossary": {
+                    _nfc(k): _nfc(v)
+                    for k, v in (entry.get("identifier_glossary") or {}).items()
+                },
+                "reviewed": False,
+            }
+    return views
+
+
+def emit_onboarding(
+    snippets_dir: Path,
+    out_dir: Path,
+    bundles: dict[str, dict],
+    ordered: list[str],
+    version: str = PACK_VERSION_DEFAULT,
+) -> None:
+    """Write onboarding/<slug>.json: Community variants plus any Pro views.
+
+    Community is standard mode: the pack's keywords, built-ins and exception
+    names, with names, comments and docstrings as written. So no identifier
+    glossary is applied here.
+    """
+    src_dir = snippets_dir / ONBOARDING_DIR
+    if not src_dir.is_dir():
+        return
+    sources: dict[str, str] = {}
+    for src_file in sorted(src_dir.glob("*.py")):
+        source = src_file.read_text(encoding="utf-8")
+        try:
+            ast.parse(source)
+        except SyntaxError as exc:
+            print(
+                f"error: {ONBOARDING_DIR}/{src_file.name} is not valid English Python: {exc}",
+                file=sys.stderr,
+            )
+            raise SystemExit(1)
+        sources[src_file.stem] = source
+    pro = load_pro_views(src_dir / "pro", sources, set(bundles))
+    (out_dir / ONBOARDING_DIR).mkdir(parents=True, exist_ok=True)
+    runtime_version = runtime_python_version()
+    if runtime_version != version:
+        shown_terms = _highlight_terms(bundles)
+        bundles = load_packs(runtime_version)
+        # The editor colours the runtime's words too: where a language's
+        # terms differ at that version, the onboarding playground gets its
+        # own copy; elsewhere it shares the site's highlight-terms/.
+        hl_dir = out_dir / ONBOARDING_DIR / "highlight-terms"
+        for code, payload in _highlight_terms(bundles).items():
+            if payload != shown_terms.get(code):
+                hl_dir.mkdir(parents=True, exist_ok=True)
+                (hl_dir / f"{code}.json").write_text(
+                    json.dumps(payload, ensure_ascii=False) + "\n", encoding="utf-8"
+                )
+    for slug, source in sources.items():
+        variants = {
+            code: {
+                "code": "".join(t for t, _ in categorize_tokens(source, bundles[code]))
+            }
+            for code in ordered
+        }
+        payload = {
+            "slug": slug,
+            "file": f"{slug}.py",
+            "variants": variants,
+            "pro": dict(sorted(pro[slug].items())),
+            "pro_note": PRO_NOTE,
+        }
+        (out_dir / ONBOARDING_DIR / f"{slug}.json").write_text(
+            json.dumps(payload, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snippets", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--version", default=PACK_VERSION_DEFAULT)
+    parser.add_argument(
+        "--stories",
+        type=Path,
+        default=None,
+        help="feature stories directory (default: the 'stories' directory beside --snippets, when it exists)",
+    )
     args = parser.parse_args()
-    emit_artifacts(args.snippets, args.out, args.version)
+    stories = args.stories
+    if stories is None and (args.snippets.parent / "stories").is_dir():
+        stories = args.snippets.parent / "stories"
+    emit_artifacts(args.snippets, args.out, args.version, stories)
 
 
 if __name__ == "__main__":
