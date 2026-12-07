@@ -66,9 +66,10 @@ legesher init --language es --language fr --git --no-ai-context
 ```
 
 The first language is the one in use, written as `language:`; every language chosen is recorded beside it
-as `languages:`, and the release of each one's installed language pack as `pack_versions:`. Choosing several at the interactive prompt asks which one you write in. The file is in the
-one shape every command reads (see [Configuration](#configuration)), so `legesher run`, `legesher config`
-and the git filter work straight after `init`, in a git repository or outside one.
+as `languages:`, and the release of each one's installed language pack as `pack_versions:`. Choosing several
+at the interactive prompt asks which one you write in. The file is in the one shape every command reads (see
+[Configuration](#configuration)), so `legesher run`, `legesher config` and the git filter work straight after
+`init`, in a git repository or outside one.
 
 Inside a git repository `init` writes the file at the repository's root, whichever directory it is run
 from: that is where `legesher git setup` writes it and where git runs the filter. Outside one it writes in
@@ -510,9 +511,9 @@ metadata:
 `legesher git setup` alone writes no `languages` list. Run on an existing file, it sets `language`,
 `git.filter_enabled` and `git.canonical_language`, adds its language to the list when the file has one and
 it is new, records its language's installed pack release in `pack_versions` when the file has no entry for
-it (an entry already there is never changed), and takes `python_version` only when `--python-version` is given. It and `legesher config set`
-never remove a key they do not own, so a section you add by hand stays. `legesher init --force` is the
-exception: it replaces the file.
+it (an entry already there is never changed), and takes `python_version` only when `--python-version` is
+given. It and `legesher config set` never remove a key they do not own, so a section you add by hand stays.
+`legesher init --force` is the exception: it replaces the file.
 
 ### A file written by an earlier `legesher init`
 
