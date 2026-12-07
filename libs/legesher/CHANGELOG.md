@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-07
+
 ### Added
 
 - A localized script that uses a keyword's word as a name says which word.

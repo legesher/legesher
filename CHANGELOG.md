@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-07
+
 ### Added
 
 - **packs**: `legesher-packs`, a new package in `libs/packs/` holding every
@@ -1895,9 +1897,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 | Package                  | Version | Changed? |
 | ------------------------ | ------- | -------- |
-| legesher-core            | 0.28.3  | Yes      |
-| legesher-i18n            | 0.28.3  | Yes      |
-| legesher (CLI)           | 0.28.3  | —        |
+| legesher-core            | 0.29.0  | Yes      |
+| legesher-i18n            | 0.29.0  | Yes      |
+| legesher (CLI)           | 0.29.0  | —        |
 | legesher-language-server | 0.3.1   | Yes      |
 | legesher-vscode          | 0.1.8   | —        |
 
