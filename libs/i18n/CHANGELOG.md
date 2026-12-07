@@ -19,6 +19,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   found is not replaced by a later one, so with both installed the
   `legesher-packs` files are loaded. Installed per-language distributions
   still replace all three until that step is retired. [CORE-3101]
+- A loaded pack carries its release number as `metadata.pack_version`
+  (`0.0.5`), beside `version`, the Python grammar it was loaded for. The
+  loader reads it from `__version__` in the pack's own `__init__.py`, as text,
+  from the directory the tables came from, so it always describes the tables
+  that were loaded. A pack file that states `pack_version` is refused.
+  `LanguagePackLoader.pack_version(language)` returns the number without
+  loading the tables, and `read_pack_version` reads it from a pack directory.
 
 ### Changed
 

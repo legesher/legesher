@@ -66,9 +66,10 @@ legesher init --language es --language fr --git --no-ai-context
 ```
 
 The first language is the one in use, written as `language:`; every language chosen is recorded beside it
-as `languages:`. Choosing several at the interactive prompt asks which one you write in. The file is in the
-one shape every command reads (see [Configuration](#configuration)), so `legesher run`, `legesher config`
-and the git filter work straight after `init`, in a git repository or outside one.
+as `languages:`, and the release of each one's installed language pack as `pack_versions:`. Choosing several
+at the interactive prompt asks which one you write in. The file is in the one shape every command reads (see
+[Configuration](#configuration)), so `legesher run`, `legesher config` and the git filter work straight after
+`init`, in a git repository or outside one.
 
 Inside a git repository `init` writes the file at the repository's root, whichever directory it is run
 from: that is where `legesher git setup` writes it and where git runs the filter. Outside one it writes in
@@ -404,6 +405,11 @@ fails validation; a file that is not valid YAML has to be fixed by hand.
 - `languages`: Every language chosen with `legesher init`, as a record. `language` is the one in use, and
   `config set language` does not change the list. The list decides the language only in a file that has no
   `language`, which is how an earlier `legesher init` wrote it
+- `pack_versions`: The release of each language's pack the project's code is written in (`sv: 0.0.5`),
+  recorded by `legesher init`. Set one with `legesher config set pack_versions.sv 0.0.5`; the value is a
+  release number, never `latest`. Read from the project file only, never from the user file, and never set
+  with `--global`. A language with no entry is read as it always was. Write a code that YAML reads as a word
+  in quotes (`'no': 0.0.3`); an entry that cannot be read is not used, and the commands say why
 - `python_version`: Target Python version (e.g., `3.12`, `3.11`), or `null` to auto-detect
 - `git.canonical_language`: written as `en` by `legesher init` and `legesher git setup` for compatibility; the
   filter does not read it, because each file is stored in its author's language
@@ -488,6 +494,9 @@ language: es              # the language in use
 languages:                # every language chosen with `legesher init`; a record
   - es
   - fr
+pack_versions:            # the release of each language's pack the code is written in
+  es: 0.0.7
+  fr: 0.0.4
 python_version: '3.13'    # null means auto-detect
 git:
   canonical_language: en
@@ -502,9 +511,10 @@ metadata:
 
 `legesher git setup` alone writes no `languages` list. Run on an existing file, it sets `language`,
 `git.filter_enabled` and `git.canonical_language`, adds its language to the list when the file has one and
-it is new, and takes `python_version` only when `--python-version` is given. It and `legesher config set`
-never remove a key they do not own, so a section you add by hand stays. `legesher init --force` is the
-exception: it replaces the file.
+it is new, records its language's installed pack release in `pack_versions` when the file has no entry for
+it (an entry already there is never changed), and takes `python_version` only when `--python-version` is
+given. It and `legesher config set` never remove a key they do not own, so a section you add by hand stays.
+`legesher init --force` is the exception: it replaces the file.
 
 ### A file written by an earlier `legesher init`
 
@@ -527,7 +537,8 @@ file like that keeps working as it is:
 `~/.legesher/config.yml` holds user-wide defaults and uses the same keys. A setting the project file names
 wins; one it does not name comes from the user file. That is decided per top-level key, so a section such
 as `git` or `metadata` is taken whole from the project file when it has one. `telemetry` is the exception:
-it is read from the user file only.
+it is read from the user file only. `pack_versions` is the exception the other way: it describes a project's
+code, so it is read from the project file only.
 
 ### Configuration Precedence
 

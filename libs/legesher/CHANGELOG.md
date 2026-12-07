@@ -13,6 +13,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- `.legesher/config.yml` records the release of each language's pack the
+  project's code is written in, as `pack_versions` (`sv: 0.0.5`).
+  `legesher init` writes the installed release for each language it sets up,
+  `legesher git setup` adds one for its language when the file has none and
+  never changes one that is there, and `legesher config get` and
+  `config set pack_versions.<code> <release>` read and set it. It is read
+  from the project file only. A language with no entry is read as before, and
+  an entry that cannot be read is not used, with a warning; the rest of the
+  file still is.
 - A localized script that uses a keyword's word as a name says which word.
   A pack's word for a keyword is as reserved as the keyword is in English
   Python, so in Swedish, where `in` is `i`, a loop variable named `i` reads
