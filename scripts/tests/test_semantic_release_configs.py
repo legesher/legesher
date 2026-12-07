@@ -73,6 +73,16 @@ CONFIGS = {
 }
 RELEASE_WORKFLOWS = sorted(p.name for p in WORKFLOWS.glob("release-*.yml"))
 
+#: The trains a merge to main starts. Only these can be started again by
+#: their own release commit. release-packs.yml is dispatched and commits
+#: nothing, so it has no release commit to skip (CORE-3102).
+PUSH_TRIGGERED = re.compile(r"^on:\n(?:[ #].*\n)*?  push:", re.M)
+TRAIN_WORKFLOWS = [
+    name
+    for name in RELEASE_WORKFLOWS
+    if PUSH_TRIGGERED.search((WORKFLOWS / name).read_text(encoding="utf-8"))
+]
+
 configs = pytest.mark.parametrize("config", sorted(CONFIGS), ids=str)
 
 
@@ -166,8 +176,12 @@ def test_changelog_and_dist_belong_to_the_owner(config: str) -> None:
             f"{config}: changelog_file is not set, so a run without --no-changelog "
             "rewrites the repo-root CHANGELOG.md"
         )
-    assert _inside(changelog, owner), f"{config}: changelog_file {changelog!r} lies outside {owner}/"
-    assert (REPO / changelog).is_file(), f"{config}: changelog_file {changelog!r} does not exist"
+    assert _inside(changelog, owner), (
+        f"{config}: changelog_file {changelog!r} lies outside {owner}/"
+    )
+    assert (REPO / changelog).is_file(), (
+        f"{config}: changelog_file {changelog!r} does not exist"
+    )
     for pattern in loaded.publish.dist_glob_patterns:
         assert _inside(pattern, owner), (
             f"{config}: dist_glob_patterns entry {pattern!r} lies outside {owner}/, "
@@ -326,16 +340,24 @@ def test_the_discovery_found_every_stamping_train() -> None:
 @pytest.mark.parametrize("workflow", STAMPING_WORKFLOWS, ids=str)
 def test_stamp_commits_match_the_skip(workflow: str) -> None:
     text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
-    subjects = re.findall(r"git commit\b[^\n]*?-m\s+\"(docs\(changelog\)[^\"]*)\"", text)
+    subjects = re.findall(
+        r"git commit\b[^\n]*?-m\s+\"(docs\(changelog\)[^\"]*)\"", text
+    )
     assert subjects, f"{workflow}: stamps a changelog but commits no {STAMP_SUBJECT!r}"
     assert set(subjects) == {STAMP_SUBJECT}, f"{workflow}: stamp subjects {subjects}"
-    assert STAMP_SKIP in text, f"{workflow}: no {STAMP_SKIP!r} skip for its stamp commit"
+    assert STAMP_SKIP in text, (
+        f"{workflow}: no {STAMP_SKIP!r} skip for its stamp commit"
+    )
 
 
 def test_tag_formats_cannot_collide() -> None:
-    formats = {config: section.get("tag_format", "") for config, section in CONFIGS.items()}
+    formats = {
+        config: section.get("tag_format", "") for config, section in CONFIGS.items()
+    }
     for config, tag_format in formats.items():
-        assert "{version}" in tag_format, f"{config}: tag_format {tag_format!r} has no {{version}}"
+        assert "{version}" in tag_format, (
+            f"{config}: tag_format {tag_format!r} has no {{version}}"
+        )
     duplicates = {
         tag_format: [c for c, f in formats.items() if f == tag_format]
         for tag_format in set(formats.values())
@@ -344,7 +366,13 @@ def test_tag_formats_cannot_collide() -> None:
     assert not duplicates, f"two trains share a tag_format: {duplicates}"
 
 
-@pytest.mark.parametrize("workflow", RELEASE_WORKFLOWS, ids=str)
+def test_every_release_workflow_but_the_dispatched_packs_run_is_a_train() -> None:
+    assert set(RELEASE_WORKFLOWS) - set(TRAIN_WORKFLOWS) == {"release-packs.yml"}
+    text = (WORKFLOWS / "release-packs.yml").read_text(encoding="utf-8")
+    assert "git commit" not in text, "release-packs.yml commits nothing"
+
+
+@pytest.mark.parametrize("workflow", TRAIN_WORKFLOWS, ids=str)
 def test_release_trains_skip_their_own_release_commit(workflow: str) -> None:
     text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
     assert SKIP_MARKER in text, (
@@ -353,7 +381,9 @@ def test_release_trains_skip_their_own_release_commit(workflow: str) -> None:
 
 
 @pytest.mark.parametrize("workflow", RELEASE_WORKFLOWS, ids=str)
-def test_per_package_trains_run_from_the_root_without_a_changelog(workflow: str) -> None:
+def test_per_package_trains_run_from_the_root_without_a_changelog(
+    workflow: str,
+) -> None:
     """A per-package `version` names its config with -c and passes --no-changelog.
 
     Changelogs here are hand-written and stamped, never generated, and the
@@ -364,8 +394,12 @@ def test_per_package_trains_run_from_the_root_without_a_changelog(workflow: str)
     runs_semantic_release = False
     for line in text.splitlines():
         if re.search(r"semantic[-_]release\b.*\bversion\b", line) and " -c " in line:
-            assert "--no-changelog" in line, f"{workflow}: {line.strip()!r} lacks --no-changelog"
-        if re.search(r"semantic[-_]release\b", line) and not line.lstrip().startswith("#"):
+            assert "--no-changelog" in line, (
+                f"{workflow}: {line.strip()!r} lacks --no-changelog"
+            )
+        if re.search(r"semantic[-_]release\b", line) and not line.lstrip().startswith(
+            "#"
+        ):
             runs_semantic_release = True
     if runs_semantic_release:
         assert "working-directory:" not in text, (
