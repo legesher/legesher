@@ -9,7 +9,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-07
+
 ### Added
+
+- **packs**: `legesher-packs`, a new package in `libs/packs/` holding every
+  language pack, `version-index.yml` and each language's own release number,
+  built from `libs/i18n/language-packs/` with the pack files byte for byte. It
+  has its own version line from 0.1.0, declares Apache-2.0, names the Hugging
+  Face dataset `legesher/language-packs`, and carries a manifest with a
+  checksum for every file. **i18n**: the pack loader finds an installed
+  `legesher-packs` ahead of the copy bundled in `legesher-i18n`; the monorepo
+  tree still comes first.
 
 - **legesher**: a localized script that uses a keyword's word as a name now
   says which word. A pack's word for a keyword is as reserved as the keyword
@@ -1886,9 +1897,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 | Package                  | Version | Changed? |
 | ------------------------ | ------- | -------- |
-| legesher-core            | 0.28.3  | Yes      |
-| legesher-i18n            | 0.28.3  | Yes      |
-| legesher (CLI)           | 0.28.3  | —        |
+| legesher-core            | 0.29.0  | Yes      |
+| legesher-i18n            | 0.29.0  | Yes      |
+| legesher (CLI)           | 0.29.0  | —        |
 | legesher-language-server | 0.3.1   | Yes      |
 | legesher-vscode          | 0.1.8   | —        |
 

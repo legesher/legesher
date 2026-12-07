@@ -17,6 +17,20 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   regeneration. New packs get the same text from the exporter. The packs
   publish runbook counts the seven conditions its push refuses on, matching its
   own table.
+
+## [0.29.0] - 2026-12-07
+
+### Added
+
+- The pack loader finds an installed `legesher-packs` (import name
+  `legesher_packs`). Its sources, in order: the monorepo tree, the installed
+  `legesher-packs`, the copy bundled in this wheel. A pack an earlier source
+  found is not replaced by a later one, so with both installed the
+  `legesher-packs` files are loaded. Installed per-language distributions
+  still replace all three until that step is retired. [CORE-3101]
+
+### Changed
+
 - `scripts/README.md` describes the scripts that exist. It described a
   pipeline whose last step called a script that is no longer in the
   repository. The docstring of `scripts/extract_python_content.py` says what

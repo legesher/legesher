@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-07
+
 ### Added
 
 - `legesher_core.round_trip.colliding_names(written, sent, returned)`: the

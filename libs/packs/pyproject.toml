@@ -1,0 +1,59 @@
+[build-system]
+# 2.4 reads an SPDX `license` expression and `license-files` (PEP 639).
+requires = ["pdm-backend>=2.4"]
+build-backend = "pdm.backend"
+
+[project]
+name = "legesher-packs"
+# This package's own version line, apart from the foundation's and from the
+# Hugging Face dataset's. Below 1.0 the minor number moves when a word is
+# changed, removed or added, a language is added, or the file format changes.
+# A patch release changes none of those. CHANGELOG.md states the same rule.
+# Each language's own release number is in its pack's __init__.py.
+version = "0.1.0"
+description = "Legesher's language packs: what each natural language calls Python's keywords, builtins and exceptions"
+readme = "README.md"
+requires-python = ">=3.10,<4.0"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [
+    {name = "Madison (Pfaff) Edgar", email = "7844510+madiedgar@users.noreply.github.com"}
+]
+keywords = ["legesher", "language-packs", "i18n", "l10n", "python", "multilingual"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Software Development :: Internationalization",
+    "Topic :: Software Development :: Localization",
+    "Operating System :: OS Independent",
+]
+# Data only. legesher-i18n reads these files and is to depend on this
+# package, so a dependency back would be a cycle.
+dependencies = []
+
+[project.urls]
+Homepage = "https://legesher.io"
+Documentation = "https://docs.legesher.io"
+Repository = "https://github.com/legesher/legesher"
+Changelog = "https://github.com/legesher/legesher/blob/main/libs/packs/CHANGELOG.md"
+Issues = "https://github.com/legesher/legesher/issues"
+Dataset = "https://huggingface.co/datasets/legesher/language-packs"
+
+[tool.pdm.build]
+includes = ["legesher_packs/"]
+# The sdist carries the hook, the readme and the licence on its own; this
+# keeps the tests out of it.
+source-includes = ["CHANGELOG.md"]
+custom-hook = "pdm_build.py"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]

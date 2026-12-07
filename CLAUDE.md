@@ -2,8 +2,8 @@
 
 Guidance for AI coding sessions in this repository. This file holds what applies everywhere. Package detail
 lives in each package's own `CLAUDE.md` (`libs/core`, `libs/i18n`, `libs/legesher`, `libs/language-server`,
-`libs/vs-code`); `libs/mcp` and `libs/runtime` have a README instead. Human setup is in `DEVELOPMENT.md`, and
-contribution rules (licensing, DCO, release trains) are in `CONTRIBUTING.md`.
+`libs/vs-code`); `libs/mcp`, `libs/runtime` and `libs/packs` have a README instead. Human setup is in
+`DEVELOPMENT.md`, and contribution rules (licensing, DCO, release trains) are in `CONTRIBUTING.md`.
 
 ## What this repository is
 
@@ -15,6 +15,7 @@ Python `>=3.10,<4.0`; development uses 3.13 (`.python-version`).
 | ---------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------ |
 | `libs/i18n/`                             | `legesher-i18n`               | Pack loading and validation, language registry, translations DB tooling        |
 | `libs/i18n/language-packs/python/{lang}` | `legesher-i18n-python-{lang}` | One package per natural language, versioned and released on its own            |
+| `libs/packs/`                            | `legesher-packs`              | Every pack file in one data package, built from the tree above                 |
 | `libs/core/`                             | `legesher-core`               | Translation engine (token and tree-sitter backends), git filter, Unicode guard |
 | `libs/legesher/`                         | `legesher`                    | The `legesher` CLI and runtime import hooks                                    |
 | `libs/runtime/`                          | `legesher-runtime`            | Localized tracebacks, required by the CLI                                      |
@@ -24,7 +25,9 @@ Python `>=3.10,<4.0`; development uses 3.13 (`.python-version`).
 | `docs/`                                  |                               | Astro Starlight site for docs.legesher.io (pnpm)                               |
 
 Internal dependencies point one way: `legesher-i18n` depends on no other package here; core, runtime,
-language-server and the packs build on it; the CLI and the MCP server build on core. Each package's
+language-server and the packs build on it; the CLI and the MCP server build on core. `legesher-packs` depends on
+nothing and is not a workspace member, so run its tests and builds from the root (`uv run` inside `libs/packs`
+makes a separate environment). Each package's
 `pyproject.toml` (`package.json` for the extension) holds its version; do not copy version numbers into docs.
 
 The pack count is the number of directories under `libs/i18n/language-packs/python/` (56 today;
@@ -37,8 +40,8 @@ The Makefile is the entry point. Run it from the repository root.
 
 ```bash
 make install              # uv sync --all-extras (CI runs plain `uv sync`)
-make test                 # test-i18n, test-core, test-legesher, test-language-server, test-mcp, test-runtime in turn
-make test-core            # one package; the other five targets follow the same naming
+make test                 # test-i18n, -core, -legesher, -language-server, -mcp, -runtime, -packs in turn
+make test-core            # one package; the other six targets follow the same naming
 uv run pytest scripts/tests -q   # repo scripts, workflow auditor, repo-hygiene guard; ci.yml runs it on every PR
 make lint                 # ruff check libs/
 make format               # ruff check --fix, then ruff format
@@ -54,6 +57,7 @@ tests stopped being collected, so find out why.
 - language-server: `644 passed, 5 deselected, 3 xfailed`
 - mcp: `367 passed, 10 deselected, 1 xfailed`
 - runtime: `57 passed`
+- packs: `367 passed` (3.13; on 3.10 the `ja` and `si` comparisons are strict xfails, the identifier gap)
 - scripts/tests: `1924 passed, 118 skipped`
 
 The deselected tests are the `scheduled` release-tier suites, which have their own targets:
