@@ -530,7 +530,7 @@ def set_pack_version(config_path: Path, language: str, release: str) -> None:
     raw = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
     if not isinstance(raw, dict):
         raise ValueError(f"{config_path} is not a YAML mapping")
-    entries = dict(pack_versions_section(raw.get("pack_versions")))
+    entries = dict(usable_pack_versions(raw.get("pack_versions"))[0])
     entries[language] = release
     raw["pack_versions"] = pack_versions_section(entries)
     # LF on every platform, so the file is the same bytes everywhere.

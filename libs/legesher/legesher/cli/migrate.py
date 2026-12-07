@@ -43,11 +43,12 @@ from legesher.config import (
     find_project_config,
     read_config_file,
     set_pack_version,
+    usable_pack_versions,
 )
 from legesher.fstring_fields import unread_pack_words
 from legesher.pack_version_check import display_path
 from legesher_core import TokenTranslator
-from legesher_core.migration import TextMigration, migrate_text
+from legesher_core.migration import TextMigration, migrate_text, reads_in_pieces
 from legesher_core.round_trip import compiles, term_kind
 from legesher_core.stored_form import ENGLISH, block_language, keyword_table_from
 from legesher_i18n import CANONICAL_LANGUAGE, PACK_VERSION_PATTERN
@@ -210,6 +211,17 @@ def _is_the_language(text: str, releases: Releases, release_list: list[str]) -> 
     return False
 
 
+def _unread_fstring_words(text: str, releases: Releases) -> list:
+    """Words of any known release inside f-string braces this Python leaves
+    as written (3.10, 3.11), which is why such a file does not read here."""
+    for group in releases.groups():
+        reader = releases.translator(group[0]).reverse()
+        words = unread_pack_words(text, reader.mapper)
+        if words:
+            return words
+    return []
+
+
 def _fstring_problems(
     text: str, source: str, target: str, releases: Releases
 ) -> list[str]:
@@ -333,7 +345,7 @@ def migrate(
         if problem is not None:
             click.echo(f"{prefix}cannot use {config_path}: {problem}", err=True)
             sys.exit(2)
-        entry = ((data or {}).get("pack_versions") or {}).get(language)
+        entry = usable_pack_versions((data or {}).get("pack_versions"))[0].get(language)
 
     results = [FileResult(file, _shown(file)) for file in _python_files(root)]
     for result in results:
@@ -353,9 +365,17 @@ def migrate(
 
     every = releases.known
     for result in candidates:
-        if not _is_the_language(result.text, releases, [source] if source else every):
+        if reads_in_pieces(result.text):
+            # Before 3.12 the tokenizer splits words with combining marks,
+            # so neither the language nor the words can be told: refuse
+            # rather than skip the file and record a release it is not in.
+            result.problems.append(
+                "this Python reads some of its words in pieces, so they cannot be "
+                "matched one for one; run the migration on Python 3.12 or later"
+            )
+        elif not _is_the_language(result.text, releases, [source] if source else every):
             result.skipped = "not written in this language; left as it is"
-    readable = [r for r in candidates if r.skipped is None]
+    readable = [r for r in candidates if r.skipped is None and not r.problems]
 
     for result in readable:
         groups = _reading_releases(result.text, releases)
@@ -367,9 +387,19 @@ def migrate(
             )
         result.reads_as = groups[0] if len(groups) == 1 else []
         if not groups:
-            result.problems.append(
-                f"does not read as {name} with any release this installation carries"
+            hidden = _unread_fstring_words(result.text, releases)
+            result.problems.extend(
+                f"{word.line}:{word.column}: '{word.word}' ({word.reads_as}) is "
+                "inside an f-string's braces, which this Python reads as text, so "
+                "the file cannot be read or moved here; run the migration on "
+                "Python 3.12 or later"
+                for word in hidden
             )
+            if not hidden:
+                result.problems.append(
+                    f"does not read as {name} with any release this installation "
+                    "carries"
+                )
 
     if source is None:
         sets = [set(r.reads_as) for r in readable if r.reads_as]
