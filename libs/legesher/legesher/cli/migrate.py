@@ -399,7 +399,15 @@ def migrate(
         if problem is not None:
             click.echo(f"{prefix}cannot use {config_path}: {problem}", err=True)
             sys.exit(2)
-        entry = usable_pack_versions((data or {}).get("pack_versions"))[0].get(language)
+        entries, unusable = usable_pack_versions((data or {}).get("pack_versions"))
+        if unusable is not None:
+            click.echo(
+                f"{prefix}pack_versions in {display_path(config_path)} has entries "
+                f"that cannot be read: {unusable}; fix them first",
+                err=True,
+            )
+            sys.exit(2)
+        entry = entries.get(language)
         project = Path(os.path.abspath(config_path)).parent.parent
         if write and Path(os.path.abspath(root)) != project:
             click.echo(
