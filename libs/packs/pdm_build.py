@@ -57,10 +57,10 @@ _MONOREPO_SOURCE = Path("..") / "i18n" / "language-packs"
 #: The same pattern the pack version hook reads (require_pack_version_bump).
 _VERSION_IN_INIT = re.compile(r'^__version__\s*=\s*"(?P<version>[^"]+)"', re.M)
 
-#: A release number as the loader reads it (``PACK_VERSION_PATTERN`` in
-#: ``legesher_i18n.pack_loader``): three numbers in ASCII digits with no
-#: leading zero, so one release has one spelling (``0.0.5``, never
-#: ``0.0.05``) and the manifest and the loader can never disagree.
+#: A release number by the rule the loader reads it with (CORE-1893): three
+#: numbers in ASCII digits with no leading zero, so one release has one
+#: spelling (``0.0.5``, never ``0.0.05``) and the manifest and the loader can
+#: never disagree.
 _NUMBER = r"(?:0|[1-9][0-9]*)"
 _RELEASE_NUMBER = re.compile(rf"{_NUMBER}\.{_NUMBER}\.{_NUMBER}")
 
@@ -233,7 +233,11 @@ def read_release_number(init: Path) -> str:
         data = fh.read(_MAX_INIT_BYTES + 1)
     if len(data) > _MAX_INIT_BYTES:
         raise PacksBuildError(f"{init} is larger than {_MAX_INIT_BYTES} bytes")
-    found = _VERSION_IN_INIT.findall(data.decode("utf-8"))
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise PacksBuildError(f"{init} is not UTF-8: {error}") from None
+    found = _VERSION_IN_INIT.findall(text)
     if len(found) != 1:
         raise PacksBuildError(
             f'{init} must declare __version__ = "X.Y.Z" once (found {len(found)})'

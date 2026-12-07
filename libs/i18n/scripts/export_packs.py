@@ -1886,6 +1886,14 @@ def pair_with_packs(
             problems.append(f"{rel}: differs from this tree")
     if hook.fingerprint(files) != packs.get("fingerprint"):
         problems.append("fingerprint: does not match the listed checksums")
+    # A release build carries each pack's word history, and so a fingerprint
+    # over it. A build without one is not a release the Hub can name.
+    problems += [
+        f"{code}: the package carries no word history; pair with the release "
+        "run's build"
+        for code in sorted(languages)
+        if f"history/{TARGET}/{code}.json" not in files
+    ]
     if problems:
         shown = "\n  ".join(problems[:20])
         more = f"\n  ... and {len(problems) - 20} more" if len(problems) > 20 else ""
@@ -2050,6 +2058,15 @@ def main() -> int:
         ),
     )
     parser.add_argument(
+        "--check-push",
+        action="store_true",
+        help=(
+            "run the push refusals that need neither the two keys nor the "
+            "release tag (the licence, the pairing, the Hub's tags) and push "
+            "nothing: the release run's plan, before anything is published"
+        ),
+    )
+    parser.add_argument(
         "--packs-manifest",
         type=Path,
         help=(
@@ -2130,6 +2147,10 @@ def main() -> int:
         # revision that will be published. A push makes that mechanical rather
         # than remembered.
         args.verify_deterministic = True
+    elif args.check_push:
+        require_license_agreement(pack_licenses)
+        require_packs_pairing(pairing)
+        require_unpublished_version(args.target_repo)
 
     out: Path = args.out
     # Rebuilt from scratch. A folder upload publishes whatever is on disk, so a

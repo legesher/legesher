@@ -207,10 +207,10 @@ def release_numbers(packs_root: Path, target: str = TARGET) -> dict[str, str]:
 # -- git ---------------------------------------------------------------------
 
 
-def git(*args: str, cwd: Path = REPO) -> str:
+def git(*args: str, cwd: Path | None = None) -> str:
     return subprocess.run(  # nosec B603 B607 - fixed arguments, no shell
         ["git", *args],
-        cwd=cwd,
+        cwd=cwd or REPO,
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -251,7 +251,9 @@ def pack_files_changed_since(tag: str, sha: str) -> list[str]:
     artifact.
     """
     rel = PACK_TREE.relative_to(REPO).as_posix()
-    names = git("diff", "--name-only", "--no-renames", tag, sha, "--", rel)
+    names = git(
+        "diff", "--name-only", "--no-renames", f"{tag}^{{commit}}", sha, "--", rel
+    )
     return sorted(
         name[len(rel) + 1 :]
         for name in names.splitlines()
@@ -260,6 +262,12 @@ def pack_files_changed_since(tag: str, sha: str) -> list[str]:
 
 
 # -- the network -------------------------------------------------------------
+
+
+def published_versions(net: Net) -> list[str]:
+    """Final versions of the package on PyPI, tagged here or not."""
+    project = net.release(INDEXES["pypi"], PACKAGE) or {}
+    return [v for v in (project.get("releases") or {}) if RELEASE.fullmatch(v)]
 
 
 class Net:
@@ -428,7 +436,11 @@ def plan(index_name: str, ref: str, sha: str, work: Path, net: Net) -> Plan:
             "rehearsal branch"
         )
     publish_package = not on_index
-    released = released_versions(sha)
+    # Tagged here or on PyPI: a version that reached PyPI untagged is still a
+    # release before this one.
+    released = sorted(
+        set(released_versions(sha)) | set(published_versions(net)), key=Version.parse
+    )
     if publish_package:
         if at is not None and at != sha:
             raise ReleaseRefused(
@@ -455,22 +467,21 @@ def plan(index_name: str, ref: str, sha: str, work: Path, net: Net) -> Plan:
         previous = None
         compare_with = version
     # Tag the package when no tag names it yet. When the package is already on
-    # PyPI, check-build requires the published files to come from this commit.
+    # PyPI, check-build requires the published release to be this build.
     tag_package = index.name == "pypi" and at is None
 
     d_version = dataset_version()
     d_tag = dataset_tag(d_version)
     hub = net.hub_manifest("main")
     on_hub = str(hub["version"]) if hub else None
-    moved = on_hub != d_version
-    if (
-        moved
-        and on_hub is not None
-        and Version.parse(d_version) < Version.parse(on_hub)
-    ):
+    if on_hub is not None and Version.parse(d_version) < Version.parse(on_hub):
         raise ReleaseRefused(
             f"DATASET_VERSION {d_version} is behind the Hub's {on_hub}"
         )
+    # A dataset version is published once its revision carries the release
+    # tag on the Hub, which the push writes last. An upload that landed
+    # without its tag is pushed again, and the push then tags it.
+    moved = d_tag not in net.hub_tags()
     notes: list[str] = []
     push_dataset = moved and index.name == "pypi"
     tag_dataset = False
@@ -488,7 +499,7 @@ def plan(index_name: str, ref: str, sha: str, work: Path, net: Net) -> Plan:
     else:
         if tag_commit(d_tag) is None:
             raise ReleaseRefused(
-                f"the Hub is at {d_version}, but no {d_tag} tag is in this repository"
+                f"the Hub holds {d_tag}, but no {d_tag} tag is in this repository"
             )
         changed = pack_files_changed_since(d_tag, sha)
         if changed:
@@ -496,11 +507,6 @@ def plan(index_name: str, ref: str, sha: str, work: Path, net: Net) -> Plan:
                 f"{len(changed)} pack file(s) changed since {d_tag}, which the Hub "
                 f"holds ({', '.join(changed[:5])}); raise DATASET_VERSION so the "
                 "dataset and the package carry the same files"
-            )
-        if index.name == "pypi" and d_tag not in net.hub_tags():
-            raise ReleaseRefused(
-                f"the Hub has no revision tagged {d_tag} for the package to name; "
-                "raise DATASET_VERSION so this run pushes a tagged revision"
             )
 
     if index.name == "pypi" and not (publish_package or push_dataset):
@@ -755,6 +761,31 @@ def generation_record(gates: list[str], run_url: str | None) -> dict[str, Any]:
     return record
 
 
+#: What names one release of the package: every manifest field but the
+#: generation record, which names the run that built it.
+RELEASE_FIELDS = (
+    "format",
+    "package",
+    "version",
+    "dataset",
+    "dataset_revision",
+    "source",
+    "languages",
+    "files",
+    "fingerprint",
+)
+
+#: What two builds of the same files at different commits share: a dataset-
+#: only release pairs the dataset with a package released earlier.
+SAME_FILES = ("package", "version", "languages", "files", "fingerprint")
+
+
+def differing(
+    a: dict[str, Any], b: dict[str, Any], fields: tuple[str, ...]
+) -> list[str]:
+    return [key for key in fields if a.get(key) != b.get(key)]
+
+
 def _one(paths: list[Path], what: str) -> Path:
     if len(paths) != 1:
         raise ReleaseRefused(f"expected one {what}, found {[p.name for p in paths]}")
@@ -783,7 +814,11 @@ def check_build(work: Path, dist: Path, net: Net) -> dict[str, Any]:
             if name.startswith(f"{PACKAGE_DIR}/") and not name.endswith("/")
         }
 
-    problems: list[str] = []
+    problems: list[str] = [
+        f"{name}: the wheel holds it outside the package and its metadata"
+        for name in sorted(names)
+        if not name.startswith((f"{PACKAGE_DIR}/", f"{stem}.dist-info/"))
+    ]
     expect = {
         "package": PACKAGE,
         "version": version,
@@ -836,18 +871,15 @@ def check_build(work: Path, dist: Path, net: Net) -> dict[str, Any]:
         _, url, digest = wheel_of(published)
         with zipfile.ZipFile(io.BytesIO(download(net, url, digest))) as archive:
             on_index = json.loads(archive.read(f"{PACKAGE_DIR}/manifest.json"))
-        if (
-            the_plan.tag_package
-            and (on_index.get("source") or {}).get("commit") != the_plan.sha
-        ):
+        # Finishing a run that published and stopped before tagging: the
+        # tag goes on this commit, so the published release must be this
+        # build in every field. Pairing the dataset with a package released
+        # earlier: the same files are enough.
+        fields = RELEASE_FIELDS if the_plan.tag_package else SAME_FILES
+        for key in differing(on_index, manifest, fields):
             problems.append(
-                f"{the_plan.tag} would name {the_plan.sha}, but {PACKAGE} {version} on "
-                f"PyPI was built from {(on_index.get('source') or {}).get('commit')}"
-            )
-        if on_index.get("fingerprint") != fingerprint:
-            problems.append(
-                f"{PACKAGE} {version} on PyPI carries other files than this build "
-                f"({on_index.get('fingerprint')} against {fingerprint})"
+                f"{PACKAGE} {version} on PyPI states another {key} than this build: "
+                f"{on_index.get(key)!r} against {manifest.get(key)!r}"
             )
     if the_plan.index == "pypi" and not the_plan.push_dataset:
         hub = net.hub_manifest(the_plan.dataset_tag) or {}
@@ -904,8 +936,20 @@ def verify(work: Path, installed: Path, net: Net) -> dict[str, Any]:
     built = json.loads((work / "manifest.json").read_text(encoding="utf-8"))
     manifest = json.loads((installed / "manifest.json").read_text(encoding="utf-8"))
     problems: list[str] = []
-    if manifest.get("fingerprint") != built.get("fingerprint"):
-        problems.append("the installed package is not the build")
+    if the_plan.publish_package:
+        # This run uploaded it: the very manifest the build wrote.
+        if manifest != built:
+            problems += [
+                f"the installed manifest states another {key} than the build"
+                for key in sorted(set(manifest) | set(built))
+                if manifest.get(key) != built.get(key)
+            ]
+    else:
+        fields = RELEASE_FIELDS if the_plan.tag_package else SAME_FILES
+        problems += [
+            f"the installed manifest states another {key} than the build"
+            for key in differing(manifest, built, fields)
+        ]
     for rel, checksum in sorted((manifest.get("files") or {}).items()):
         path = installed / rel
         if not path.is_file() or build_hook().sha256(path) != checksum:

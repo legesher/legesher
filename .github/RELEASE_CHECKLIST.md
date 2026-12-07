@@ -258,8 +258,8 @@ the push refuses.
 
 ### What the run refuses
 
-`scripts/release_packs.py` holds each refusal, and `scripts/tests/test_release_packs.py`
-tests each one.
+`scripts/release_packs.py` holds the run's refusals and `scripts/tests/test_release_packs.py`
+tests them; the dataset push's own are in `export_packs.py` and its tests.
 
 | Refusal | When |
 | --- | --- |
@@ -273,11 +273,26 @@ tests each one.
 | Pairing | the dataset does not move while its pack files changed since its tag, or the Hub's revision does not state this package's fingerprint |
 | Dataset push | the push's own refusals, in `libs/i18n/docs/packs-publish-runbook.md` |
 
+Before anything is published, the plan also runs the dataset push's refusals that need no
+key (the licence, the pairing, a version the Hub already tagged), so a push that would be
+refused stops the run before the upload.
+
 ### When a run stops partway
 
-Dispatch it again on the same commit. The plan reads what is already out: a version
-already on PyPI is not uploaded again and must have the same files, a tag already on the
-commit is kept, and a dataset version the Hub already has is not pushed again.
+Re-run the run's failed jobs (**Re-run failed jobs** on the run's page): a re-run keeps the
+run's commit. The plan reads what is already out: a version already on PyPI is not
+uploaded again and must be this build, a tag already on the commit is kept, and a dataset
+version counts as pushed once its revision carries its tag on the Hub. A new dispatch
+builds the head of `main`; once `main` has moved, it refuses a version already published
+from another commit.
+
+### When only one of the two moves
+
+A release that moves only the package states the pairing in the package and the release
+note; the card keeps naming the package release it was pushed with. A release that moves
+only the dataset states it in the card and the release note; the package, already on PyPI,
+keeps naming the dataset revision it was released with. Both still carry the same pack
+files, and the run checks that.
 
 ## Troubleshooting
 

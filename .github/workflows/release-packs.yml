@@ -142,11 +142,18 @@ jobs:
           uv run --frozen python scripts/release_packs.py check-build
           --work "$RUNNER_TEMP/release" --dist "$RUNNER_TEMP/release/dist"
 
+      # When the dataset moves, the push's refusals that need no key (the
+      # licence, the pairing, a version the Hub already tagged) run here,
+      # before anything is published.
       - name: Export the dataset revision
-        run: >-
-          uv run --frozen python libs/i18n/scripts/export_packs.py
-          --out "$RUNNER_TEMP/release/export" --verify-deterministic
-          --packs-manifest "$RUNNER_TEMP/release/manifest.json"
+        env:
+          PUSH_DATASET: ${{ steps.plan.outputs.push_dataset }}
+        run: |
+          check=()
+          if [ "$PUSH_DATASET" = "true" ]; then check=(--check-push); fi
+          uv run --frozen python libs/i18n/scripts/export_packs.py \
+            --out "$RUNNER_TEMP/release/export" --verify-deterministic \
+            --packs-manifest "$RUNNER_TEMP/release/manifest.json" "${check[@]}"
 
       - name: Upload the package
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7

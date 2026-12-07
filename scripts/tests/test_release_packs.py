@@ -15,9 +15,11 @@ import hashlib
 import importlib.util
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import unicodedata
 import zipfile
 from pathlib import Path
@@ -302,11 +304,14 @@ def test_a_dataset_tag_on_another_commit_is_refused(tree, net, tmp_path):
         rp.plan("pypi", "main", SHA, tmp_path, net)
 
 
-def test_a_package_only_release_needs_unchanged_pack_files_and_a_tagged_hub(
+def test_a_package_only_release_needs_the_dataset_tag_and_unchanged_pack_files(
     tree, net, tmp_path
 ):
     tree["dataset"] = "0.5.0"
-    with pytest.raises(rp.ReleaseRefused, match="no language-packs-v0.5.0 tag"):
+    net.put_hub_tags({"language-packs-v0.5.0": "c" * 40})
+    with pytest.raises(
+        rp.ReleaseRefused, match="no language-packs-v0.5.0 tag is in this repository"
+    ):
         rp.plan("pypi", "main", SHA, tmp_path, net)
 
     tree["tags"]["language-packs-v0.5.0"] = OTHER
@@ -319,12 +324,36 @@ def test_a_package_only_release_needs_unchanged_pack_files_and_a_tagged_hub(
         rp.plan("pypi", "main", SHA, tmp_path, net)
 
     tree["changed_since"] = []
-    with pytest.raises(rp.ReleaseRefused, match="the Hub has no revision tagged"):
-        rp.plan("pypi", "main", SHA, tmp_path, net)
-
-    net.put_hub_tags({"language-packs-v0.5.0": "c" * 40})
     plan = rp.plan("pypi", "main", SHA, tmp_path, net)
     assert plan.publish_package and not plan.push_dataset and not plan.tag_dataset
+
+
+def test_a_dataset_upload_that_landed_without_its_hub_tag_is_pushed_again(
+    tree, net, tmp_path
+):
+    """A version counts as published once its revision carries its tag."""
+    net.put_hub("main", {"version": "0.6.0"})
+    plan = rp.plan("pypi", "main", SHA, tmp_path, net)
+    assert plan.dataset_on_hub == "0.6.0"
+    assert plan.push_dataset and plan.tag_dataset
+
+
+def test_a_version_on_pypi_without_a_tag_still_counts_as_released(tree, net, tmp_path):
+    tree["tags"]["legesher-packs-v0.1.0"] = OTHER
+    net.put_json(
+        f"{rp.INDEXES['pypi'].base}/pypi/{rp.PACKAGE}/json",
+        {"releases": {"0.1.0": [], "0.2.0": [], "0.3.0.dev1": []}},
+    )
+    tree["version"] = "0.1.5"
+    with pytest.raises(rp.ReleaseRefused, match="not after the released 0.2.0"):
+        rp.plan("pypi", "main", SHA, tmp_path, net)
+
+    tree["version"] = "0.2.1"
+    net.put_release(
+        "pypi", rp.PACKAGE, "0.2.0", _wheel({"legesher_packs/manifest.json": b"{}"})
+    )
+    plan = rp.plan("pypi", "main", SHA, tmp_path, net)
+    assert plan.previous == "0.2.0", "the patch rule and the history start there"
 
 
 def test_nothing_to_release_is_refused(tree, net, tmp_path):
@@ -618,6 +647,100 @@ def test_words_refuse_a_history_without_the_release_it_should_hold(previous_rele
         rp.words(work)
 
 
+def test_words_see_a_file_format_change_in_a_patch_release(previous_release):
+    work, _ = previous_release
+    manifest = work / "previous" / "manifest.json"
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    data["format"] = HOOK.MANIFEST_FORMAT - 1
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+    _plan_file(work, version="0.1.1", migration_checks="pass")
+    with pytest.raises(rp.ReleaseRefused, match="the file format changed"):
+        rp.words(work)
+
+
+def test_words_refuse_a_previous_release_without_word_history(previous_release):
+    work, _ = previous_release
+    shutil.rmtree(work / "previous" / "history")
+    _plan_file(work)
+    with pytest.raises(rp.ReleaseRefused, match="carries no word history"):
+        rp.words(work)
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        {"format": 2, "language": MARKED, "releases": {"0.0.1": "sha256:x"}},
+        {"format": 1, "language": "zz", "releases": {"0.0.1": "sha256:x"}},
+    ],
+)
+def test_a_history_file_of_another_format_or_language_is_refused(tmp_path, content):
+    path = tmp_path / "python" / f"{MARKED}.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(content), encoding="utf-8")
+    with pytest.raises(rp.ReleaseRefused, match="not a format 1 history"):
+        rp.history_digest(tmp_path, MARKED, "0.0.1")
+
+
+# -- the git readings, on a repository made here ----------------------------
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch) -> dict[str, str]:
+    root = tmp_path / "repo"
+    tree = root / "libs" / "i18n" / "language-packs"
+    module = tree / "python" / "xx" / "legesher_i18n_python_xx"
+    (module / "packs").mkdir(parents=True)
+    (module / "__init__.py").write_text('__version__ = "0.0.1"\n', encoding="utf-8")
+    (module / "packs" / "3.10.yml").write_text("keywords: {}\n", encoding="utf-8")
+    (tree / "python" / "xx" / "README.md").write_text("x\n", encoding="utf-8")
+    (tree / "python" / "version-index.yml").write_text("{}\n", encoding="utf-8")
+
+    def run(*args: str) -> str:
+        return subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+
+    run("init", "-q")
+    run("add", "-A")
+    run("commit", "-qm", "first")
+    first = run("rev-parse", "HEAD")
+    run("tag", "-a", "language-packs-v0.1.0", "-m", "dataset")
+    run("tag", "legesher-packs-v0.1.0")
+    run("tag", "legesher-packs-vnot-a-number")
+    (module / "packs" / "3.10.yml").write_text("keywords: {in: i}\n", encoding="utf-8")
+    (tree / "python" / "xx" / "README.md").write_text("y\n", encoding="utf-8")
+    run("commit", "-qam", "second")
+    head = run("rev-parse", "HEAD")
+    run("checkout", "-qb", "side", first)
+    (tree / "python" / "xx" / "notes.md").write_text("z\n", encoding="utf-8")
+    run("add", "-A")
+    run("commit", "-qm", "side")
+    run("tag", "legesher-packs-v0.9.0")
+    run("checkout", "-q", head)
+    monkeypatch.setattr(rp, "REPO", root)
+    monkeypatch.setattr(rp, "PACK_TREE", tree)
+    return {"first": first, "head": head}
+
+
+def test_only_shipped_pack_files_count_as_changed(repo):
+    assert rp.pack_files_changed_since("language-packs-v0.1.0", repo["head"]) == [
+        "python/xx/legesher_i18n_python_xx/packs/3.10.yml"
+    ]
+
+
+def test_a_tag_names_its_commit_and_a_missing_one_names_none(repo):
+    assert rp.tag_commit("language-packs-v0.1.0") == repo["first"]
+    assert rp.tag_commit("language-packs-v9.9.9") is None
+
+
+def test_released_versions_are_tagged_numbers_reachable_from_the_commit(repo):
+    assert rp.released_versions(repo["head"]) == ["0.1.0"]
+
+
 def test_without_the_history_writer_the_release_is_refused(monkeypatch, tmp_path):
     monkeypatch.setattr(
         rp,
@@ -748,22 +871,159 @@ def test_a_package_only_release_needs_the_hub_to_pair_with_this_build(work):
         rp.check_build(work, work / "dist", net)
 
 
-@needs_clean_tree
-def test_a_resumed_release_needs_the_published_files_to_be_these(work):
-    wheel = next((work / "dist").glob("*.whl"))
-    _plan_file(work, sha=_head(), version=HOOK_VERSION, publish_package=False)
-    net = FakeNet()
-    with zipfile.ZipFile(wheel) as archive:
-        manifest = json.loads(archive.read("legesher_packs/manifest.json"))
-    manifest["fingerprint"] = "sha256:" + "0" * 64
+def _built_manifest(work: Path) -> dict:
+    with zipfile.ZipFile(next((work / "dist").glob("*.whl"))) as archive:
+        return json.loads(archive.read("legesher_packs/manifest.json"))
+
+
+def _publish(net: FakeNet, manifest: dict) -> None:
     net.put_release(
         "pypi",
         rp.PACKAGE,
         HOOK_VERSION,
         _wheel({"legesher_packs/manifest.json": json.dumps(manifest).encode()}),
     )
-    with pytest.raises(rp.ReleaseRefused, match="carries other files than this build"):
+
+
+@needs_clean_tree
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        ("fingerprint", "sha256:" + "0" * 64),
+        ("source", {"commit": "0" * 40, "tree": "clean"}),
+        ("dataset_revision", "language-packs-v0.5.0"),
+    ],
+)
+def test_a_resumed_release_needs_the_published_release_to_be_this_build(
+    work, field, value
+):
+    """The tag goes on this commit, so PyPI's release must be this build."""
+    _plan_file(work, sha=_head(), version=HOOK_VERSION, publish_package=False)
+    published = _built_manifest(work)
+    published[field] = value
+    published["generation"] = {"run": "an earlier run"}
+    net = FakeNet()
+    _publish(net, published)
+    with pytest.raises(rp.ReleaseRefused, match=f"states another {field}"):
         rp.check_build(work, work / "dist", net)
+    published.update({field: _built_manifest(work)[field]})
+    _publish(net, published)
+    rp.check_build(work, work / "dist", net)
+
+
+@needs_clean_tree
+def test_a_dataset_only_release_pairs_with_an_earlier_build_of_the_same_files(work):
+    _plan_file(
+        work,
+        sha=_head(),
+        version=HOOK_VERSION,
+        publish_package=False,
+        tag_package=False,
+    )
+    published = _built_manifest(work)
+    published["source"] = {"commit": "0" * 40, "tree": "clean"}
+    published["dataset_revision"] = "language-packs-v0.5.0"
+    net = FakeNet()
+    _publish(net, published)
+    rp.check_build(work, work / "dist", net)
+
+    published["fingerprint"] = "sha256:" + "0" * 64
+    _publish(net, published)
+    with pytest.raises(rp.ReleaseRefused, match="states another fingerprint"):
+        rp.check_build(work, work / "dist", net)
+
+
+def _rewrite(wheel: Path, edit) -> None:
+    with zipfile.ZipFile(wheel) as archive:
+        files = {name: archive.read(name) for name in archive.namelist()}
+    edit(files)
+    wheel.write_bytes(_wheel(files))
+
+
+def _in_manifest(change):
+    def edit(files: dict[str, bytes]) -> None:
+        manifest = json.loads(files["legesher_packs/manifest.json"])
+        change(manifest)
+        files["legesher_packs/manifest.json"] = json.dumps(manifest).encode()
+
+    return edit
+
+
+def _without_history(files: dict[str, bytes]) -> None:
+    del files[f"legesher_packs/history/python/{MARKED}.json"]
+
+    def change(manifest: dict) -> None:
+        del manifest["files"][f"history/python/{MARKED}.json"]
+        manifest["fingerprint"] = HOOK.fingerprint(manifest["files"])
+
+    _in_manifest(change)(files)
+
+
+def _wrong_checksum(manifest: dict) -> None:
+    manifest["files"][f"history/python/{MARKED}.json"] = "sha256:" + "0" * 64
+    manifest["fingerprint"] = HOOK.fingerprint(manifest["files"])
+
+
+def _metadata(files: dict[str, bytes]) -> None:
+    name = f"legesher_packs-{HOOK_VERSION}.dist-info/METADATA"
+    files[name] = files[name].replace(
+        b"License-Expression: Apache-2.0", b"License-Expression: MIT"
+    )
+
+
+def _no_licence(files: dict[str, bytes]) -> None:
+    for name in [n for n in files if ".dist-info/licenses/" in n]:
+        del files[name]
+
+
+@needs_clean_tree
+@pytest.mark.parametrize(
+    "edit, problem",
+    [
+        (lambda f: f.update({"evil.pth": b"import os\n"}), "outside the package"),
+        (
+            lambda f: f.update({"legesher_packs/notes.txt": b"x"}),
+            "ships, but the manifest does not list it",
+        ),
+        (_metadata, "does not declare Apache-2.0"),
+        (_no_licence, "ships no licence file"),
+        (_without_history, f"no word history for {MARKED}"),
+        (
+            _in_manifest(lambda m: m["languages"]["python"].update({MARKED: "9.9.9"})),
+            "release numbers are not the tree's",
+        ),
+        (_in_manifest(lambda m: m.update(generation=None)), "no generation record"),
+        (
+            _in_manifest(lambda m: m.update(fingerprint="sha256:" + "0" * 64)),
+            "fingerprint does not match",
+        ),
+        (
+            _in_manifest(_wrong_checksum),
+            f"history/python/{MARKED}.json: does not match the manifest",
+        ),
+    ],
+)
+def test_a_wheel_that_is_not_the_release_is_refused(work, edit, problem):
+    _rewrite(next((work / "dist").glob("*.whl")), edit)
+    with pytest.raises(rp.ReleaseRefused, match=re.escape(problem)):
+        rp.check_build(work, work / "dist", FakeNet())
+
+
+@needs_clean_tree
+def test_an_sdist_without_its_manifest_is_refused(work):
+    sdist = next((work / "dist").glob("*.tar.gz"))
+    members = []
+    with tarfile.open(sdist) as archive:
+        for member in archive.getmembers():
+            if member.isfile() and not member.name.endswith(
+                "legesher_packs/manifest.json"
+            ):
+                members.append((member, archive.extractfile(member).read()))
+    with tarfile.open(sdist, "w:gz") as archive:
+        for member, data in members:
+            archive.addfile(member, io.BytesIO(data))
+    with pytest.raises(rp.ReleaseRefused, match="the sdist carries no manifest"):
+        rp.check_build(work, work / "dist", FakeNet())
 
 
 def test_the_pushed_export_must_equal_the_planned_one(tmp_path):
@@ -777,6 +1037,11 @@ def test_the_pushed_export_must_equal_the_planned_one(tmp_path):
     planned["files"]["data/a.parquet"] = "3"
     (tmp_path / "b.json").write_text(json.dumps(planned), encoding="utf-8")
     with pytest.raises(rp.ReleaseRefused, match="data/a.parquet"):
+        rp.same_export(tmp_path / "a.json", tmp_path / "b.json")
+    planned["files"]["data/a.parquet"] = "1"
+    planned["legesher_packs"] = {"version": "0.1.1"}
+    (tmp_path / "b.json").write_text(json.dumps(planned), encoding="utf-8")
+    with pytest.raises(rp.ReleaseRefused, match="legesher_packs"):
         rp.same_export(tmp_path / "a.json", tmp_path / "b.json")
 
 
@@ -808,16 +1073,21 @@ def test_the_installed_package_checks_against_the_tree_and_the_hub(work, install
 
 
 @needs_clean_tree
-@pytest.mark.parametrize("defect", ["file", "hub", "tag"])
+@pytest.mark.parametrize("defect", ["file", "hub", "tag", "version", "manifest"])
 def test_a_published_release_that_does_not_check_out_is_refused(
     work, installed, defect
 ):
     fingerprint = json.loads((work / "manifest.json").read_text())["fingerprint"]
     net = FakeNet()
     paired = {
-        "version": HOOK_VERSION,
+        "version": HOOK_VERSION if defect != "version" else "9.9.9",
         "fingerprint": fingerprint if defect != "hub" else "sha256:x",
     }
+    if defect == "manifest":
+        # Fingerprints cover the files; the manifest's own fields are checked too.
+        manifest = json.loads((installed / "manifest.json").read_text())
+        manifest["dataset_revision"] = "language-packs-v0.1.0"
+        (installed / "manifest.json").write_text(json.dumps(manifest))
     net.put_hub("language-packs-v0.6.0", {"version": "0.6.0", "legesher_packs": paired})
     if defect != "tag":
         net.put_hub_tags({"language-packs-v0.6.0": "c" * 40})
@@ -831,7 +1101,13 @@ def test_a_published_release_that_does_not_check_out_is_refused(
             / "3.10.yml"
         )
         target.write_bytes(target.read_bytes() + "# हि\n".encode())
-    expected = {"file": "3.10.yml", "hub": "does not pair", "tag": "has no tag"}[defect]
+    expected = {
+        "file": "3.10.yml",
+        "hub": "does not pair",
+        "tag": "has no tag",
+        "version": f"does not state {rp.PACKAGE}",
+        "manifest": "states another dataset_revision",
+    }[defect]
     with pytest.raises(rp.ReleaseRefused, match=expected):
         rp.verify(work, installed, net)
 
@@ -968,3 +1244,13 @@ def test_the_push_is_checked_before_anything_is_tagged(workflow):
     assert steps[check]["env"] == next(
         step["env"] for step in steps if step.get("name") == "Push the dataset revision"
     )
+
+
+def test_the_plan_runs_the_keyless_push_refusals_before_the_upload(workflow):
+    step = next(
+        step
+        for step in workflow["jobs"]["plan"]["steps"]
+        if step.get("name") == "Export the dataset revision"
+    )
+    assert "--check-push" in step["run"]
+    assert step["env"]["PUSH_DATASET"] == "${{ steps.plan.outputs.push_dataset }}"

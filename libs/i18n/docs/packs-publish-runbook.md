@@ -139,12 +139,15 @@ across machines.
 ```sh
 cd <repo root>
 uv sync                    # once per checkout — see below
-uv build libs/packs --out-dir build/packs   # the package the revision pairs with
-unzip -p build/packs/legesher_packs-*.whl legesher_packs/manifest.json > build/packs-manifest.json
 LEGESHER_HF_PUSH_APPROVED=1 uv run python libs/i18n/scripts/export_packs.py \
   --out build/hf-packs --push --governance-signoff CORE-1502 \
   --packs-manifest build/packs-manifest.json
 ```
+
+`build/packs-manifest.json` is the `manifest.json` of the `legesher-packs` build the
+revision pairs with: the release run's build at this commit, from that run's
+`legesher-packs-record` artifact. A plain `uv build libs/packs` carries no word history,
+so it is not a release and the push refuses to pair with it.
 
 `huggingface-hub` is declared in the **root** `pyproject.toml`, not in
 `libs/i18n`. Running `uv run` from inside `libs/i18n` resolves that package's

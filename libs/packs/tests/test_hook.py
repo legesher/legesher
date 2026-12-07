@@ -96,6 +96,13 @@ def test_a_release_number_the_loader_cannot_read_is_refused(tree_copy, init, pro
         pdm_build.collect_pack_files(tree_copy)
 
 
+def test_a_release_number_file_that_is_not_utf8_is_refused(tree_copy):
+    init = module_dir(tree_copy, FIRST) / "__init__.py"
+    init.write_bytes(b'__version__ = "0.0.5"\n# \xff\xfe\n')
+    with pytest.raises(pdm_build.PacksBuildError, match="is not UTF-8"):
+        pdm_build.collect_pack_files(tree_copy)
+
+
 def test_a_symbolic_link_is_refused(tree_copy):
     tier = sorted((module_dir(tree_copy, FIRST) / "packs").glob("*.yml"))[-1]
     real = tier.with_suffix(".real")

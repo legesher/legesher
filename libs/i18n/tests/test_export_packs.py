@@ -1328,9 +1328,14 @@ def test_main_wires_every_push_gate_and_pushes_last(
     pairing = {"version": "0.1.0", "fingerprint": "sha256:" + "0" * 64}
     monkeypatch.setattr(export_packs, "pair_with_packs", _record("pair", pairing))
     monkeypatch.setattr(export_packs, "preflight_hub_auth", _record("auth"))
-    monkeypatch.setattr(
-        export_packs, "require_unpublished_version", _record("unpublished")
-    )
+    out = tmp_path / "packs"
+
+    def _unpublished(*_a: object, **_k: object) -> None:
+        # Like every gate, before the export writes a byte.
+        assert not out.exists(), "the Hub's tags were read after the export wrote"
+        called.append("unpublished")
+
+    monkeypatch.setattr(export_packs, "require_unpublished_version", _unpublished)
     monkeypatch.setattr(export_packs, "push_to_hub", _record("push"))
     monkeypatch.setenv(export_packs.PUSH_ENV_VAR, "1")
     monkeypatch.setattr(
@@ -1339,7 +1344,6 @@ def test_main_wires_every_push_gate_and_pushes_last(
         lambda _repo: _source(tag=export_packs.RELEASE_TAG),
     )
 
-    out = tmp_path / "packs"
     argv = [
         "export_packs.py",
         "--out",
@@ -1394,6 +1398,84 @@ def test_main_refuses_a_push_without_the_packs_manifest(
         with pytest.raises(export_packs.ExportRefused, match="--packs-manifest"):
             export_packs.main()
     assert called == [] and not out.exists()
+
+
+class _ExportStarted(Exception):
+    """Raised where the export would write its first file."""
+
+
+@pytest.fixture
+def check_push(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """``main --check-push``, stopped where the export would start writing."""
+    called: list[str] = []
+    monkeypatch.delenv(export_packs.PUSH_ENV_VAR, raising=False)
+    monkeypatch.setattr(
+        export_packs,
+        "pair_with_packs",
+        lambda *_a, **_k: {"version": "0.1.0", "fingerprint": "sha256:x"},
+    )
+    monkeypatch.setattr(
+        export_packs,
+        "require_unpublished_version",
+        lambda *_a: called.append("unpublished"),
+    )
+    monkeypatch.setattr(
+        export_packs, "preflight_hub_auth", lambda: called.append("auth")
+    )
+    monkeypatch.setattr(export_packs, "push_to_hub", lambda *_a: called.append("push"))
+
+    def _write_json(*_a: object, **_k: object) -> None:
+        raise _ExportStarted
+
+    monkeypatch.setattr(export_packs, "write_json", _write_json)
+    argv = [
+        "export_packs.py",
+        "--out",
+        str(tmp_path / "packs"),
+        "--check-push",
+        "--packs-manifest",
+        str(tmp_path / "manifest.json"),
+    ]
+
+    def run() -> list[str]:
+        with mock.patch.object(sys, "argv", argv):
+            export_packs.main()
+        return called  # pragma: no cover - main always raises here
+
+    return run, called, monkeypatch
+
+
+def test_check_push_runs_the_keyless_push_refusals_and_pushes_nothing(
+    check_push,
+) -> None:
+    run, called, _ = check_push
+    with pytest.raises(_ExportStarted):
+        run()
+    # Neither key, no auth, no push: only what needs no secret.
+    assert called == ["unpublished"]
+
+
+def test_check_push_refuses_a_licence_disagreement_before_anything_is_published(
+    check_push,
+) -> None:
+    run, called, monkeypatch = check_push
+    monkeypatch.setattr(
+        export_packs, "check_license_consistency", lambda _locales: {"MIT": 1}
+    )
+    with pytest.raises(export_packs.ExportRefused, match="metadata.license"):
+        run()
+    assert called == []
+
+
+def test_check_push_refuses_a_version_the_hub_already_tagged(check_push) -> None:
+    run, _, monkeypatch = check_push
+
+    def _tagged(*_a: object) -> None:
+        raise export_packs.ExportRefused("PUSH REFUSED: already has a revision tagged")
+
+    monkeypatch.setattr(export_packs, "require_unpublished_version", _tagged)
+    with pytest.raises(export_packs.ExportRefused, match="already has a revision"):
+        run()
 
 
 def test_main_refuses_push_flags_without_push(tmp_path: Path) -> None:
@@ -1853,10 +1935,6 @@ def test_null_version_added_ranks_by_the_shared_resolution(
     assert row["pl_versions"] == list(export_packs.VERSIONS)
 
 
-# Every test built on the every-tier export needs the identifier rules of the
-# ja and si 3.13+ tiers (tests/interpreter_gaps.py). One rule, applied here to
-# each test, module-level or in a class, that takes one of the fixtures that
-# run the export, rather than a marker on each test.
 # -- the pairing with legesher-packs ---------------------------------------
 
 
@@ -1944,14 +2022,21 @@ def packs_manifest(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, dict
     """A legesher-packs manifest of this tree, written by the package's own hook."""
     hook = export_packs._packs_build_hook()
     tree = export_packs.PACKS_TREE
+    root = tmp_path_factory.mktemp("packs")
+    history = {}
+    for code in export_packs.pack_locales():
+        entry = root / "history" / "python" / f"{code}.json"
+        entry.parent.mkdir(parents=True, exist_ok=True)
+        entry.write_text(json.dumps({"language": code}), encoding="utf-8")
+        history[f"python/{code}.json"] = entry
     manifest = hook.build_manifest(
         version="0.1.0",
         source=tree,
         packs=hook.collect_pack_files(tree),
-        history={},
+        history=history,
         generation=None,
     )
-    path = tmp_path_factory.mktemp("packs") / "manifest.json"
+    path = root / "manifest.json"
     path.write_text(json.dumps(manifest), encoding="utf-8")
     return path, manifest
 
@@ -1991,8 +2076,19 @@ def test_a_pack_file_that_differs_from_the_tree_is_refused(
     shutil.copytree(export_packs.PACKS_TREE, tree)
     rel = f"python/{code}/legesher_i18n_python_{code}/packs/3.10.yml"
     target = tree / rel
+    import yaml
+
     text = target.read_text(encoding="utf-8")
-    target.write_text(text.replace(":", ": ", 1) + "# \u0939\u093f\n", encoding="utf-8")
+    word = yaml.safe_load(text)["keywords"]["in"]
+    changed, count = re.subn(
+        rf"^(\s+in:\s*)['\"]?{re.escape(word)}['\"]?\s*$",
+        lambda m: f"{m.group(1)}{word}{word[0]}",
+        text,
+        count=1,
+        flags=re.M,
+    )
+    assert count == 1, "the pack's word for `in` was not found"
+    target.write_text(changed, encoding="utf-8")
     with pytest.raises(export_packs.ExportRefused, match=f"{rel}: differs"):
         export_packs.pair_with_packs(
             path, {"commit": manifest["source"]["commit"]}, _versions(), tree=tree
@@ -2037,6 +2133,45 @@ def test_a_manifest_that_does_not_describe_this_tree_is_refused(
         )
 
 
+def test_a_pack_file_the_tree_no_longer_has_is_refused(
+    packs_manifest, tmp_path: Path
+) -> None:
+    import shutil
+
+    path, manifest = packs_manifest
+    code = _combining_locale()
+    tree = tmp_path / "language-packs"
+    shutil.copytree(export_packs.PACKS_TREE, tree)
+    rel = f"python/{code}/legesher_i18n_python_{code}/packs/3.14.yml"
+    (tree / rel).unlink()
+    with pytest.raises(
+        export_packs.ExportRefused, match=f"{rel}: in the package, not in this tree"
+    ):
+        export_packs.pair_with_packs(
+            path, {"commit": manifest["source"]["commit"]}, _versions(), tree=tree
+        )
+
+
+def test_a_package_without_word_history_is_not_a_release_to_pair_with(
+    packs_manifest, tmp_path: Path
+) -> None:
+    """A plain build has no history, so its fingerprint is no release's."""
+    _, manifest = packs_manifest
+    hook = export_packs._packs_build_hook()
+    code = _combining_locale()
+    changed = json.loads(json.dumps(manifest))
+    del changed["files"][f"history/python/{code}.json"]
+    changed["fingerprint"] = hook.fingerprint(changed["files"])
+    with pytest.raises(
+        export_packs.ExportRefused, match=f"{code}: the package carries no word history"
+    ):
+        export_packs.pair_with_packs(
+            _write(tmp_path, changed),
+            {"commit": manifest["source"]["commit"]},
+            _versions(),
+        )
+
+
 def test_history_files_are_the_packages_alone(packs_manifest, tmp_path: Path) -> None:
     """The dataset carries no history, so history entries are not compared."""
     _, manifest = packs_manifest
@@ -2054,6 +2189,10 @@ def test_history_files_are_the_packages_alone(packs_manifest, tmp_path: Path) ->
     assert pairing["fingerprint"] == changed["fingerprint"]
 
 
+# Every test built on the every-tier export needs the identifier rules of the
+# ja and si 3.13+ tiers (tests/interpreter_gaps.py). One rule, applied here to
+# each test, module-level or in a class, that takes one of the fixtures that
+# run the export, rather than a marker on each test.
 _EVERY_TIER_FIXTURES = frozenset({"rows", "exported", "terminology"})
 
 
