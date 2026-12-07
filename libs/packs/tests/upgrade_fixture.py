@@ -18,14 +18,17 @@ names, which is all the harness reads. Until the writer exists the builds
 carry no history, and the checks that need one are expected failures that
 name CORE-1893.
 
-Another suite that needs the same pair runs this file with the monorepo's
-environment, from the repository root::
+Another suite that needs the same pair can import this file by its path,
+with ``legesher_i18n`` and ``legesher_core`` importable and ``uv`` on PATH,
+and call ``harness_languages``, ``build_first``, ``build_second`` and
+``build_engine_wheels`` (each ``out`` directory must not exist yet). Or it
+runs this file with the monorepo's environment, from the repository root::
 
     uv run python libs/packs/tests/upgrade_fixture.py --language sv --out <dir>
 
-It writes ``first/wheel/<wheel>``, ``second/wheel/<wheel>`` and
+which writes ``first/wheel/<wheel>``, ``second/wheel/<wheel>`` and
 ``change.json`` (the language, the term, both words, both release numbers,
-both package versions and both wheel paths).
+both package versions and both wheel paths), and no engine wheels.
 """
 
 from __future__ import annotations
@@ -374,7 +377,8 @@ def build_engine_wheels(
     out: Path, packages: tuple[str, ...] = ("core", "runtime", "legesher")
 ) -> list[Path]:
     """Wheels of legesher-i18n and of ``packages`` (folders under ``libs/``),
-    built from this tree against the published names, not the workspace.
+    built from this tree against the published names, not the workspace,
+    into ``out``, which must not exist yet.
 
     The legesher-i18n wheel still bundles the packs, as its next release
     will, so a loader beside an installed legesher-packs has the bundled copy
