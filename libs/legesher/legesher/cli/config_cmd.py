@@ -28,8 +28,10 @@ from legesher.config import (
     USER_ONLY_SECTIONS,
     dump_config,
     find_project_config,
+    is_user_config,
     merge_config_data,
     pack_versions_section,
+    usable_pack_versions,
     read_config_file,
     user_config_path,
 )
@@ -139,6 +141,15 @@ def _usable(config_path: Path) -> dict:
             f"Cannot use {config_path}: {problem}. legesher run and the git "
             "filter leave this file out until it is fixed."
         )
+    if data and "pack_versions" in data and not is_user_config(config_path):
+        # Report the entries the runtime uses, and say which it does not. A
+        # user file's section is never read (``merge_config_data``).
+        entries, unused = usable_pack_versions(data["pack_versions"])
+        data = {**data, "pack_versions": entries}
+        if not entries:
+            data.pop("pack_versions")
+        if unused is not None:
+            click.echo(f"Note: {config_path}: pack_versions: {unused}", err=True)
     return data or {}
 
 
@@ -343,6 +354,15 @@ def config_set(key: str, value: str, use_global: bool):
                 f"legesher config set {key} {value}"
             )
         value = _pack_version_entry(key, value)
+        if not use_global:
+            unused = usable_pack_versions(
+                _load_yaml_mapping(_find_config_path()).get("pack_versions")
+            )[1]
+            if unused is not None:
+                raise click.ClickException(
+                    f"pack_versions has entries that cannot be read: {unused}. "
+                    "Fix them first, so every entry is in effect."
+                )
     if use_global:
         config_path = _user_config_path()
         data = _load_yaml_mapping(config_path) if config_path.exists() else {}
