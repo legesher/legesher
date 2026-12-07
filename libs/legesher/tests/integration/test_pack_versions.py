@@ -670,7 +670,11 @@ def test_setup_and_set_refuse_a_section_with_an_entry_they_cannot_read(repo):
     setup = legesher("git", "setup", "--language", second, ok=False)
     assert setup.exit_code == 1
     assert "Cannot use pack_versions" in setup.output
-    refused = legesher("config", "set", f"pack_versions.{second}", "0.0.2", ok=False)
-    assert refused.exit_code == 1
-    assert "entries that cannot be read" in refused.output
+    for key, value in (
+        (f"pack_versions.{second}", "0.0.2"),
+        ("python_version", "3.12"),
+    ):
+        refused = legesher("config", "set", key, value, ok=False)
+        assert refused.exit_code == 1
+        assert "entries that cannot be read" in refused.output
     assert config_path(repo).read_text(encoding="utf-8") == text

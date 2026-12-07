@@ -354,21 +354,21 @@ def config_set(key: str, value: str, use_global: bool):
                 f"legesher config set {key} {value}"
             )
         value = _pack_version_entry(key, value)
-        if not use_global:
-            unused = usable_pack_versions(
-                _load_yaml_mapping(_find_config_path()).get("pack_versions")
-            )[1]
-            if unused is not None:
-                raise click.ClickException(
-                    f"pack_versions has entries that cannot be read: {unused}. "
-                    "Fix them first, so every entry is in effect."
-                )
     if use_global:
         config_path = _user_config_path()
         data = _load_yaml_mapping(config_path) if config_path.exists() else {}
         config_path.parent.mkdir(exist_ok=True)
     else:
         data, config_path = _load_config()
+        # Writing the file back would rewrite an entry YAML read as another
+        # value (an unquoted `no:` becomes `false:`), losing what was meant.
+        unused = usable_pack_versions(data.get("pack_versions"))[1]
+        if unused is not None:
+            raise click.ClickException(
+                f"pack_versions has entries that cannot be read: {unused}. "
+                "Fix them first, so every entry is in effect and none is "
+                "rewritten."
+            )
     _set_nested(data, key, value)
     # LF on every platform, so the file is the same bytes everywhere.
     with open(config_path, "w", encoding="utf-8", newline="\n") as f:
