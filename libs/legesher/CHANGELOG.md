@@ -12,11 +12,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Fixed
 
 - `legesher` requires `legesher-core` 0.29.0 or later. 0.29.0 declared
-  `legesher-core>=0.28.3`, but its CLI imports `legesher_core.keyword_names`,
-  which first shipped in `legesher-core` 0.29.0. An environment that kept
-  `legesher-core` 0.28.3 (a pin, a lock file, or an index that did not yet
-  list 0.29.0) installed without complaint, and the CLI stopped at import with
-  `ModuleNotFoundError: No module named 'legesher_core.keyword_names'`.
+  `legesher-core>=0.28.3`, but its CLI imports `legesher_core.keyword_names`
+  and `legesher_core.round_trip`'s `colliding_names`, `compiles` and
+  `term_kind`, all first shipped in `legesher-core` 0.29.0. An environment
+  that kept `legesher-core` 0.28.3 (a pin, a lock file, or an index that did
+  not yet list 0.29.0) installed without complaint, and the CLI stopped at
+  import with `ModuleNotFoundError: No module named 'legesher_core.keyword_names'`.
   [CORE-3119]
 
 ## [0.29.0] - 2026-12-07
