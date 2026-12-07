@@ -360,14 +360,16 @@ def config_set(key: str, value: str, use_global: bool):
         config_path.parent.mkdir(exist_ok=True)
     else:
         data, config_path = _load_config()
-        # Writing the file back would rewrite an entry YAML read as another
+        # Writing the file back would rewrite a key YAML read as another
         # value (an unquoted `no:` becomes `false:`), losing what was meant.
-        unused = usable_pack_versions(data.get("pack_versions"))[1]
-        if unused is not None:
+        # An entry with a bad release is written back as it is, so `set` can
+        # still fix it.
+        section = data.get("pack_versions")
+        if isinstance(section, dict) and any(not isinstance(k, str) for k in section):
+            unused = usable_pack_versions(section)[1]
             raise click.ClickException(
                 f"pack_versions has entries that cannot be read: {unused}. "
-                "Fix them first, so every entry is in effect and none is "
-                "rewritten."
+                "Fix them first, so none is rewritten."
             )
     _set_nested(data, key, value)
     # LF on every platform, so the file is the same bytes everywhere.

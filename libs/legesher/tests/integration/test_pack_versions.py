@@ -678,3 +678,14 @@ def test_setup_and_set_refuse_a_section_with_an_entry_they_cannot_read(repo):
         assert refused.exit_code == 1
         assert "entries that cannot be read" in refused.output
     assert config_path(repo).read_text(encoding="utf-8") == text
+
+
+def test_config_set_can_fix_an_entry_whose_release_cannot_be_read(repo):
+    first = MARKED[0]
+    config_path(repo).parent.mkdir(exist_ok=True)
+    config_path(repo).write_text(
+        f"language: {first}\npack_versions:\n  {first}: latest\n", encoding="utf-8"
+    )
+    assert LegesherConfig.load().pack_versions == {}
+    legesher("config", "set", f"pack_versions.{first}", "0.0.1")
+    assert LegesherConfig.load().pack_versions == {first: "0.0.1"}
