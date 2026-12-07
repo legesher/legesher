@@ -1,0 +1,440 @@
+name: Release legesher-packs
+
+# One run publishes legesher-packs to the package index and, when the
+# dataset's version moved, the revision of the Hugging Face dataset
+# legesher/language-packs built from the same pack files, both from the
+# commit the run was dispatched on (CORE-3102). scripts/release_packs.py makes
+# every decision and holds every refusal; this file orders the steps and
+# carries the approvals. .github/RELEASE_CHECKLIST.md walks a release.
+#
+# Dispatched, not started by a tag: the `release` and `pypi` environments take
+# runs from main only, and `testpypi` from rehearsal/* only. Once approved,
+# the run writes its own tags, legesher-packs-v<version> and, when the dataset
+# moves, language-packs-v<version>, on the commit it built.
+#
+# For index = pypi, dispatched on main:
+#   plan      no secrets. Decides what moves, writes the word history and
+#             refuses a word change the rules forbid, runs the gates, builds
+#             the package and the dataset export once.
+#   publish   environment `pypi`, after approval. Uploads the files the plan
+#             built, by trusted publishing.
+#   release   environment `release`, after approval. Tags the commit, then
+#             pushes the dataset revision through export_packs.py --push and
+#             its refusals.
+#   verify    installs the package from the index into a clean environment
+#             and checks it against the tree, the build and the Hub.
+#   announce  the GitHub release, with the note stating both versions.
+# For index = testpypi, dispatched on a rehearsal/* branch: plan, publish to
+# TestPyPI, verify. Nothing is tagged and nothing goes to the Hub.
+
+on:
+  workflow_dispatch:
+    inputs:
+      index:
+        description: 'testpypi (dispatch from a rehearsal/* branch) or pypi (dispatch from main)'
+        required: true
+        default: testpypi
+        type: choice
+        options:
+          - testpypi
+          - pypi
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-packs
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan, gate and build
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      tag_package: ${{ steps.plan.outputs.tag_package }}
+      publish_package: ${{ steps.plan.outputs.publish_package }}
+      dataset_version: ${{ steps.plan.outputs.dataset_version }}
+      dataset_tag: ${{ steps.plan.outputs.dataset_tag }}
+      push_dataset: ${{ steps.plan.outputs.push_dataset }}
+      tag_dataset: ${{ steps.plan.outputs.tag_dataset }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0  # every tag, for the previous release
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          # The word history writer needs 3.13's identifier tables.
+          python-version: '3.13'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        with:
+          version: "latest"
+          # Off in every job of this workflow, as in publish-pypi.yml
+          # (CORE-1920): a cache entry restored into a release build is an
+          # input lower-privileged workflows can write.
+          enable-cache: false
+
+      - name: Install the workspace
+        run: uv sync --frozen
+
+      - name: Plan the release
+        id: plan
+        env:
+          INDEX: ${{ inputs.index }}
+          REF: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: >-
+          uv run --frozen python scripts/release_packs.py plan
+          --index "$INDEX" --ref "$REF" --sha "$SHA" --work "$RUNNER_TEMP/release"
+
+      - name: Write the word history and compare the words
+        run: uv run --frozen python scripts/release_packs.py words --work "$RUNNER_TEMP/release"
+
+      # The gates (CORE-2139), on the exact commit being released, before
+      # anything is built.
+      - name: "Gate: pack audit"
+        working-directory: libs/i18n
+        run: uv run --frozen python -m legesher_i18n.scripts.audit_packs
+
+      - name: "Gate: collision audit"
+        run: uv run --frozen python libs/i18n/scripts/audit_collisions.py
+
+      - name: "Gate: every-pack round trip"
+        run: uv run --frozen pytest libs/core/tests/integration/test_every_pack.py -q
+
+      - name: "Gate: package suite"
+        run: uv run --frozen pytest libs/packs/tests -q
+
+      - name: "Gate: the published corpus is as fresh as the packs"
+        if: steps.plan.outputs.push_dataset == 'true'
+        working-directory: libs/i18n
+        run: uv run --frozen python scripts/check_corpus_freshness.py
+
+      - name: Write the generation record
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PUSH_DATASET: ${{ steps.plan.outputs.push_dataset }}
+        run: |
+          gates=(--gate audit_packs --gate audit_collisions --gate every_pack_round_trip --gate package_suite)
+          if [ "$PUSH_DATASET" = "true" ]; then gates+=(--gate corpus_freshness); fi
+          uv run --frozen python scripts/release_packs.py generation "${gates[@]}" \
+            --run-url "$RUN_URL" --out "$RUNNER_TEMP/release/generation.json"
+
+      - name: Build legesher-packs
+        env:
+          DATASET_TAG: ${{ steps.plan.outputs.dataset_tag }}
+        run: |
+          work="$RUNNER_TEMP/release"
+          uv build libs/packs --out-dir "$work/dist" \
+            -C history-dir="$work/history" \
+            -C generation-record="$work/generation.json" \
+            -C dataset-revision="$DATASET_TAG"
+
+      - name: Check the build
+        run: >-
+          uv run --frozen python scripts/release_packs.py check-build
+          --work "$RUNNER_TEMP/release" --dist "$RUNNER_TEMP/release/dist"
+
+      - name: Export the dataset revision
+        run: >-
+          uv run --frozen python libs/i18n/scripts/export_packs.py
+          --out "$RUNNER_TEMP/release/export" --verify-deterministic
+          --packs-manifest "$RUNNER_TEMP/release/manifest.json"
+
+      - name: Upload the package
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: legesher-packs-dist
+          path: ${{ runner.temp }}/release/dist/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload the release record
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: legesher-packs-record
+          path: |
+            ${{ runner.temp }}/release/plan.json
+            ${{ runner.temp }}/release/words.json
+            ${{ runner.temp }}/release/package.json
+            ${{ runner.temp }}/release/manifest.json
+            ${{ runner.temp }}/release/generation.json
+            ${{ runner.temp }}/release/export/README.md
+            ${{ runner.temp }}/release/export/manifest.json
+          if-no-files-found: error
+          retention-days: 90
+
+  publish:
+    name: Publish to ${{ inputs.index }}
+    needs: plan
+    if: needs.plan.outputs.publish_package == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.index }}
+      url: >-
+        ${{ inputs.index == 'pypi'
+          && format('https://pypi.org/project/legesher-packs/{0}/', needs.plan.outputs.version)
+          || format('https://test.pypi.org/project/legesher-packs/{0}/', needs.plan.outputs.version) }}
+    permissions:
+      id-token: write  # trusted publishing; no stored token
+    steps:
+      - name: Download the package
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: legesher-packs-dist
+          path: dist/
+
+      - name: Download the release record
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: legesher-packs-record
+          path: record/
+
+      - name: Upload only the files the plan built
+        run: |
+          python3 - <<'EOF'
+          import hashlib, json, pathlib, sys
+          planned = json.loads(pathlib.Path("record/package.json").read_text())["files"]
+          found = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in pathlib.Path("dist").iterdir()}
+          if found != planned:
+              sys.exit(f"dist/ holds {sorted(found)}, not the planned {sorted(planned)}")
+          EOF
+
+      - name: Publish to TestPyPI
+        if: inputs.index == 'testpypi'
+        uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b # release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+      - name: Publish to PyPI
+        if: inputs.index == 'pypi'
+        uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b # release/v1
+
+  release:
+    name: Tag and push the dataset revision
+    needs: [plan, publish]
+    if: >-
+      !cancelled() && inputs.index == 'pypi'
+      && needs.plan.result == 'success'
+      && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - name: Mint the release token
+        id: release-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          # The token reaches the one push below and is never written into
+          # .git/config, so nothing later in this job can push.
+          persist-credentials: false
+
+      - name: Tag the release commit
+        env:
+          RELEASE_TOKEN: ${{ steps.release-token.outputs.token }}
+          REPOSITORY: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          TAG_PACKAGE: ${{ needs.plan.outputs.tag_package }}
+          DATASET_TAG: ${{ needs.plan.outputs.dataset_tag }}
+          TAG_DATASET: ${{ needs.plan.outputs.tag_dataset }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          refs=()
+          if [ "$TAG_PACKAGE" = "true" ]; then git tag "$TAG" "$SHA"; refs+=("refs/tags/$TAG"); fi
+          if [ "$TAG_DATASET" = "true" ]; then git tag "$DATASET_TAG" "$SHA"; refs+=("refs/tags/$DATASET_TAG"); fi
+          # Both tags or neither.
+          if [ "${#refs[@]}" -gt 0 ]; then
+            git push --atomic "https://x-access-token:${RELEASE_TOKEN}@github.com/${REPOSITORY}.git" "${refs[@]}"
+          fi
+
+      - name: Set up Python
+        if: needs.plan.outputs.push_dataset == 'true'
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+
+      - name: Install uv
+        if: needs.plan.outputs.push_dataset == 'true'
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        with:
+          version: "latest"
+          enable-cache: false
+
+      - name: Install the workspace
+        if: needs.plan.outputs.push_dataset == 'true'
+        run: uv sync --frozen
+
+      - name: Download the release record
+        if: needs.plan.outputs.push_dataset == 'true'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: legesher-packs-record
+          path: ${{ runner.temp }}/release/
+
+      # Exported again here because the push re-exports from the tagged
+      # checkout; it must equal what the plan built and showed.
+      - name: Check the export equals the planned one
+        if: needs.plan.outputs.push_dataset == 'true'
+        run: |
+          uv run --frozen python libs/i18n/scripts/export_packs.py \
+            --out "$RUNNER_TEMP/check" --packs-manifest "$RUNNER_TEMP/release/manifest.json"
+          uv run --frozen python scripts/release_packs.py same-export \
+            --planned "$RUNNER_TEMP/release/export/manifest.json" --pushed "$RUNNER_TEMP/check/manifest.json"
+
+      # The push keeps its own refusals: the sign-off below, the approval key
+      # (an environment variable of `release`, set apart from this file), a
+      # clean worktree, the exact dataset tag on this commit, the licence, the
+      # pairing, Hub auth, and a version the Hub has not tagged yet.
+      - name: Push the dataset revision
+        if: needs.plan.outputs.push_dataset == 'true'
+        env:
+          HF_TOKEN: ${{ secrets.HF_PACKS_DATASET_TOKEN }}
+          LEGESHER_HF_PUSH_APPROVED: ${{ vars.LEGESHER_HF_PUSH_APPROVED }}
+        run: |
+          uv run --frozen python libs/i18n/scripts/export_packs.py \
+            --out "$RUNNER_TEMP/push" --push --governance-signoff CORE-1502 \
+            --packs-manifest "$RUNNER_TEMP/release/manifest.json"
+          uv run --frozen python scripts/release_packs.py same-export \
+            --planned "$RUNNER_TEMP/release/export/manifest.json" --pushed "$RUNNER_TEMP/push/manifest.json"
+
+  verify:
+    name: Install from ${{ inputs.index }} and check
+    needs: [plan, publish, release]
+    if: >-
+      !cancelled() && needs.plan.result == 'success'
+      && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
+      && (needs.release.result == 'success' || needs.release.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        with:
+          version: "latest"
+          enable-cache: false
+
+      - name: Install the workspace
+        run: uv sync --frozen
+
+      - name: Download the release record
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: legesher-packs-record
+          path: ${{ runner.temp }}/release/
+
+      - name: Install from the index into a clean environment
+        id: install
+        env:
+          INDEX: ${{ inputs.index }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          if [ "$INDEX" = "pypi" ]; then url=https://pypi.org/simple/; else url=https://test.pypi.org/simple/; fi
+          python -m venv "$RUNNER_TEMP/clean"
+          # An index can take a few minutes to serve a new file.
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if "$RUNNER_TEMP/clean/bin/pip" install --no-deps --no-cache-dir \
+                --index-url "$url" "legesher-packs==$VERSION"; then break; fi
+            if [ "$attempt" = 10 ]; then exit 1; fi
+            sleep 30
+          done
+          # From an empty directory, so nothing in the checkout is imported.
+          cd "$RUNNER_TEMP"
+          installed=$("$RUNNER_TEMP/clean/bin/python" -c \
+            "import legesher_packs, pathlib; print(pathlib.Path(legesher_packs.__file__).parent)")
+          echo "installed=$installed" >> "$GITHUB_OUTPUT"
+
+      - name: Check the installed package
+        id: check
+        env:
+          INSTALLED: ${{ steps.install.outputs.installed }}
+        run: >-
+          uv run --frozen python scripts/release_packs.py verify
+          --work "$RUNNER_TEMP/release" --installed "$INSTALLED"
+
+      - name: Write the release note
+        env:
+          HUB_COMMIT: ${{ steps.check.outputs.hub_commit }}
+        run: |
+          uv run --frozen python scripts/release_packs.py notes \
+            --work "$RUNNER_TEMP/release" --hub-commit "$HUB_COMMIT" --out "$RUNNER_TEMP/release-notes.md"
+          cat "$RUNNER_TEMP/release-notes.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the release note
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: legesher-packs-notes
+          path: ${{ runner.temp }}/release-notes.md
+          if-no-files-found: error
+          retention-days: 90
+
+  announce:
+    name: GitHub release
+    needs: [plan, verify]
+    if: >-
+      !cancelled() && inputs.index == 'pypi'
+      && needs.verify.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # the GitHub release
+    steps:
+      - name: Download the release note
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: legesher-packs-notes
+          path: notes/
+
+      - name: Download the package
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: legesher-packs-dist
+          path: dist/
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PUBLISH_PACKAGE: ${{ needs.plan.outputs.publish_package }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          DATASET_TAG: ${{ needs.plan.outputs.dataset_tag }}
+          DATASET_VERSION: ${{ needs.plan.outputs.dataset_version }}
+        run: |
+          if [ "$PUBLISH_PACKAGE" = "true" ]; then
+            tag="$TAG"; title="legesher-packs $VERSION"; files=(dist/*)
+          else
+            tag="$DATASET_TAG"; title="language-packs dataset $DATASET_VERSION"; files=()
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "The release $tag exists already."
+            exit 0
+          fi
+          # Not marked latest: the repository's latest release is the engine's.
+          gh release create "$tag" --verify-tag --latest=false \
+            --title "$title" --notes-file notes/release-notes.md "${files[@]}"

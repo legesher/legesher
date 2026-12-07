@@ -24,6 +24,9 @@ not mean what the caller meant):
   manifest's ``generation``; ``null`` when none is given.
 * ``history-dir``: the word history, one file per pack. Copied to
   ``legesher_packs/history/`` and listed in the manifest.
+* ``dataset-revision``: the tag of the Hugging Face dataset revision built
+  from the same pack files (``language-packs-v<version>``). Recorded as the
+  manifest's ``dataset_revision``; ``null`` when none is given. Not a path.
 
 The manifest's ``source`` names a commit only when every shipped pack file
 is tracked at that commit, and says ``clean`` only when every file's bytes
@@ -53,7 +56,19 @@ _MONOREPO_SOURCE = Path("..") / "i18n" / "language-packs"
 
 #: The same pattern the pack version hook reads (require_pack_version_bump).
 _VERSION_IN_INIT = re.compile(r'^__version__\s*=\s*"(?P<version>[^"]+)"', re.M)
-_RELEASE_NUMBER = re.compile(r"\d+\.\d+\.\d+")
+
+#: A release number as the loader reads it (``PACK_VERSION_PATTERN`` in
+#: ``legesher_i18n.pack_loader``): three numbers in ASCII digits with no
+#: leading zero, so one release has one spelling (``0.0.5``, never
+#: ``0.0.05``) and the manifest and the loader can never disagree.
+_NUMBER = r"(?:0|[1-9][0-9]*)"
+_RELEASE_NUMBER = re.compile(rf"{_NUMBER}\.{_NUMBER}\.{_NUMBER}")
+
+#: Bytes of a pack's ``__init__.py`` read for its number, as the loader caps it.
+_MAX_INIT_BYTES = 64 * 1024
+
+#: The dataset revision the release run records: the dataset's release tag.
+DATASET_REVISION = re.compile(rf"language-packs-v{_NUMBER}\.{_NUMBER}\.{_NUMBER}")
 
 #: Files directly under a target folder that ship beside the packs.
 _TARGET_FILES = ("version-index.yml",)
@@ -91,6 +106,7 @@ def pdm_build_update_files(context: Any, files: dict[str, Path]) -> None:
         packs=packs,
         history=history,
         generation=_generation_record(settings),
+        dataset_revision=_dataset_revision(settings),
     )
     out = context.ensure_build_dir() / MANIFEST
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -209,10 +225,15 @@ def _shipped_dir(path: Path) -> bool:
 def read_release_number(init: Path) -> str:
     """A language's own release number, from the ``__init__.py`` beside its packs.
 
-    Refuses what the loader cannot read as a number: no ``__version__`` line,
-    more than one, or a value that is not three dot-separated digit groups.
+    Refuses what the loader cannot read as a number: a file larger than a
+    pack's ``__init__.py`` can be, no ``__version__`` line, more than one, or
+    a value that is not three numbers with no leading zero.
     """
-    found = _VERSION_IN_INIT.findall(init.read_text(encoding="utf-8"))
+    with open(init, "rb") as fh:
+        data = fh.read(_MAX_INIT_BYTES + 1)
+    if len(data) > _MAX_INIT_BYTES:
+        raise PacksBuildError(f"{init} is larger than {_MAX_INIT_BYTES} bytes")
+    found = _VERSION_IN_INIT.findall(data.decode("utf-8"))
     if len(found) != 1:
         raise PacksBuildError(
             f'{init} must declare __version__ = "X.Y.Z" once (found {len(found)})'
@@ -272,6 +293,18 @@ def _generation_record(settings: dict[str, Any]) -> dict[str, Any] | None:
     return record
 
 
+def _dataset_revision(settings: dict[str, Any]) -> str | None:
+    given = settings.get("dataset-revision")
+    if not given:
+        return None
+    if not isinstance(given, str) or not DATASET_REVISION.fullmatch(given):
+        raise PacksBuildError(
+            f"dataset-revision {given!r} is not a dataset release tag "
+            "(language-packs-v<X.Y.Z>)"
+        )
+    return given
+
+
 def sha256(path: Path) -> str:
     return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -289,6 +322,7 @@ def build_manifest(
     packs: dict[str, Path],
     history: dict[str, Path],
     generation: dict[str, Any] | None,
+    dataset_revision: str | None = None,
 ) -> dict[str, Any]:
     checksums = {rel: sha256(path) for rel, path in packs.items()}
     checksums.update({f"history/{rel}": sha256(path) for rel, path in history.items()})
@@ -302,9 +336,9 @@ def build_manifest(
         "package": "legesher-packs",
         "version": version,
         "dataset": DATASET,
-        # The dataset revision published from the same files. The release run
-        # records it; a local build has none.
-        "dataset_revision": None,
+        # The dataset revision published from the same files, as its release
+        # tag on the Hub. The release run records it; a local build has none.
+        "dataset_revision": dataset_revision,
         "source": _git_source(source, packs),
         "generation": generation,
         "languages": languages,

@@ -101,12 +101,27 @@ against.
 Visibility is NOT one of them. ``push_to_hub`` creates private and never
 changes visibility, so no invocation of this script can publish a private
 dataset -- going public stays a deliberate act on the Hub.
+
+The pairing with ``legesher-packs``
+-----------------------------------
+The same pack files ship as the ``legesher-packs`` package, which keeps its
+own version line. ``--packs-manifest`` names that package's ``manifest.json``.
+The export checks that the package was built from this commit and that every
+pack file it lists equals the file read here, then states the pairing: the
+manifest's ``legesher_packs`` block carries the package's version and
+fingerprint, and the card's release table names the package version. A push
+requires it, so every published revision states the package it pairs with.
+
+A push also tags the revision on the Hub with the release tag, so the
+package's ``dataset_revision`` (that tag) resolves, and refuses a version
+the Hub already has a tag for.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import shutil
@@ -138,6 +153,14 @@ REGISTRY = _I18N_ROOT / "legesher_i18n" / "languages.json"
 
 #: Where a push goes unless a second key says otherwise.
 DEFAULT_TARGET_REPO = "legesher/language-packs"
+
+#: The ``legesher-packs`` build hook. Its checksum and fingerprint functions
+#: are the ones the package's manifest was written with, so the pairing check
+#: loads them rather than restating them.
+PACKS_BUILD_HOOK = _I18N_ROOT.parent / "packs" / "pdm_build.py"
+
+#: The tree the package's manifest paths are relative to.
+PACKS_TREE = _I18N_ROOT / "language-packs"
 
 #: The card's banner image: source path in this repo, and the path it is
 #: published at inside the dataset repo (the ``![](...)`` target in the card).
@@ -175,6 +198,11 @@ UNTAGGED = "(untagged)"
 #: dataset from 51 to 56, every row they add is new, and no existing row
 #: changes. The schema is the one 0.4.0 froze.
 #:
+#: 0.6.0 is the minor kind too. The manifest gains ``legesher_packs`` and the
+#: card's release table a ``legesher-packs`` column: each revision states the
+#: package release built from the same pack files. It also carries the pack
+#: releases made since 0.5.0.
+#:
 #: Deliberately NOT aligned to ``legesher-i18n``'s version, though the two look
 #: like one product. That number tracks the library, and the pack data ships in
 #: separately versioned distributions: aligning would move this version when
@@ -184,7 +212,7 @@ UNTAGGED = "(untagged)"
 #: Started at 0.1.0 rather than 1.0.0 because every locale is stamped
 #: ``experimental`` with no native-speaker sign-off, and the schema is still
 #: moving. A 0.x says usable-not-settled, which is what the card says in prose.
-DATASET_VERSION = "0.5.0"
+DATASET_VERSION = "0.6.0"
 
 #: Tag shape a published revision is expected to carry, e.g.
 #: ``language-packs-v0.1.0``. The one version string the Hub revision, the
@@ -1401,6 +1429,11 @@ def render_card(
     counts = manifest["counts"]
     locales = manifest["locales"]
     src = manifest["source"]
+    # The package built from the same pack files, when the export was given
+    # its manifest. Every push is (require_packs_pairing); a local export may
+    # not be, and says so rather than leaving the cell blank.
+    pairing = manifest.get("legesher_packs")
+    packs_cell = f"`{pairing['version']}`" if pairing else "not paired"
 
     # Quoted, always. Unquoted, YAML 1.1 reads `no` as boolean false, which is
     # how Norwegian silently disappears from the Hub's language facet.
@@ -1493,9 +1526,9 @@ builtins, exceptions, error messages) is compiled into a language pack that,
 when utilized by Legesher, allows code to be in any language and it compiles
 all the same.
 
-| Release | Languages supported | Target | Versions | License | `legesher-i18n` | Commit |
-| --- | --- | --- | --- | --- | --- | --- |
-| `{DATASET_VERSION}` | {counts["locales"]} | `{TARGET}` | {target_versions} | Apache-2.0 | `{manifest["toolchain"]["legesher_i18n"]}` | `{src["commit"][:12]}` |
+| Release | Languages supported | Target | Versions | License | `legesher-packs` | `legesher-i18n` | Commit |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `{DATASET_VERSION}` | {counts["locales"]} | `{TARGET}` | {target_versions} | Apache-2.0 | {packs_cell} | `{manifest["toolchain"]["legesher_i18n"]}` | `{src["commit"][:12]}` |
 
 ## Languages
 
@@ -1773,6 +1806,110 @@ def require_license_agreement(pack_licenses: dict[str, int]) -> None:
     )
 
 
+def _packs_build_hook() -> Any:
+    """The ``legesher-packs`` build hook, loaded from its file.
+
+    Standard library only, so loading it runs nothing beyond its own module.
+    """
+    spec = importlib.util.spec_from_file_location(
+        "legesher_packs_build_hook", PACKS_BUILD_HOOK
+    )
+    if spec is None or spec.loader is None:  # pragma: no cover - file is tracked
+        raise ExportRefused(f"cannot load the packs build hook at {PACKS_BUILD_HOOK}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def pair_with_packs(
+    manifest_path: Path,
+    source: dict[str, str],
+    package_versions: dict[str, str],
+    tree: Path = PACKS_TREE,
+) -> dict[str, str]:
+    """Check a ``legesher-packs`` manifest against this export; return the pairing.
+
+    The pairing is only true if both artifacts carry the same pack files, so
+    each is checked: the package was built from this export's commit with a
+    clean tree, every pack file it lists equals the file in this tree, every
+    pack file in this tree is listed, each language's release number agrees,
+    and the fingerprint matches the listed checksums. History files are the
+    package's alone and are not compared.
+
+    Raises:
+        ExportRefused: naming each difference.
+    """
+    try:
+        packs = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise ExportRefused(
+            f"PAIRING REFUSED: cannot read {manifest_path}: {error}"
+        ) from None
+    if not isinstance(packs, dict) or packs.get("package") != "legesher-packs":
+        raise ExportRefused(
+            f"PAIRING REFUSED: {manifest_path} is not a legesher-packs manifest"
+        )
+    hook = _packs_build_hook()
+    problems: list[str] = []
+    built_from = packs.get("source") or {}
+    if built_from.get("tree") != "clean" or built_from.get("commit") != source.get(
+        "commit"
+    ):
+        problems.append(
+            f"the package was built from commit {built_from.get('commit')} "
+            f"(tree {built_from.get('tree')}), not from this export's commit "
+            f"{source.get('commit')} with a clean tree"
+        )
+    languages = (packs.get("languages") or {}).get(TARGET) or {}
+    for code in sorted(set(languages) | set(package_versions)):
+        if languages.get(code) != package_versions.get(code):
+            problems.append(
+                f"{code}: the package says {languages.get(code)}, this tree says "
+                f"{package_versions.get(code)}"
+            )
+    files: dict[str, str] = packs.get("files") or {}
+    listed = {
+        rel: checksum
+        for rel, checksum in files.items()
+        if not rel.startswith("history/")
+    }
+    try:
+        in_tree = hook.collect_pack_files(tree)
+    except hook.PacksBuildError as error:
+        raise ExportRefused(f"PAIRING REFUSED: {error}") from None
+    for rel in sorted(set(listed) | set(in_tree)):
+        if rel not in in_tree:
+            problems.append(f"{rel}: in the package, not in this tree")
+        elif rel not in listed:
+            problems.append(f"{rel}: in this tree, not in the package")
+        elif hook.sha256(in_tree[rel]) != listed[rel]:
+            problems.append(f"{rel}: differs from this tree")
+    if hook.fingerprint(files) != packs.get("fingerprint"):
+        problems.append("fingerprint: does not match the listed checksums")
+    if problems:
+        shown = "\n  ".join(problems[:20])
+        more = f"\n  ... and {len(problems) - 20} more" if len(problems) > 20 else ""
+        raise ExportRefused(
+            f"PAIRING REFUSED: {manifest_path} does not describe these pack "
+            f"files:\n  {shown}{more}"
+        )
+    return {"version": str(packs["version"]), "fingerprint": str(packs["fingerprint"])}
+
+
+def require_packs_pairing(pairing: dict[str, str] | None) -> None:
+    """Refuse a push that does not state the package it pairs with.
+
+    Raises:
+        ExportRefused: unless ``--packs-manifest`` was given and checked.
+    """
+    if pairing is None:
+        raise ExportRefused(
+            "PUSH REFUSED: --push requires --packs-manifest, the manifest.json "
+            "of the legesher-packs build from this commit. Every published "
+            "revision states the package release it pairs with."
+        )
+
+
 def _require_hf_api() -> Any:
     """Import huggingface_hub lazily and return the ``HfApi`` class."""
     try:
@@ -1804,6 +1941,34 @@ def preflight_hub_auth() -> None:
             "Run `hf auth login` or set HF_TOKEN, then re-run."
         ) from None
     print(f"Hub auth ok: {who.get('name', '?')}")
+
+
+def require_unpublished_version(target_repo: str) -> None:
+    """Refuse to push a version the Hub already has a release tag for.
+
+    A push tags its revision with :data:`RELEASE_TAG`, and the package names
+    that tag as its dataset revision. Two revisions under one tag would let
+    the package's pairing point at files it was not built with.
+
+    Raises:
+        ExportRefused: if the tag exists, or the Hub's tags cannot be read.
+    """
+    api = _require_hf_api()()
+    try:
+        refs = api.list_repo_refs(target_repo, repo_type="dataset")
+    except Exception as error:  # hub raises several exception types here
+        if type(error).__name__ == "RepositoryNotFoundError":
+            return  # the first push creates the repository
+        raise ExportRefused(
+            f"PUSH REFUSED: cannot read the Hub's tags for {target_repo} "
+            f"({error}), so cannot tell whether {RELEASE_TAG} is published."
+        ) from None
+    if RELEASE_TAG in {tag.name for tag in refs.tags}:
+        raise ExportRefused(
+            f"PUSH REFUSED: {target_repo} already has a revision tagged "
+            f"{RELEASE_TAG}. A version is published once; bump DATASET_VERSION "
+            f"for a new release."
+        )
 
 
 def push_to_hub(out_dir: Path, target_repo: str) -> None:
@@ -1848,6 +2013,16 @@ def push_to_hub(out_dir: Path, target_repo: str) -> None:
     url = getattr(info, "commit_url", None)
     if url:
         print(f"commit:           {url}")
+    # The release tag names this revision on the Hub, so the package's
+    # dataset_revision resolves to exactly these files. No message: a tag
+    # message is as public as the commit's, and the tag name says it all.
+    api.create_tag(
+        repo_id=target_repo,
+        repo_type="dataset",
+        tag=RELEASE_TAG,
+        revision=revision,
+    )
+    print(f"tag:              {RELEASE_TAG}")
 
 
 def main() -> int:
@@ -1872,6 +2047,15 @@ def main() -> int:
         help=(
             f"push destination (default {DEFAULT_TARGET_REPO}). Anything else "
             f"must be repeated verbatim in {TARGET_OVERRIDE_ENV_VAR}"
+        ),
+    )
+    parser.add_argument(
+        "--packs-manifest",
+        type=Path,
+        help=(
+            "manifest.json of the legesher-packs build from this commit; the "
+            "export checks it against the pack files and states the pairing. "
+            "Required with --push"
         ),
     )
     parser.add_argument(
@@ -1919,6 +2103,11 @@ def main() -> int:
     # false the exact claim the gate exists to protect.
     source = git_describe(_I18N_ROOT)
     pack_licenses = check_license_consistency(locales)
+    pairing = (
+        pair_with_packs(args.packs_manifest, source, package_versions)
+        if args.packs_manifest
+        else None
+    )
 
     # Not gated on --push: the card links its banner relatively, so a missing
     # image is a broken picture at the top of the page on EVERY export, not
@@ -1934,7 +2123,9 @@ def main() -> int:
         require_intended_target(args.target_repo)
         require_reproducible_source(source)
         require_license_agreement(pack_licenses)
+        require_packs_pairing(pairing)
         preflight_hub_auth()
+        require_unpublished_version(args.target_repo)
         # The runbook has always said determinism should be verified for any
         # revision that will be published. A push makes that mechanical rather
         # than remembered.
@@ -1997,6 +2188,11 @@ def main() -> int:
                 "exceptions are called in each natural language."
             ),
             "source": source,
+            # The legesher-packs release built from the same pack files: its
+            # version and its manifest's fingerprint, which a reader can
+            # compare with the installed package's. Null for an export that
+            # was not given the package's manifest; never null on the Hub.
+            "legesher_packs": pairing,
             "toolchain": {
                 "pyarrow": pyarrow.__version__,
                 "python": f"{sys.version_info.major}.{sys.version_info.minor}",

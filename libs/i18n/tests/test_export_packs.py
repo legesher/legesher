@@ -549,12 +549,13 @@ def test_the_release_block_carries_the_provenance_a_reader_needs() -> None:
 
     assert (
         "| Release | Languages supported | Target | Versions "
-        "| License | `legesher-i18n` | Commit |"
+        "| License | `legesher-packs` | `legesher-i18n` | Commit |"
     ) in header
     row = (
         f"| `{export_packs.DATASET_VERSION}` | {len(locales)} "
         f"| `{export_packs.TARGET}` | `{export_packs.VERSIONS[0]}`-"
-        f"`{export_packs.VERSIONS[-1]}` | Apache-2.0 | `0.0.0` | `{'0' * 12}` |"
+        f"`{export_packs.VERSIONS[-1]}` | Apache-2.0 | not paired | `0.0.0` "
+        f"| `{'0' * 12}` |"
     )
     assert row in header, f"release block not rendered from the manifest: {row}"
 
@@ -565,6 +566,19 @@ def test_the_release_block_carries_the_provenance_a_reader_needs() -> None:
     assert card.count(export_packs.DATASET_VERSION) == 2, (
         "the release number belongs in the table and the citation, nowhere else"
     )
+
+
+def test_the_release_block_names_the_package_it_pairs_with() -> None:
+    """The card is one of the three places that state the pairing."""
+    locales = export_packs.pack_locales()
+    manifest = _manifest(locales)
+    manifest["legesher_packs"] = {"version": "7.8.9", "fingerprint": "sha256:x"}
+    card = export_packs.render_card(
+        manifest, {"MIT": 1}, _locale_rows(locales), _term_rows()
+    )
+    header = card.split("## Languages")[0]
+    assert "| Apache-2.0 | `7.8.9` | `0.0.0` |" in header
+    assert "not paired" not in card
 
 
 def test_the_category_table_counts_the_rows_it_was_given() -> None:
@@ -1311,7 +1325,12 @@ def test_main_wires_every_push_gate_and_pushes_last(
 
         return _fn
 
+    pairing = {"version": "0.1.0", "fingerprint": "sha256:" + "0" * 64}
+    monkeypatch.setattr(export_packs, "pair_with_packs", _record("pair", pairing))
     monkeypatch.setattr(export_packs, "preflight_hub_auth", _record("auth"))
+    monkeypatch.setattr(
+        export_packs, "require_unpublished_version", _record("unpublished")
+    )
     monkeypatch.setattr(export_packs, "push_to_hub", _record("push"))
     monkeypatch.setenv(export_packs.PUSH_ENV_VAR, "1")
     monkeypatch.setattr(
@@ -1328,14 +1347,21 @@ def test_main_wires_every_push_gate_and_pushes_last(
         "--push",
         "--governance-signoff",
         export_packs.GOVERNANCE_TICKET,
+        "--packs-manifest",
+        str(tmp_path / "manifest.json"),
     ]
     with mock.patch.object(sys, "argv", argv):
         assert export_packs.main() == 0
 
-    assert called == ["auth", "push"], (
-        "auth must be proven before the export, and the push must come last -- "
-        f"after the determinism check, not before it. Got {called}"
+    assert called == ["pair", "auth", "unpublished", "push"], (
+        "the pairing and auth must be proven before the export, the Hub's tags "
+        "read once auth is, and the push must come last -- after the "
+        f"determinism check, not before it. Got {called}"
     )
+    # The pairing reaches the published manifest and the card.
+    published = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert published["legesher_packs"] == pairing
+    assert "| `0.1.0` |" in (out / "README.md").read_text(encoding="utf-8")
     # --push forces the determinism proof on, whether or not it was asked for.
     assert (out.parent / f"{out.name}-verify").exists()
 
@@ -1367,13 +1393,27 @@ def test_the_push_never_changes_visibility_and_cites_no_internal_ticket() -> Non
         def create_repo(self, **kwargs: object) -> None:
             recorded["create"] = kwargs
 
-        def upload_folder(self, **kwargs: object) -> None:
+        def upload_folder(self, **kwargs: object) -> object:
             recorded.update(kwargs)
+            return mock.Mock(oid="f" * 40, commit_url=None)
+
+        def create_tag(self, **kwargs: object) -> None:
+            recorded["tag"] = kwargs
 
     with mock.patch.object(export_packs, "_require_hf_api", lambda: lambda: _Api()):
         export_packs.push_to_hub(Path("/tmp/nowhere"), export_packs.DEFAULT_TARGET_REPO)
 
     assert not TICKET.search(str(recorded["commit_message"]))
+
+    # The revision just uploaded carries the release tag, so the package's
+    # dataset_revision names exactly these files. No tag message: it would be
+    # as public as the commit's.
+    assert recorded["tag"] == {
+        "repo_id": export_packs.DEFAULT_TARGET_REPO,
+        "repo_type": "dataset",
+        "tag": export_packs.RELEASE_TAG,
+        "revision": "f" * 40,
+    }
 
     # Private-first, always. Going public stays a deliberate act on the Hub,
     # so no invocation of this script can publish a private dataset.
@@ -1787,6 +1827,203 @@ def test_null_version_added_ranks_by_the_shared_resolution(
 # ja and si 3.13+ tiers (tests/interpreter_gaps.py). One rule, applied here to
 # each test, module-level or in a class, that takes one of the fixtures that
 # run the export, rather than a marker on each test.
+# -- the pairing with legesher-packs ---------------------------------------
+
+
+def test_a_push_without_the_packs_manifest_is_refused() -> None:
+    with pytest.raises(export_packs.ExportRefused, match="--packs-manifest"):
+        export_packs.require_packs_pairing(None)
+    export_packs.require_packs_pairing({"version": "0.1.0", "fingerprint": "x"})
+
+
+class _Refs:
+    def __init__(self, *names: str) -> None:
+        self.tags = [mock.Mock(name=n) for n in names]
+        for tag, name in zip(self.tags, names, strict=True):
+            tag.name = name
+
+
+def _hub(refs: object) -> object:
+    class _Api:
+        def list_repo_refs(self, *_a: object, **_k: object) -> object:
+            if isinstance(refs, Exception):
+                raise refs
+            return refs
+
+    return lambda: lambda: _Api()
+
+
+def test_a_version_the_hub_already_tagged_is_refused() -> None:
+    with mock.patch.object(
+        export_packs, "_require_hf_api", _hub(_Refs("x", export_packs.RELEASE_TAG))
+    ):
+        with pytest.raises(export_packs.ExportRefused, match="already has a revision"):
+            export_packs.require_unpublished_version(export_packs.DEFAULT_TARGET_REPO)
+
+
+def test_an_untagged_version_passes_and_a_new_repository_has_no_tags() -> None:
+    older = f"{export_packs.TAG_PREFIX}0.0.1"
+    with mock.patch.object(export_packs, "_require_hf_api", _hub(_Refs(older))):
+        export_packs.require_unpublished_version(export_packs.DEFAULT_TARGET_REPO)
+
+    class RepositoryNotFoundError(Exception):
+        pass
+
+    with mock.patch.object(
+        export_packs, "_require_hf_api", _hub(RepositoryNotFoundError("404"))
+    ):
+        export_packs.require_unpublished_version(export_packs.DEFAULT_TARGET_REPO)
+
+
+def test_tags_that_cannot_be_read_refuse_rather_than_pass() -> None:
+    with mock.patch.object(
+        export_packs, "_require_hf_api", _hub(ConnectionError("offline"))
+    ):
+        with pytest.raises(export_packs.ExportRefused, match="cannot read the Hub"):
+            export_packs.require_unpublished_version(export_packs.DEFAULT_TARGET_REPO)
+
+
+def _combining_locale() -> str:
+    """A registered locale whose 3.10 keywords carry a combining mark."""
+    import unicodedata
+
+    import yaml
+
+    for code in export_packs.pack_locales():
+        tier = (
+            export_packs.PACKS_DIR
+            / code
+            / f"legesher_i18n_python_{code}"
+            / "packs"
+            / "3.10.yml"
+        )
+        words = (yaml.safe_load(tier.read_text(encoding="utf-8")) or {}).get(
+            "keywords"
+        ) or {}
+        if any(
+            unicodedata.category(ch) in ("Mn", "Mc")
+            for word in words.values()
+            for ch in str(word)
+        ):
+            return code
+    raise AssertionError("no registered pack has a keyword with a combining mark")
+
+
+@pytest.fixture(scope="module")
+def packs_manifest(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, dict]:
+    """A legesher-packs manifest of this tree, written by the package's own hook."""
+    hook = export_packs._packs_build_hook()
+    tree = export_packs.PACKS_TREE
+    manifest = hook.build_manifest(
+        version="0.1.0",
+        source=tree,
+        packs=hook.collect_pack_files(tree),
+        history={},
+        generation=None,
+    )
+    path = tmp_path_factory.mktemp("packs") / "manifest.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    return path, manifest
+
+
+def _versions() -> dict[str, str]:
+    return {
+        code: export_packs.read_package_version(code)
+        for code in export_packs.pack_locales()
+    }
+
+
+def _write(tmp_path: Path, manifest: dict) -> Path:
+    path = tmp_path / "manifest.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    return path
+
+
+def test_the_package_built_from_this_tree_pairs(packs_manifest) -> None:
+    path, manifest = packs_manifest
+    if manifest["source"]["tree"] != "clean":
+        pytest.skip("the pack tree has local changes; the pairing needs a clean one")
+    pairing = export_packs.pair_with_packs(
+        path, {"commit": manifest["source"]["commit"]}, _versions()
+    )
+    assert pairing == {"version": "0.1.0", "fingerprint": manifest["fingerprint"]}
+
+
+def test_a_pack_file_that_differs_from_the_tree_is_refused(
+    packs_manifest, tmp_path: Path
+) -> None:
+    """A word changed in a combining-mark script, in a copy of the tree."""
+    import shutil
+
+    path, manifest = packs_manifest
+    code = _combining_locale()
+    tree = tmp_path / "language-packs"
+    shutil.copytree(export_packs.PACKS_TREE, tree)
+    rel = f"python/{code}/legesher_i18n_python_{code}/packs/3.10.yml"
+    target = tree / rel
+    text = target.read_text(encoding="utf-8")
+    target.write_text(text.replace(":", ": ", 1) + "# \u0939\u093f\n", encoding="utf-8")
+    with pytest.raises(export_packs.ExportRefused, match=f"{rel}: differs"):
+        export_packs.pair_with_packs(
+            path, {"commit": manifest["source"]["commit"]}, _versions(), tree=tree
+        )
+
+
+@pytest.mark.parametrize(
+    "change, problem",
+    [
+        (lambda m: m.update(package="legesher-i18n"), "not a legesher-packs manifest"),
+        (
+            lambda m: m["source"].update(commit="0" * 40),
+            "not from this export's commit",
+        ),
+        (lambda m: m["source"].update(tree="dirty"), "with a clean tree"),
+        (lambda m: m.update(fingerprint="sha256:" + "0" * 64), "fingerprint"),
+        (
+            lambda m: m["files"].pop(
+                sorted(r for r in m["files"] if "/packs/" in r)[0]
+            ),
+            "in this tree, not in the package",
+        ),
+        (
+            lambda m: m["languages"]["python"].update(
+                {sorted(m["languages"]["python"])[0]: "9.9.9"}
+            ),
+            "the package says 9.9.9",
+        ),
+    ],
+)
+def test_a_manifest_that_does_not_describe_this_tree_is_refused(
+    packs_manifest, tmp_path: Path, change, problem
+) -> None:
+    _, manifest = packs_manifest
+    changed = json.loads(json.dumps(manifest))
+    change(changed)
+    with pytest.raises(export_packs.ExportRefused, match=problem):
+        export_packs.pair_with_packs(
+            _write(tmp_path, changed),
+            {"commit": manifest["source"]["commit"]},
+            _versions(),
+        )
+
+
+def test_history_files_are_the_packages_alone(packs_manifest, tmp_path: Path) -> None:
+    """The dataset carries no history, so history entries are not compared."""
+    _, manifest = packs_manifest
+    if manifest["source"]["tree"] != "clean":
+        pytest.skip("the pack tree has local changes; the pairing needs a clean one")
+    hook = export_packs._packs_build_hook()
+    changed = json.loads(json.dumps(manifest))
+    changed["files"]["history/python/xx.json"] = "sha256:" + "1" * 64
+    changed["fingerprint"] = hook.fingerprint(changed["files"])
+    pairing = export_packs.pair_with_packs(
+        _write(tmp_path, changed),
+        {"commit": manifest["source"]["commit"]},
+        _versions(),
+    )
+    assert pairing["fingerprint"] == changed["fingerprint"]
+
+
 _EVERY_TIER_FIXTURES = frozenset({"rows", "exported", "terminology"})
 
 
