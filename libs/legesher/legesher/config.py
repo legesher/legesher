@@ -207,13 +207,26 @@ _LANGUAGE_CODE = re.compile(r"^[a-z]{2,3}\Z")
 
 
 def usable_pack_versions(value: object) -> tuple[dict[str, str], str | None]:
-    """A ``pack_versions`` value as every reader uses it: ``(entries, None)``,
-    or ``({}, problem)`` when it cannot be read. A bad section never makes
-    the rest of the file unusable; it is not used, and the reader says why."""
-    try:
-        return pack_versions_section(value), None
-    except ValueError as e:
-        return {}, str(e)
+    """A ``pack_versions`` value as every reader uses it: ``(entries,
+    problem)``. Each entry that can be read is used; the ones that cannot
+    are left out, and ``problem`` says which and why (None when every entry
+    reads). A section that is not a mapping gives no entries. A bad entry
+    never makes the rest of the file unusable."""
+    if value is None:
+        return {}, None
+    if not isinstance(value, dict):
+        try:
+            pack_versions_section(value)
+        except ValueError as e:
+            return {}, str(e)
+    entries: dict[str, str] = {}
+    problems: list[str] = []
+    for language, release in value.items():  # type: ignore[union-attr]
+        try:
+            entries.update(pack_versions_section({language: release}))
+        except ValueError as e:
+            problems.append(str(e))
+    return entries, ("; ".join(problems) or None)
 
 
 def pack_versions_section(value: object) -> dict[str, str]:
@@ -377,9 +390,7 @@ def shadowed_project_configs(start: Path | None = None) -> list[Path]:
     return shadowed
 
 
-def parse_config_text(
-    text: str, *, user: bool = False
-) -> tuple[dict | None, str | None]:
+def parse_config_text(text: str) -> tuple[dict | None, str | None]:
     """A config file's text as every reader uses it.
 
     Returns ``(data, None)`` for a usable file, read through
@@ -388,9 +399,8 @@ def parse_config_text(
     too deeply to read, not a mapping, or holding a value that fails
     validation. A file left out neither sets nor hides anything.
 
-    ``user`` marks the user-level file: the sections only a project file is
-    read for (``PROJECT_ONLY_SECTIONS``) are dropped before validation, so
-    one it holds by mistake can neither be used nor make the file unusable.
+    A ``pack_versions`` entry that cannot be read never makes the file
+    unusable (``usable_pack_versions``).
     """
     try:
         raw = yaml.safe_load(text)
@@ -401,10 +411,6 @@ def parse_config_text(
         return {}, None
     if not isinstance(raw, dict):
         return None, f"it is not a YAML mapping (found {type(raw).__name__})"
-    if user:
-        raw = {
-            key: value for key, value in raw.items() if key not in PROJECT_ONLY_SECTIONS
-        }
     try:
         data = normalize_config_data(raw)
         LegesherConfig.from_dict(data)
@@ -445,8 +451,7 @@ def language_named_in(text: str) -> tuple[str | None, str | None]:
 def read_config_file(config_path: Path | None) -> tuple[dict | None, str | None]:
     """A config file on disk as every reader uses it (``parse_config_text``).
 
-    ``(None, None)`` when there is no file. The user-level file, through any
-    link, is read as one (``parse_config_text``'s ``user``).
+    ``(None, None)`` when there is no file.
     """
     if config_path is None or not config_path.is_file():
         return None, None
@@ -455,7 +460,7 @@ def read_config_file(config_path: Path | None) -> tuple[dict | None, str | None]
     except (OSError, ValueError) as e:
         reason = " ".join(str(e).split())
         return None, f"it cannot be read ({reason})"
-    return parse_config_text(text, user=is_user_config(config_path))
+    return parse_config_text(text)
 
 
 #: Files already reported as left out in this process, so a command that

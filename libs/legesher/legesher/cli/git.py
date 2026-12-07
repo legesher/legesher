@@ -22,15 +22,18 @@ import sys
 from pathlib import Path
 
 import click
+import yaml
 
 from legesher.pack_version_check import installed_pack_versions
 from legesher.config import (
+    CONFIG_RELATIVE_PATH,
     LegesherConfig,
     find_project_config,
     home_is_the_repository,
     is_user_config,
     read_config_file,
     shadowed_project_configs,
+    usable_pack_versions,
     user_config_path,
 )
 from legesher_core.transformer import TokenTranslator
@@ -379,7 +382,21 @@ def git_setup(
         if not use_global:
             # The release the project's code in this language is written in
             # (CORE-1893), as `legesher init` records it. An entry already
-            # there is never changed: only `legesher migrate` moves it.
+            # there is never changed: only `legesher migrate` moves it, so a
+            # section with an entry that cannot be read stops setup here.
+            problem = _unreadable_pack_versions(repo_root / CONFIG_RELATIVE_PATH)
+            if problem is not None:
+                click.echo(
+                    f"✗ Cannot use pack_versions in {repo_root / CONFIG_RELATIVE_PATH}: "
+                    f"{problem}.",
+                    err=True,
+                )
+                click.echo(
+                    "\nHint: Fix the entry (quote a code YAML reads as a word, "
+                    "such as 'no'), then run setup again.",
+                    err=True,
+                )
+                sys.exit(1)
             for code, release in installed_pack_versions([language]).items():
                 config.pack_versions.setdefault(code, release)
 
@@ -594,6 +611,18 @@ def git_status():
         logger.error(f"Error checking git status: {e}", exc_info=True)
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
+
+
+def _unreadable_pack_versions(config_path: Path) -> str | None:
+    """Why a project file's ``pack_versions`` has entries that cannot be
+    read, or None (no file, no section, or every entry reads)."""
+    try:
+        raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, yaml.YAMLError, RecursionError):
+        return None
+    if not isinstance(raw, dict):
+        return None
+    return usable_pack_versions(raw.get("pack_versions"))[1]
 
 
 def _filter_config(mode: str, scope: str | None = None) -> str | None:

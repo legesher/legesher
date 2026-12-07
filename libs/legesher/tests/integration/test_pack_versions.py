@@ -646,3 +646,31 @@ def test_the_merge_takes_pack_versions_from_the_project_file_only():
     assert "pack_versions" not in merge_config_data(user, {"language": "hi"})
     project = {"pack_versions": {"hi": "0.0.1"}}
     assert merge_config_data(user, project)["pack_versions"] == {"hi": "0.0.1"}
+
+
+def test_one_bad_entry_leaves_the_others_in_use(repo):
+    first = MARKED[0]
+    config_path(repo).parent.mkdir(exist_ok=True)
+    config_path(repo).write_text(
+        f"language: {first}\npack_versions:\n  {first}: 0.0.1\n  no: 0.0.3\n",
+        encoding="utf-8",
+    )
+    assert LegesherConfig.load().pack_versions == {first: "0.0.1"}
+    listed = legesher("config", "list")
+    assert f"pack_versions.{first} = 0.0.1" in listed.output
+    assert "pack_versions.False" not in listed.output
+    assert "Note:" in listed.output and "in quotes, such as 'no'" in listed.output
+
+
+def test_setup_and_set_refuse_a_section_with_an_entry_they_cannot_read(repo):
+    first, second = MARKED[0], MARKED[1]
+    config_path(repo).parent.mkdir(exist_ok=True)
+    text = f"language: {first}\npack_versions:\n  {first}: 0.0.1\n  no: 0.0.3\n"
+    config_path(repo).write_text(text, encoding="utf-8")
+    setup = legesher("git", "setup", "--language", second, ok=False)
+    assert setup.exit_code == 1
+    assert "Cannot use pack_versions" in setup.output
+    refused = legesher("config", "set", f"pack_versions.{second}", "0.0.2", ok=False)
+    assert refused.exit_code == 1
+    assert "entries that cannot be read" in refused.output
+    assert config_path(repo).read_text(encoding="utf-8") == text
