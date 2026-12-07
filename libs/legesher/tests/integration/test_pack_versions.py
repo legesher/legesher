@@ -31,7 +31,7 @@ from legesher_i18n.language_registry import get_active_language_codes, get_langu
 
 from legesher import pack_version_check
 from legesher.cli.main import cli
-from legesher.config import LegesherConfig
+from legesher.config import LegesherConfig, merge_config_data
 from tests.interpreter_gaps import xfail_if_return_hop_is_inert
 
 try:
@@ -593,3 +593,11 @@ def test_the_filter_process_warns_once_and_serves(repo, check_on, capsys):
     err = capsys.readouterr().err
     assert err.count("legesher-filter: warning:") == 1
     assert f"--lang {language} --to {released(language)}" in err
+
+
+def test_the_merge_takes_pack_versions_from_the_project_file_only():
+    """The rule itself, for any caller that merges two files' data."""
+    user = {"language": "he", "pack_versions": {"he": "1.2.3"}}
+    assert "pack_versions" not in merge_config_data(user, {"language": "hi"})
+    project = {"pack_versions": {"hi": "0.0.1"}}
+    assert merge_config_data(user, project)["pack_versions"] == {"hi": "0.0.1"}
