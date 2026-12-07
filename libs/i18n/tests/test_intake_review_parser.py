@@ -586,7 +586,7 @@ def test_the_same_file_from_another_pr_is_another_session(
         text,
         "si",
         conn,
-        pull_request=pr(url="https://github.com/legesher/language-packs/pull/401"),
+        pull_request=pr(url="https://github.com/legesher/in-your-language/pull/401"),
     ).bundle
     assert session_uid(canonicalize(one)) != session_uid(canonicalize(other))
 

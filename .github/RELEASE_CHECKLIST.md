@@ -186,7 +186,7 @@ The TestPyPI rehearsal runs the same sequence first, so it would surface there.
 Do not dispatch the `all-language-packs`, `i18n-python-*` or `vs-code` targets, although
 the dropdown still offers them. The language packs are not published from this
 repository: they will be published later, from the
-`legesher/language-packs` repository. `legesher-vs-code` is not published to PyPI.
+`legesher/in-your-language` repository. `legesher-vs-code` is not published to PyPI.
 
 ### TestPyPI first
 

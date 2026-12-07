@@ -229,8 +229,8 @@ def test_missing_locale_code_is_a_parse_error(db_path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# The field sequence is checked against a dated copy of the live form in
-# legesher/language-packs. Copying the form by hand is how the "Other"
+# The field sequence is checked against a dated copy of the form as it was
+# last offered in legesher/in-your-language. Copying the form by hand is how the "Other"
 # language input went missing and every real submission was refused.
 # ---------------------------------------------------------------------------
 

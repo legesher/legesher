@@ -50,6 +50,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- **i18n**: the contribution repository is `legesher/in-your-language`. It was
+  renamed from `legesher/language-packs`, and the old address redirects, so
+  links in reviews already submitted keep working. Every pack's `REFERENCE.md`
+  review template now links to the new name. The Hugging Face dataset
+  `legesher/language-packs` keeps its name.
 - **docs**: the READMEs state the rule for a name spelled like a word of a
   language pack: the word is exactly as reserved as the English word it
   stands for, so a hard keyword's word (Swedish `i` for `in`) cannot be a

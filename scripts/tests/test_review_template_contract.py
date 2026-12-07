@@ -531,10 +531,10 @@ def test_sections_are_the_same_in_every_language(templates, code: str) -> None:
 
 
 @pytest.mark.parametrize("code", CODES)
-def test_footer_points_at_language_packs_not_the_yaml(templates, code: str) -> None:
+def test_footer_points_at_in_your_language_not_the_yaml(templates, code: str) -> None:
     text = templates[code]
     assert "Edit `legesher_i18n_python_" not in text
-    assert "https://github.com/legesher/language-packs/blob/main/REVIEWING.md" in text
+    assert "https://github.com/legesher/in-your-language/blob/main/REVIEWING.md" in text
     bcp47 = REGISTRY[code]["bcp47"]
     assert f"`reviews/{bcp47}/{bcp47}-<your-github-username>.md`" in text
     assert "leave the first line of the file and" in text
@@ -930,7 +930,7 @@ def test_a_verdict_on_an_inherited_dialect_row_is_evidence_for_the_dialect(
         text,
         template_text=template,
         path="reviews/es-MX/es-MX-reviewer.md",
-        pull_request=PullRequest("https://github.com/legesher/language-packs/pull/9", 9, "reviewer"),
+        pull_request=PullRequest("https://github.com/legesher/in-your-language/pull/9", 9, "reviewer"),
         conn=conn,
     ).bundle
     assert bundle["locale"] == "es-MX"

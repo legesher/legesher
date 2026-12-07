@@ -6,7 +6,7 @@ Registered on the main ``legesher-i18n`` group by ``legesher_i18n.cli``:
 * ``import-issue <url-or-json-file>`` — the Stage-0 lane (issue-form emoji
   notation); a URL is fetched with ``gh issue view``.
 * ``import-review-file <path> --pull-request <url-or-json-file>``: the
-  markdown review lane: one review file from a merged language-packs pull
+  markdown review lane: one review file from a merged in-your-language pull
   request (CORE-2508).
 * ``check-review-files <path>...``: the mechanical gate on a review pull
   request, no database and no salt: one report naming every failing row.
@@ -835,7 +835,7 @@ def import_review_file(
     sync: bool,
     before_merge: bool,
 ) -> None:
-    """Import one markdown review file from a merged language-packs pull request.
+    """Import one markdown review file from a merged in-your-language pull request.
 
     The file is read from git at the commit the pull request merged (its head,
     with --before-merge), never from the working tree: a later pull request to

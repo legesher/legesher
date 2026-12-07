@@ -7,8 +7,8 @@
 > per submission. If you are looking for how to contribute a translation, start
 > with [`REVIEWING.md`](../REVIEWING.md).
 >
-> It is published openly on purpose: `REVIEWING.md` and the issue forms promise
-> contributors that a human screens every submission before it becomes visible,
+> It is published openly on purpose: `REVIEWING.md` promises contributors that
+> a human screens every submission before it becomes visible,
 > and that promise should be auditable rather than taken on trust.
 
 Automated submission screening does not exist yet. Until it does, **the
@@ -23,8 +23,9 @@ week with an empty queue still ends with the queue checked.
 
 ## The queue
 
-Community submissions arrive as GitHub issues from four forms, each carrying
-`contrib:localization`:
+Until the issue forms were archived, community submissions arrived as GitHub
+issues from four forms, each carrying `contrib:localization`. Issues already
+filed are handled as described below:
 
 | form | what lands | intake shape |
 | --- | --- | --- |
@@ -38,7 +39,7 @@ write corpus rows, so they need consent recorded and a reply, nothing more.
 Flags write no options; they route to native review and are tracked to a
 resolution on the option.
 
-Reviews also arrive as **pull requests** to `legesher/language-packs` that add a
+New reviews arrive as **pull requests** to `legesher/in-your-language` that add a
 file under `reviews/<tag>/`: a markdown review (the language's
 `reference/<tag>.md` template, filled in) or a JSON bundle. Merging such a pull
 request accepts the file as evidence; it never writes the corpus. The import
@@ -46,14 +47,14 @@ below is what records it, once, after the merge. List the merged review pull
 requests not yet imported:
 
 ```bash
-gh pr list -R legesher/language-packs --state merged --limit 100 \
+gh pr list -R legesher/in-your-language --state merged --limit 100 \
   --search "-label:contrib:imported" --json url,author,files \
   --jq '.[] | select([.files[].path | select(startswith("reviews/") and . != "reviews/README.md")] | length > 0)
         | "\(.url)  \(.author.login)  \([.files[].path | select(startswith("reviews/"))] | join(" "))"'
 ```
 
 The list filters on the `contrib:imported` label, which `--reply` applies after
-an import. The label must exist in `legesher/language-packs` first: until it
+an import. The label must exist in `legesher/in-your-language` first: until it
 does, the filter excludes nothing (every merged review pull request stays on
 the list; re-importing one is a harmless `duplicate`), and the reply's label
 step fails after its comment has posted.
@@ -130,7 +131,7 @@ uv run legesher-i18n import-review-file <checkout>/reviews/<tag>/<file>.md \
   --pull-request <merged-pull-request-url> --db build/translations_v2.db
 ```
 
-`import-review-file` takes the path of the review in a language-packs checkout
+`import-review-file` takes the path of the review in an in-your-language checkout
 that has fetched the merge, and reads the file **from git at the commit the pull
 request merged**, never from the working tree: a later pull request to the same
 file, or a maintainer edit, is not recorded under this one. The file must be one
@@ -165,7 +166,11 @@ triage sort key, not a verdict: everything is quarantined either way.
 What matters beyond the flags is the contract the importer honours:
 
 - Import is idempotent. Re-running over the same issue writes nothing new
-  (bundle digests are content-addressed).
+  (bundle digests are content-addressed). One exception: an issue imported
+  while the repository was named `legesher/language-packs` was recorded under
+  that address, and the address is part of the digest. Importing it again
+  records a second session. Check for the `contrib:imported` label before
+  importing an issue opened before the rename.
 - Nothing it writes is visible to rankings, and nothing it writes is included
   in a corpus export, until step 4 clears it.
 - Contact details never enter the database from a public issue. Contributors
@@ -300,4 +305,4 @@ so the contributor-facing promise never describes a process that is no longer
 what happens.
 
 Until then, if a week is missed, the honest fix is to walk the queue late, not
-to quietly widen the cadence the forms promise.
+to quietly widen the cadence the guide promises.

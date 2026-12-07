@@ -11,6 +11,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The review templates, the intake docstrings and
+  `docs/intake-moderation-runbook.md` name the contribution repository
+  `legesher/in-your-language`. It was renamed from `legesher/language-packs`,
+  and the old address redirects, so issue links recorded by earlier imports
+  still resolve. An issue imported under the old name and imported again is
+  recorded as a second session; the moderation runbook says how to avoid it.
+  The guide text no longer describes the issue forms as open. The Hugging
+  Face dataset `legesher/language-packs` keeps its name.
 - `scripts/README.md` describes the scripts that exist. It described a
   pipeline whose last step called a script that is no longer in the
   repository. The docstring of `scripts/extract_python_content.py` says what
