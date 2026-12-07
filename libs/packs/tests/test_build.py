@@ -183,23 +183,30 @@ def test_the_manifest_says_clean_only_when_every_file_equals_its_commit(built):
     """Raw bytes against the committed blobs, as git would not show them.
 
     A checkout whose line endings git converted, or a pack file changed and
-    not committed, must read as dirty; a release can then refuse it.
+    not committed, must read as dirty; a pack file not committed at all names
+    no commit. A release can then refuse either.
     """
     head = _git("rev-parse", "HEAD").strip()
-    assert built.wheel.manifest["source"]["commit"] == head
+    shipped = built.wheel.under(PACKS)
     tree_in_repo = TREE.relative_to(REPO_ROOT).as_posix()
     names = sorted(built.wheel.manifest["files"])
     request = "".join(f"HEAD:{tree_in_repo}/{name}\n" for name in names)
     batch = _git("cat-file", "--batch", binary=True, stdin=request.encode("utf-8"))
-    differing = []
+    untracked, differing = [], []
     for name in names:
         header, batch = batch.split(b"\n", 1)
+        if header.endswith(b" missing"):
+            untracked.append(name)
+            continue
         size = int(header.split()[2])
         committed, batch = batch[:size], batch[size + 1 :]
-        if built.wheel.under(PACKS)[name] != committed:
+        if shipped[name] != committed:
             differing.append(name)
-    expected = "dirty" if differing else "clean"
-    assert built.wheel.manifest["source"]["tree"] == expected, differing[:5]
+    if untracked:
+        expected = {"commit": None, "tree": None}
+    else:
+        expected = {"commit": head, "tree": "dirty" if differing else "clean"}
+    assert built.wheel.manifest["source"] == expected, (untracked or differing)[:5]
 
 
 def test_a_build_without_inputs_records_no_generation_history_or_dataset_revision(

@@ -19,6 +19,7 @@ interpreter older than a pack's newest identifier character needs (the ``si``
 and ``ja`` 3.13 tiers on 3.10 to 3.12), those tiers do not load from either
 side. That language's comparison is a strict expected failure there, decided
 from the pack files, the same ledger as ``libs/i18n/tests/interpreter_gaps.py``.
+A load error on any other tier fails ``test_only_the_interpreter_gap_...``.
 """
 
 from __future__ import annotations
@@ -72,6 +73,28 @@ def _language_case(code: str):
 
 
 LANGUAGE_CASES = [_language_case(code) for code in CODES]
+
+
+def _gap_tiers() -> set[tuple[str, str]]:
+    """``(code, tier)`` pairs this interpreter cannot load, from the pack files.
+
+    A tier loads through every older tier it extends, so a character in any
+    of them counts.
+    """
+    gap = set()
+    for code in CODES:
+        packs = module_dir(TREE, code) / "packs"
+        text = ""
+        for tier in _tier_versions(packs):
+            text += (packs / f"{tier}.yml").read_text(encoding="utf-8")
+            needed = interpreter_needed_for_identifier(text)
+            if needed is not None and sys.version_info[:2] < needed:
+                gap.add((code, tier))
+    return gap
+
+
+#: The only tiers allowed to fail to load, on either side.
+GAP_TIERS = _gap_tiers()
 SECTIONS = (
     "keywords",
     "builtins",
@@ -238,7 +261,7 @@ def tree_packs() -> dict[str, dict]:
         for tier in _tier_versions(source / "packs"):
             try:
                 pack = loader.load(code, TARGET, tier, enforce_min_interpreter=False)
-            except Exception as error:  # the interpreter gap; see the module doc
+            except Exception as error:  # only GAP_TIERS may; a test checks
                 packs[code][tier] = {"error": f"{type(error).__name__}: {error}"}
                 continue
             packs[code][tier] = {
@@ -258,6 +281,23 @@ def _under(path: str, root: str) -> bool:
     return Path(path).resolve().is_relative_to(Path(root).resolve())
 
 
+@pytest.mark.parametrize("side", ["both", "package_only", "tree"])
+def test_only_the_interpreter_gap_keeps_a_tier_from_loading(probes, tree_packs, side):
+    """Every tier loads, except those the pack files say this interpreter cannot read."""
+    tiers = (
+        {code: entry["tiers"] for code, entry in probes[side]["languages"].items()}
+        if side != "tree"
+        else tree_packs
+    )
+    unexpected = sorted(
+        f"{code} {tier}: {pack['error']}"
+        for code, by_tier in tiers.items()
+        for tier, pack in by_tier.items()
+        if "error" in pack and (code, tier) not in GAP_TIERS
+    )
+    assert not unexpected, "\n".join(unexpected)
+
+
 def test_with_both_present_every_pack_file_comes_from_the_package(probes):
     report = probes["both"]
     wrong = sorted(
@@ -274,8 +314,14 @@ def test_with_both_present_every_pack_file_comes_from_the_package(probes):
             for file in pack.get("files", ())
             if not _under(file, report["packs_root"])
         ]
+        + [
+            f"{code} {tier}: did not load ({pack['error']})"
+            for code, entry in report["languages"].items()
+            for tier, pack in entry["tiers"].items()
+            if "error" in pack and (code, tier) not in GAP_TIERS
+        ]
     )
-    assert not wrong, "not from legesher-packs:\n" + "\n".join(wrong)
+    assert not wrong, "not loaded from legesher-packs:\n" + "\n".join(wrong)
 
 
 def test_without_the_bundled_copy_every_registered_language_loads(probes, tree_packs):

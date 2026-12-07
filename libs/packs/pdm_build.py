@@ -58,9 +58,6 @@ _RELEASE_NUMBER = re.compile(r"\d+\.\d+\.\d+")
 #: Files directly under a target folder that ship beside the packs.
 _TARGET_FILES = ("version-index.yml",)
 
-#: What the source package may hold; the build adds everything else.
-_SOURCE_PACKAGE_FILES = ("__init__.py", "__pycache__")
-
 
 class PacksBuildError(RuntimeError):
     """The pack tree or the build inputs cannot make a correct package."""
@@ -128,17 +125,19 @@ def _source(root: Path, settings: dict[str, Any]) -> Path | None:
 
 
 def _refuse_build_output_in_source(root: Path) -> None:
-    """The source package holds ``__init__.py`` and nothing else.
+    """The source package holds ``__init__.py`` (and its compiled copy) only.
 
-    pdm-backend includes everything under ``legesher_packs/``, so a stale
-    build output or any other file there would ship beside (or instead of)
-    the tree's files, unchecked.
+    pdm-backend includes everything under ``legesher_packs/`` except ``.pyc``
+    files, so a stale build output or any other file there would ship beside
+    (or instead of) the tree's files, unchecked.
     """
     package = root / PACKAGE_DIR
     extra = sorted(
         path.relative_to(root).as_posix()
-        for path in package.iterdir()
-        if path.name not in _SOURCE_PACKAGE_FILES
+        for path in package.rglob("*")
+        if path.is_file()
+        and path.suffix != ".pyc"
+        and path.relative_to(package).as_posix() != "__init__.py"
     )
     if extra:
         raise PacksBuildError(
@@ -365,14 +364,18 @@ def _git_source(source: Path, packs: dict[str, Path]) -> dict[str, str | None]:
 
 
 def verify_against_manifest(package_dir: Path) -> None:
-    """Building from an sdist: every file under the package must match the manifest."""
+    """Building from an sdist: every file that would ship must match the manifest.
+
+    Only compiled ``.pyc`` files are passed over: the backend never ships them.
+    Anything else, in a ``__pycache__`` folder or not, ships and is checked.
+    """
     manifest = json.loads((package_dir / "manifest.json").read_text(encoding="utf-8"))
     listed: dict[str, str] = manifest["files"]
     present = {
         p.relative_to(package_dir).as_posix()
         for p in package_dir.rglob("*")
         if p.is_file()
-        and "__pycache__" not in p.parts
+        and p.suffix != ".pyc"
         and p.relative_to(package_dir).as_posix()
         not in ("__init__.py", "manifest.json")
     }

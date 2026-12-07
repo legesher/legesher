@@ -236,7 +236,15 @@ def test_the_manifest_names_a_commit_only_for_files_it_tracks(tmp_path):
 # -- refusals at build time --------------------------------------------------
 
 
-@pytest.mark.parametrize("stray", [TARGET, "manifest.json", "notes.yml"])
+@pytest.mark.parametrize(
+    "stray",
+    [
+        f"{TARGET}/{FIRST}/stale.yml",
+        "manifest.json",
+        "notes.yml",
+        "__pycache__/notes.yml",
+    ],
+)
 def test_anything_but_init_in_the_source_package_is_refused(tmp_path, stray):
     project = tmp_path / "packs"
     shutil.copytree(
@@ -245,10 +253,8 @@ def test_anything_but_init_in_the_source_package_is_refused(tmp_path, stray):
         ignore=shutil.ignore_patterns("tests", ".pdm-build", "__pycache__"),
     )
     path = project / PACKAGE_DIR / stray
-    if stray == TARGET:
-        path.mkdir()
-    else:
-        path.write_text("{}\n", encoding="utf-8")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("{}\n", encoding="utf-8")
     output = build_fails(
         tmp_path / "out", "--wheel", "-C", f"packs-source={TREE}", source=project
     )
@@ -273,6 +279,7 @@ def test_a_wheel_from_a_tampered_sdist_is_refused(built, tmp_path):
     [
         f"{TARGET}/{FIRST}/extra.yml",
         f"other/{FIRST}/legesher_i18n_other_{FIRST}/packs/3.10.yml",
+        f"{TARGET}/{FIRST}/legesher_i18n_{TARGET}_{FIRST}/packs/__pycache__/3.99.yml",
     ],
 )
 def test_a_file_added_to_the_sdist_is_refused(built, tmp_path, extra):
