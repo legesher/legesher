@@ -29,6 +29,7 @@ from legesher.config import (
     dump_config,
     find_project_config,
     merge_config_data,
+    pack_versions_section,
     read_config_file,
     user_config_path,
 )
@@ -214,16 +215,14 @@ def _coerce_value(value: str):
 def _pack_version_entry(key: str, value: str) -> str:
     """The release to set for a ``pack_versions.<code>`` key (CORE-1893).
 
-    A release number stays text through ``_coerce_value``. Refuses a key
-    that does not name one language, and a value that is not a release
-    number (``latest`` is not one: a project names the number it is written
-    in).
+    Checked by ``pack_versions_section``, the rule every reader of the file
+    applies, so ``set`` never writes an entry that makes the file unusable.
+    A release number stays text through ``_coerce_value``; ``latest`` is not
+    one, since a project names the release it is written in.
 
     Raises:
         click.ClickException: For a key or value the config cannot hold.
     """
-    from legesher_i18n.pack_loader import PACK_VERSION_PATTERN
-
     parts = key.split(".")
     if len(parts) != 2:
         raise click.ClickException(
@@ -231,11 +230,10 @@ def _pack_version_entry(key: str, value: str) -> str:
             "legesher config set pack_versions.<code> <release>, such as "
             "legesher config set pack_versions.sv 0.0.5"
         )
-    if not PACK_VERSION_PATTERN.match(value):
-        raise click.ClickException(
-            f"'{value}' is not a pack release number. Name the release the "
-            "project's code is written in, such as 0.0.5."
-        )
+    try:
+        pack_versions_section({parts[1]: value})
+    except ValueError as e:
+        raise click.ClickException(f"{e}.") from e
     return value
 
 

@@ -351,8 +351,10 @@ def _refuse_on_pack_version_mismatch(
 
     if not pack_version_check.MISMATCH_CHECK_ENABLED:
         return
+    source = None
     if repo is not None and base is not None:
         config_path: Path | None = repo / ".legesher" / "config.yml"
+        source = ".legesher/config.yml at HEAD"
         found = pack_version_check.mismatches(
             _pack_versions_at(repo, "HEAD"), [language]
         )
@@ -363,7 +365,11 @@ def _refuse_on_pack_version_mismatch(
     if found:
         prefix = "legesher guard: "
         lines = pack_version_check.refusal_lines(
-            found, config_path, prefix=prefix, outcome="the guard did not run"
+            found,
+            config_path,
+            prefix=prefix,
+            outcome="the guard did not run",
+            source=source,
         )
         # The command prints the error after its own prefix.
         raise GuardError("\n".join(lines).removeprefix(prefix))

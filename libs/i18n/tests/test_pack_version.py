@@ -2,14 +2,16 @@
 
 The release number (``0.0.5``) is what a project names in ``pack_versions``
 and what the map's pin records. It has one source, ``__version__`` in the
-pack's own ``__init__.py``, read from the directory the tables came from:
-on 24 Sep a distribution's version was recorded against tables that came
-from the monorepo tree, so the number must never come from anywhere else.
+pack's own ``__init__.py``, read from the directory the tables came from.
+The loader can serve one copy's tables while another copy is installed (the
+monorepo tree, the bundled copy, an installed distribution), so a number
+read from anywhere else can describe tables that were not loaded.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -27,6 +29,8 @@ from legesher_i18n import (
     read_pack_version,
 )
 from legesher_i18n.pack_loader import _tier_versions
+from legesher_i18n.schema_validator import interpreter_needed_for_identifier
+from tests.interpreter_gaps import needs_identifier_rules_of
 
 try:
     import tomllib
@@ -58,19 +62,49 @@ def test_the_registry_names_the_packs_in_the_tree() -> None:
     }
 
 
+def tiers_of(code: str) -> list[str]:
+    return _tier_versions(module_dir(code) / "packs")
+
+
+def _xy(tier: str) -> tuple[int, int]:
+    major, minor = tier.split(".")
+    return int(major), int(minor)
+
+
+def tier_case(code: str, tier: str):
+    """``(code, tier)``, ledgered where this interpreter's identifier rules
+    reject a value the tier's files carry (``tests/interpreter_gaps.py``)."""
+    text = "".join(
+        (module_dir(code) / "packs" / f"{older}.yml").read_text(encoding="utf-8")
+        for older in tiers_of(code)
+        if _xy(older) <= _xy(tier)
+    )
+    needed = interpreter_needed_for_identifier(text)
+    if needed is None:
+        return pytest.param(code, tier, id=f"{code}-{tier}")
+    return pytest.param(
+        code, tier, id=f"{code}-{tier}", marks=needs_identifier_rules_of(needed)
+    )
+
+
+TIER_CASES = [tier_case(code, tier) for code in LANGUAGES for tier in tiers_of(code)]
+
+
 @pytest.mark.parametrize("code", LANGUAGES)
-def test_every_tier_of_every_pack_carries_its_release(code: str) -> None:
-    loader = LanguagePackLoader()
-    expected = released(code)
-    assert loader.pack_version(code) == expected
-    tiers = _tier_versions(module_dir(code) / "packs")
-    assert tiers
-    for tier in tiers:
-        pack = loader.load(code, "python", tier, enforce_min_interpreter=False)
-        assert pack.metadata is not None
-        assert pack.metadata.pack_version == expected, (code, tier)
-        # The Python grammar keeps its own name and value.
-        assert pack.version == tier
+def test_every_pack_states_its_release(code: str) -> None:
+    assert tiers_of(code)
+    assert LanguagePackLoader().pack_version(code) == released(code)
+
+
+@pytest.mark.parametrize(("code", "tier"), TIER_CASES)
+def test_every_tier_of_every_pack_carries_its_release(code: str, tier: str) -> None:
+    pack = LanguagePackLoader().load(
+        code, "python", tier, enforce_min_interpreter=False
+    )
+    assert pack.metadata is not None
+    assert pack.metadata.pack_version == released(code)
+    # The Python grammar keeps its own name and value.
+    assert pack.version == tier
 
 
 # --- read as text, never run ------------------------------------------------
@@ -101,6 +135,7 @@ def test_the_file_is_read_and_never_run(tmp_path: Path) -> None:
         pytest.param("__version__ = '0.0.5'\n", id="single-quotes"),
         pytest.param('__version__ = "0.0.5rc1"\n', id="pre-release"),
         pytest.param('__version__ = "0.5"\n', id="two-groups"),
+        pytest.param('__version__ = "0.0.05"\n', id="leading-zero"),
         pytest.param('__version__ = "०.०.५"\n', id="devanagari-digits"),
         pytest.param('__version__ = "0.0.5\\n"\n', id="escaped-newline"),
         pytest.param('    __version__ = "0.0.5"\n', id="indented"),
@@ -123,6 +158,18 @@ def test_a_missing_oversized_or_undecodable_file_reads_as_none(
     latin.mkdir()
     (latin / "__init__.py").write_bytes(b'__version__ = "0.0.5"\n# \xe9\n')
     assert read_pack_version(latin) is None
+    directory = tmp_path / "directory"
+    (directory / "__init__.py").mkdir(parents=True)
+    assert read_pack_version(directory) is None
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no named pipes here")
+def test_a_named_pipe_is_not_read(tmp_path: Path) -> None:
+    """A FIFO reports size 0 and would block a read forever."""
+    pipe = tmp_path / "pipe"
+    pipe.mkdir()
+    os.mkfifo(pipe / "__init__.py")
+    assert read_pack_version(pipe) is None
 
 
 # --- one source -------------------------------------------------------------
@@ -205,12 +252,14 @@ def test_the_schema_refuses_it_in_pack_data() -> None:
 
 #: Run against the unpacked wheel only: the tree's ``language-packs`` is not
 #: beside it, so every table and every release comes from ``bundled_packs``.
+#: Each tier's outcome is recorded, so a tier this interpreter cannot load is
+#: judged by the same ledger as in the tree.
 _IN_THE_WHEEL = """
 import json, sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
 import legesher_i18n
-from legesher_i18n import LanguagePackLoader
+from legesher_i18n import LanguagePackLoader, LanguagePackError
 from legesher_i18n.pack_loader import _tier_versions
 root = Path(sys.argv[1]).resolve()
 assert Path(legesher_i18n.__file__).resolve().is_relative_to(root), legesher_i18n.__file__
@@ -219,20 +268,23 @@ found = {}
 for key, directory in loader._discover_packs().items():
     code = key.split("-", 1)[1]
     assert Path(directory).resolve().is_relative_to(root), directory
-    tiers = _tier_versions(Path(directory) / "packs")
-    found[code] = [loader.pack_version(code)] + [
-        loader.load(code, "python", tier, enforce_min_interpreter=False)
-        .metadata.pack_version
-        for tier in tiers
-    ]
+    tiers = {}
+    for tier in _tier_versions(Path(directory) / "packs"):
+        try:
+            pack = loader.load(code, "python", tier, enforce_min_interpreter=False)
+            tiers[tier] = pack.metadata.pack_version
+        except LanguagePackError as exc:
+            tiers[tier] = "error: " + type(exc).__name__
+    found[code] = {"release": loader.pack_version(code), "tiers": tiers}
 print(json.dumps(found))
 """
 
 
 @pytest.fixture(scope="module")
-def unpacked_wheel(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """The ``legesher-i18n`` wheel, built from a copy of the package so the
-    build hook's ``bundled_packs`` never appears in the tree, and unpacked."""
+def in_the_wheel(tmp_path_factory: pytest.TempPathFactory) -> dict:
+    """What the ``legesher-i18n`` wheel serves: built from a copy of the
+    package, so the build hook's ``bundled_packs`` never appears in the
+    tree, unpacked, and loaded in a separate interpreter."""
     uv = shutil.which("uv")
     if uv is None:
         pytest.skip("uv is not on PATH; it builds the wheel")
@@ -255,20 +307,31 @@ def unpacked_wheel(tmp_path_factory: pytest.TempPathFactory) -> Path:
     unpacked = work / "unpacked"
     with zipfile.ZipFile(wheel) as archive:
         archive.extractall(unpacked)
-    return unpacked
-
-
-def test_every_pack_in_the_built_wheel_carries_its_release(
-    unpacked_wheel: Path,
-) -> None:
     result = subprocess.run(
-        [sys.executable, "-I", "-c", _IN_THE_WHEEL, str(unpacked_wheel)],
+        [sys.executable, "-I", "-c", _IN_THE_WHEEL, str(unpacked)],
         capture_output=True,
         text=True,
         check=False,
     )
     assert result.returncode == 0, result.stderr
-    found = json.loads(result.stdout)
-    assert set(found) == set(LANGUAGES)
+    return json.loads(result.stdout)
+
+
+def test_the_wheel_holds_every_pack_and_tier(in_the_wheel: dict) -> None:
+    assert set(in_the_wheel) == set(LANGUAGES)
     for code in LANGUAGES:
-        assert set(found[code]) == {released(code)}, (code, found[code])
+        assert sorted(in_the_wheel[code]["tiers"]) == sorted(tiers_of(code)), code
+
+
+@pytest.mark.parametrize("code", LANGUAGES)
+def test_every_pack_in_the_wheel_states_its_release(
+    in_the_wheel: dict, code: str
+) -> None:
+    assert in_the_wheel[code]["release"] == released(code)
+
+
+@pytest.mark.parametrize(("code", "tier"), TIER_CASES)
+def test_every_tier_in_the_wheel_carries_its_release(
+    in_the_wheel: dict, code: str, tier: str
+) -> None:
+    assert in_the_wheel[code]["tiers"][tier] == released(code)

@@ -44,8 +44,10 @@ PACKS_ROOT = Path(__file__).resolve().parents[3] / "i18n" / "language-packs" / "
 #: Every language with a pack of its own words: English is Python's.
 LANGUAGES = [code for code in get_active_language_codes() if code != CANONICAL_LANGUAGE]
 
-#: Scripts with combining marks: Devanagari, pointed Hebrew, Thai.
-MARKED = [code for code in ("hi", "he", "th") if code in LANGUAGES]
+#: Scripts with combining marks: pointed Hebrew, Devanagari, Thai. Hebrew is
+#: first because a pointed Hebrew program runs on every supported Python;
+#: the other two meet tokenizer gap 1 before 3.12 (tests/interpreter_gaps.py).
+MARKED = [code for code in ("he", "hi", "th") if code in LANGUAGES]
 
 
 def released(code: str) -> str:
@@ -215,6 +217,9 @@ def test_a_code_yaml_reads_as_false_is_written_and_read_back_as_the_code(repo):
         ("pack_versions.sv", "latest", "not a pack release number"),
         ("pack_versions.sv", "1.0", "not a pack release number"),
         ("pack_versions.sv", "१.०.०", "not a pack release number"),
+        ("pack_versions.sv", "0.0.05", "not a pack release number"),
+        ("pack_versions. ", "0.0.5", "not a language code"),
+        ("pack_versions.sv ", "0.0.5", "not a language code"),
         ("pack_versions", "0.0.5", "one language's pack release at a time"),
         ("pack_versions.sv.x", "0.0.5", "one language's pack release at a time"),
     ],
@@ -293,10 +298,13 @@ def run_cli(*args: str, check_on: bool = False, cwd: Path | None = None):
 
 
 @pytest.mark.parametrize("language", MARKED)
-def test_run_reads_a_project_whose_release_matches(repo, language):
+def test_run_reads_a_project_whose_release_matches(repo, language, request):
     write_config(repo, language, {language: released(language)})
     script = repo / "program.py"
     script.write_text(native(language), encoding="utf-8")
+    xfail_if_return_hop_is_inert(
+        request, PROGRAM.format(marker="ran"), native(language)
+    )
     ran = run_cli("run", str(script), check_on=True)
     assert ran.returncode == 0, ran.stderr
     assert ran.stdout.decode("utf-8") == "ran\n"
@@ -432,6 +440,7 @@ def test_the_pull_request_check_reads_the_release_head_names(repo, check_on):
     refused = legesher("guard", "--diff", base, "--language", language, ok=False)
     assert refused.exit_code == 2
     assert f"--to {installed}" in refused.output
+    assert "(pack_versions in .legesher/config.yml at HEAD)" in refused.output
     # The working tree's file is not what --diff reads.
     write_config(repo, language, {language: installed})
     assert (
@@ -483,3 +492,104 @@ def test_the_pack_release_compared_is_the_one_the_loader_serves(repo, check_on):
     assert (
         found.installed == loader.load(language, "python", "3.13").metadata.pack_version
     )
+
+
+# --- review follow-ups --------------------------------------------------------
+
+
+def test_a_user_file_with_an_entry_it_cannot_hold_is_still_used(repo, isolated_home):
+    """The user file's pack_versions is never read, so it cannot spoil it."""
+    path = config_path(isolated_home)
+    path.parent.mkdir(exist_ok=True)
+    path.write_text("language: he\npack_versions:\n  no: 0.0.3\n", encoding="utf-8")
+    config = LegesherConfig.load()
+    assert config.language == "he"
+    assert config.left_out == []
+    assert legesher("config", "get", "language").output.strip() == "he"
+
+
+def test_init_force_keeps_a_recorded_release(repo):
+    first, second = MARKED[0], MARKED[1]
+    write_config(repo, first, {first: older(released(first))})
+    legesher(
+        "init",
+        "-l",
+        first,
+        "-l",
+        second,
+        "-p",
+        "3.13",
+        "--no-git",
+        "--no-ai-context",
+        "--force",
+    )
+    assert read_config(repo)["pack_versions"] == {
+        first: older(released(first)),
+        second: released(second),
+    }
+
+
+def test_a_linked_legesher_directory_still_names_its_project(repo, check_on, tmp_path):
+    language = MARKED[0]
+    installed = released(language)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    write_config(elsewhere, language, {language: older(installed)})
+    try:
+        (repo / ".legesher").symlink_to(
+            elsewhere / ".legesher", target_is_directory=True
+        )
+    except OSError:
+        pytest.skip("this platform does not let the test create symlinks")
+    script = repo / "program.py"
+    script.write_text(native(language), encoding="utf-8")
+    refused = legesher("run", str(script), ok=False)
+    assert f"legesher migrate . --lang {language} --to {installed}" in refused.output
+
+
+def mismatched_project(repo: Path) -> tuple[str, bytes, bytes]:
+    """A repository at a committed base whose HEAD names an older release
+    than the installed one, with a staged file holding a stray keyword."""
+    language = MARKED[0]
+    write_config(repo, language, {language: older(released(language))})
+    git(repo, "add", ".legesher/config.yml")
+    git(repo, "commit", "-q", "-m", "config")
+    stored = TokenTranslator.from_language_pack(language).translate_code(STRAY)
+    lines = stored.splitlines(keepends=True)
+    lines[1] = STRAY.splitlines(keepends=True)[1]
+    return language, "".join(lines).encode("utf-8"), stored.encode("utf-8")
+
+
+def test_with_the_check_off_the_pull_request_check_and_the_filter_say_nothing(
+    repo, capsys
+):
+    assert pack_version_check.MISMATCH_CHECK_ENABLED is False
+    language, typed, stored = mismatched_project(repo)
+    base = git(repo, "rev-parse", "HEAD").stdout.strip()
+    (repo / "program.py").write_text(native(language), encoding="utf-8")
+    git(repo, "add", "program.py")
+    git(repo, "commit", "-q", "-m", "program")
+    passed = legesher("guard", "--diff", base, "--language", language)
+    assert "pack_versions" not in passed.output
+    with patch("logging.basicConfig"):
+        from legesher_core.__main__ import _filter, _serve_process
+
+    assert _filter(typed, "clean", "program.py", None, None) == stored
+    with patch("legesher_core.filter_process.FilterProcess.serve", return_value=0):
+        assert _serve_process(None, None, False) == 0
+    assert capsys.readouterr().err == ""
+
+
+def test_the_filter_process_warns_once_and_serves(repo, check_on, capsys):
+    language, _typed, _stored = mismatched_project(repo)
+    with patch("logging.basicConfig"):
+        from legesher_core.__main__ import _serve_process
+
+    with patch(
+        "legesher_core.filter_process.FilterProcess.serve", return_value=0
+    ) as serve:
+        assert _serve_process(None, None, False) == 0
+    serve.assert_called_once()
+    err = capsys.readouterr().err
+    assert err.count("legesher-filter: warning:") == 1
+    assert f"--lang {language} --to {released(language)}" in err

@@ -35,9 +35,9 @@ from legesher_i18n.language_registry import get_language_name
 if TYPE_CHECKING:
     from legesher.config import LegesherConfig
 
-#: Off until ``legesher migrate`` is merged (CORE-1893 step 4); then on, and
-#: every command below compares. While off, nothing is read or compared, so a
-#: release in between changes nothing for a user.
+#: Off until ``legesher migrate`` exists; then on, and every command below
+#: compares. While off, nothing is read or compared, so a release in between
+#: changes nothing for a user.
 MISMATCH_CHECK_ENABLED = False
 
 
@@ -145,26 +145,28 @@ def migrate_command(
     cwd: Path | None = None,
 ) -> str:
     """The ``legesher migrate`` line that moves the project to the installed
-    release, for the project whose config is ``config_path``."""
+    release, for the project whose config is ``config_path``.
+
+    The project is the directory that holds ``.legesher/``, named from
+    ``cwd`` without following links (a linked ``.legesher`` still belongs to
+    the project it sits in), with ``/`` between parts on every platform and
+    quoted for a POSIX shell.
+    """
     target = "."
     if config_path is not None:
-        root = config_path.resolve().parent.parent
-        here = (cwd or Path.cwd()).resolve()
+        root = Path(os.path.abspath(config_path)).parent.parent
+        here = Path(os.path.abspath(cwd or Path.cwd()))
         try:
-            target = os.path.relpath(root, here)
+            target = Path(os.path.relpath(root, here)).as_posix()
         except ValueError:  # another drive on Windows
-            target = str(root)
+            target = root.as_posix()
     return (
         f"legesher migrate {shlex.quote(target)} --lang "
         f"{shlex.quote(mismatch.language)} --to {mismatch.installed}"
     )
 
 
-def _where(config_path: Path | None) -> str:
-    return f"pack_versions in {config_path}" if config_path else "pack_versions"
-
-
-def _difference(mismatch: PackVersionMismatch, config_path: Path | None) -> str:
+def _difference(mismatch: PackVersionMismatch, where: str) -> str:
     name = get_language_name(mismatch.language)
     if mismatch.installed is None:
         installed = f"the installed {name} pack states no release number"
@@ -173,7 +175,7 @@ def _difference(mismatch: PackVersionMismatch, config_path: Path | None) -> str:
         installed = f"the installed {name} pack is {mismatch.installed}{older}"
     return (
         f"this project's code is written with the {name} pack {mismatch.named} "
-        f"({_where(config_path)}), but {installed}"
+        f"(pack_versions in {where}), but {installed}"
     )
 
 
@@ -191,6 +193,12 @@ def _remedy(
     return f"move the project with: {migrate_command(mismatch, config_path, cwd)}"
 
 
+def _source(config_path: Path | None, source: str | None) -> str:
+    if source is not None:
+        return source
+    return str(config_path) if config_path else ".legesher/config.yml"
+
+
 def refusal_lines(
     found: list[PackVersionMismatch],
     config_path: Path | None,
@@ -198,14 +206,18 @@ def refusal_lines(
     prefix: str,
     outcome: str,
     cwd: Path | None = None,
+    source: str | None = None,
 ) -> list[str]:
     """What a command that refuses prints, one difference and remedy each.
 
-    ``outcome`` says what did not happen (``nothing was run``).
+    ``outcome`` says what did not happen (``nothing was run``). ``source``
+    names where the release was read when that is not the file on disk
+    (``guard --diff`` reads the one ``HEAD`` holds).
     """
+    where = _source(config_path, source)
     lines: list[str] = []
     for mismatch in found:
-        lines.append(f"{prefix}{_difference(mismatch, config_path)}.")
+        lines.append(f"{prefix}{_difference(mismatch, where)}.")
         lines.append(f"{prefix}{outcome}; {_remedy(mismatch, config_path, cwd)}")
     return lines
 
@@ -218,9 +230,10 @@ def warning_lines(
     cwd: Path | None = None,
 ) -> list[str]:
     """What the git filter prints: the same facts, as a warning."""
+    where = _source(config_path, None)
     lines: list[str] = []
     for mismatch in found:
-        lines.append(f"{prefix}warning: {_difference(mismatch, config_path)}.")
+        lines.append(f"{prefix}warning: {_difference(mismatch, where)}.")
         lines.append(
             f"{prefix}the file was filtered with the installed words; "
             f"{_remedy(mismatch, config_path, cwd)}"

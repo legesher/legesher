@@ -37,6 +37,7 @@ from legesher.config import (
     home_is_the_repository,
     is_user_config,
     project_root,
+    read_config_file,
 )
 
 
@@ -274,8 +275,13 @@ def init(
     # not whether it was asked for.
     git_configured = _setup_git_integration() if git_enabled else False
 
-    # Generate config.yml
-    pack_versions = installed_pack_versions(selected_languages)
+    # Generate config.yml. A release a replaced file already names is kept:
+    # it is what that language's code is written in, and only `legesher
+    # migrate` moves it (CORE-1893).
+    pack_versions = {
+        **installed_pack_versions(selected_languages),
+        **_recorded_pack_versions(config_path),
+    }
     _generate_config(
         config_path,
         working_language,
@@ -456,6 +462,12 @@ def _select_working_language(languages: Sequence[str]) -> str | None:
             for code in languages
         ],
     ).ask()
+
+
+def _recorded_pack_versions(config_path: Path) -> dict[str, str]:
+    """The ``pack_versions`` a config file being replaced names, if usable."""
+    data, _problem = read_config_file(config_path)
+    return dict((data or {}).get("pack_versions") or {})
 
 
 def _generate_config(

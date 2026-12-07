@@ -494,8 +494,8 @@ languages:                # every language chosen with `legesher init`; a record
   - es
   - fr
 pack_versions:            # the release of each language's pack the code is written in
-  es: 0.0.5
-  fr: 0.0.5
+  es: 0.0.7
+  fr: 0.0.4
 python_version: '3.13'    # null means auto-detect
 git:
   canonical_language: en

@@ -122,13 +122,18 @@ def _report_newer_request(target: str, requested: str, served: str) -> None:
     )
 
 
-#: A pack's release number: three dot-separated groups of ASCII digits
-#: (``0.0.5``). ``[0-9]``, not ``\d``, which also matches other scripts'
-#: digits, and ``\Z``, not ``$``, which also matches before a final newline.
-PACK_VERSION_PATTERN = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+\Z")
+#: A pack's release number: three dot-separated numbers in ASCII digits with
+#: no leading zero (``0.0.5``, never ``0.0.05``), so one release has one
+#: spelling and two numbers compare as text. ``[0-9]``, not ``\d``, which also
+#: matches other scripts' digits, and ``\Z``, not ``$``, which also matches
+#: before a final newline.
+PACK_VERSION_PATTERN = re.compile(
+    r"^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\Z"
+)
 
 #: The ``__version__`` line, as ``scripts/require_pack_version_bump.py`` reads
-#: it, so the hook that keeps the number in step and the loader agree on it.
+#: it. The loader is stricter than that hook: it refuses a file with more than
+#: one such line, where the hook takes the first.
 _VERSION_IN_INIT = re.compile(r'^__version__\s*=\s*"(?P<version>[^"]+)"', re.M)
 
 #: Bytes of a pack's ``__init__.py`` read for its version; the file is a few
@@ -144,15 +149,22 @@ def read_pack_version(module_dir: Path) -> str | None:
     file is read as text and never imported or run, so a pack cannot run
     code by being asked its version.
 
-    ``None`` when the file is missing, unreadable, larger than a pack's
-    ``__init__.py`` can be, names ``__version__`` on more than one line, or
-    names something that is not a release number (``0.0.5``).
+    ``None`` when the file is missing or not a regular file, unreadable,
+    larger than a pack's ``__init__.py`` can be, names ``__version__`` on
+    more than one line, or names something that is not a release number
+    (``0.0.5``).
     """
     init = module_dir / "__init__.py"
     try:
-        if init.stat().st_size > _MAX_INIT_BYTES:
+        # A regular file only (a FIFO would block the read), and never more
+        # than the cap, whatever the file system reports as its size.
+        if not init.is_file():
             return None
-        text = init.read_text(encoding="utf-8")
+        with open(init, "rb") as fh:
+            data = fh.read(_MAX_INIT_BYTES + 1)
+        if len(data) > _MAX_INIT_BYTES:
+            return None
+        text = data.decode("utf-8")
     except (OSError, ValueError):
         return None
     found = [match.group("version") for match in _VERSION_IN_INIT.finditer(text)]
@@ -1016,13 +1028,15 @@ class LanguagePackLoader:
         self._discovered_packs = None
 
     def pack_version(self, language: str, target: str = "python") -> str | None:
-        """The release number of the pack ``load`` serves for ``language``.
+        """The release number of the pack ``load`` would serve for ``language``.
 
-        Read from the same directory ``load`` reads the tables from, without
-        parsing any table, so a command can compare it cheaply. Equals
-        ``load(language, target, ...).metadata.pack_version`` for every
-        Python tier. ``None`` when no pack is discovered for the language or
-        its ``__init__.py`` states no release number (``read_pack_version``).
+        Read from the directory discovery names for the language now, the one
+        ``load`` reads the tables from, without parsing any table, so a
+        command can compare it cheaply. A pack ``load`` returned earlier
+        keeps the release of the directory it came from, even after
+        ``refresh_discovery``. ``None`` when no pack is discovered for the
+        language or its ``__init__.py`` states no release number
+        (``read_pack_version``).
         """
         pack_dir = self._discover_packs().get(f"{target}-{language}")
         return None if pack_dir is None else read_pack_version(pack_dir)
