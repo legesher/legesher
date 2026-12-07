@@ -76,12 +76,13 @@ IN_CI = bool(os.environ.get("CI"))
 NOT_PUBLISHED = {"legesher-vs-code"}
 
 #: Failures that only the tree's siblings avoid, because the sibling code they
-#: need is in no release yet. Package, then the failure's key as the test
-#: prints it (``legesher_core.keyword_names`` or ``legesher_core.round_trip:compiles``
-#: for an import; ``import legesher.cli`` for a module that cannot import), then
-#: the ticket whose release carries the code. Once that release is on PyPI,
-#: raise the floor and remove the entry: the test fails on an entry no longer
-#: needed.
+#: need is in no release yet. Package, then each failure's key exactly as the
+#: test prints it (``legesher_core.round_trip:compiles`` for an import;
+#: ``import legesher.cli`` or ``console script legesher`` for a module or
+#: script that cannot load, which a failing top-level import usually also
+#: causes), then the ticket whose release carries the code. Once that release
+#: is on PyPI, raise the floor and remove the entries: the test fails on an
+#: entry no longer needed.
 AWAITING_RELEASE: dict[str, dict[str, str]] = {}
 
 PROBE = r'''
@@ -190,8 +191,10 @@ def resolve(module, name):
         return None
     try:
         importlib.import_module(f"{module}.{name}")
-    except ModuleNotFoundError:
-        return f"{module} has no name {name!r}"
+    except ModuleNotFoundError as error:
+        if error.name == f"{module}.{name}":
+            return f"{module} has no name {name!r}"
+        return error_text(error)
     except Exception as error:
         return error_text(error)
     return None
@@ -457,8 +460,10 @@ def test_the_package_works_against_its_lowest_allowed_siblings(name, tmp_path):
         )
 
     # What is left fails against every published sibling and works with the
-    # tree's: it needs sibling code that no release carries yet.
-    same_cycle = set(floors.refs) | (set(floors.walk) if not floors.refs else set())
+    # tree's: it needs sibling code that no release carries yet. Every such
+    # key is listed on its own, imports and modules alike, so one entry
+    # never stands in for another.
+    same_cycle = set(floors.refs) | set(floors.walk)
     unlisted = same_cycle - awaited.keys()
     if unlisted:
         pytest.fail(
