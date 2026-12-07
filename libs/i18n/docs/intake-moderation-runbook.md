@@ -36,10 +36,11 @@ what each form asked for:
 | Pack Feedback or Term Flag | a flag against an existing option | one flag, routed to review |
 
 `import-issue` reads only Review a Language Pack issues, so the import steps
-below apply to those. Signups mint an identity and never write corpus rows,
-so they need consent recorded and a reply, nothing more.
-Flags write no options; they route to native review and are tracked to a
-resolution on the option.
+below apply to those. It does not read Propose a Translation Option issues; none
+was filed while that form was offered (checked 8 Dec 2026). Signups mint an
+identity and never write corpus rows, so they need consent recorded and a
+reply, nothing more. Flags write no options; they route to native review and
+are tracked to a resolution on the option.
 
 New reviews arrive as **pull requests** to `legesher/in-your-language` that add a
 file under `reviews/<tag>/`: a markdown review (the language's
