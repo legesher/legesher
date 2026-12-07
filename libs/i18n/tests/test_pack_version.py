@@ -71,15 +71,33 @@ def _xy(tier: str) -> tuple[int, int]:
     return int(major), int(minor)
 
 
+#: The sections whose values are identifiers, which the schema checks with the
+#: running interpreter's rules.
+IDENTIFIER_SECTIONS = (
+    "keywords",
+    "builtins",
+    "exceptions",
+    "implicit_params",
+    "members",
+    "variable_conventions",
+)
+
+
 def tier_case(code: str, tier: str):
     """``(code, tier)``, ledgered where this interpreter's identifier rules
-    reject a value the tier's files carry (``tests/interpreter_gaps.py``)."""
-    text = "".join(
-        (module_dir(code) / "packs" / f"{older}.yml").read_text(encoding="utf-8")
-        for older in tiers_of(code)
-        if _xy(older) <= _xy(tier)
-    )
-    needed = interpreter_needed_for_identifier(text)
+    reject a value the tier serves (``tests/interpreter_gaps.py``): the
+    identifier values of the tier and the tiers it extends, a later tier's
+    value replacing an earlier one's, and never a comment."""
+    served: dict[tuple[str, str], str] = {}
+    for older in tiers_of(code):
+        if _xy(older) > _xy(tier):
+            continue
+        path = module_dir(code) / "packs" / f"{older}.yml"
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        for section in IDENTIFIER_SECTIONS:
+            for term, value in (data.get(section) or {}).items():
+                served[(section, str(term))] = str(value)
+    needed = interpreter_needed_for_identifier(" ".join(served.values()))
     if needed is None:
         return pytest.param(code, tier, id=f"{code}-{tier}")
     return pytest.param(
