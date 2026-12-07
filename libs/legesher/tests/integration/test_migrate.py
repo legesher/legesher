@@ -1,0 +1,465 @@
+"""``legesher migrate`` moves a project between releases of a pack's words (CORE-1893).
+
+The releases here are made from each real pack: the installed words, and an
+earlier release whose word for ``in`` was longer. Their words reach the
+command through a word history the test writes, as the installed language
+packs would carry it. No word is written into the tests.
+
+Pointed Hebrew, a script with combining marks, runs on every supported
+Python; Devanagari meets tokenizer gap 1 before 3.12 and is held to the
+refusal the command gives there.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+from click.testing import CliRunner
+from legesher_core import TokenTranslator
+from legesher_i18n import LanguagePackLoader, get_active_language_codes
+from legesher_i18n import word_history
+from legesher_i18n.language_registry import get_language_name
+from legesher_i18n.word_history import (
+    add_release,
+    dump_history,
+    history_path,
+    new_history,
+    words_of_pack,
+)
+
+from legesher import pack_version_check
+from legesher.cli.main import cli
+
+RUNNING = f"{sys.version_info.major}.{sys.version_info.minor}"
+LANGUAGE = "he" if "he" in get_active_language_codes() else "sv"
+
+#: An earlier release with other words, one with the installed words under
+#: another number, and one no history carries.
+OLD, SAME, UNKNOWN = "0.0.0", "0.0.1", "0.0.2"
+
+PROGRAM = (
+    '"""in, not, for: a docstring\'s words stay."""\n'
+    "def count(items):\n"
+    "    total = 0\n"
+    "    for item in range(items):  # in a comment\n"
+    "        total += len([item])\n"
+    "    return total\n"
+    "\n"
+    "print(count(3))\n"
+)
+
+
+def installed(language: str = LANGUAGE) -> tuple[str, dict]:
+    module = LanguagePackLoader()._discover_packs()[f"python-{language}"]
+    return words_of_pack(module, language)
+
+
+def renamed(words: dict, term: str, word: str) -> dict:
+    copy = json.loads(json.dumps(words))
+    for tier in copy:
+        copy[tier]["keywords"][term] = word
+    return copy
+
+
+def old_word(language: str = LANGUAGE) -> str:
+    _, words = installed(language)
+    newest = max(words, key=lambda t: tuple(map(int, t.split("."))))
+    word = words[newest]["keywords"]["in"]
+    return word + word
+
+
+def translator(words: dict, release: str, language: str = LANGUAGE) -> TokenTranslator:
+    history = word_history.WordHistory(
+        add_release(new_history(language), release, words), "<test>"
+    )
+    return TokenTranslator.from_pack(history.words(release, RUNNING).as_pack(), RUNNING)
+
+
+@pytest.fixture(autouse=True)
+def isolated_home(tmp_path_factory, monkeypatch):
+    home = tmp_path_factory.mktemp("home")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(home / "gitconfig"))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+
+
+@pytest.fixture
+def history(tmp_path, monkeypatch):
+    """The installed packs' word history: OLD, SAME and the installed release."""
+    root = tmp_path / "history"
+    for language in {LANGUAGE, "hi"} & set(get_active_language_codes()):
+        release, words = installed(language)
+        data = add_release(
+            new_history(language), OLD, renamed(words, "in", old_word(language))
+        )
+        data = add_release(data, SAME, words)
+        data = add_release(data, release, words)
+        path = history_path(root, language)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(dump_history(data), encoding="utf-8")
+    monkeypatch.setattr(word_history, "installed_history_root", lambda: root)
+    return root
+
+
+@pytest.fixture
+def project(tmp_path, monkeypatch) -> Path:
+    root = tmp_path / "פרויקט"
+    root.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    monkeypatch.chdir(root)
+    return root
+
+
+def config(root: Path, release: str | None, language: str = LANGUAGE) -> Path:
+    data: dict = {"language": language}
+    if release is not None:
+        data["pack_versions"] = {language: release}
+    path = root / ".legesher" / "config.yml"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    return path
+
+
+def entry(root: Path, language: str = LANGUAGE) -> str | None:
+    data = yaml.safe_load(
+        (root / ".legesher" / "config.yml").read_text(encoding="utf-8")
+    )
+    return (data.get("pack_versions") or {}).get(language)
+
+
+def write_old(
+    root: Path, name: str, english: str = PROGRAM, language: str = LANGUAGE
+) -> Path:
+    _, words = installed(language)
+    old = translator(renamed(words, "in", old_word(language)), OLD, language)
+    path = root / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(old.translate_code(english), encoding="utf-8")
+    return path
+
+
+def read_as(path: Path, words: dict, release: str) -> str:
+    return (
+        translator(words, release)
+        .reverse()
+        .translate_code(path.read_text(encoding="utf-8"))
+    )
+
+
+def legesher(*args: str):
+    return CliRunner().invoke(cli, list(args), input="")
+
+
+# --- the move -------------------------------------------------------------------
+
+
+def test_a_dry_run_lists_the_move_and_writes_nothing(history, project):
+    release, _ = installed()
+    config(project, OLD)
+    path = write_old(project, "src/program.py")
+    before = path.read_bytes()
+    result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", release)
+    assert result.exit_code == 0, result.output
+    assert "src/program.py: 1 word(s) change" in result.output
+    assert "Dry run: nothing written" in result.output
+    assert f"set pack_versions.{LANGUAGE} to {release}" in result.output
+    assert path.read_bytes() == before
+    assert entry(project) == OLD
+
+
+def test_write_moves_every_file_and_the_entry_keeping_the_english(history, project):
+    release, words = installed()
+    config(project, OLD)
+    paths = [write_old(project, name) for name in ("a.py", "pkg/b.py")]
+    english = {p: read_as(p, renamed(words, "in", old_word()), OLD) for p in paths}
+    result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", "latest", "--write")
+    assert result.exit_code == 0, result.output
+    assert (
+        f"wrote 2 file(s); set pack_versions.{LANGUAGE} to {release}" in result.output
+    )
+    assert entry(project) == release
+    for path in paths:
+        assert read_as(path, words, release) == english[path] == PROGRAM
+        assert old_word() not in path.read_text(encoding="utf-8")
+        assert "in, not, for: a docstring's words stay." in path.read_text(
+            encoding="utf-8"
+        )
+    back = legesher("migrate", ".", "--lang", LANGUAGE, "--to", OLD, "--write")
+    assert back.exit_code == 0, back.output
+    assert all(
+        read_as(p, renamed(words, "in", old_word()), OLD) == PROGRAM for p in paths
+    )
+
+
+def test_a_name_spelled_like_a_new_word_is_a_conflict_and_nothing_is_written(
+    history, project
+):
+    release, words = installed()
+    newest = max(words, key=lambda t: tuple(map(int, t.split("."))))
+    new_word = words[newest]["keywords"]["in"]
+    config(project, OLD)
+    clean = write_old(project, "clean.py")
+    _, old_words = OLD, renamed(words, "in", old_word())
+    old = translator(old_words, OLD)
+    conflicted = project / "conflicted.py"
+    conflicted.write_text(
+        old.translate_code(f"{new_word} = 1\nprint({new_word})\n"), encoding="utf-8"
+    )
+    before = {p: p.read_bytes() for p in (clean, conflicted)}
+    result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", release, "--write")
+    assert result.exit_code == 1, result.output
+    name = get_language_name(LANGUAGE)
+    assert (
+        f"conflicted.py:1:1: the name '{new_word}' would read as the keyword 'in' "
+        f"with {name} {release}; rename it, for example to '{new_word}_'"
+    ) in result.output
+    second = conflicted.read_text(encoding="utf-8").splitlines()[1]
+    assert f"conflicted.py:2:{second.index(new_word) + 1}:" in result.output
+    assert "nothing written" in result.output
+    assert {p: p.read_bytes() for p in before} == before
+    assert entry(project) == OLD
+
+
+def test_latest_is_written_as_a_number(history, project):
+    release, _ = installed()
+    config(project, OLD)
+    write_old(project, "a.py")
+    assert (
+        legesher(
+            "migrate", ".", "--lang", LANGUAGE, "--to", "latest", "--write"
+        ).exit_code
+        == 0
+    )
+    assert entry(project) == release != "latest"
+
+
+def test_a_release_this_installation_does_not_carry_is_refused(history, project):
+    config(project, OLD)
+    write_old(project, "a.py")
+    result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", "9.9.9")
+    assert result.exit_code == 2
+    assert f"no words for {get_language_name(LANGUAGE)} 9.9.9" in result.output
+
+
+def test_with_nothing_naming_the_release_it_is_found_from_the_files(history, project):
+    release, _ = installed()
+    config(project, None)
+    write_old(project, "a.py")
+    result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", release, "--write")
+    assert result.exit_code == 0, result.output
+    assert f"{OLD} (found from the files)" in result.output
+    assert entry(project) == release
+
+
+def test_two_releases_reading_a_file_differently_is_ambiguous(
+    tmp_path, project, monkeypatch
+):
+    release, words = installed()
+    swapped = json.loads(json.dumps(words))
+    for tier in swapped:
+        keywords = swapped[tier]["keywords"]
+        keywords["in"], keywords["is"] = keywords["is"], keywords["in"]
+    root = tmp_path / "history"
+    data = add_release(new_history(LANGUAGE), OLD, swapped)
+    data = add_release(data, release, words)
+    path = history_path(root, LANGUAGE)
+    path.parent.mkdir(parents=True)
+    path.write_text(dump_history(data), encoding="utf-8")
+    monkeypatch.setattr(word_history, "installed_history_root", lambda: root)
+    config(project, None)
+    (project / "a.py").write_text(
+        TokenTranslator.from_language_pack(LANGUAGE).translate_code("x = 1 in [1]\n"),
+        encoding="utf-8",
+    )
+    result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", release)
+    assert result.exit_code == 1, result.output
+    assert "more than one release, differently" in result.output
+    assert "pass --from" in result.output
+
+
+def test_a_file_written_with_another_release_than_the_entry_is_a_problem(
+    history, project
+):
+    release, _ = installed()
+    config(project, release)
+    write_old(project, "a.py")
+    result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", OLD)
+    assert result.exit_code == 1, result.output
+    assert (
+        f"reads as {get_language_name(LANGUAGE)} {OLD}, not {release}" in result.output
+    )
+
+
+def test_english_files_and_unreadable_bytes_are_left_as_they_are(history, project):
+    release, _ = installed()
+    config(project, OLD)
+    english = project / "english.py"
+    english.write_text(PROGRAM, encoding="utf-8")
+    latin = project / "latin.py"
+    latin.write_bytes(b"x = '\xe9'\n")
+    write_old(project, "a.py")
+    result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", release, "--write")
+    assert result.exit_code == 0, result.output
+    assert "english.py: not written in this language" in result.output
+    assert "latin.py: not read" in result.output
+    assert english.read_text(encoding="utf-8") == PROGRAM
+
+
+def test_line_endings_and_a_byte_order_mark_survive(history, project):
+    release, words = installed()
+    config(project, OLD)
+    path = write_old(project, "a.py")
+    text = path.read_text(encoding="utf-8")
+    path.write_bytes(b"\xef\xbb\xbf" + text.replace("\n", "\r\n").encode("utf-8"))
+    result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", release, "--write")
+    assert result.exit_code == 0, result.output
+    data = path.read_bytes()
+    assert data.startswith(b"\xef\xbb\xbf")
+    assert data.count(b"\r\n") == text.count("\n")
+
+
+def test_a_write_that_fails_part_way_leaves_every_file_as_it_was(
+    history, project, monkeypatch
+):
+    release, _ = installed()
+    config(project, OLD)
+    paths = [write_old(project, name) for name in ("a.py", "b.py")]
+    before = {p: p.read_bytes() for p in paths}
+    real_replace = os.replace
+    calls = []
+
+    def flaky(src, dst):
+        calls.append(dst)
+        if len(calls) == 2:
+            raise OSError("disk full")
+        real_replace(src, dst)
+
+    monkeypatch.setattr("legesher.cli.migrate.os.replace", flaky)
+    result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", release, "--write")
+    assert result.exit_code != 0
+    assert {p: p.read_bytes() for p in paths} == before
+    assert entry(project) == OLD
+
+
+def test_a_word_inside_fstring_braces(history, project):
+    """Named and nothing written before 3.12; moved like any word from 3.12."""
+    release, words = installed()
+    config(project, OLD)
+    path = write_old(project, "a.py", 'items = [1]\nprint(f"{1 in items}")\n')
+    before = path.read_bytes()
+    result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", release, "--write")
+    if sys.version_info < (3, 12):
+        assert result.exit_code == 1, result.output
+        assert f"'{old_word()}' (in) is inside an f-string's braces" in result.output
+        assert path.read_bytes() == before
+    else:
+        assert result.exit_code == 0, result.output
+        assert read_as(path, words, release) == 'items = [1]\nprint(f"{1 in items}")\n'
+
+
+def test_a_script_this_python_reads_in_pieces_is_refused_not_guessed(history, project):
+    if "hi" not in get_active_language_codes():
+        pytest.skip("no Devanagari pack")
+    release, _ = installed("hi")
+    config(project, OLD, "hi")
+    path = write_old(project, "a.py", language="hi")
+    before = path.read_bytes()
+    result = legesher("migrate", ".", "--lang", "hi", "--to", release, "--write")
+    if sys.version_info < (3, 12):
+        assert result.exit_code == 1, result.output
+        assert "run the migration on Python 3.12 or later" in result.output
+        assert path.read_bytes() == before
+    else:
+        assert result.exit_code == 0, result.output
+
+
+def test_english_has_nothing_to_move(history, project):
+    result = legesher("migrate", ".", "--lang", "en", "--to", "0.0.1")
+    assert result.exit_code == 2
+    assert "Python's own words" in result.output
+
+
+# --- the commands, with the check on -----------------------------------------------
+
+
+def run_script(path: Path) -> subprocess.CompletedProcess:
+    """``legesher run`` in a subprocess that reads the test's history."""
+    code = (
+        "import sys; from pathlib import Path; "
+        "from legesher_i18n import word_history; "
+        f"word_history.installed_history_root = lambda: Path({str(path.parent.parent / 'history')!r}); "
+        "from legesher.cli.main import cli; cli()"
+    )
+    return subprocess.run(
+        [sys.executable, "-c", code, "run", str(path)],
+        capture_output=True,
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+        check=False,
+    )
+
+
+def test_the_check_is_on():
+    assert pack_version_check.MISMATCH_CHECK_ENABLED is True
+
+
+def test_run_refuses_a_release_with_other_words(history, project):
+    release, _ = installed()
+    config(project, OLD)
+    path = write_old(project, "a.py")
+    result = legesher("run", str(path))
+    assert result.exit_code == 1
+    assert (
+        f"the installed {get_language_name(LANGUAGE)} pack is {release} with other words"
+        in result.output
+    )
+    assert f"legesher migrate . --lang {LANGUAGE} --to {release}" in result.output
+
+
+def test_a_release_with_the_same_words_says_nothing(history, project, capsys):
+    config(project, SAME)
+    found, _ = pack_version_check.project_mismatches([LANGUAGE])
+    assert found == []
+    with __import__("unittest.mock").mock.patch("logging.basicConfig"):
+        from legesher_core.__main__ import _warn_on_pack_version_mismatch
+
+    _warn_on_pack_version_mismatch(LANGUAGE)
+    assert capsys.readouterr().err == ""
+
+
+def test_a_release_the_history_lacks_warns_and_carries_on(history, project):
+    release, _ = installed()
+    config(project, UNKNOWN)
+    found, path = pack_version_check.project_mismatches([LANGUAGE])
+    assert [m.words_differ for m in found] == [None]
+    assert not pack_version_check.refuses(found)
+    lines = pack_version_check.uncertain_lines(found, path, prefix="legesher: ")
+    assert lines[0].startswith("legesher: warning: ")
+    assert f"legesher config set pack_versions.{LANGUAGE} {release}" in lines[1]
+    script = project / "a.py"
+    script.write_text(
+        TokenTranslator.from_language_pack(LANGUAGE).translate_code("print(1)\n"),
+        encoding="utf-8",
+    )
+    ran = run_script(script)
+    assert ran.returncode == 0, ran.stderr
+    assert ran.stdout.decode("utf-8") == "1\n"
+    assert "warning:" in ran.stderr.decode("utf-8")
+
+
+def test_the_filter_warns_only_on_other_words(history, project, capsys):
+    with __import__("unittest.mock").mock.patch("logging.basicConfig"):
+        from legesher_core.__main__ import _warn_on_pack_version_mismatch
+
+    config(project, UNKNOWN)
+    _warn_on_pack_version_mismatch(LANGUAGE)
+    assert capsys.readouterr().err == ""
+    config(project, OLD)
+    _warn_on_pack_version_mismatch(LANGUAGE)
+    assert "legesher-filter: warning:" in capsys.readouterr().err

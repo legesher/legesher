@@ -185,13 +185,14 @@ def _serve_process(
 
 
 def _warn_on_pack_version_mismatch(language: str) -> None:
-    """Warn when the project names another release of the pack (CORE-1893).
+    """Warn when the project's release has other words (CORE-1893).
 
     The filter only warns, on stderr, and filters with the installed words:
     a refusing filter would make ``git add`` fail inside git, and the
-    commands and the guard already refuse. Off until ``legesher migrate``
-    exists, and a no-op without the ``legesher`` package, which owns the
-    project config.
+    commands and the guard already refuse. It warns only where the installed
+    word history shows the words differ, so a release that changed no word
+    says nothing on every ``git add``. A no-op without the ``legesher``
+    package, which owns the project config.
     """
     try:
         from legesher import pack_version_check

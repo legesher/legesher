@@ -118,6 +118,12 @@ def keyword_table(language: str, python_version: str | None = None) -> KeywordTa
     return _build_table(language, pack.keywords)
 
 
+def keyword_table_from(language: str, keywords: Mapping[str, str]) -> KeywordTable:
+    """A keyword table from a ``keywords`` mapping that did not come from the
+    installed pack, such as another release's words (CORE-1893)."""
+    return _build_table(language, keywords)
+
+
 def _build_table(language: str, keywords: Mapping[str, str]) -> KeywordTable:
     """A keyword table from a pack's ``keywords`` mapping.
 
@@ -468,5 +474,6 @@ __all__ = [
     "clean_text",
     "find_strays",
     "keyword_table",
+    "keyword_table_from",
     "smudge_text",
 ]
