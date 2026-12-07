@@ -173,8 +173,8 @@ def _read(result: FileResult) -> None:
     except (OSError, UnicodeDecodeError) as exc:
         result.skipped = f"not read ({type(exc).__name__}); left as it is"
         return
-    if text.startswith("﻿"):
-        result.bom, text = "﻿", text[1:]
+    if text.startswith("\ufeff"):
+        result.bom, text = "\ufeff", text[1:]
     result.text = text
 
 
