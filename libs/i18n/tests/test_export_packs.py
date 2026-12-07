@@ -1370,6 +1370,7 @@ def test_main_wires_every_push_gate_and_pushes_last(
     assert (out.parent / f"{out.name}-verify").exists()
 
 
+@NEEDS_UNICODE_15_1
 def test_main_refuses_a_push_without_the_packs_manifest(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1445,6 +1446,7 @@ def check_push(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     return run, called, monkeypatch
 
 
+@NEEDS_UNICODE_15_1
 def test_check_push_runs_the_keyless_push_refusals_and_pushes_nothing(
     check_push,
 ) -> None:
@@ -1455,6 +1457,7 @@ def test_check_push_runs_the_keyless_push_refusals_and_pushes_nothing(
     assert called == ["unpublished"]
 
 
+@NEEDS_UNICODE_15_1
 def test_check_push_refuses_a_licence_disagreement_before_anything_is_published(
     check_push,
 ) -> None:
@@ -1467,6 +1470,23 @@ def test_check_push_refuses_a_licence_disagreement_before_anything_is_published(
     assert called == []
 
 
+@NEEDS_UNICODE_15_1
+def test_check_push_without_the_packs_manifest_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        export_packs,
+        "require_unpublished_version",
+        lambda *_a: pytest.fail("the Hub was read before the pairing refused"),
+    )
+    argv = ["export_packs.py", "--out", str(tmp_path / "packs"), "--check-push"]
+    with mock.patch.object(sys, "argv", argv):
+        with pytest.raises(export_packs.ExportRefused, match="--packs-manifest"):
+            export_packs.main()
+    assert not (tmp_path / "packs").exists()
+
+
+@NEEDS_UNICODE_15_1
 def test_check_push_refuses_a_version_the_hub_already_tagged(check_push) -> None:
     run, _, monkeypatch = check_push
 

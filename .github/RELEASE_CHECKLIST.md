@@ -279,12 +279,13 @@ refused stops the run before the upload.
 
 ### When a run stops partway
 
-Re-run the run's failed jobs (**Re-run failed jobs** on the run's page): a re-run keeps the
-run's commit. The plan reads what is already out: a version already on PyPI is not
-uploaded again and must be this build, a tag already on the commit is kept, and a dataset
-version counts as pushed once its revision carries its tag on the Hub. A new dispatch
-builds the head of `main`; once `main` has moved, it refuses a version already published
-from another commit.
+Re-run the run's failed jobs (**Re-run failed jobs** on the run's page). A re-run keeps the
+run's commit and its plan: a tag the first attempt pushed to that commit is kept, and the
+dataset push runs again until its revision carries its tag on the Hub. A new dispatch
+builds the head of `main` and reads what is already out: a version already on PyPI is not
+uploaded again and must be this build, and a dataset version counts as pushed once its
+revision carries its tag on the Hub. Once `main` has moved, a new dispatch refuses a
+version already published from another commit.
 
 ### When only one of the two moves
 

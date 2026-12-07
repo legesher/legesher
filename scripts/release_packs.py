@@ -1029,6 +1029,71 @@ def notes(work: Path, hub_commit: str | None) -> str:
     return "\n".join(lines) + "\n"
 
 
+# -- before the dataset push -------------------------------------------------
+
+#: The organization that owns the dataset; a token scoped to it can write there.
+DATASET_OWNER = DATASET_REPO.split("/")[0]
+
+
+def hub_token_problem(whoami: dict[str, Any]) -> str | None:
+    """Why the token cannot push the dataset, read from the Hub's ``whoami-v2``.
+
+    A read token is refused, as is a fine-grained token whose scopes give no
+    write on the dataset or its organization. A token the answer does not
+    describe passes here; the push itself is the last word.
+    """
+    token = (whoami.get("auth") or {}).get("accessToken") or {}
+    role = token.get("role")
+    if role == "read":
+        return f"the token is read-only; the push writes to {DATASET_REPO}"
+    if role == "fineGrained":
+        scoped = (token.get("fineGrained") or {}).get("scoped")
+        if scoped is None:
+            return None
+        for entry in scoped:
+            name = (entry.get("entity") or {}).get("name")
+            writes = any("write" in str(p) for p in entry.get("permissions") or [])
+            if writes and name in (DATASET_REPO, DATASET_OWNER):
+                return None
+        return f"the token's scopes give no write on {DATASET_REPO}"
+    return None
+
+
+def check_hub_token(environ: dict[str, str], fetch: Any = None) -> None:
+    """The release environment holds both keys, and the token can push.
+
+    Run before anything is tagged. The token is read from the environment and
+    sent in a header, never on a command line.
+    """
+    token = environ.get("HF_TOKEN", "")
+    if environ.get("LEGESHER_HF_PUSH_APPROVED") != "1" or not token:
+        raise ReleaseRefused(
+            "the release environment holds no dataset token or no approval key; "
+            "nothing was tagged"
+        )
+
+    def whoami() -> dict[str, Any]:
+        request = urllib.request.Request(
+            f"{HUB}/api/whoami-v2",
+            headers={
+                "Authorization": f"Bearer {token}",
+                "User-Agent": "legesher-release",
+            },
+        )
+        with urllib.request.urlopen(request, timeout=60) as response:  # nosec B310 - https only
+            return json.loads(response.read())
+
+    try:
+        answer = (fetch or whoami)()
+    except urllib.error.HTTPError as error:
+        raise ReleaseRefused(f"the Hub refused the token ({error.code})") from None
+    except urllib.error.URLError as error:
+        raise ReleaseRefused(f"cannot reach the Hub: {error.reason}") from None
+    problem = hub_token_problem(answer)
+    if problem:
+        raise ReleaseRefused(f"{problem}; nothing was tagged")
+
+
 # -- the command line --------------------------------------------------------
 
 
@@ -1074,6 +1139,7 @@ def main(argv: list[str] | None = None, net: Net | None = None) -> int:
     s = sub.add_parser("same-export")
     s.add_argument("--planned", type=Path, required=True)
     s.add_argument("--pushed", type=Path, required=True)
+    sub.add_parser("check-hub-token")
     v = sub.add_parser("verify")
     v.add_argument("--work", type=Path, required=True)
     v.add_argument("--installed", type=Path, required=True)
@@ -1120,6 +1186,9 @@ def main(argv: list[str] | None = None, net: Net | None = None) -> int:
     elif args.command == "check-build":
         package = check_build(args.work, args.dist, net)
         _outputs({"fingerprint": package["fingerprint"]})
+    elif args.command == "check-hub-token":
+        check_hub_token(dict(os.environ))
+        print("the dataset token can push")
     elif args.command == "same-export":
         same_export(args.planned, args.pushed)
     elif args.command == "verify":

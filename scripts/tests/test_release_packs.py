@@ -1254,3 +1254,137 @@ def test_the_plan_runs_the_keyless_push_refusals_before_the_upload(workflow):
     )
     assert "--check-push" in step["run"]
     assert step["env"]["PUSH_DATASET"] == "${{ steps.plan.outputs.push_dataset }}"
+
+
+# -- the token, checked before anything is tagged ---------------------------
+
+
+def _whoami(role: str, scoped: list | None = None) -> dict:
+    token: dict = {"role": role}
+    if scoped is not None:
+        token["fineGrained"] = {"scoped": scoped}
+    return {"auth": {"accessToken": token}}
+
+
+def _scope(name: str, *permissions: str) -> dict:
+    return {"entity": {"name": name}, "permissions": list(permissions)}
+
+
+KEYS = {"HF_TOKEN": "hf_x", "LEGESHER_HF_PUSH_APPROVED": "1"}
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        _whoami("write"),
+        _whoami(
+            "fineGrained", [_scope(rp.DATASET_REPO, "repo.content.read", "repo.write")]
+        ),
+        _whoami("fineGrained", [_scope(rp.DATASET_OWNER, "repo.write")]),
+    ],
+)
+def test_a_token_that_can_write_the_dataset_passes(answer):
+    rp.check_hub_token(KEYS, fetch=lambda: answer)
+
+
+@pytest.mark.parametrize(
+    "answer, problem",
+    [
+        (_whoami("read"), "read-only"),
+        (
+            _whoami("fineGrained", [_scope(rp.DATASET_REPO, "repo.content.read")]),
+            "no write",
+        ),
+        (
+            _whoami("fineGrained", [_scope("legesher/language-corpus", "repo.write")]),
+            "no write",
+        ),
+        (_whoami("fineGrained", []), "no write"),
+    ],
+)
+def test_a_token_that_cannot_write_the_dataset_stops_the_run_before_tagging(
+    answer, problem
+):
+    with pytest.raises(rp.ReleaseRefused, match=f"{problem}.*nothing was tagged"):
+        rp.check_hub_token(KEYS, fetch=lambda: answer)
+
+
+@pytest.mark.parametrize(
+    "environ",
+    [
+        {"HF_TOKEN": "hf_x"},
+        {"HF_TOKEN": "hf_x", "LEGESHER_HF_PUSH_APPROVED": "true"},
+        {"HF_TOKEN": "", "LEGESHER_HF_PUSH_APPROVED": "1"},
+    ],
+)
+def test_a_missing_key_stops_the_run_before_the_hub_is_asked(environ):
+    with pytest.raises(rp.ReleaseRefused, match="no dataset token or no approval key"):
+        rp.check_hub_token(environ, fetch=lambda: pytest.fail("the Hub was asked"))
+
+
+def test_a_token_the_hub_refuses_stops_the_run():
+    import urllib.error
+
+    def refused():
+        raise urllib.error.HTTPError("https://huggingface.co", 401, "no", {}, None)
+
+    with pytest.raises(rp.ReleaseRefused, match="refused the token"):
+        rp.check_hub_token(KEYS, fetch=refused)
+
+
+def test_the_token_check_is_the_scripts_and_stops_the_job(workflow):
+    step = next(
+        step
+        for step in workflow["jobs"]["release"]["steps"]
+        if step.get("name") == "Check the dataset push can run"
+    )
+    assert step["run"].strip() == "python3 scripts/release_packs.py check-hub-token"
+    assert "continue-on-error" not in step
+    assert "HF_TOKEN" not in step["run"], "the token stays out of the command line"
+
+
+def test_a_rerun_keeps_a_tag_on_this_commit_and_stops_at_one_on_another(workflow):
+    step = next(
+        step
+        for step in workflow["jobs"]["release"]["steps"]
+        if step.get("name") == "Tag the release commit"
+    )
+    run = step["run"]
+    assert 'elif [ "$existing" != "$SHA" ]' in run and "exit 1" in run
+    assert run.index("tag_here()") < run.index('tag_here "$TAG"')
+
+
+# -- verify, when the package was published by an earlier run ---------------
+
+
+@needs_clean_tree
+@pytest.mark.parametrize("tag_package, refused", [(True, True), (False, False)])
+def test_a_published_package_is_compared_by_what_the_release_shares(
+    work, installed, tag_package, refused
+):
+    """A resumed release must be this build; a dataset-only one, these files."""
+    _plan_file(
+        work,
+        sha=_head(),
+        version=HOOK_VERSION,
+        publish_package=False,
+        tag_package=tag_package,
+    )
+    fingerprint = json.loads((work / "manifest.json").read_text())["fingerprint"]
+    manifest = json.loads((installed / "manifest.json").read_text())
+    manifest["dataset_revision"] = "language-packs-v0.5.0"
+    (installed / "manifest.json").write_text(json.dumps(manifest))
+    net = FakeNet()
+    net.put_hub(
+        "language-packs-v0.6.0",
+        {
+            "version": "0.6.0",
+            "legesher_packs": {"version": HOOK_VERSION, "fingerprint": fingerprint},
+        },
+    )
+    net.put_hub_tags({"language-packs-v0.6.0": "c" * 40})
+    if refused:
+        with pytest.raises(rp.ReleaseRefused, match="states another dataset_revision"):
+            rp.verify(work, installed, net)
+    else:
+        rp.verify(work, installed, net)
