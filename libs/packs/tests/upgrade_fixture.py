@@ -21,7 +21,7 @@ name CORE-1893.
 Another suite that needs the same pair can import this file by its path,
 with ``legesher_i18n`` and ``legesher_core`` importable and ``uv`` on PATH,
 and call ``harness_languages``, ``build_first``, ``build_second`` and
-``build_engine_wheels`` (each ``out`` directory must not exist yet). Or it
+``build_engine_wheels`` (whose ``out`` must not exist yet). Or it
 runs this file with the monorepo's environment, from the repository root::
 
     uv run python libs/packs/tests/upgrade_fixture.py --language sv --out <dir>
