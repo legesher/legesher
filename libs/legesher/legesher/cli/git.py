@@ -23,6 +23,7 @@ from pathlib import Path
 
 import click
 
+from legesher.pack_version_check import installed_pack_versions
 from legesher.config import (
     LegesherConfig,
     find_project_config,
@@ -375,6 +376,12 @@ def git_setup(
         config.git_filter_enabled = True
         if config.languages and language not in config.languages:
             config.languages.append(language)
+        if not use_global:
+            # The release the project's code in this language is written in
+            # (CORE-1893), as `legesher init` records it. An entry already
+            # there is never changed: only `legesher migrate` moves it.
+            for code, release in installed_pack_versions([language]).items():
+                config.pack_versions.setdefault(code, release)
 
         if use_global:
             config_path = config.save_user_config()

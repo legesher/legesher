@@ -20,6 +20,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `legesher-packs` ahead of the copy bundled in `legesher-i18n`; the monorepo
   tree still comes first.
 
+- **legesher**: a project records the release of each language's pack its
+  code is written in, as `pack_versions` in `.legesher/config.yml`, written
+  by `legesher init`. **legesher-i18n**: a loaded pack carries that release as
+  `metadata.pack_version`, read from the pack's own `__init__.py`.
 - **legesher**: a localized script that uses a keyword's word as a name now
   says which word. A pack's word for a keyword is as reserved as the keyword
   is in English, so Swedish `för i i omfattning(3):` does not compile; until

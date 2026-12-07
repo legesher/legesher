@@ -11,6 +11,10 @@ Commands:
     legesher config get <key>: Get a specific configuration value
     legesher config set <key> <value>: Set a configuration value
     legesher config set --global <key> <value>: Set a user-level value
+
+``pack_versions`` is per project: it names the release of each language's
+pack the project's code is written in (``pack_versions.sv = 0.0.5``), so it
+is read from the project config only and never set with --global.
 """
 
 import sys
@@ -20,6 +24,7 @@ import click
 import yaml
 
 from legesher.config import (
+    PROJECT_ONLY_SECTIONS,
     USER_ONLY_SECTIONS,
     dump_config,
     find_project_config,
@@ -206,6 +211,34 @@ def _coerce_value(value: str):
     return value
 
 
+def _pack_version_entry(key: str, value: str) -> str:
+    """The release to set for a ``pack_versions.<code>`` key (CORE-1893).
+
+    A release number stays text through ``_coerce_value``. Refuses a key
+    that does not name one language, and a value that is not a release
+    number (``latest`` is not one: a project names the number it is written
+    in).
+
+    Raises:
+        click.ClickException: For a key or value the config cannot hold.
+    """
+    from legesher_i18n.pack_loader import PACK_VERSION_PATTERN
+
+    parts = key.split(".")
+    if len(parts) != 2:
+        raise click.ClickException(
+            "Set one language's pack release at a time: "
+            "legesher config set pack_versions.<code> <release>, such as "
+            "legesher config set pack_versions.sv 0.0.5"
+        )
+    if not PACK_VERSION_PATTERN.match(value):
+        raise click.ClickException(
+            f"'{value}' is not a pack release number. Name the release the "
+            "project's code is written in, such as 0.0.5."
+        )
+    return value
+
+
 def _format_value(data, prefix: str = "") -> list[str]:
     """Flatten a nested dict into dotted key-value lines."""
     lines = []
@@ -304,6 +337,14 @@ def config_set(key: str, value: str, use_global: bool):
             f"'{key}' is a per-user setting and is never read from a project "
             f"config. Use: legesher config set --global {key} {value}"
         )
+    if key.split(".", 1)[0] in PROJECT_ONLY_SECTIONS:
+        if use_global:
+            raise click.ClickException(
+                f"'{key}' names the release a project's code is written in and "
+                f"is never read from the user config. Set it in the project: "
+                f"legesher config set {key} {value}"
+            )
+        value = _pack_version_entry(key, value)
     if use_global:
         config_path = _user_config_path()
         data = _load_yaml_mapping(config_path) if config_path.exists() else {}

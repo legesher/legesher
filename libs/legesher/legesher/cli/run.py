@@ -21,6 +21,7 @@ import legesher_runtime
 from legesher.config import LegesherConfig, find_project_config
 from legesher.fstring_fields import note_lines, unread_pack_words
 from legesher.keyword_names import note_lines as keyword_name_lines
+from legesher.pack_version_check import project_mismatches, refusal_lines
 from legesher.runtime import install_error_handler, install_import_hook
 from legesher.runtime.source_mapper import get_source_mapper
 from legesher_core import TokenTranslator
@@ -104,6 +105,16 @@ def run(script: str, lang: str | None, args: str | None):
     # Load config: --lang overrides the project/user config resolution.
     config = LegesherConfig.load()
     language = lang or config.language
+
+    # A project written with another release of the pack's words is not
+    # read with the installed ones (CORE-1893); off until legesher migrate.
+    found, config_path = project_mismatches([language], config)
+    if found:
+        for line in refusal_lines(
+            found, config_path, prefix="legesher: ", outcome="nothing was run"
+        ):
+            click.echo(line, err=True)
+        sys.exit(1)
 
     # Install runtime hooks
     install_import_hook(language)

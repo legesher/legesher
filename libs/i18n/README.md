@@ -72,6 +72,15 @@ On a Python newer than every tier a pack has (3.15 today), the loader serves tha
 grow, so a newer interpreter parses every older one, and the terms the new release added stay in English until the
 packs carry its tier. It never serves a newer tier to an older interpreter.
 
+### A pack's release number
+
+Two numbers describe a loaded pack. `pack.version` is the Python grammar it was loaded for (`3.13`).
+`pack.metadata.pack_version` is the pack's own release (`0.0.5`), the number a project records in
+`pack_versions`. The loader reads it from `__version__` in the pack's `__init__.py`, as text and never by
+running the file, from the directory the tables came from. A pack file never states it, and the loader
+refuses one that does. `LanguagePackLoader().pack_version("es")` returns the same number without loading the
+tables.
+
 ### Supported Languages
 
 **56 complete language packs** - All support Python 3.10-3.14 with version inheritance, and all carry the same

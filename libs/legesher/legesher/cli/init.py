@@ -28,6 +28,7 @@ from legesher_core import AIContextGenerator
 from legesher_i18n import LanguagePackLoader, PackNotFoundError
 from legesher_i18n.language_registry import LANGUAGE_METADATA
 
+from legesher.pack_version_check import installed_pack_versions
 from legesher.config import (
     CONFIG_RELATIVE_PATH,
     LegesherConfig,
@@ -43,6 +44,8 @@ from legesher.config import (
 CONFIG_HEADER = """\
 # Legesher configuration, written by `legesher init`.
 # `language` is the one in use; `languages` records every language chosen.
+# `pack_versions` records the release of each language's pack the code is
+# written in.
 # Documentation: https://docs.legesher.io
 
 """
@@ -272,10 +275,21 @@ def init(
     git_configured = _setup_git_integration() if git_enabled else False
 
     # Generate config.yml
+    pack_versions = installed_pack_versions(selected_languages)
     _generate_config(
-        config_path, working_language, selected_languages, py_version, git_configured
+        config_path,
+        working_language,
+        selected_languages,
+        py_version,
+        git_configured,
+        pack_versions,
     )
     click.echo(f"✓ Created {config_path}")
+    if pack_versions:
+        recorded = ", ".join(
+            f"{code} {release}" for code, release in pack_versions.items()
+        )
+        click.echo(f"   Language pack releases recorded: {recorded}")
     if root != here:
         click.echo("   (at the git repository's root, where the git filter reads it)")
 
@@ -450,11 +464,13 @@ def _generate_config(
     languages: Sequence[str],
     python_version: str,
     git_enabled: bool,
+    pack_versions: dict[str, str] | None = None,
 ) -> None:
     """Write .legesher/config.yml in the schema every command reads.
 
     The same keys ``legesher git setup`` writes (``LegesherConfig``), plus
-    ``languages``, the record of every language chosen here.
+    ``languages``, the record of every language chosen here, and
+    ``pack_versions``, the release of each one's pack the project starts on.
 
     Args:
         config_path: Path to config.yml
@@ -462,10 +478,12 @@ def _generate_config(
         languages: Every selected language code, ``language`` among them
         python_version: Python version string
         git_enabled: Whether the git filter was set up
+        pack_versions: The installed release of each language's pack
     """
     config = LegesherConfig(
         language=language,
         languages=list(languages),
+        pack_versions=pack_versions,
         python_version=python_version,
         git_canonical_language="en",
         git_filter_enabled=git_enabled,
