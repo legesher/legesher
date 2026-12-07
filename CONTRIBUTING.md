@@ -17,8 +17,8 @@ Python expertise.
 
 | If you are | Start here | Look for |
 | --- | --- | --- |
-| A speaker of one of our 56 pack languages | Review your language's pack by pull request in [language-packs](https://github.com/legesher/language-packs#start-here). A word you suggest is kept as an option; it never overwrites what ships today | `contrib:localization` |
-| A linguist, teacher, or careful reader | Native review: help decide what your language ships with. Start with the [reviewing guide](https://github.com/legesher/language-packs/blob/main/REVIEWING.md) | `contrib:localization` |
+| A speaker of one of our 56 pack languages | Review your language's pack by pull request in the [in-your-language repository](https://github.com/legesher/in-your-language#start-here). A word you suggest is kept as an option; it never overwrites what ships today | `contrib:localization` |
+| A linguist, teacher, or careful reader | Native review: help decide what your language ships with. Start with the [reviewing guide](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md) | `contrib:localization` |
 | A developer | Engine, toolchain, and editor issues scoped for newcomers | `good first issue`, `contrib:code` |
 | A bilingual writer | Docs localization: translate a guide so readers see the same words in the docs and in their editor | `contrib:docs` |
 | Someone with lived language context | Context Calls: tell us how your language is really written, texted, and code-switched. The observation is the contribution | `contrib:community` |
@@ -62,9 +62,9 @@ Open source means the code is publicly visible and accepts contributions from an
 Not sure where to start? Here are beginner-friendly ways to contribute:
 
 1. **Fix Documentation:** Found a typo? Confusing explanation? Documentation PRs are always welcome!
-2. **Review a Language Pack:** Speak one of our pack languages? Review its pack by pull request in
-   [language-packs](https://github.com/legesher/language-packs#start-here); every word you suggest is
-   kept as an option.
+2. **Review a Language Pack:** Speak one of our pack languages? Review its pack by pull request in the
+   [in-your-language repository](https://github.com/legesher/in-your-language#start-here); every word you
+   suggest is kept as an option.
 3. **Report Bugs:** Found something broken? Open an issue with reproduction steps.
 4. **Answer Questions:** Help other users in GitHub Discussions.
 5. **Good First Issues:** Look for issues tagged
@@ -860,13 +860,13 @@ all 56 packs are available today with community validation in progress.
 What that means for you:
 
 1. **Offering a better word** is always in season. Review your language's pack by pull request in
-   [legesher/language-packs](https://github.com/legesher/language-packs#start-here): put your word in
+   [legesher/in-your-language](https://github.com/legesher/in-your-language#start-here): put your word in
    the Suggested column, with a note on whether it is established usage, a coinage, or a loanword
    your community genuinely uses. You are adding an option, not fighting the current pick.
 2. **Improving existing translations** happens the same way: suggest the better option and say why.
    When native reviewers endorse it, the pick moves.
 3. **Native review** is how packs climb the ladder from experimental toward official. The
-   [reviewing guide](https://github.com/legesher/language-packs/blob/main/REVIEWING.md) covers what
+   [reviewing guide](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md) covers what
    reviewing involves, how endorsements are weighted, and what makes a pack `reviewed` and then
    `official`. The [Community Guidelines](COMMUNITY_GUIDELINES.md) carry the working agreements
    that sit underneath it.

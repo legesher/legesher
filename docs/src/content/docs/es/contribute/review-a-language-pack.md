@@ -11,7 +11,7 @@ Todo paquete de idioma empieza como experimental: una máquina propuso las palab
 hablan el idioma pueden mejorarlas. Revisar un paquete es la forma de dar forma a las palabras con
 las que se programa en tu idioma.
 
-Las revisiones llegan como pull requests en [legesher/language-packs](https://github.com/legesher/language-packs). Necesitas una cuenta de
+Las revisiones llegan como pull requests en [legesher/in-your-language](https://github.com/legesher/in-your-language). Necesitas una cuenta de
 GitHub y sentirte cómodo editando un archivo y abriendo una pull request. No necesitas saber Python
 para revisar un paquete de Python.
 
@@ -58,8 +58,8 @@ para revisar un paquete de Python.
 
 ## Más información
 
-- [Empieza aquí](https://github.com/legesher/language-packs#start-here) en el repositorio language-packs (en inglés)
-- [La guía de revisión](https://github.com/legesher/language-packs/blob/main/REVIEWING.md) (en inglés): cómo elegir una palabra, quién puede revisar y cómo un
+- [Empieza aquí](https://github.com/legesher/in-your-language#start-here) en el repositorio in-your-language (en inglés)
+- [La guía de revisión](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md) (en inglés): cómo elegir una palabra, quién puede revisar y cómo un
   paquete llega a ser oficial
 - ¿Tu idioma aún no tiene paquete? [Solicita un idioma nuevo](https://github.com/legesher/legesher/issues/new?template=add_language.yml).
 
