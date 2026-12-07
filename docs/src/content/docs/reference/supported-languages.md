@@ -98,4 +98,4 @@ lists.
 
 ## Adding Your Language
 
-If your language isn't listed above, [request a new language](https://github.com/legesher/legesher/issues/new?template=add_language.yml) on GitHub. If it is listed, help it move beyond experimental by [reviewing its pack](/contribute/review-a-language-pack/).
+If your language isn't listed above, add it to your [Legesher profile](https://app.legesher.io/profile#languages); once a first draft of its pack exists, you can review it. If it is listed, help it move beyond experimental by [reviewing its pack](/contribute/review-a-language-pack/).
