@@ -360,12 +360,18 @@ def config_set(key: str, value: str, use_global: bool):
         config_path.parent.mkdir(exist_ok=True)
     else:
         data, config_path = _load_config()
-        # Writing the file back would rewrite a key YAML read as another
-        # value (an unquoted `no:` becomes `false:`), losing what was meant.
-        # An entry with a bad release is written back as it is, so `set` can
-        # still fix it.
+        # Writing the file back respells whatever YAML read as another type
+        # (an unquoted `no:` key becomes `false:`, a release `1.10` becomes
+        # `1.1`), losing what was meant. Only text survives as written, so
+        # refuse a section holding anything else, except the entry being
+        # set, which this command replaces.
         section = data.get("pack_versions")
-        if isinstance(section, dict) and any(not isinstance(k, str) for k in section):
+        parts = key.split(".")
+        setting = parts[1] if len(parts) == 2 and parts[0] == "pack_versions" else None
+        if isinstance(section, dict) and any(
+            not isinstance(k, str) or (k != setting and not isinstance(v, str))
+            for k, v in section.items()
+        ):
             unused = usable_pack_versions(section)[1]
             raise click.ClickException(
                 f"pack_versions has entries that cannot be read: {unused}. "

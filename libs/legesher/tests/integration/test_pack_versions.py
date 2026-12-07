@@ -689,3 +689,12 @@ def test_config_set_can_fix_an_entry_whose_release_cannot_be_read(repo):
     assert LegesherConfig.load().pack_versions == {}
     legesher("config", "set", f"pack_versions.{first}", "0.0.1")
     assert LegesherConfig.load().pack_versions == {first: "0.0.1"}
+    # A release YAML reads as a number would be respelled by any other write
+    # (1.10 as 1.1), so only setting that entry itself is allowed.
+    text = f"language: {first}\npack_versions:\n  {first}: 1.10\n"
+    config_path(repo).write_text(text, encoding="utf-8")
+    refused = legesher("config", "set", "python_version", "3.12", ok=False)
+    assert refused.exit_code == 1
+    assert config_path(repo).read_text(encoding="utf-8") == text
+    legesher("config", "set", f"pack_versions.{first}", "0.0.2")
+    assert LegesherConfig.load().pack_versions == {first: "0.0.2"}
