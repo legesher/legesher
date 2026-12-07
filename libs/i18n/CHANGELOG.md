@@ -11,6 +11,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Each pack README's Contributing section sends contributors to the language's
+  review file in the in-your-language repository. It no longer asks them to
+  edit the pack files, which are generated and replaced at the next
+  regeneration. New packs get the same text from the exporter. The packs
+  publish runbook counts the seven conditions its push refuses on, matching its
+  own table.
 - `scripts/README.md` describes the scripts that exist. It described a
   pipeline whose last step called a script that is no longer in the
   repository. The docstring of `scripts/extract_python_content.py` says what

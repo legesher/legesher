@@ -5,7 +5,7 @@ counterpart for the evidence layer is [`corpus-publish-runbook.md`](corpus-publi
 and for the decision layer [`legesher/language-canon`](https://huggingface.co/datasets/legesher/language-canon).
 
 Both the export and the push are scripted, and **the push is gated rather than
-free**. `export_packs.py --push` refuses on any of six conditions; see
+free**. `export_packs.py --push` refuses on any of seven conditions; see
 [Publish](#publish). Pushing a revision is still a maintainer action against a
 release ticket — what changed is that the script now enforces that rather than
 asking the operator to remember it.
