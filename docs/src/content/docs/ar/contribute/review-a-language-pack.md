@@ -10,7 +10,7 @@ sidebar:
 تبدأ كل حزمة لغة تجريبيةً: اقترحت آلةٌ كلماتها، ولا يستطيع تحسينها إلا من يتحدثون اللغة. مراجعة
 الحزمة هي طريقتك في تشكيل الكلمات التي تُكتب بها البرمجة بلغتك.
 
-تصل المراجعات على شكل طلبات سحب (pull requests) في [legesher/language-packs](https://github.com/legesher/language-packs). تحتاج إلى حساب
+تصل المراجعات على شكل طلبات سحب (pull requests) في [legesher/in-your-language](https://github.com/legesher/in-your-language). تحتاج إلى حساب
 على GitHub وأن تكون مرتاحًا لتعديل ملف وفتح طلب سحب. لا تحتاج إلى معرفة Python لمراجعة حزمة
 Python.
 
@@ -55,8 +55,8 @@ Python.
 
 ## اقرأ المزيد
 
-- [ابدأ من هنا](https://github.com/legesher/language-packs#start-here) في مستودع language-packs (بالإنجليزية)
-- [دليل المراجعة](https://github.com/legesher/language-packs/blob/main/REVIEWING.md) (بالإنجليزية): كيف تختار كلمة، ومن يمكنه المراجعة، وكيف تصبح الحزمة
+- [ابدأ من هنا](https://github.com/legesher/in-your-language#start-here) في مستودع in-your-language (بالإنجليزية)
+- [دليل المراجعة](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md) (بالإنجليزية): كيف تختار كلمة، ومن يمكنه المراجعة، وكيف تصبح الحزمة
   رسمية
 - لغتك ليس لها حزمة بعد؟ [اطلب لغة جديدة](https://github.com/legesher/legesher/issues/new?template=add_language.yml).
 

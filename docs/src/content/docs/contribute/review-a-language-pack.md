@@ -7,7 +7,7 @@ Every language pack starts experimental: a machine proposed the words, and only 
 the language can make them better. Reviewing a pack is how you shape the words your language codes
 in.
 
-Reviews arrive as pull requests in [legesher/language-packs](https://github.com/legesher/language-packs). You need a GitHub account and to
+Reviews arrive as pull requests in [legesher/in-your-language](https://github.com/legesher/in-your-language). You need a GitHub account and to
 be comfortable editing a file and opening a pull request. You do not need to know Python to review a
 Python pack.
 
@@ -53,8 +53,8 @@ Python pack.
 
 ## Read more
 
-- [Start here](https://github.com/legesher/language-packs#start-here) in the language-packs repository
-- [The reviewing guide](https://github.com/legesher/language-packs/blob/main/REVIEWING.md): how to choose a word, who can review, and how a pack becomes
+- [Start here](https://github.com/legesher/in-your-language#start-here) in the in-your-language repository
+- [The reviewing guide](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md): how to choose a word, who can review, and how a pack becomes
   official
 - Your language has no pack yet? [Request a new language](https://github.com/legesher/legesher/issues/new?template=add_language.yml).
 
