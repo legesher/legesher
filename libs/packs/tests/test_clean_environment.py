@@ -135,6 +135,25 @@ def _minimal_env(venv: Path) -> dict[str, str]:
     return env
 
 
+def _copy_of_i18n(dest: Path) -> Path:
+    """What the legesher-i18n wheel is built from, outside the source tree.
+
+    Its build hook copies the packs into ``legesher_i18n/bundled_packs/`` and
+    skips the copy when that folder exists, so a build in the source tree that
+    is interrupted can leave a partial copy that the next build ships.
+    """
+    source = REPO_ROOT / "libs" / "i18n"
+    dest.mkdir()
+    for name in ("pyproject.toml", "README.md", "LICENSE", "pdm_build.py"):
+        shutil.copy2(source / name, dest / name)
+    ignore = shutil.ignore_patterns(
+        "__pycache__", "*.pyc", "translations.db*", "bundled_packs"
+    )
+    for folder in ("legesher_i18n", "language-packs"):
+        shutil.copytree(source / folder, dest / folder, ignore=ignore)
+    return dest
+
+
 @pytest.fixture(scope="module")
 def probes(tmp_path_factory) -> dict[str, dict]:
     """Install both wheels into a new environment; run the probe twice."""
@@ -142,18 +161,18 @@ def probes(tmp_path_factory) -> dict[str, dict]:
         pytest.fail("this test builds and installs with `uv`, which is not on PATH")
     base = tmp_path_factory.mktemp("clean-env")
     (packs_wheel,) = build(base / "packs", "--wheel")
-    i18n_out = base / "i18n"
+    i18n_out = base / "i18n-wheel"
     subprocess.run(
         [
             "uv",
             "build",
-            "--package",
-            "legesher-i18n",
+            str(_copy_of_i18n(base / "i18n")),
+            "--no-sources",
             "--wheel",
             "--out-dir",
             str(i18n_out),
         ],
-        cwd=REPO_ROOT,
+        cwd=base,
         check=True,
         capture_output=True,
     )

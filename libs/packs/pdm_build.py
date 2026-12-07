@@ -11,10 +11,12 @@ Two ways in:
   hook maps every pack file, writes ``legesher_packs/manifest.json`` and
   maps the optional inputs below.
 * **From the sdist**: the sdist already carries ``legesher_packs/python/``
-  and its manifest. The hook checks every file against the manifest's
-  checksum and refuses the build on any difference.
+  and its manifest. The hook checks every file under ``legesher_packs/``
+  against the manifest's checksums and refuses the build on any difference.
 
-Optional inputs, each a ``-C`` (``--config-setting``) value:
+Optional inputs, each a ``-C`` (``--config-setting``) value and each an
+absolute path (the backend runs in this directory, so a relative path would
+not mean what the caller meant):
 
 * ``packs-source``: the pack tree to build from, instead of the monorepo's.
 * ``generation-record``: a JSON object with ``database_revision`` and
@@ -22,6 +24,11 @@ Optional inputs, each a ``-C`` (``--config-setting``) value:
   manifest's ``generation``; ``null`` when none is given.
 * ``history-dir``: the word history, one file per pack. Copied to
   ``legesher_packs/history/`` and listed in the manifest.
+
+The manifest's ``source`` names a commit only when every shipped pack file
+is tracked at that commit, and says ``clean`` only when every file's bytes
+equal the committed blob. A build from a changed or untracked tree is
+allowed (the upgrade harness needs one) and says so.
 
 Standard library only: the hook runs in an isolated build environment.
 """
@@ -50,6 +57,9 @@ _RELEASE_NUMBER = re.compile(r"\d+\.\d+\.\d+")
 
 #: Files directly under a target folder that ship beside the packs.
 _TARGET_FILES = ("version-index.yml",)
+
+#: What the source package may hold; the build adds everything else.
+_SOURCE_PACKAGE_FILES = ("__init__.py", "__pycache__")
 
 
 class PacksBuildError(RuntimeError):
@@ -105,12 +115,9 @@ def _source(root: Path, settings: dict[str, Any]) -> Path | None:
         if not (root / MANIFEST).is_file():
             raise PacksBuildError(f"the sdist at {root} carries no {MANIFEST}")
         return None
-    given = settings.get("packs-source")
-    if given:
-        path = Path(given).resolve()
-        if not path.is_dir():
-            raise PacksBuildError(f"packs-source {path} is not a directory")
-        return path
+    given = _optional_dir(settings, "packs-source")
+    if given is not None:
+        return given
     default = (root / _MONOREPO_SOURCE).resolve()
     if default.is_dir():
         return default
@@ -121,17 +128,23 @@ def _source(root: Path, settings: dict[str, Any]) -> Path | None:
 
 
 def _refuse_build_output_in_source(root: Path) -> None:
-    """Files the hook generates must not also sit in the source package.
+    """The source package holds ``__init__.py`` and nothing else.
 
     pdm-backend includes everything under ``legesher_packs/``, so a stale
-    copy there would ship beside (or instead of) the tree's files.
+    build output or any other file there would ship beside (or instead of)
+    the tree's files, unchecked.
     """
-    for rel in (f"{PACKAGE_DIR}/python", MANIFEST, HISTORY_DIR):
-        if (root / rel).exists():
-            raise PacksBuildError(
-                f"{root / rel} exists in the source package; the build "
-                "writes it. Remove it and build again."
-            )
+    package = root / PACKAGE_DIR
+    extra = sorted(
+        path.relative_to(root).as_posix()
+        for path in package.iterdir()
+        if path.name not in _SOURCE_PACKAGE_FILES
+    )
+    if extra:
+        raise PacksBuildError(
+            f"{', '.join(extra)} in the source package would ship unchecked; "
+            "the build writes the pack files and the manifest. Remove them."
+        )
 
 
 def collect_pack_files(source: Path) -> dict[str, Path]:
@@ -175,9 +188,17 @@ def collect_pack_files(source: Path) -> dict[str, Path]:
             for tier in tiers:
                 files[f"{base}/packs/{tier.name}"] = tier
     for path in files.values():
-        if path.is_symlink():
-            raise PacksBuildError(f"{path} is a symbolic link; packs ship files")
+        _refuse_symbolic_links(path, source)
     return files
+
+
+def _refuse_symbolic_links(path: Path, root: Path) -> None:
+    """``path`` and every folder between it and ``root`` must be real."""
+    current = path
+    while current != root and current != current.parent:
+        if current.is_symlink():
+            raise PacksBuildError(f"{current} is a symbolic link; packs ship files")
+        current = current.parent
 
 
 def _shipped_dir(path: Path) -> bool:
@@ -208,28 +229,39 @@ def collect_history_files(history_dir: Path | None) -> dict[str, Path]:
         return {}
     files: dict[str, Path] = {}
     for path in sorted(history_dir.rglob("*")):
-        if path.is_symlink():
-            raise PacksBuildError(f"{path} is a symbolic link; history ships files")
+        _refuse_symbolic_links(path, history_dir)
         if path.is_file():
             files[path.relative_to(history_dir).as_posix()] = path
     return files
 
 
-def _optional_dir(settings: dict[str, Any], key: str) -> Path | None:
+def _absolute(settings: dict[str, Any], key: str) -> Path | None:
     given = settings.get(key)
     if not given:
         return None
-    path = Path(given).resolve()
+    path = Path(given)
+    if not path.is_absolute():
+        raise PacksBuildError(
+            f"{key} {given!r} is relative; pass an absolute path (the build "
+            "runs in the package directory, not where it was started)"
+        )
+    return path
+
+
+def _optional_dir(settings: dict[str, Any], key: str) -> Path | None:
+    path = _absolute(settings, key)
+    if path is None:
+        return None
     if not path.is_dir():
         raise PacksBuildError(f"{key} {path} is not a directory")
     return path
 
 
 def _generation_record(settings: dict[str, Any]) -> dict[str, Any] | None:
-    given = settings.get("generation-record")
-    if not given:
+    given = _absolute(settings, "generation-record")
+    if given is None:
         return None
-    record = json.loads(Path(given).read_text(encoding="utf-8"))
+    record = json.loads(given.read_text(encoding="utf-8"))
     if (
         not isinstance(record, dict)
         or not {"database_revision", "gates"} <= record.keys()
@@ -274,7 +306,7 @@ def build_manifest(
         # The dataset revision published from the same files. The release run
         # records it; a local build has none.
         "dataset_revision": None,
-        "source": _git_source(source),
+        "source": _git_source(source, packs),
         "generation": generation,
         "languages": languages,
         "files": dict(sorted(checksums.items())),
@@ -282,36 +314,67 @@ def build_manifest(
     }
 
 
-def _git_source(source: Path) -> dict[str, str | None]:
-    """The commit the pack tree was read at, and whether it matched it."""
+def _git(cwd: Path, *args: str) -> str:
+    return subprocess.run(  # nosec B603 B607 - fixed arguments, no shell
+        ["git", "-C", str(cwd), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    ).stdout
+
+
+def git_blob_id(data: bytes, length: int) -> str:
+    """The id git gives a blob with these bytes (SHA-1 or SHA-256 repositories)."""
+    header = b"blob %d\0" % len(data)
+    digest = hashlib.sha256 if length == 64 else hashlib.sha1
+    return digest(header + data).hexdigest()  # nosec B324 - git's object id, not security
+
+
+def _git_source(source: Path, packs: dict[str, Path]) -> dict[str, str | None]:
+    """The commit the shipped pack files come from, and whether they equal it.
+
+    Compares raw bytes with the committed blobs, so a checkout whose line
+    endings git converted, or a copy git ignores, does not read as clean.
+    """
+    unknown: dict[str, str | None] = {"commit": None, "tree": None}
     try:
-        commit = subprocess.run(  # nosec B603 B607 - fixed arguments, no shell
-            ["git", "-C", str(source), "rev-parse", "HEAD"],
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.strip()
-        status = subprocess.run(  # nosec B603 B607 - fixed arguments, no shell
-            ["git", "-C", str(source), "status", "--porcelain", "--", "."],
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout
-    except (OSError, subprocess.CalledProcessError):
-        return {"commit": None, "tree": None}
-    return {"commit": commit, "tree": "dirty" if status.strip() else "clean"}
+        top = Path(_git(source, "rev-parse", "--show-toplevel").strip()).resolve()
+        commit = _git(source, "rev-parse", "HEAD").strip()
+        under = source.resolve().relative_to(top).as_posix()
+        listing = _git(top, "ls-tree", "-r", "-z", "HEAD", "--", under)
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        return unknown
+    blobs: dict[str, str] = {}
+    for entry in listing.split("\0"):
+        if entry:
+            meta, path = entry.split("\t", 1)
+            blobs[path] = meta.split()[2]
+    clean = True
+    for path in packs.values():
+        try:
+            repo_path = path.resolve().relative_to(top).as_posix()
+        except ValueError:
+            return unknown
+        committed = blobs.get(repo_path)
+        if committed is None:
+            return unknown
+        if git_blob_id(path.read_bytes(), len(committed)) != committed:
+            clean = False
+    return {"commit": commit, "tree": "clean" if clean else "dirty"}
 
 
 def verify_against_manifest(package_dir: Path) -> None:
-    """Building from an sdist: every shipped file must match the manifest."""
+    """Building from an sdist: every file under the package must match the manifest."""
     manifest = json.loads((package_dir / "manifest.json").read_text(encoding="utf-8"))
     listed: dict[str, str] = manifest["files"]
     present = {
         p.relative_to(package_dir).as_posix()
-        for sub in ("python", "history")
-        if (package_dir / sub).is_dir()
-        for p in (package_dir / sub).rglob("*")
-        if p.is_file() and "__pycache__" not in p.parts
+        for p in package_dir.rglob("*")
+        if p.is_file()
+        and "__pycache__" not in p.parts
+        and p.relative_to(package_dir).as_posix()
+        not in ("__init__.py", "manifest.json")
     }
     problems = sorted(
         [f"{rel}: not in the manifest" for rel in present - listed.keys()]

@@ -11,9 +11,8 @@ first one whose words carry a combining mark, so the words compared after the
 copy are ones a lossy read would damage.
 
 The installed per-language distributions (``legesher-i18n-{target}-{lang}``)
-are switched off in every test: in the workspace the 56 pack projects are
-installed in editable mode and would point every language back at the tree.
-That step is retired by CORE-2414.
+are switched off in every test, so one installed in the environment cannot
+replace the temporary sources. That step is retired by CORE-2414.
 """
 
 from __future__ import annotations

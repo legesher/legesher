@@ -86,16 +86,27 @@ def test_version_index_is_byte_identical_to_the_tree(built, artifact):
     assert shipped[f"{TARGET}/version-index.yml"] == tree.read_bytes()
 
 
-def test_the_pack_tree_holds_nothing_the_package_leaves_out(built):
-    """Every file under a pack's module directory in the tree ships."""
+def _git(*args: str, binary: bool = False, stdin: bytes | None = None):
+    result = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), *args],
+        input=stdin,
+        capture_output=True,
+        check=True,
+    )
+    return result.stdout if binary else result.stdout.decode("utf-8")
+
+
+def test_the_pack_tree_holds_nothing_tracked_the_package_leaves_out(built):
+    """Every file git tracks under a pack's module directory ships."""
     shipped = built.wheel.under(PACKS)
+    tree_in_repo = TREE.relative_to(REPO_ROOT).as_posix()
     left_out = sorted(
-        path.relative_to(TREE).as_posix()
+        path[len(tree_in_repo) + 1 :]
         for code in CODES
-        for path in module_dir(TREE, code).rglob("*")
-        if path.is_file()
-        and "__pycache__" not in path.parts
-        and path.relative_to(TREE).as_posix() not in shipped
+        for path in _git(
+            "ls-files", "--", module_dir(TREE, code).relative_to(REPO_ROOT).as_posix()
+        ).splitlines()
+        if path[len(tree_in_repo) + 1 :] not in shipped
     )
     assert left_out == []
 
@@ -124,7 +135,7 @@ def test_metadata_names_the_dataset(built):
 
 
 def test_the_package_declares_no_dependency(built):
-    """legesher-i18n depends on this package; a dependency back would be a cycle."""
+    """legesher-i18n is to depend on this package; a dependency back is a cycle."""
     assert _metadata(built).get_all("Requires-Dist") is None
 
 
@@ -168,15 +179,27 @@ def test_the_manifest_records_each_languages_release_number_from_the_tree(built,
     assert built.wheel.manifest["languages"][TARGET][code] == in_pyproject
 
 
-def test_the_manifest_names_the_commit_the_tree_was_read_at(built):
-    head = subprocess.run(
-        ["git", "-C", str(TREE), "rev-parse", "HEAD"],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
+def test_the_manifest_says_clean_only_when_every_file_equals_its_commit(built):
+    """Raw bytes against the committed blobs, as git would not show them.
+
+    A checkout whose line endings git converted, or a pack file changed and
+    not committed, must read as dirty; a release can then refuse it.
+    """
+    head = _git("rev-parse", "HEAD").strip()
     assert built.wheel.manifest["source"]["commit"] == head
-    assert built.wheel.manifest["source"]["tree"] in ("clean", "dirty")
+    tree_in_repo = TREE.relative_to(REPO_ROOT).as_posix()
+    names = sorted(built.wheel.manifest["files"])
+    request = "".join(f"HEAD:{tree_in_repo}/{name}\n" for name in names)
+    batch = _git("cat-file", "--batch", binary=True, stdin=request.encode("utf-8"))
+    differing = []
+    for name in names:
+        header, batch = batch.split(b"\n", 1)
+        size = int(header.split()[2])
+        committed, batch = batch[:size], batch[size + 1 :]
+        if built.wheel.under(PACKS)[name] != committed:
+            differing.append(name)
+    expected = "dirty" if differing else "clean"
+    assert built.wheel.manifest["source"]["tree"] == expected, differing[:5]
 
 
 def test_a_build_without_inputs_records_no_generation_history_or_dataset_revision(

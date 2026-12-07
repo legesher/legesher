@@ -17,7 +17,9 @@ built from the same pack tree and keeps its own version line.
 | `manifest.json`                                             | Each language's number, a checksum per file, the source     |
 | `history/`                                                  | The word history, one file per pack, once a release has one |
 
-The pack files are byte-for-byte the files under `libs/i18n/language-packs/` in the commit the manifest names.
+The pack files are byte for byte the files under `libs/i18n/language-packs/` the build read. The manifest's `source`
+names the commit they come from and says `clean` only when every file equals that commit's copy; a build from a changed
+or untracked tree says `dirty`, or names no commit.
 
 ## Versions
 
@@ -35,13 +37,17 @@ uv build libs/packs --out-dir dist/packs
 
 The build hook (`pdm_build.py`) maps the pack files from `libs/i18n/language-packs/` into the artifact without copying
 them into the source tree, and writes `manifest.json`. A wheel built from the sdist checks every file against that
-manifest. Optional build settings, each passed as `-C key=value`:
+manifest. Optional build settings, each passed as `-C key=<absolute path>` (the build runs in `libs/packs/`, so a
+relative path is refused):
 
 | Setting             | Effect                                                                       |
 | ------------------- | ---------------------------------------------------------------------------- |
 | `packs-source`      | Build from another pack tree (a directory with one folder per target)        |
 | `generation-record` | A JSON object with `database_revision` and `gates`, recorded in the manifest |
 | `history-dir`       | Word history files, shipped under `legesher_packs/history/`                  |
+
+The tests build the package and a clean environment, so they run serially, from the root:
+`uv run pytest libs/packs/tests` (`make test-packs`).
 
 ## Licence
 

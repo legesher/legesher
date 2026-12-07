@@ -35,8 +35,8 @@ classifiers = [
     "Topic :: Software Development :: Localization",
     "Operating System :: OS Independent",
 ]
-# Data only. legesher-i18n reads these files; it is the package that depends
-# on this one, so a dependency back would be a cycle.
+# Data only. legesher-i18n reads these files and is to depend on this
+# package, so a dependency back would be a cycle.
 dependencies = []
 
 [project.urls]

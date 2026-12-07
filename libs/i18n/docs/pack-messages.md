@@ -213,4 +213,6 @@ that reads the section and the packs that carry it are released together. The
 same files also build as their own package, `legesher-packs` (`libs/packs/`),
 and an installed `legesher-packs` takes precedence over the bundled copy. Only
 a `legesher-i18n` release that knows the section finds that package, because
-the step that finds it came later.
+the step that finds it came later. A language pack installed as its own
+distribution takes precedence over both; one that carries `messages` must
+require a `legesher-i18n` release that knows the section.

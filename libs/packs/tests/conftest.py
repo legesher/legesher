@@ -19,6 +19,20 @@ TREE = REPO_ROOT / "libs" / "i18n" / "language-packs"
 TARGET = "python"
 PACKAGE_DIR = "legesher_packs"
 
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Refuse parallel workers: every worker would build in ``libs/packs/``.
+
+    The build writes its manifest under ``libs/packs/.pdm-build/``, so two
+    builds at once race on it. The suite builds each artifact once per run.
+    """
+    if getattr(config.option, "numprocesses", None):
+        raise pytest.UsageError(
+            "libs/packs/tests run serially: drop -n (each run builds the "
+            "package in libs/packs/, and parallel builds race there)"
+        )
+
+
 VERSION_IN_PYPROJECT = re.compile(r'^version\s*=\s*"(?P<version>[^"]+)"', re.M)
 VERSION_IN_INIT = re.compile(r'^__version__\s*=\s*"(?P<version>[^"]+)"', re.M)
 

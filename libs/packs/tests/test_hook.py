@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import tarfile
 import unicodedata
 import zipfile
@@ -95,12 +96,31 @@ def test_a_symbolic_link_is_refused(tree_copy):
     tier = sorted((module_dir(tree_copy, FIRST) / "packs").glob("*.yml"))[-1]
     real = tier.with_suffix(".real")
     tier.rename(real)
-    try:
-        tier.symlink_to(real)
-    except OSError as error:  # pragma: no cover - Windows without symlink rights
-        pytest.skip(f"cannot create a symbolic link here: {error}")
+    _symlink_or_skip(tier, real)
     with pytest.raises(pdm_build.PacksBuildError, match="symbolic link"):
         pdm_build.collect_pack_files(tree_copy)
+
+
+def test_a_symbolic_link_to_a_folder_is_refused(tree_copy):
+    packs = module_dir(tree_copy, FIRST) / "packs"
+    real = packs.with_name("packs-real")
+    packs.rename(real)
+    _symlink_or_skip(packs, real)
+    with pytest.raises(pdm_build.PacksBuildError, match="packs is a symbolic link"):
+        pdm_build.collect_pack_files(tree_copy)
+
+
+def _symlink_or_skip(link: Path, target: Path) -> None:
+    try:
+        link.symlink_to(target, target_is_directory=target.is_dir())
+    except OSError as error:  # pragma: no cover - Windows without symlink rights
+        pytest.skip(f"cannot create a symbolic link here: {error}")
+
+
+@pytest.mark.parametrize("key", ["packs-source", "history-dir", "generation-record"])
+def test_a_relative_input_path_is_refused(key):
+    with pytest.raises(pdm_build.PacksBuildError, match="pass an absolute path"):
+        pdm_build._absolute({key: "libs/i18n/language-packs"}, key)
 
 
 # -- optional inputs ---------------------------------------------------------
@@ -153,21 +173,86 @@ def test_a_changed_pack_tree_builds_from_packs_source(tree_copy, tmp_path):
     assert manifest["source"] == {"commit": None, "tree": None}
 
 
+# -- what the manifest says about the source ---------------------------------
+
+
+def _git(repo: Path, *args: str) -> str:
+    return subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=probe",
+            "-c",
+            "user.email=probe@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+            "-C",
+            str(repo),
+            *args,
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+
+
+def _source_of(tmp_path: Path, label: str, source: Path) -> dict:
+    (wheel,) = build(tmp_path / label, "--wheel", "-C", f"packs-source={source}")
+    with zipfile.ZipFile(wheel) as archive:
+        return json.loads(archive.read(f"{PACKAGE_DIR}/manifest.json"))["source"]
+
+
+def test_the_manifest_names_a_commit_only_for_files_it_tracks(tmp_path):
+    """Clean means every file equals its blob; a copy git ignores names no commit."""
+    repo = tmp_path / "repo"
+    shutil.copytree(TREE, repo / "packs", ignore=shutil.ignore_patterns("__pycache__"))
+    (repo / ".gitignore").write_text("ignored/\n", encoding="utf-8")
+    _git(repo.parent, "init", "-q", str(repo))
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-q", "-m", "packs")
+    head = _git(repo, "rev-parse", "HEAD")
+
+    assert _source_of(tmp_path, "clean", repo / "packs") == {
+        "commit": head,
+        "tree": "clean",
+    }
+
+    tier = module_dir(repo / "packs", FIRST) / "packs" / "3.10.yml"
+    original = tier.read_bytes()
+    tier.write_bytes(original.replace(b"\n", b"\r\n"))
+    assert _source_of(tmp_path, "crlf", repo / "packs") == {
+        "commit": head,
+        "tree": "dirty",
+    }
+    tier.write_bytes(original)
+
+    shutil.copytree(repo / "packs", repo / "ignored" / "packs")
+    assert _source_of(tmp_path, "ignored", repo / "ignored" / "packs") == {
+        "commit": None,
+        "tree": None,
+    }
+
+
 # -- refusals at build time --------------------------------------------------
 
 
-def test_build_output_left_in_the_source_package_is_refused(tmp_path):
+@pytest.mark.parametrize("stray", [TARGET, "manifest.json", "notes.yml"])
+def test_anything_but_init_in_the_source_package_is_refused(tmp_path, stray):
     project = tmp_path / "packs"
     shutil.copytree(
         PACKAGE_ROOT,
         project,
         ignore=shutil.ignore_patterns("tests", ".pdm-build", "__pycache__"),
     )
-    (project / PACKAGE_DIR / TARGET).mkdir()
+    path = project / PACKAGE_DIR / stray
+    if stray == TARGET:
+        path.mkdir()
+    else:
+        path.write_text("{}\n", encoding="utf-8")
     output = build_fails(
         tmp_path / "out", "--wheel", "-C", f"packs-source={TREE}", source=project
     )
-    assert f"{PACKAGE_DIR}/{TARGET} exists in the source package" in output
+    assert f"{PACKAGE_DIR}/{stray} in the source package would ship unchecked" in output
 
 
 def test_a_wheel_from_a_tampered_sdist_is_refused(built, tmp_path):
@@ -183,11 +268,19 @@ def test_a_wheel_from_a_tampered_sdist_is_refused(built, tmp_path):
     )
 
 
-def test_a_file_added_to_the_sdist_is_refused(built, tmp_path):
+@pytest.mark.parametrize(
+    "extra",
+    [
+        f"{TARGET}/{FIRST}/extra.yml",
+        f"other/{FIRST}/legesher_i18n_other_{FIRST}/packs/3.10.yml",
+    ],
+)
+def test_a_file_added_to_the_sdist_is_refused(built, tmp_path, extra):
     with tarfile.open(built.sdist.path) as sdist:
         sdist.extractall(tmp_path, filter="data")
     (project,) = [p for p in tmp_path.iterdir() if p.is_dir()]
-    extra = project / PACKAGE_DIR / TARGET / FIRST / "extra.yml"
-    extra.write_text("x: 1\n", encoding="utf-8")
+    path = project / PACKAGE_DIR / extra
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("x: 1\n", encoding="utf-8")
     output = build_fails(tmp_path / "out", "--wheel", source=project)
-    assert f"{TARGET}/{FIRST}/extra.yml: not in the manifest" in output
+    assert f"{extra}: not in the manifest" in output
