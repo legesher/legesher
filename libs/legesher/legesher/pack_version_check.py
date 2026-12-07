@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import os
 import shlex
+import sys
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,7 +33,13 @@ from typing import TYPE_CHECKING
 
 from legesher_i18n import CANONICAL_LANGUAGE, LanguagePackLoader
 from legesher_i18n.language_registry import get_language_name
-from legesher_i18n.word_history import WordHistoryError, load_history
+from legesher_i18n.exceptions import LanguagePackError
+from legesher_i18n.word_history import (
+    WORD_SECTIONS,
+    WordHistoryError,
+    installed_words,
+    load_history,
+)
 
 if TYPE_CHECKING:
     from legesher.config import LegesherConfig
@@ -54,12 +61,15 @@ class PackVersionMismatch:
         words_differ: True when the installed word history shows the two
             releases' words differ, the case the commands refuse; None when
             it cannot tell (no history for one of them).
+        history_problem: Why the installed word history could not be used,
+            when it is there and cannot be.
     """
 
     language: str
     named: str
     installed: str | None
     words_differ: bool | None = None
+    history_problem: str | None = None
 
     @property
     def installed_is_older(self) -> bool:
@@ -121,27 +131,58 @@ def mismatches(
         installed = loader.pack_version(language)
         if installed == named:
             continue
-        same = _same_words(language, named, installed)
+        same, problem = _same_words(language, named, installed)
         if same is True:
             continue
         found.append(
             PackVersionMismatch(
-                language, named, installed, None if same is None else True
+                language,
+                named,
+                installed,
+                None if same is None else True,
+                history_problem=problem,
             )
         )
     return found
 
 
-def _same_words(language: str, named: str, installed: str | None) -> bool | None:
-    """Whether the installed word history shows two releases share their
-    words; None when it cannot tell, or the history cannot be read."""
+def _same_words(
+    language: str, named: str, installed: str | None
+) -> tuple[bool | None, str | None]:
+    """``(same, problem)``: whether the installed word history shows two
+    releases share their words, None when it cannot tell, and why not when
+    the history is there and cannot be used.
+
+    The history is trusted for the installed release only where it holds
+    the installed pack's own words for this Python, so a history from
+    another installation cannot vouch for words that were not loaded.
+    """
     if installed is None:
-        return None
+        return None, None
     try:
         history = load_history(language)
-    except WordHistoryError:
-        return None
-    return None if history is None else history.same_words(named, installed)
+    except WordHistoryError as exc:
+        return None, str(exc)
+    if history is None:
+        return None, None
+    same = history.same_words(named, installed)
+    if same is None:
+        return None, None
+    running = f"{sys.version_info.major}.{sys.version_info.minor}"
+    try:
+        recorded = history.words(installed, running)
+        loaded = installed_words(language, running)
+    except (WordHistoryError, LanguagePackError) as exc:
+        return None, str(exc)
+    if any(
+        getattr(recorded, section) != getattr(loaded, section)
+        for section in WORD_SECTIONS
+    ):
+        return None, (
+            f"its words for {installed} are not the installed pack's; reinstall "
+            "Legesher's language packs"
+        )
+    return same, None
 
 
 def project_mismatches(
@@ -284,7 +325,13 @@ def uncertain_lines(
             continue
         name = get_language_name(mismatch.language)
         lines.append(f"{prefix}warning: {_difference(mismatch, where)}.")
-        if mismatch.installed is None or mismatch.installed_is_older:
+        if mismatch.history_problem is not None:
+            lines.append(
+                f"{prefix}the installed word history cannot be used "
+                f"({mismatch.history_problem}), so the code is read with the "
+                "installed words"
+            )
+        elif mismatch.installed is None or mismatch.installed_is_older:
             lines.append(
                 f"{prefix}the installed language packs carry no word history for "
                 f"{name} {mismatch.named}, so the code is read with the installed "

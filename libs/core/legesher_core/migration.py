@@ -28,6 +28,7 @@ import tokenize
 import unicodedata
 from dataclasses import dataclass, field
 
+from .native_digits import read_native_code
 from .round_trip import compiles, first_divergence
 from .transformer import TokenTranslator
 
@@ -78,7 +79,7 @@ class TextMigration:
 def _tokens(text: str) -> list[tokenize.TokenInfo] | None:
     try:
         return list(tokenize.generate_tokens(io.StringIO(text).readline))
-    except (tokenize.TokenError, SyntaxError):
+    except (tokenize.TokenError, SyntaxError, ValueError, UnicodeError):
         return None
 
 
@@ -88,7 +89,7 @@ def reads_in_pieces(text: str) -> bool:
     combining marks: a letter or mark it cannot place in a name."""
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
-    except (tokenize.TokenError, SyntaxError):
+    except (tokenize.TokenError, SyntaxError, ValueError, UnicodeError):
         return False
     return any(
         token.type == tokenize.ERRORTOKEN
@@ -155,25 +156,38 @@ def migrate_text(
     """``text`` moved from ``old``'s words to ``new``'s.
 
     ``old`` and ``new`` localize from English into one language with two
-    releases' words, for one Python tier. The result is written only when
-    :attr:`TextMigration.ok`; this function writes nothing.
+    releases' words, for one Python tier. A name changes only where it is
+    one of the old words and that term's word differs between the two, so
+    a word written another way (NFD), digits and punctuation stay as they
+    are. The result is written only when :attr:`TextMigration.ok`; this
+    function writes nothing.
     """
     read_old = old.reverse()
     read_new = new.reverse()
-    english = _localize(read_old, text)
+    try:
+        english = _localize(read_old, text)
+    except (ValueError, UnicodeError) as exc:
+        return TextMigration(text, unreadable=f"it cannot be read ({exc})")
     if not compiles(english):
         return TextMigration(
             text,
             unreadable="it does not read as Python with these words",
             english=english,
         )
-    written = _localize(new, english)
-    stored, read, rewritten = _tokens(text), _tokens(english), _tokens(written)
+    # The stored text as the localizer reads it: native punctuation and
+    # digits in code read as ASCII, one character for one, so every token
+    # stands where it stands in the text and lines up with the English.
+    as_read = read_native_code(text, read_old.source_language)
+    stored = _tokens(as_read)
+    read = _tokens(english)
+    was = _tokens(_localize(old, english))
+    becomes = _tokens(_localize(new, english))
     if (
         stored is None
         or read is None
-        or rewritten is None
-        or not len(stored) == len(read) == len(rewritten)
+        or was is None
+        or becomes is None
+        or not len(stored) == len(read) == len(was) == len(becomes)
     ):
         return TextMigration(
             text,
@@ -184,11 +198,11 @@ def migrate_text(
             english=english,
         )
     edits = [
-        (before, after.string)
-        for before, english_token, after in zip(stored, read, rewritten)
-        if before.type == tokenize.NAME
-        and before.string != english_token.string
-        and after.string != before.string
+        (token, new_word.string)
+        for token, english_token, old_word, new_word in zip(stored, read, was, becomes)
+        if token.type == tokenize.NAME
+        and token.string != english_token.string
+        and new_word.string != old_word.string
     ]
     migrated = _splice(text, edits)
 
@@ -198,17 +212,17 @@ def migrate_text(
     avoid = _words_of(new) | taken
     conflicts: list[Conflict] = []
     if after_tokens is not None and len(after_tokens) == len(read):
-        for before, english_token, english_after_token in zip(
+        for token, english_token, english_after_token in zip(
             stored, read, after_tokens
         ):
             if english_after_token.string != english_token.string:
                 conflicts.append(
                     Conflict(
-                        name=before.string,
+                        name=token.string,
                         reads_as=english_after_token.string,
-                        line=before.start[0],
-                        column=before.start[1] + 1,
-                        suggestion=suggest_name(before.string, avoid),
+                        line=token.start[0],
+                        column=token.start[1] + 1,
+                        suggestion=suggest_name(token.string, avoid),
                     )
                 )
     if not conflicts and english_after != english:
