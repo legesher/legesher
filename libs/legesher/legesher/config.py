@@ -57,6 +57,7 @@ project with no entry for a language behaves as it always has.
 
 import copy
 import logging
+import re
 from pathlib import Path
 from typing import Optional, TypeGuard
 
@@ -200,6 +201,11 @@ def merge_config_data(user_data: object, project_data: object) -> dict:
     return merged
 
 
+#: A language code as a ``pack_versions`` key: letters, optionally followed by
+#: subtags (``sv``, ``zh-Hant``), with no space anywhere.
+_LANGUAGE_CODE = re.compile(r"^[A-Za-z]{2,8}(?:[-_][A-Za-z0-9]{1,8})*\Z")
+
+
 def pack_versions_section(value: object) -> dict[str, str]:
     """A ``pack_versions`` value as ``{language: release}`` (CORE-1893).
 
@@ -222,7 +228,7 @@ def pack_versions_section(value: object) -> dict[str, str]:
         )
     versions: dict[str, str] = {}
     for language, release in value.items():
-        if not _is_language(language):
+        if not isinstance(language, str) or not _LANGUAGE_CODE.match(language):
             # YAML reads a bare `no:` (Norwegian) as false.
             raise ValueError(
                 f"pack_versions has the key {language!r}, which is not a "
@@ -360,7 +366,9 @@ def shadowed_project_configs(start: Path | None = None) -> list[Path]:
     return shadowed
 
 
-def parse_config_text(text: str) -> tuple[dict | None, str | None]:
+def parse_config_text(
+    text: str, *, user: bool = False
+) -> tuple[dict | None, str | None]:
     """A config file's text as every reader uses it.
 
     Returns ``(data, None)`` for a usable file, read through
@@ -368,6 +376,10 @@ def parse_config_text(text: str) -> tuple[dict | None, str | None]:
     ``(None, problem)`` for one that is left out whole: unparsable, nested
     too deeply to read, not a mapping, or holding a value that fails
     validation. A file left out neither sets nor hides anything.
+
+    ``user`` marks the user-level file: the sections only a project file is
+    read for (``PROJECT_ONLY_SECTIONS``) are dropped before validation, so
+    one it holds by mistake can neither be used nor make the file unusable.
     """
     try:
         raw = yaml.safe_load(text)
@@ -378,6 +390,10 @@ def parse_config_text(text: str) -> tuple[dict | None, str | None]:
         return {}, None
     if not isinstance(raw, dict):
         return None, f"it is not a YAML mapping (found {type(raw).__name__})"
+    if user:
+        raw = {
+            key: value for key, value in raw.items() if key not in PROJECT_ONLY_SECTIONS
+        }
     try:
         data = normalize_config_data(raw)
         LegesherConfig.from_dict(data)
@@ -418,7 +434,8 @@ def language_named_in(text: str) -> tuple[str | None, str | None]:
 def read_config_file(config_path: Path | None) -> tuple[dict | None, str | None]:
     """A config file on disk as every reader uses it (``parse_config_text``).
 
-    ``(None, None)`` when there is no file.
+    ``(None, None)`` when there is no file. The user-level file, through any
+    link, is read as one (``parse_config_text``'s ``user``).
     """
     if config_path is None or not config_path.is_file():
         return None, None
@@ -427,7 +444,7 @@ def read_config_file(config_path: Path | None) -> tuple[dict | None, str | None]
     except (OSError, ValueError) as e:
         reason = " ".join(str(e).split())
         return None, f"it cannot be read ({reason})"
-    return parse_config_text(text)
+    return parse_config_text(text, user=is_user_config(config_path))
 
 
 #: Files already reported as left out in this process, so a command that

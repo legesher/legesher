@@ -67,6 +67,7 @@ except ImportError:  # Python 3.10: importlib.resources is a single module
 
 from legesher_core import TokenTranslator
 from legesher_core.utils import continues_identifier as _continues_identifier
+from legesher_i18n import LanguagePackLoader
 from legesher_i18n.language_registry import get_native_digits
 from legesher.config import LegesherConfig
 from legesher.runtime.source_mapper import get_source_mapper
@@ -319,12 +320,10 @@ class LegesherMetaPathFinder(importlib.abc.MetaPathFinder):
         import legesher
         import legesher_core
 
-        try:
-            pack_version = importlib.metadata.version(
-                f"legesher-i18n-python-{self.language}"
-            )
-        except importlib.metadata.PackageNotFoundError:
-            pack_version = "unknown"
+        # The release of the pack the loader serves, read from the directory
+        # its tables come from; a distribution's version can belong to a copy
+        # the loader does not use (CORE-1893).
+        pack_version = LanguagePackLoader().pack_version(self.language) or "unknown"
         mapper = self.reverse_translator.mapper
         maps = json.dumps(
             [mapper.keyword_map, mapper.builtin_map, mapper.implicit_param_map],

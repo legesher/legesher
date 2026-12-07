@@ -23,6 +23,7 @@ from legesher.runtime.import_hook import (
     clear_cache,
 )
 from legesher_core import TokenTranslator
+from legesher_i18n import LanguagePackLoader
 
 
 class TestLegesherMetaPathFinder:
@@ -1506,9 +1507,13 @@ class TestBytecodeCache:
         from legesher.runtime import import_hook
 
         raw = b"definir f():\n    retornar 1\n"
-        # Hold the pack distribution version fixed, so a changed language
-        # cannot differ only through the version lookup it drives.
-        monkeypatch.setattr(importlib.metadata, "version", lambda dist: "1.0.0")
+        # Hold the pack release fixed, so a changed language cannot differ
+        # only through the release lookup it drives.
+        monkeypatch.setattr(
+            LanguagePackLoader,
+            "pack_version",
+            lambda self, language, target="python": "1.0.0",
+        )
         baseline = LegesherMetaPathFinder(language="es")
         changed = LegesherMetaPathFinder(language="es")
         if part == "language":
@@ -1554,14 +1559,14 @@ class TestBytecodeCache:
         elif change == "cli":
             monkeypatch.setattr(legesher, "__version__", "999.0.0")
         else:
-            real_version = importlib.metadata.version
+            real_release = LanguagePackLoader.pack_version
             monkeypatch.setattr(
-                importlib.metadata,
-                "version",
-                lambda dist: (
+                LanguagePackLoader,
+                "pack_version",
+                lambda self, language, target="python": (
                     "999.0.0"
-                    if dist == "legesher-i18n-python-es"
-                    else real_version(dist)
+                    if language == "es"
+                    else real_release(self, language, target)
                 ),
             )
         _, stats = self._import(tmp_path, f"cache_version_{change}")
