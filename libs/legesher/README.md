@@ -434,19 +434,24 @@ legesher migrate . --lang sv --to 0.0.6
 legesher migrate . --lang sv --to latest --write
 ```
 
-- Only the words that changed take a new spelling. Names, strings, comments, docstrings, whitespace and line
-  endings stay byte for byte, and so does a file written in English.
+- Only the words that changed take a new spelling. Names, strings, comments, docstrings, whitespace, line
+  endings, digits and punctuation stay byte for byte, and so does a file written in English. A file written
+  in another language is left as it is.
 - The English a file reads as is the same before and after. A name that the new words would read as
   something else (a name spelled like the new word for a keyword or a builtin) is a conflict: it is listed
   with its file, line and column, what it would read as, and a name to use instead. The command never
   renames anything itself, writes nothing, and exits 1 while there is a conflict.
-- `--to latest` moves to the newest release the installed language packs carry, and records its number.
-- The release the code is written in is `--from`, or else the project's `pack_versions` entry. When neither
-  names one, each file is read with every release the installed packs carry, and the release that reads
-  them all is used. When two releases read a file differently, the command asks for `--from`.
+- `--to latest` moves to the installed release, and records its number.
+- `--write` takes the project's whole directory, the one that holds `.legesher/`, so the entry never names a
+  release some of its code is not in. A dry run takes any directory or file.
+- The release the code is written in is `--from`, or else the project's `pack_versions` entry, and every
+  file must read with it. When neither names one, each file is read with every release the installed packs
+  carry, and the release that reads them all is used. When two releases read a file differently, the command
+  asks for `--from`.
 - Moving back to an earlier release works the same way, with `--to` naming it.
 - On Python 3.10 and 3.11, a word inside an f-string's braces cannot be changed, because those
-  interpreters read an f-string as text; the command names it and writes nothing. Run it on 3.12 or later.
+  interpreters read an f-string as text, and a word with combining marks is read in pieces; the command
+  names the file and writes nothing. Run it on 3.12 or later.
 
 `legesher run`, `legesher translate` and `legesher guard` refuse a project whose `pack_versions` names a
 release whose words differ from the installed pack's, and print the `legesher migrate` line that moves it.

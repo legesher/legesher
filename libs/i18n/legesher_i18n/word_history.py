@@ -79,6 +79,15 @@ HISTORY_DIRNAME = "history"
 #: A history file larger than this is refused unread.
 MAX_HISTORY_BYTES = 16 * 1024 * 1024
 
+#: The most tiers one word set may have, and terms one tier's section may
+#: hold: far above any pack (5 tiers, about 200 terms), and low enough that a
+#: crafted file cannot make a reader build a set it will only refuse.
+MAX_TIERS = 64
+MAX_TERMS = 4096
+
+#: The most distinct word sets one history may hold.
+MAX_WORD_SETS = 4096
+
 _DIGEST = re.compile(r"^sha256:[0-9a-f]{64}\Z")
 _TIER = re.compile(r"^[0-9]+\.[0-9]+\Z")
 
@@ -194,6 +203,8 @@ def _decode(encoded: Mapping[str, Any], where: str) -> WordSet:
     """Each tier in full, from the oldest written whole and later deltas."""
     if not isinstance(encoded, Mapping) or not encoded:
         raise WordHistoryError(f"{where}: a word set must map tiers to words")
+    if len(encoded) > MAX_TIERS:
+        raise WordHistoryError(f"{where}: more than {MAX_TIERS} tiers")
     words: WordSet = {}
     running: TierWords = {section: {} for section in WORD_SECTIONS}
     for tier in sorted(
@@ -221,6 +232,10 @@ def _decode(encoded: Mapping[str, Any], where: str) -> WordSet:
                     f"{where}, tier {tier}: {section} must map terms to words, as text"
                 )
             running[section] = {**running[section], **entries}
+            if len(running[section]) > MAX_TERMS:
+                raise WordHistoryError(
+                    f"{where}, tier {tier}: more than {MAX_TERMS} {section} terms"
+                )
         words[tier] = {section: dict(running[section]) for section in WORD_SECTIONS}
     return words
 
@@ -348,6 +363,8 @@ class WordHistory:
         releases, words = data["releases"], data["words"]
         if not isinstance(releases, dict) or not isinstance(words, dict):
             raise WordHistoryError(f"{source}: releases and words must be objects")
+        if len(words) > MAX_WORD_SETS or len(releases) > MAX_WORD_SETS:
+            raise WordHistoryError(f"{source}: more than {MAX_WORD_SETS} releases")
         self._words: dict[str, WordSet] = {}
         for digest, encoded in words.items():
             if not isinstance(digest, str) or not _DIGEST.match(digest):

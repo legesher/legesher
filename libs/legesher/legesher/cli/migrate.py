@@ -50,10 +50,13 @@ from legesher.pack_version_check import display_path
 from legesher_core import TokenTranslator
 from legesher_core.migration import TextMigration, migrate_text, reads_in_pieces
 from legesher_core.round_trip import compiles, term_kind
-from legesher_core.stored_form import ENGLISH, block_language, keyword_table_from
+from legesher_core.stored_form import ENGLISH, block_language, keyword_table
 from legesher_i18n import CANONICAL_LANGUAGE, PACK_VERSION_PATTERN
 from legesher_i18n.exceptions import LanguagePackError
-from legesher_i18n.language_registry import get_language_name
+from legesher_i18n.language_registry import (
+    get_active_language_codes,
+    get_language_name,
+)
 from legesher_i18n.word_history import (
     ReleaseWords,
     WordHistory,
@@ -61,6 +64,7 @@ from legesher_i18n.word_history import (
     installed_words,
     load_history,
     release_key,
+    serve_tier,
 )
 
 #: Directories never searched for code: tools' and environments' own trees.
@@ -81,8 +85,14 @@ class Releases:
         self.installed = installed_words(language, python_version)
         self.history: WordHistory | None = load_history(language)
         known = {self.installed.release}
+        #: History releases with no tier for this Python, which it cannot read.
+        self.unservable: list[str] = []
         if self.history is not None:
-            known.update(self.history.releases())
+            for release in self.history.releases():
+                if serve_tier(self.history.tiers(release), python_version):
+                    known.add(release)
+                elif release != self.installed.release:
+                    self.unservable.append(release)
         self.known = sorted(known, key=release_key)
         self._translators: dict[str, TokenTranslator] = {}
 
@@ -115,6 +125,11 @@ class Releases:
 
     def unknown(self, release: str) -> str:
         name = get_language_name(self.language)
+        if release in self.unservable:
+            return (
+                f"{name} {release} has no words for Python {self.python_version}; "
+                "run the migration on a Python that release supports"
+            )
         return (
             f"this installation carries no words for {name} {release}; it reads "
             f"{', '.join(self.known)}"
@@ -192,23 +207,28 @@ def _reading_releases(text: str, releases: Releases) -> list[list[str]]:
     return [sorted(group, key=release_key) for group in readings.values()]
 
 
-def _is_the_language(text: str, releases: Releases, release_list: list[str]) -> bool:
-    """Whether ``text`` is written in the language, judged by its keywords
-    against English with each release's words."""
-    for release in release_list:
-        table = keyword_table_from(releases.language, releases.words(release).keywords)
-        decided = block_language(text, [keyword_table_from(ENGLISH, {}), table])
-        if decided == releases.language:
-            return True
-        if decided == ENGLISH:
-            return False
-    # No keyword decides it: a file of names and calls alone. It is the
-    # language's when one of its words reads as something else.
-    for release in release_list:
-        reader = releases.translator(release).reverse()
-        if reader.translate_code(text) != text:
-            return True
-    return False
+def _reads_with(text: str, release: str, releases: Releases) -> bool:
+    english = releases.translator(release).reverse().translate_code(text)
+    assert isinstance(english, str)
+    return compiles(english)
+
+
+def _other_language(text: str, language: str) -> str | None:
+    """Another installed language a file is written in, judged by its
+    keywords, or None. Asked only of a file that does not read as
+    ``language``, so a project that keeps code in two languages is not
+    stopped by the one it is not moving."""
+    english = keyword_table(ENGLISH)
+    for code in get_active_language_codes():
+        if code in (language, CANONICAL_LANGUAGE):
+            continue
+        try:
+            table = keyword_table(code)
+        except LanguagePackError:
+            continue
+        if block_language(text, [english, table]) == code:
+            return code
+    return None
 
 
 def _unread_fstring_words(text: str, releases: Releases) -> list:
@@ -247,6 +267,27 @@ def _fstring_problems(
     return problems
 
 
+def _does_not_read(result: FileResult, releases: Releases, name: str) -> None:
+    """Say why a file reads with no release here, or leave a file in
+    another language as it is."""
+    hidden = _unread_fstring_words(result.text, releases)
+    if hidden:
+        result.problems.extend(
+            f"{word.line}:{word.column}: '{word.word}' ({word.reads_as}) is inside an "
+            "f-string's braces, which this Python reads as text, so the file cannot "
+            "be read or moved here; run the migration on Python 3.12 or later"
+            for word in hidden
+        )
+        return
+    other = _other_language(result.text, releases.language)
+    if other is not None:
+        result.skipped = f"written in {get_language_name(other)}; left as it is"
+        return
+    result.problems.append(
+        f"does not read as {name} with any release this installation carries"
+    )
+
+
 def _conflict_line(
     result: FileResult, conflict, releases: Releases, target: str
 ) -> str:
@@ -264,9 +305,11 @@ def _conflict_line(
     )
 
 
-def _write_all(results: list[FileResult]) -> None:
-    """Write every changed file, or, when one cannot be written, none."""
+def _write_all(results: list[FileResult], finish) -> None:
+    """Write every changed file and then ``finish()``, or, when any step
+    fails, leave every file as it was."""
     done: list[tuple[Path, bytes]] = []
+    temporary: Path | None = None
     try:
         for result in results:
             if not result.changed:
@@ -277,8 +320,12 @@ def _write_all(results: list[FileResult]) -> None:
             temporary.write_bytes((result.bom + result.migration.text).encode("utf-8"))
             shutil.copymode(result.path, temporary)
             os.replace(temporary, result.path)
+            temporary = None
             done.append((result.path, original))
-    except OSError:
+        finish()
+    except BaseException:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
         for path, original in reversed(done):
             path.write_bytes(original)
         raise
@@ -293,7 +340,7 @@ def _write_all(results: list[FileResult]) -> None:
     "--to",
     "target",
     required=True,
-    help="The release to move to (0.0.6), or 'latest', the newest this installation carries.",
+    help="The release to move to (0.0.6), or 'latest', the installed one.",
 )
 @click.option(
     "--from",
@@ -301,7 +348,11 @@ def _write_all(results: list[FileResult]) -> None:
     default=None,
     help="The release the code is written in (default: the project's pack_versions entry).",
 )
-@click.option("--write", is_flag=True, help="Write the files and the project's entry.")
+@click.option(
+    "--write",
+    is_flag=True,
+    help="Write the files and the project's entry; needs the whole project.",
+)
 def migrate(
     path: str, language: str, target: str, source: str | None, write: bool
 ) -> None:
@@ -310,12 +361,14 @@ def migrate(
     Reads every Python file under PATH with the release the code is written
     in and writes it with the release given by --to. Lists the changes and
     every conflict; writes only with --write, all files or none, and then
-    records the new release in the project's pack_versions.
+    records the new release in the project's pack_versions. --write takes the
+    project's whole directory, so its entry never names a release some of its
+    code is not in.
 
     \b
     Examples:
         $ legesher migrate . --lang sv --to 0.0.6
-        $ legesher migrate src/ --lang sv --to latest --write
+        $ legesher migrate . --lang sv --to latest --write
     """
     prefix = "legesher migrate: "
     if language == CANONICAL_LANGUAGE:
@@ -332,10 +385,11 @@ def migrate(
     name = get_language_name(language)
 
     if target == "latest":
-        target = releases.known[-1]
-    if target not in releases.known:
-        click.echo(f"{prefix}{releases.unknown(target)}", err=True)
-        sys.exit(2)
+        target = releases.installed.release
+    for release in (target, source):
+        if release is not None and release not in releases.known:
+            click.echo(f"{prefix}{releases.unknown(release)}", err=True)
+            sys.exit(2)
 
     root = Path(path)
     config_path = find_project_config(root if root.is_dir() else root.parent)
@@ -346,64 +400,71 @@ def migrate(
             click.echo(f"{prefix}cannot use {config_path}: {problem}", err=True)
             sys.exit(2)
         entry = usable_pack_versions((data or {}).get("pack_versions"))[0].get(language)
+        project = Path(os.path.abspath(config_path)).parent.parent
+        if write and Path(os.path.abspath(root)) != project:
+            click.echo(
+                f"{prefix}--write moves the whole project, so its pack_versions entry "
+                f"never names a release some of its code is not in; run it on "
+                f"{display_path(project)}",
+                err=True,
+            )
+            sys.exit(2)
 
-    results = [FileResult(file, _shown(file)) for file in _python_files(root)]
-    for result in results:
-        _read(result)
-    candidates = [r for r in results if r.skipped is None]
-
-    # The release the code is written in.
     named_by = None
     if source is not None:
         named_by = "--from"
     elif entry is not None:
-        source, named_by = entry, f"pack_versions in {display_path(config_path)}"
-    for release in (source,) if source is not None else ():
-        if release not in releases.known:
-            click.echo(f"{prefix}{releases.unknown(release)}", err=True)
+        if entry not in releases.known:
+            click.echo(f"{prefix}{releases.unknown(entry)}", err=True)
             sys.exit(2)
+        source, named_by = entry, f"pack_versions in {display_path(config_path)}"
 
-    every = releases.known
-    for result in candidates:
-        if reads_in_pieces(result.text):
-            # Before 3.12 the tokenizer splits words with combining marks,
-            # so neither the language nor the words can be told: refuse
-            # rather than skip the file and record a release it is not in.
-            result.problems.append(
-                "this Python reads some of its words in pieces, so they cannot be "
-                "matched one for one; run the migration on Python 3.12 or later"
-            )
-        elif not _is_the_language(result.text, releases, [source] if source else every):
-            result.skipped = "not written in this language; left as it is"
-    readable = [r for r in candidates if r.skipped is None and not r.problems]
-
-    for result in readable:
-        groups = _reading_releases(result.text, releases)
-        if len(groups) > 1:
-            shown = "; ".join(", ".join(group) for group in groups)
-            result.problems.append(
-                f"reads as {name} under more than one release, differently ({shown}); "
-                "pass --from with the release it is written in"
-            )
-        result.reads_as = groups[0] if len(groups) == 1 else []
-        if not groups:
-            hidden = _unread_fstring_words(result.text, releases)
-            result.problems.extend(
-                f"{word.line}:{word.column}: '{word.word}' ({word.reads_as}) is "
-                "inside an f-string's braces, which this Python reads as text, so "
-                "the file cannot be read or moved here; run the migration on "
-                "Python 3.12 or later"
-                for word in hidden
-            )
-            if not hidden:
+    results = [FileResult(file, _shown(file)) for file in _python_files(root)]
+    for result in results:
+        _read(result)
+        if result.skipped is not None:
+            continue
+        try:
+            if reads_in_pieces(result.text):
+                # Before 3.12 the tokenizer splits words with combining
+                # marks, so the words cannot be told: refuse rather than
+                # leave the file and record a release it is not in.
                 result.problems.append(
-                    f"does not read as {name} with any release this installation "
-                    "carries"
+                    "this Python reads some of its words in pieces, so they "
+                    "cannot be matched one for one; run the migration on "
+                    "Python 3.12 or later"
                 )
+            elif source is not None:
+                # The declared release always wins: the file must read with
+                # it, whatever other releases make of it.
+                if not _reads_with(result.text, source, releases):
+                    groups = _reading_releases(result.text, releases)
+                    if groups:
+                        shown = ", ".join(r for group in groups for r in group)
+                        result.problems.append(
+                            f"reads as {name} {shown}, not {source} ({named_by})"
+                        )
+                    else:
+                        _does_not_read(result, releases, name)
+            else:
+                groups = _reading_releases(result.text, releases)
+                if len(groups) > 1:
+                    shown = "; ".join(", ".join(group) for group in groups)
+                    result.problems.append(
+                        f"reads as {name} under more than one release, differently "
+                        f"({shown}); pass --from with the release it is written in"
+                    )
+                elif groups:
+                    result.reads_as = groups[0]
+                else:
+                    _does_not_read(result, releases, name)
+        except (LanguagePackError, WordHistoryError, ValueError, UnicodeError) as exc:
+            result.problems.append(f"cannot be read ({exc})")
 
+    readable = [r for r in results if r.skipped is None and not r.problems]
     if source is None:
         sets = [set(r.reads_as) for r in readable if r.reads_as]
-        common = set.intersection(*sets) if sets else set(releases.known)
+        common = set.intersection(*sets) if sets else {releases.installed.release}
         if not common:
             click.echo(
                 f"{prefix}the files read as different releases of {name}; pass --from",
@@ -418,27 +479,17 @@ def migrate(
             sys.exit(1)
         source = max(common, key=release_key)
         named_by = "found from the files"
-    else:
-        for result in readable:
-            if (
-                result.reads_as
-                and source not in result.reads_as
-                and not result.problems
-            ):
-                result.problems.append(
-                    f"reads as {name} {', '.join(result.reads_as)}, not {source} "
-                    f"({named_by})"
-                )
 
-    for result in readable:
-        if result.problems:
-            continue
-        result.problems.extend(_fstring_problems(result.text, source, target, releases))
-        result.migration = migrate_text(
-            result.text, releases.translator(source), releases.translator(target)
-        )
-        if result.migration.unreadable is not None:
-            result.problems.append(result.migration.unreadable)
+    if source != target:
+        for result in readable:
+            result.problems.extend(
+                _fstring_problems(result.text, source, target, releases)
+            )
+            result.migration = migrate_text(
+                result.text, releases.translator(source), releases.translator(target)
+            )
+            if result.migration.unreadable is not None:
+                result.problems.append(result.migration.unreadable)
 
     click.echo(
         f"{prefix}{name} {source} ({named_by}) to {target}, {len(results)} file(s)"
@@ -478,9 +529,20 @@ def migrate(
             f"to write {len(changed)} file(s) and {record}."
         )
         return
-    _write_all(results)
-    if config_path is not None:
-        set_pack_version(config_path, language, target)
+
+    def finish() -> None:
+        if config_path is not None:
+            set_pack_version(config_path, language, target)
+
+    try:
+        _write_all(results, finish)
+    except (OSError, ValueError) as exc:
+        click.echo(
+            f"{prefix}could not write ({exc}); every file and the project's entry "
+            "are as they were",
+            err=True,
+        )
+        sys.exit(1)
     click.echo(f"{prefix}wrote {len(changed)} file(s); {record}.")
 
 
