@@ -2,10 +2,10 @@
 
 Each ``libs/i18n/language-packs/python/<code>/REFERENCE.md`` is both the
 readable reference for a pack and the markdown review template for it: a
-reviewer copies the file into the language-packs repository as
+reviewer copies the file into the in-your-language repository as
 ``reviews/<bcp47>/<bcp47>-<github-username>.md``, fills the Suggested
 and Comments columns, and opens a pull request. The same bytes are mirrored to
-the preview repository (``languages/<code>/REFERENCE.md``) and language-packs
+the preview repository (``languages/<code>/REFERENCE.md``) and in-your-language
 (``reference/<bcp47>.md``).
 
 By default the files are written in place, next to each pack. ``--out DIR``
@@ -100,7 +100,7 @@ INDEX_LISTS = {
     "builtins": "added_builtins",
     "exceptions": "added_exceptions",
 }
-LANGUAGE_PACKS_URL = "https://github.com/legesher/language-packs"
+IN_YOUR_LANGUAGE_URL = "https://github.com/legesher/in-your-language"
 # Script (writing system) for each language
 # Based on Aya/Cohere documentation and Unicode CLDR
 LANGUAGE_SCRIPTS = {
@@ -1653,10 +1653,10 @@ def render_template(view: PackView, english_view: PackView) -> str:
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/{folder}/{first_file}` in the
-[language-packs repository]({LANGUAGE_PACKS_URL}), fill in the Suggested and
+[in-your-language repository]({IN_YOUR_LANGUAGE_URL}), fill in the Suggested and
 Comments columns for the terms you want to review, and open a pull request. Untouched rows
 mean "no opinion". The full guide is
-[REVIEWING.md]({LANGUAGE_PACKS_URL}/blob/main/REVIEWING.md).
+[REVIEWING.md]({IN_YOUR_LANGUAGE_URL}/blob/main/REVIEWING.md).
 
 The words shown are the Python {view.python} view of this pack, its newest version file.
 {coverage}{base_note}{lacking_note}
@@ -1729,9 +1729,9 @@ review; they often matter more than any single word.
 
 ## How to submit this review
 
-1. Copy this file to `reviews/{folder}/{first_file}` in
-   [language-packs]({LANGUAGE_PACKS_URL}). The username in the name must be the account that
-   opens the pull request.
+1. Copy this file to `reviews/{folder}/{first_file}` in the
+   [in-your-language repository]({IN_YOUR_LANGUAGE_URL}). The username in the name must be the
+   account that opens the pull request.
 2. For each term you have an opinion on: `✓` in Comments endorses the current word; `Keep` plus a
    note endorses it with a recorded limitation; a word in Suggested plus your reasoning in Comments
    proposes a replacement. Leave the other rows untouched, and leave the first line of the file and
@@ -1741,8 +1741,8 @@ review; they often matter more than any single word.
 4. A second review of the same pack version updates your existing file. After a pack version bump,
    start a new file named `{bumped_file}` from the regenerated template.
 
-The guide is [REVIEWING.md]({LANGUAGE_PACKS_URL}/blob/main/REVIEWING.md); the folder rules are in
-[reviews/README.md]({LANGUAGE_PACKS_URL}/blob/main/reviews/README.md).
+The guide is [REVIEWING.md]({IN_YOUR_LANGUAGE_URL}/blob/main/REVIEWING.md); the folder rules are
+in [reviews/README.md]({IN_YOUR_LANGUAGE_URL}/blob/main/reviews/README.md).
 """
 
 

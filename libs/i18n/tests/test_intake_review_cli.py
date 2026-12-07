@@ -1,6 +1,6 @@
 """``import-review-file`` and ``check-review-files`` (CORE-2508).
 
-The files sit in a throwaway language-packs git checkout (``reference/<tag>.md``
+The files sit in a throwaway in-your-language git checkout (``reference/<tag>.md``
 on ``main``, review files committed the way merges land them), because both
 commands read from git: the import at the commit a pull request merged, the
 check against the base ref's templates.
@@ -62,7 +62,7 @@ def runner() -> CliRunner:
 
 @pytest.fixture()
 def repo(tmp_path: Path) -> Path:
-    root = tmp_path / "language-packs"
+    root = tmp_path / "in-your-language"
     root.mkdir()
     git(root, "init", "-q", "-b", "main")
     commit(root, {"reference/si.md": SI}, "templates")
@@ -138,7 +138,10 @@ def test_the_import_reads_what_the_pull_request_merged_not_the_checkout(
     # A second review pull request by the same reviewer updates the same file.
     later = fill(SI, {"keywords.or": ("", "✓")})
     merge(
-        repo, later, tmp_path, url="https://github.com/legesher/language-packs/pull/401"
+        repo,
+        later,
+        tmp_path,
+        url="https://github.com/legesher/in-your-language/pull/401",
     )
     result = runner.invoke(cli, import_args(review, first_pr, db))
     assert result.exit_code == 0, result.output

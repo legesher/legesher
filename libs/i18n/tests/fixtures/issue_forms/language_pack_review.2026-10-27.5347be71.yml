@@ -1,4 +1,4 @@
-# Copy of .github/ISSUE_TEMPLATE/language_pack_review.yml from legesher/language-packs main at 5347be71 (2026-10-27); refresh: gh api repos/legesher/language-packs/contents/.github/ISSUE_TEMPLATE/language_pack_review.yml --jq .content | base64 -d, prepend this line, and rename the file to the new date and short SHA.
+# Copy of .github/ISSUE_TEMPLATE/language_pack_review.yml from legesher/in-your-language (named language-packs at the time) at 5347be71 (2026-10-27). Everything below this line is that file byte for byte, so its links keep the old repository name. Fetch it again: gh api 'repos/legesher/in-your-language/contents/.github/ISSUE_TEMPLATE/language_pack_review.yml?ref=5347be71061a3e68d32245f564c6c9b839a2a2a6' --jq .content | base64 -d. The form has since been archived to .github/archived-issue-forms/. If it is offered again, take a new copy from .github/ISSUE_TEMPLATE/, prepend this line and rename the file to the new date and short SHA.
 name: Review a Language Pack (many terms at once)
 description: Go through the words a pack ships and say what works, what does not, and what you would use instead
 title: '[Review]: LANGUAGE (Python)'
