@@ -25,6 +25,7 @@ import io
 import keyword
 import re
 import tokenize
+import unicodedata
 from dataclasses import dataclass, field
 
 from .round_trip import compiles, first_divergence
@@ -79,6 +80,22 @@ def _tokens(text: str) -> list[tokenize.TokenInfo] | None:
         return list(tokenize.generate_tokens(io.StringIO(text).readline))
     except (tokenize.TokenError, SyntaxError):
         return None
+
+
+def reads_in_pieces(text: str) -> bool:
+    """Whether this interpreter's tokenizer splits a word of ``text`` into
+    pieces, as the pure-Python tokenizer of 3.10 and 3.11 does to words with
+    combining marks: a letter or mark it cannot place in a name."""
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+    except (tokenize.TokenError, SyntaxError):
+        return False
+    return any(
+        token.type == tokenize.ERRORTOKEN
+        and token.string.strip()
+        and unicodedata.category(token.string.strip()[0])[0] in "LM"
+        for token in tokens
+    )
 
 
 def _line_starts(text: str) -> list[int]:
@@ -215,4 +232,10 @@ def migrate_text(
     )
 
 
-__all__ = ["Conflict", "TextMigration", "migrate_text", "suggest_name"]
+__all__ = [
+    "Conflict",
+    "TextMigration",
+    "migrate_text",
+    "reads_in_pieces",
+    "suggest_name",
+]

@@ -208,7 +208,7 @@ def test_the_digest_covers_every_tier_in_full() -> None:
     assert words_digest(words) != words_digest(other)
 
 
-@pytest.mark.parametrize("code", LANGUAGES)
+@pytest.mark.parametrize("code", CASES)
 def test_a_history_serves_the_tier_the_loader_serves(code: str) -> None:
     """One rule for which tier serves a Python release, held to the loader's."""
     tiers = _tier_versions(module_dir(code) / "packs")

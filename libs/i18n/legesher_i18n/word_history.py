@@ -48,7 +48,6 @@ The history is read from the installed ``legesher-packs`` package
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 import re
 from collections.abc import Iterable, Mapping
@@ -61,6 +60,7 @@ from .pack_loader import (
     PACK_VERSION_PATTERN,
     LanguagePack,
     LanguagePackLoader,
+    _packs_package_root,
     _parse_xy,
     _tier_versions,
     read_pack_version,
@@ -73,8 +73,7 @@ HISTORY_FORMAT = 1
 #: The sections the localizer swaps, in the order a file lists them.
 WORD_SECTIONS = ("keywords", "builtins", "exceptions", "implicit_params")
 
-#: The installed package that carries the history, and its directory in it.
-PACKS_PACKAGE = "legesher_packs"
+#: The history's directory in the installed ``legesher-packs`` (``PACKS_PACKAGE``).
 HISTORY_DIRNAME = "history"
 
 #: A history file larger than this is refused unread.
@@ -469,14 +468,13 @@ def serve_tier(tiers: Iterable[str], python_version: str) -> str | None:
 
 def installed_history_root() -> Path | None:
     """The history directory of the installed ``legesher-packs``, or None
-    when that package is not installed or carries none."""
-    try:
-        spec = importlib.util.find_spec(PACKS_PACKAGE)
-    except (ImportError, ValueError):
+    when that package is not installed or carries none. Found the way the
+    loader finds the package, so the history and the tables it serves come
+    from one installation."""
+    package = _packs_package_root()
+    if package is None:
         return None
-    if spec is None or not spec.origin:
-        return None
-    root = Path(spec.origin).parent / HISTORY_DIRNAME
+    root = package / HISTORY_DIRNAME
     return root if root.is_dir() else None
 
 

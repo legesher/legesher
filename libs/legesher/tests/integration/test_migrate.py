@@ -353,6 +353,13 @@ def test_a_word_inside_fstring_braces(history, project):
     release, words = installed()
     config(project, OLD)
     path = write_old(project, "a.py", 'items = [1]\nprint(f"{1 in items}")\n')
+    # Before 3.12 the localizer leaves braces as written, so put the earlier
+    # release's word there by hand, as a file written on 3.12 holds it.
+    text = path.read_text(encoding="utf-8")
+    path.write_text(
+        text.replace("{1 in items}", f"{{1 {old_word()} items}}"), encoding="utf-8"
+    )
+    assert old_word() in path.read_text(encoding="utf-8").splitlines()[1]
     before = path.read_bytes()
     result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", release, "--write")
     if sys.version_info < (3, 12):
