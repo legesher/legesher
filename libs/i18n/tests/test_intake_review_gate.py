@@ -1,7 +1,7 @@
 """The mechanical gate on a review pull request (CORE-2508).
 
 The gate runs where no database and no salt exist (a pull-request check in
-in-your-language, or a maintainer's laptop before an import). It reads the file
+the in-your-language repository, or a maintainer's laptop before an import). It reads the file
 with the same reader the importer uses, checks the pin, and runs the
 mechanical checks over the ``Suggested`` column. Its one job is a report that
 names every failing row by its key, so a reviewer can fix a file without a

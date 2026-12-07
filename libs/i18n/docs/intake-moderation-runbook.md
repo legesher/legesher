@@ -7,8 +7,9 @@
 > per submission. If you are looking for how to contribute a translation, start
 > with [`REVIEWING.md`](../REVIEWING.md).
 >
-> It is published openly on purpose: `REVIEWING.md` promises contributors that
-> a human screens every submission before it becomes visible,
+> It is published openly on purpose: the reviewing guide in
+> `legesher/in-your-language` promises contributors that a human screens
+> every submission before it becomes visible,
 > and that promise should be auditable rather than taken on trust.
 
 Automated submission screening does not exist yet. Until it does, **the
@@ -169,8 +170,9 @@ What matters beyond the flags is the contract the importer honours:
   (bundle digests are content-addressed). One exception: an issue imported
   while the repository was named `legesher/language-packs` was recorded under
   that address, and the address is part of the digest. Importing it again
-  records a second session. Check for the `contrib:imported` label before
-  importing an issue opened before the rename.
+  records a second session. Before importing an issue opened before the
+  rename, check for the `contrib:imported` label or an import reply on the
+  issue.
 - Nothing it writes is visible to rankings, and nothing it writes is included
   in a corpus export, until step 4 clears it.
 - Contact details never enter the database from a public issue. Contributors

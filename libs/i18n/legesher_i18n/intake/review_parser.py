@@ -1,9 +1,9 @@
 """Markdown review lane: a filled review template → canonical review bundle.
 
 A reviewer copies a pack's generated ``REFERENCE.md`` (``reference/<tag>.md`` in
-in-your-language) to ``reviews/<tag>/<tag>-<github-username>.md``, fills the
-``Suggested`` and ``Comments`` columns, ticks the boxes under "Before you
-submit" and opens a pull request. Once it merges, this module turns the file
+the in-your-language repository) to ``reviews/<tag>/<tag>-<github-username>.md``,
+fills the ``Suggested`` and ``Comments`` columns, ticks the boxes under "Before
+you submit" and opens a pull request. Once it merges, this module turns the file
 into the SAME bundle every other lane produces, so one pipeline imports it.
 
 The reader keys on structure, never on prose: the hidden first line, the

@@ -13,7 +13,9 @@ shape the Stage-1 review app emits, so one pipeline serves every lane:
 Sessions mint ``method='github'``, ``elicited='quick'`` (the importer's lane
 parameters). The issue's URL/number/author ride the bundle's ``source`` block,
 which is part of the canonical bytes — the same issue always re-mints the
-same session uid, so re-import is a no-op.
+same session uid, so re-import is a no-op. The exception is a repository
+rename between the two imports: GitHub then returns the issue under its new
+address, and the bundle mints a different uid.
 
 One format today: the ``language_pack_review`` form, tagged in
 :data:`STAGE0_KIT_VERSION`. A second form layout slots in beside it by adding
@@ -39,8 +41,9 @@ Two lane-specific notes, both deliberate:
   made of nothing but whitespace or invisible characters counts as blank.
 
 The field sequence (:data:`_FIELD_ORDER`) is checked by a test against a dated
-copy of the live form in ``tests/fixtures/issue_forms/``, so a field added to
-the form shows up as a failing test rather than as refused submissions.
+copy of the form as it was last offered, in ``tests/fixtures/issue_forms/``,
+so a field added to the form shows up as a failing test rather than as
+refused submissions.
 """
 
 from __future__ import annotations
@@ -119,7 +122,7 @@ class ParsedIssue:
 #: "I am learning it" award themselves `native_claimed` — double endorsement
 #: weight on a published column — from the Additional-context box.
 #:
-#: The list must match the live form exactly: a heading missing here is not a
+#: The list must match the form exactly: a heading missing here is not a
 #: boundary, so its section is read as the end of the one before it. The
 #: optional "Other" language input sits right after the language dropdown, and
 #: without it every real submission was refused for having no locale code.
