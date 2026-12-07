@@ -59,6 +59,7 @@ import copy
 import logging
 import os
 import re
+import shutil
 from pathlib import Path
 from typing import Optional, TypeGuard
 
@@ -535,12 +536,17 @@ def set_pack_version(config_path: Path, language: str, release: str) -> None:
     entries[language] = release
     raw["pack_versions"] = pack_versions_section(entries)
     # Through a temporary file and a rename, so a write that fails part way
-    # leaves the file as it was. LF on every platform.
-    temporary = config_path.with_name(f".{config_path.name}.legesher-write")
+    # leaves the file as it was: into the file a link names, with its mode,
+    # and never past a file its owner made read-only. LF on every platform.
+    target = config_path.resolve()
+    if not os.access(target, os.W_OK):
+        raise PermissionError(f"{config_path} is not writable")
+    temporary = target.with_name(f".{target.name}.legesher-write")
     try:
         with open(temporary, "w", encoding="utf-8", newline="\n") as f:
             f.write(dump_config(raw))
-        os.replace(temporary, config_path)
+        shutil.copymode(target, temporary)
+        os.replace(temporary, target)
     except BaseException:
         temporary.unlink(missing_ok=True)
         raise
