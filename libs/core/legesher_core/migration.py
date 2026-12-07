@@ -136,6 +136,16 @@ def _localize(translator: TokenTranslator, text: str) -> str:
     return result
 
 
+def _term_for(reader: TokenTranslator, word: str) -> str | None:
+    """The English term a reader takes ``word`` for, or None."""
+    mapper = reader.mapper
+    return (
+        mapper.get_keyword(word)
+        or mapper.get_builtin(word)
+        or mapper.get_implicit_param(word)
+    )
+
+
 def _words_of(translator: TokenTranslator) -> set[str]:
     """Every word a translator writes: the spellings a name must avoid."""
     mapper = translator.mapper
@@ -215,32 +225,32 @@ def migrate_text(
     taken = {token.string for token in stored if token.type == tokenize.NAME}
     avoid = _words_of(new) | taken
     conflicts: list[Conflict] = []
-    lined_up = (
-        after_tokens is not None
-        and len(after_tokens) == len(read)
-        and all(
-            a.type == b.type and (a.type == tokenize.NAME or a.string == b.string)
-            for a, b in zip(read, after_tokens)
-        )
-    )
-    if not lined_up and english_after != english:
-        return TextMigration(text, unreadable=_UNMATCHED, english=english)
-    if after_tokens is not None and lined_up:
+    if after_tokens is None or len(after_tokens) != len(read):
+        if english_after != english:
+            return TextMigration(text, unreadable=_UNMATCHED, english=english)
+    else:
         for token, english_token, english_after_token in zip(
             stored, read, after_tokens
         ):
-            if token.type != tokenize.NAME:
+            if english_after_token.string == english_token.string:
                 continue
-            if english_after_token.string != english_token.string:
-                conflicts.append(
-                    Conflict(
-                        name=token.string,
-                        reads_as=english_after_token.string,
-                        line=token.start[0],
-                        column=token.start[1] + 1,
-                        suggestion=suggest_name(token.string, avoid),
-                    )
+            # A conflict is a name the new words read as a term. Any other
+            # difference means the tokens fell out of line, and blaming a
+            # token there would send the author to rename the wrong thing.
+            if (
+                token.type != tokenize.NAME
+                or _term_for(read_new, token.string) != english_after_token.string
+            ):
+                return TextMigration(text, unreadable=_UNMATCHED, english=english)
+            conflicts.append(
+                Conflict(
+                    name=token.string,
+                    reads_as=english_after_token.string,
+                    line=token.start[0],
+                    column=token.start[1] + 1,
+                    suggestion=suggest_name(token.string, avoid),
                 )
+            )
     if not conflicts and english_after != english:
         # The English changed somewhere no name lines up with: report the
         # first place it differs, with no name to rename.

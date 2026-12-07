@@ -781,3 +781,39 @@ def test_a_conflict_in_a_file_already_moved_says_so(print_history, project):
     result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", release)
     assert result.exit_code == 1
     assert f"run again with --from {release}" in result.output
+
+
+@pytest.mark.skipif(os.name == "nt", reason="file modes and links")
+def test_the_config_keeps_its_mode_and_link_and_a_read_only_one_is_refused(
+    history, project, tmp_path
+):
+    import stat
+
+    release, _ = installed()
+    shared = tmp_path / "shared.yml"
+    path = config(project, OLD)
+    shared.write_bytes(path.read_bytes())
+    path.unlink()
+    path.symlink_to(shared)
+    shared.chmod(0o600)
+    write_old(project, "a.py")
+    result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", release, "--write")
+    assert result.exit_code == 0, result.output
+    assert path.is_symlink()
+    assert stat.S_IMODE(shared.stat().st_mode) == 0o600
+    assert entry(project) == release
+
+    path.unlink()
+    config(project, OLD)
+    a = write_old(project, "a.py")
+    before = a.read_bytes()
+    path.chmod(0o444)
+    try:
+        refused = legesher(
+            "migrate", ".", "--lang", LANGUAGE, "--to", release, "--write"
+        )
+    finally:
+        path.chmod(0o644)
+    assert refused.exit_code == 1
+    assert a.read_bytes() == before
+    assert entry(project) == OLD

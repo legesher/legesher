@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 import sys
+import tokenize
 import unicodedata
 
 import pytest
@@ -214,3 +215,43 @@ def test_tokens_that_do_not_line_up_are_never_reported_as_names(releases):
     assert all(c.name == "" or c.name.isidentifier() for c in moved.conflicts)
     if not moved.ok:
         assert moved.unreadable is not None or moved.conflicts
+
+
+def test_a_shifted_reading_never_blames_a_name(releases):
+    """Lone carriage returns and a continuation shift the reading on some
+    Pythons: the file is refused whole, never a name of the author's (``x``)
+    or a mark reported as a conflict."""
+    old, new, old_word, new_word = releases
+    english = "x = [1]\nif 1 in x:\n    print(1 in x)\ny = (1 \\\n  in x)\n"
+    stored = localize(old, english).replace("\n", "\r")
+    moved = migrate_text(stored, old, new)
+    if moved.ok:
+        return
+    assert moved.unreadable is not None, moved.conflicts
+    assert not moved.conflicts
+    assert moved.text == stored
+
+
+def test_a_difference_that_is_not_a_name_read_as_a_term_refuses_whole(
+    releases, monkeypatch
+):
+    """Only a name the new words read as that very term is a conflict; any
+    other difference after the move refuses the file, on every Python."""
+    old, new, old_word, new_word = releases
+    stored = localize(old, "x = 1\nprint(x)\n")
+    real = migration._tokens
+    calls = []
+
+    def fifth_shifted(text):
+        tokens = real(text)
+        calls.append(tokens)
+        if len(calls) == 5 and tokens:
+            first = next(i for i, t in enumerate(tokens) if t.type == tokenize.NAME)
+            tokens = list(tokens)
+            tokens[first] = tokens[first]._replace(string="zzz")
+        return tokens
+
+    monkeypatch.setattr(migration, "_tokens", fifth_shifted)
+    moved = migrate_text(stored, old, new)
+    assert moved.unreadable is not None and not moved.conflicts
+    assert moved.text == stored
