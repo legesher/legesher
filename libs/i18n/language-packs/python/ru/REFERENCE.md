@@ -11,10 +11,10 @@
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/ru/ru-<your-github-username>.md` in the
-[language-packs repository](https://github.com/legesher/language-packs), fill in the Suggested and
+[in-your-language repository](https://github.com/legesher/in-your-language), fill in the Suggested and
 Comments columns for the terms you want to review, and open a pull request. Untouched rows
 mean "no opinion". The full guide is
-[REVIEWING.md](https://github.com/legesher/language-packs/blob/main/REVIEWING.md).
+[REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
 The words shown are the Python 3.14 view of this pack, its newest version file.
 The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
@@ -337,9 +337,9 @@ review; they often matter more than any single word.
 
 ## How to submit this review
 
-1. Copy this file to `reviews/ru/ru-<your-github-username>.md` in
-   [language-packs](https://github.com/legesher/language-packs). The username in the name must be the account that
-   opens the pull request.
+1. Copy this file to `reviews/ru/ru-<your-github-username>.md` in the
+   [in-your-language repository](https://github.com/legesher/in-your-language). The username in the name must be the
+   account that opens the pull request.
 2. For each term you have an opinion on: `✓` in Comments endorses the current word; `Keep` plus a
    note endorses it with a recorded limitation; a word in Suggested plus your reasoning in Comments
    proposes a replacement. Leave the other rows untouched, and leave the first line of the file and
@@ -349,5 +349,5 @@ review; they often matter more than any single word.
 4. A second review of the same pack version updates your existing file. After a pack version bump,
    start a new file named `ru-<your-github-username>-<pack-version>.md` from the regenerated template.
 
-The guide is [REVIEWING.md](https://github.com/legesher/language-packs/blob/main/REVIEWING.md); the folder rules are in
-[reviews/README.md](https://github.com/legesher/language-packs/blob/main/reviews/README.md).
+The guide is [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md); the folder rules are
+in [reviews/README.md](https://github.com/legesher/in-your-language/blob/main/reviews/README.md).
