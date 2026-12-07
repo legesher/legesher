@@ -13,6 +13,12 @@ monorepo can be found. The probe runs twice:
 
 The words loaded from the tree are the reference. They are loaded in this
 process, which runs in the monorepo, through the same loader.
+
+The loader checks identifiers with the running interpreter's tables, so on an
+interpreter older than a pack's newest identifier character needs (the ``si``
+and ``ja`` 3.13 tiers on 3.10 to 3.12), those tiers do not load from either
+side. That language's comparison is a strict expected failure there, decided
+from the pack files, the same ledger as ``libs/i18n/tests/interpreter_gaps.py``.
 """
 
 from __future__ import annotations
@@ -28,6 +34,7 @@ from pathlib import Path
 import pytest
 from legesher_i18n.language_registry import get_active_language_codes
 from legesher_i18n.pack_loader import LanguagePackLoader, _tier_versions
+from legesher_i18n.schema_validator import interpreter_needed_for_identifier
 
 from tests.conftest import (
     REPO_ROOT,
@@ -35,10 +42,36 @@ from tests.conftest import (
     TREE,
     VERSION_IN_INIT,
     build,
+    module_dir,
     tree_release_number,
 )
 
 CODES = sorted(get_active_language_codes())
+
+
+def _language_case(code: str):
+    """``code``, with a strict expected failure where this interpreter is too old."""
+    text = "".join(
+        path.read_text(encoding="utf-8")
+        for path in (module_dir(TREE, code) / "packs").glob("*.yml")
+    )
+    needed = interpreter_needed_for_identifier(text)
+    if needed is None or sys.version_info[:2] >= needed:
+        return code
+    return pytest.param(
+        code,
+        marks=pytest.mark.xfail(
+            strict=True,
+            reason=(
+                f"needs the identifier rules of CPython {needed[0]}.{needed[1]}+: "
+                f"this interpreter's tables ({unicodedata.unidata_version}) reject "
+                "a character in this pack (libs/i18n/tests/interpreter_gaps.py)"
+            ),
+        ),
+    )
+
+
+LANGUAGE_CASES = [_language_case(code) for code in CODES]
 SECTIONS = (
     "keywords",
     "builtins",
@@ -72,7 +105,11 @@ for code in get_active_language_codes():
         entry["module_dir"] = str(module_dir)
         entry["init"] = (module_dir / "__init__.py").read_text(encoding="utf-8")
         for tier in _tier_versions(module_dir / "packs"):
-            pack = loader.load(code, "python", tier, enforce_min_interpreter=False)
+            try:
+                pack = loader.load(code, "python", tier, enforce_min_interpreter=False)
+            except Exception as error:
+                entry["tiers"][tier] = {"error": f"{type(error).__name__}: {error}"}
+                continue
             entry["tiers"][tier] = {
                 "files": pack.inheritance_chain,
                 "words": {s: getattr(pack, s) for s in sections},
@@ -174,13 +211,17 @@ def tree_packs() -> dict[str, dict]:
     found = loader._discover_packs()
     packs: dict[str, dict] = {}
     for code in CODES:
-        module_dir = found[f"{TARGET}-{code}"].resolve()
-        assert module_dir.is_relative_to(TREE.resolve()), (
-            f"{code}: the reference must come from the tree, not {module_dir}"
+        source = found[f"{TARGET}-{code}"].resolve()
+        assert source.is_relative_to(TREE.resolve()), (
+            f"{code}: the reference must come from the tree, not {source}"
         )
         packs[code] = {}
-        for tier in _tier_versions(module_dir / "packs"):
-            pack = loader.load(code, TARGET, tier, enforce_min_interpreter=False)
+        for tier in _tier_versions(source / "packs"):
+            try:
+                pack = loader.load(code, TARGET, tier, enforce_min_interpreter=False)
+            except Exception as error:  # the interpreter gap; see the module doc
+                packs[code][tier] = {"error": f"{type(error).__name__}: {error}"}
+                continue
             packs[code][tier] = {
                 "words": json.loads(
                     json.dumps(
@@ -201,17 +242,21 @@ def _under(path: str, root: str) -> bool:
 def test_with_both_present_every_pack_file_comes_from_the_package(probes):
     report = probes["both"]
     wrong = sorted(
-        f"{code} {tier}: {file}"
-        for code, entry in report["languages"].items()
-        for tier, pack in entry["tiers"].items()
-        for file in pack["files"]
-        if not _under(file, report["packs_root"])
+        [
+            f"{code}: discovered at {entry['module_dir']}"
+            for code, entry in report["languages"].items()
+            if entry["module_dir"] is None
+            or not _under(entry["module_dir"], report["packs_root"])
+        ]
+        + [
+            f"{code} {tier}: {file}"
+            for code, entry in report["languages"].items()
+            for tier, pack in entry["tiers"].items()
+            for file in pack.get("files", ())
+            if not _under(file, report["packs_root"])
+        ]
     )
-    missing = sorted(
-        c for c, e in report["languages"].items() if e["module_dir"] is None
-    )
-    assert not missing, f"not found: {missing}"
-    assert not wrong, "loaded from outside legesher-packs:\n" + "\n".join(wrong)
+    assert not wrong, "not from legesher-packs:\n" + "\n".join(wrong)
 
 
 def test_without_the_bundled_copy_every_registered_language_loads(probes, tree_packs):
@@ -227,11 +272,13 @@ def test_without_the_bundled_copy_every_registered_language_loads(probes, tree_p
     assert not problems, "\n".join(problems)
 
 
-@pytest.mark.parametrize("code", CODES)
+@pytest.mark.parametrize("code", LANGUAGE_CASES)
 def test_the_loaded_words_equal_the_trees(probes, tree_packs, code):
     installed = probes["package_only"]["languages"][code]["tiers"]
     for tier, reference in tree_packs[code].items():
         loaded = installed[tier]
+        assert "error" not in loaded, f"{code} {tier}: {loaded.get('error')}"
+        assert "error" not in reference, f"{code} {tier} (tree): {reference['error']}"
         for section in SECTIONS:
             assert loaded["words"][section] == reference["words"][section], (
                 f"{code} {tier} {section}"
@@ -245,7 +292,7 @@ def test_words_with_combining_marks_are_among_those_compared(probes):
         code
         for code, entry in probes["package_only"]["languages"].items()
         for pack in entry["tiers"].values()
-        for word in pack["words"]["keywords"].values()
+        for word in pack.get("words", {}).get("keywords", {}).values()
         if any(unicodedata.category(ch) in ("Mn", "Mc") for ch in word)
         and unicodedata.normalize("NFC", word) == word
     )
