@@ -266,7 +266,8 @@ def test_a_tagged_previous_release_missing_from_pypi_is_refused(tree, net, tmp_p
 
 
 def test_a_rehearsal_of_a_version_testpypi_has_is_refused(tree, net, tmp_path):
-    net.put_release("testpypi", rp.PACKAGE, "0.1.0")
+    tree["version"] = "0.1.0.dev1"
+    net.put_release("testpypi", rp.PACKAGE, "0.1.0.dev1")
     with pytest.raises(rp.ReleaseRefused, match="already on TestPyPI"):
         rp.plan("testpypi", "rehearsal/packs", SHA, tmp_path, net)
 
@@ -279,6 +280,11 @@ def test_a_rehearsal_may_use_a_development_release_and_pushes_nothing(
     assert plan.publish_package and not plan.push_dataset
     assert not (plan.tag_package or plan.tag_dataset)
     assert any("pushes nothing" in note for note in plan.notes)
+    tree["version"] = "0.1.0"
+    with pytest.raises(
+        rp.ReleaseRefused, match="a rehearsal publishes a development release"
+    ):
+        rp.plan("testpypi", "rehearsal/packs", SHA, tmp_path, net)
     tree["version"] = "0.1.0.dev1"
     with pytest.raises(rp.ReleaseRefused, match="not a release number"):
         rp.plan("pypi", "main", SHA, tmp_path, net)

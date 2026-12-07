@@ -36,12 +36,10 @@ minted in that environment.
 # - Builds packages
 ```
 
-**Language Packs** (i18n-python-es, i18n-python-ar):
-
-```bash
-# Merge PR that touches language pack
-# GitHub Actions automatically releases changed packs
-```
+**Language packs** (`legesher-packs` and the dataset `legesher/language-packs`): not
+automatic. One dispatched run publishes both; see
+[legesher-packs and the dataset](#legesher-packs-and-the-dataset). The per-language
+train (`release-language-packs.yml`) is switched off and is being removed (CORE-2414).
 
 **Applications** (vs-code):
 
@@ -57,15 +55,14 @@ Trigger release manually via GitHub Actions:
 1. Go to **Actions** tab
 2. Select workflow:
    - **Release Foundation Suite**
-   - **Release Language Packs**
    - **Release Applications**
 3. Click **Run workflow**
 4. Select `main` branch
 5. Click **Run workflow** button
 
-**For language packs/apps:**
+**For apps:**
 
-- Select target/language or app name
+- Select the app name
 - Click **Run workflow**
 
 ## Post-Release Verification
@@ -184,9 +181,10 @@ exists, nothing was uploaded: stop and record it on the release ticket before go
 The TestPyPI rehearsal runs the same sequence first, so it would surface there.
 
 Do not dispatch the `all-language-packs`, `i18n-python-*` or `vs-code` targets, although
-the dropdown still offers them. The language packs are not published from this
-repository: they will be published later, from the
-`legesher/language-packs` repository. `legesher-vs-code` is not published to PyPI.
+the dropdown still offers them. The language packs publish as one package,
+`legesher-packs`, from their own workflow (see
+[legesher-packs and the dataset](#legesher-packs-and-the-dataset)). `legesher-vs-code` is
+not published to PyPI.
 
 ### TestPyPI first
 
@@ -211,6 +209,75 @@ repository: they will be published later, from the
    dependencies.
 3. Repeat with environment `pypi` from `main`, in the same order, and verify each package
    from a clean virtual environment again.
+
+## legesher-packs and the dataset
+
+The language packs ship twice from the same files: as the package `legesher-packs` and as
+the Hugging Face dataset `legesher/language-packs`. One run of **Release legesher-packs**
+(`release-packs.yml`) publishes both from the commit it was dispatched on. Each keeps its
+own version: the package's is `version` in `libs/packs/pyproject.toml`, the dataset's is
+`DATASET_VERSION` in `libs/i18n/scripts/export_packs.py`. Below 1.0 the package's minor
+number moves when a word is changed, removed or added, a language is added, or the file
+format changes; a patch release changes none of those. The run writes the tags
+`legesher-packs-v<version>` and, when the dataset moves, `language-packs-v<version>`.
+
+### Before the first run
+
+A pending publisher for `legesher-packs` on PyPI and on TestPyPI, from the `Legesher`
+organization's Publishing page:
+
+| Field | Value |
+| --- | --- |
+| Project name | `legesher-packs` |
+| Owner | `legesher` |
+| Repository | `legesher` |
+| Workflow | `release-packs.yml` |
+| Environment | `pypi` on PyPI, `testpypi` on TestPyPI |
+
+The dataset push runs in the `release` environment and needs two values there, which the
+workflow names: a Hugging Face token that can write to `legesher/language-packs` and
+nothing else, and the push's approval key as an environment variable. Without either,
+the push refuses.
+
+### Cutting a release
+
+1. In a pull request, set the package's new version and add its changelog entry. If any
+   pack file changed since the dataset's last release, raise `DATASET_VERSION` in the same
+   pull request; the run refuses otherwise.
+2. Rehearse. On a branch `rehearsal/legesher-packs-<version>` from `main`, set the
+   package's version to a development release (`0.1.0.dev1`), push the branch, and
+   dispatch the workflow on it with index `testpypi`. The run passes every gate, uploads to
+   TestPyPI and installs from there. It tags nothing and pushes nothing to the Hub. Delete
+   the branch afterwards; never merge it.
+3. Release. Dispatch the workflow on `main` with index `pypi`. The plan job's summary
+   states the commit, both versions and what will be published. Approve `pypi` (the
+   upload), then `release` (the tags and the dataset push).
+4. The run installs the package from PyPI in a clean environment, checks it against the
+   tree and the Hub, and writes the GitHub release, whose note states both versions and
+   each language's own number. It is not marked as the repository's latest release.
+
+### What the run refuses
+
+`scripts/release_packs.py` holds each refusal, and `scripts/tests/test_release_packs.py`
+tests each one.
+
+| Refusal | When |
+| --- | --- |
+| Branch | `pypi` from anything but `main`; `testpypi` from anything but `rehearsal/*`, or with a version that is not a development release |
+| Tags | a version's tag already names another commit, or the version is not after every released one |
+| Nothing to release | the package version is on PyPI and the dataset version is on the Hub |
+| Patch release | the words of a pack differ from the release before, a language was added or removed, or the file format changed |
+| Word change | the words of a pack differ from the release before while `libs/packs/tests/migration_checks.json` does not say `pass`. The first release compares with the packs inside the latest `legesher-i18n` on PyPI |
+| Gates | the pack audit, the collision audit, the every-pack round trip, the package suite, and when the dataset moves, the corpus freshness check |
+| Build | the package is not the tree at the commit: a pack file, a release number, the word history, the dataset revision or the licence differs |
+| Pairing | the dataset does not move while its pack files changed since its tag, or the Hub's revision does not state this package's fingerprint |
+| Dataset push | the push's own refusals, in `libs/i18n/docs/packs-publish-runbook.md` |
+
+### When a run stops partway
+
+Dispatch it again on the same commit. The plan reads what is already out: a version
+already on PyPI is not uploaded again and must have the same files, a tag already on the
+commit is kept, and a dataset version the Hub already has is not pushed again.
 
 ## Troubleshooting
 
@@ -297,11 +364,11 @@ git push origin main
 - Or when significant features are ready
 - Coordinate with team
 
-**Language Packs:**
+**Language packs (`legesher-packs`):**
 
 - As needed for translations
 - When new Python versions released
-- Community contributions
+- No release changes a word until `legesher migrate` exists (CORE-1893)
 
 **Applications:**
 
@@ -318,5 +385,5 @@ git push origin main
 
 ---
 
-**Last Updated:** 2026-10-13
+**Last Updated:** 2026-12-08
 **Part of:** CORE-439 - CI/CD Release Workflow

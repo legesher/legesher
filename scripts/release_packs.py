@@ -411,6 +411,13 @@ def plan(index_name: str, ref: str, sha: str, work: Path, net: Net) -> Plan:
 
     version = package_version()
     current = Version.parse(version, rehearsal=index.name == "testpypi")
+    if index.name == "testpypi" and current.final:
+        # As for every package (RELEASE_CHECKLIST.md, "TestPyPI first"): a
+        # file is taken once per index, so a rehearsal never uses up a real
+        # version number.
+        raise ReleaseRefused(
+            f"a rehearsal publishes a development release (X.Y.Z.devN), not {version}"
+        )
     tag = f"{TAG_PREFIX}{version}"
     at = tag_commit(tag)
     on_index = net.release(index, PACKAGE, version) is not None

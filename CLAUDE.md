@@ -222,7 +222,8 @@ explains the model.
 | Foundation      | `legesher-core`, `legesher-i18n`, `legesher`        | `v{version}`                    | `release-foundation.yml`      |
 | MCP server      | `legesher-mcp`                                      | `mcp-v{version}`                | `release-mcp.yml`             |
 | Language server | `legesher-language-server`                          | `language-server-v{version}`    | `release-language-server.yml` |
-| Language packs  | `legesher-i18n-python-{lang}`                       | `i18n-python-{lang}-v{version}` | `release-language-packs.yml`  |
+| Language packs  | `legesher-i18n-python-{lang}` (switched off)        | `i18n-python-{lang}-v{version}` | `release-language-packs.yml`  |
+| Packs release   | `legesher-packs` and the HF dataset                 | `legesher-packs-v{version}`     | `release-packs.yml`           |
 | VS Code         | `legesher-vscode`                                   | `vscode-v{version}`             | `release-apps.yml`            |
 
 Facts that change what you write:
@@ -247,6 +248,9 @@ Facts that change what you write:
   `scripts/tests/test_semantic_release_configs.py` checks this.
 - The release commit prefixes `chore(release)`, `chore: update uv.lock` and `docs(changelog): stamp` skip CI and
   the trains. Do not start a normal commit subject with them.
+- `release-packs.yml` is not a train: it is dispatched, it does not compute versions (the package's and
+  `DATASET_VERSION` are set by hand), and one run uploads `legesher-packs` and pushes the dataset revision.
+  `scripts/release_packs.py` decides and refuses; `.github/RELEASE_CHECKLIST.md` walks a release.
 - No train uploads to PyPI. `publish-pypi.yml` is a manual dispatch per target (`foundation`, `language-server`,
   `mcp`, `runtime`, packs). `legesher-runtime` has no train: its version moves by hand, and a new runtime version
   is published before `foundation`. The `i18n`, `core` and `cli` targets exist only for the first publish to an

@@ -45,9 +45,15 @@ relative path is refused):
 | `packs-source`      | Build from another pack tree (a directory with one folder per target)        |
 | `generation-record` | A JSON object with `database_revision` and `gates`, recorded in the manifest |
 | `history-dir`       | Word history files, shipped under `legesher_packs/history/`                  |
+| `dataset-revision`  | The dataset revision built from the same files, as its tag (not a path)     |
 
 The tests build the package and a clean environment, so they run serially, from the root:
 `uv run pytest libs/packs/tests` (`make test-packs`).
+
+## Releasing
+
+One run of `.github/workflows/release-packs.yml` publishes this package and the dataset revision from the same
+commit. `.github/RELEASE_CHECKLIST.md` ("legesher-packs and the dataset") walks a release.
 
 ## Licence
 

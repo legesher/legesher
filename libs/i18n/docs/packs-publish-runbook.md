@@ -5,10 +5,16 @@ counterpart for the evidence layer is [`corpus-publish-runbook.md`](corpus-publi
 and for the decision layer [`legesher/language-canon`](https://huggingface.co/datasets/legesher/language-canon).
 
 Both the export and the push are scripted, and **the push is gated rather than
-free**. `export_packs.py --push` refuses on any of six conditions; see
+free**. `export_packs.py --push` refuses on any of the conditions in
 [Publish](#publish). Pushing a revision is still a maintainer action against a
 release ticket — what changed is that the script now enforces that rather than
 asking the operator to remember it.
+
+**A release normally pushes from the release run.** `release-packs.yml` builds
+`legesher-packs` and this dataset from the same commit and pushes the revision
+after approval in the `release` environment, with the same command and the same
+refusals as below. `.github/RELEASE_CHECKLIST.md` ("legesher-packs and the
+dataset") walks it. The rest of this page is the same push by hand.
 
 > Until 2026-08-24 this script had no `--push` at all, on the reasoning that
 > publishing is a governance act and not a script flag. The act still is. The
@@ -133,8 +139,11 @@ across machines.
 ```sh
 cd <repo root>
 uv sync                    # once per checkout — see below
+uv build libs/packs --out-dir build/packs   # the package the revision pairs with
+unzip -p build/packs/legesher_packs-*.whl legesher_packs/manifest.json > build/packs-manifest.json
 LEGESHER_HF_PUSH_APPROVED=1 uv run python libs/i18n/scripts/export_packs.py \
-  --out build/hf-packs --push --governance-signoff CORE-1502
+  --out build/hf-packs --push --governance-signoff CORE-1502 \
+  --packs-manifest build/packs-manifest.json
 ```
 
 `huggingface-hub` is declared in the **root** `pyproject.toml`, not in
@@ -170,11 +179,17 @@ refused run leaves nothing on disk that could be mistaken for push-ready:
 | clean worktree | the tree is dirty, or git is unavailable — a revision pinned to a commit it did not come from cannot be reproduced |
 | tagged commit | `HEAD` does not carry `language-packs-v<DATASET_VERSION>` — the tag is the one version string the Hub revision, the release ticket and the card all share. Checked against the **exact** tag, not the prefix: this repo also tags `v0.24.0` and `i18n-python-ar-v0.0.4`, neither of which names a revision of this dataset, and a leftover `language-packs-v*` from an earlier release would otherwise let a build publish under a version it does not declare |
 | licence agreement | the declared compilation licence and the packs' own `metadata.license` disagree — both claims become public in the same revision, so "reconcile before publishing" becomes a refusal rather than a warning |
+| `--packs-manifest` | absent, or the `legesher-packs` build it names was not built from this commit with a clean tree, lists a pack file that differs from the tree, misses one, or states another release number for a language. Every revision states the package release built from the same files |
 | Hub auth | no usable token |
+| Hub tag | the Hub already has a revision tagged `language-packs-v<DATASET_VERSION>`: a version is published once |
 
 Then `--verify-deterministic` turns itself on and the upload runs only if it
 passes: a revision that does not reproduce is not one to pin consumers against.
 The proof covers the card and the manifest as well as the data files.
+
+After the upload, the push tags the new revision `language-packs-v<DATASET_VERSION>`
+on the Hub. That tag is the `dataset_revision` the package's manifest names, and the
+manifest's `legesher_packs` block names the package's version and fingerprint back.
 
 **`--push` never changes visibility.** It creates private and uploads; going
 public stays a deliberate act on the Hub. `private` and `gated` are independent
