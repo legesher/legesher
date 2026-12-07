@@ -53,7 +53,9 @@ from legesher_core.round_trip import compiles
 from tests.conftest import (
     REPO_ROOT,
     copy_of_i18n,
+    declared_version,
     minimal_env,
+    tree_release_number,
     venv_python,
 )
 from tests.upgrade_fixture import (
@@ -456,10 +458,16 @@ def _under(path: str | None, root: str) -> bool:
     )
 
 
+def _number(text: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in text.split("."))
+
+
 @pytest.mark.parametrize("upgrade", ANY_PYTHON, indirect=True)
 def test_the_second_build_is_installed_over_the_first(upgrade):
-    assert upgrade.before["package_version"] == upgrade.first.version
-    assert upgrade.after["package_version"] == upgrade.second.version
+    before, after = upgrade.before["package_version"], upgrade.after["package_version"]
+    assert before == upgrade.first.version == declared_version(), "not the real package"
+    assert after == upgrade.second.version
+    assert _number(after) > _number(before), f"{before} to {after} is not an upgrade"
 
 
 @pytest.mark.parametrize("upgrade", ANY_PYTHON, indirect=True)
@@ -480,8 +488,12 @@ def test_the_loader_reads_the_second_builds_words(upgrade):
 def test_the_languages_release_number_is_the_second_builds(upgrade):
     change = upgrade.change
     before, after = upgrade.before, upgrade.after
+    assert change.first_release == tree_release_number(change.language)[1]
     assert before["init_release"] == before["manifest_release"] == change.first_release
     assert after["init_release"] == after["manifest_release"] == change.second_release
+    assert _number(change.second_release) > _number(change.first_release), (
+        f"{change.first_release} to {change.second_release} does not raise the number"
+    )
 
 
 @pytest.mark.parametrize("upgrade", READING, indirect=True)
