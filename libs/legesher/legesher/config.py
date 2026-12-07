@@ -57,6 +57,7 @@ project with no entry for a language behaves as it always has.
 
 import copy
 import logging
+import os
 import re
 from pathlib import Path
 from typing import Optional, TypeGuard
@@ -533,9 +534,16 @@ def set_pack_version(config_path: Path, language: str, release: str) -> None:
     entries = dict(usable_pack_versions(raw.get("pack_versions"))[0])
     entries[language] = release
     raw["pack_versions"] = pack_versions_section(entries)
-    # LF on every platform, so the file is the same bytes everywhere.
-    with open(config_path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(dump_config(raw))
+    # Through a temporary file and a rename, so a write that fails part way
+    # leaves the file as it was. LF on every platform.
+    temporary = config_path.with_name(f".{config_path.name}.legesher-write")
+    try:
+        with open(temporary, "w", encoding="utf-8", newline="\n") as f:
+            f.write(dump_config(raw))
+        os.replace(temporary, config_path)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
 
 
 class LegesherConfig:
