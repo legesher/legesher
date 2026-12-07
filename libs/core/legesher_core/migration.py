@@ -24,6 +24,7 @@ from __future__ import annotations
 import io
 import keyword
 import re
+import sys
 import tokenize
 import unicodedata
 from dataclasses import dataclass, field
@@ -119,6 +120,16 @@ def _splice(text: str, edits: list[tuple[tokenize.TokenInfo, str]]) -> str:
     return "".join(out)
 
 
+#: Why a text whose tokens do not line up with its reading is not moved.
+_UNMATCHED = (
+    "this Python reads some of its words in pieces, so they cannot be matched "
+    "one for one; run the migration on Python 3.12 or later"
+    if sys.version_info < (3, 12)
+    else "its words cannot be matched one for one with how it reads (check its "
+    "line endings and line continuations)"
+)
+
+
 def _localize(translator: TokenTranslator, text: str) -> str:
     result = translator.translate_code(text)
     assert isinstance(result, str)  # no metadata was asked for
@@ -189,14 +200,7 @@ def migrate_text(
         or becomes is None
         or not len(stored) == len(read) == len(was) == len(becomes)
     ):
-        return TextMigration(
-            text,
-            unreadable=(
-                "this Python reads some of its words in pieces, so they cannot be "
-                "matched one for one; run the migration on Python 3.12 or later"
-            ),
-            english=english,
-        )
+        return TextMigration(text, unreadable=_UNMATCHED, english=english)
     edits = [
         (token, new_word.string)
         for token, english_token, old_word, new_word in zip(stored, read, was, becomes)
@@ -211,10 +215,22 @@ def migrate_text(
     taken = {token.string for token in stored if token.type == tokenize.NAME}
     avoid = _words_of(new) | taken
     conflicts: list[Conflict] = []
-    if after_tokens is not None and len(after_tokens) == len(read):
+    lined_up = (
+        after_tokens is not None
+        and len(after_tokens) == len(read)
+        and all(
+            a.type == b.type and (a.type == tokenize.NAME or a.string == b.string)
+            for a, b in zip(read, after_tokens)
+        )
+    )
+    if not lined_up and english_after != english:
+        return TextMigration(text, unreadable=_UNMATCHED, english=english)
+    if after_tokens is not None and lined_up:
         for token, english_token, english_after_token in zip(
             stored, read, after_tokens
         ):
+            if token.type != tokenize.NAME:
+                continue
             if english_after_token.string != english_token.string:
                 conflicts.append(
                     Conflict(

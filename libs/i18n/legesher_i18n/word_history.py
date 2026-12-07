@@ -77,16 +77,16 @@ WORD_SECTIONS = ("keywords", "builtins", "exceptions", "implicit_params")
 HISTORY_DIRNAME = "history"
 
 #: A history file larger than this is refused unread.
-MAX_HISTORY_BYTES = 16 * 1024 * 1024
+MAX_HISTORY_BYTES = 4 * 1024 * 1024
 
 #: The most tiers one word set may have, and terms one tier's section may
 #: hold: far above any pack (5 tiers, about 200 terms), and low enough that a
 #: crafted file cannot make a reader build a set it will only refuse.
 MAX_TIERS = 64
-MAX_TERMS = 4096
+MAX_TERMS = 1024
 
 #: The most distinct word sets one history may hold.
-MAX_WORD_SETS = 4096
+MAX_WORD_SETS = 512
 
 _DIGEST = re.compile(r"^sha256:[0-9a-f]{64}\Z")
 _TIER = re.compile(r"^[0-9]+\.[0-9]+\Z")

@@ -409,7 +409,7 @@ def migrate(
             sys.exit(2)
         entry = entries.get(language)
         project = Path(os.path.abspath(config_path)).parent.parent
-        if write and Path(os.path.abspath(root)) != project:
+        if write and root.resolve() != project.resolve():
             click.echo(
                 f"{prefix}--write moves the whole project, so its pack_versions entry "
                 f"never names a release some of its code is not in; run it on "
@@ -513,6 +513,13 @@ def migrate(
             for conflict in result.migration.conflicts:
                 click.echo(f"  {_conflict_line(result, conflict, releases, target)}")
             conflicts += len(result.migration.conflicts)
+            if result.migration.conflicts and _reads_with(
+                result.text, target, releases
+            ):
+                click.echo(
+                    f"  {result.shown}: it also reads with {name} {target}; if it is "
+                    f"already written with it, run again with --from {target}"
+                )
             if result.changed:
                 click.echo(
                     f"  {result.shown}: {result.migration.words_changed} word(s) change"

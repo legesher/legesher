@@ -104,8 +104,27 @@ def test_a_file_that_does_not_read_with_the_old_words_is_unreadable(releases):
 def test_a_reading_that_changes_where_no_name_lines_up_is_still_a_conflict(
     releases, monkeypatch
 ):
-    """The whole-text check behind the per-name one: tokens that do not line
-    up after the move still cannot hide a changed reading."""
+    """The whole-text check behind the per-name one: when every token lines
+    up and no name reads differently, a changed English is still reported."""
+    old, new, old_word, new_word = releases
+    stored = localize(old, f"{new_word} = 1\n")
+    real = migration._tokens
+    calls = []
+
+    def fifth_lines_up_unchanged(text):
+        calls.append(real(text))
+        # The fifth call reads the English after the move; hand back the
+        # English before it, so the tokens line up and no name differs.
+        return calls[1] if len(calls) == 5 else calls[-1]
+
+    monkeypatch.setattr(migration, "_tokens", fifth_lines_up_unchanged)
+    moved = migrate_text(stored, old, new)
+    assert len(calls) == 5
+    assert [(c.name, c.line) for c in moved.conflicts] == [("", 1)]
+    assert moved.text == stored
+
+
+def test_a_reading_whose_tokens_do_not_line_up_is_refused_whole(releases, monkeypatch):
     old, new, old_word, new_word = releases
     stored = localize(old, f"{new_word} = 1\n")
     real = migration._tokens
@@ -117,8 +136,7 @@ def test_a_reading_that_changes_where_no_name_lines_up_is_still_a_conflict(
 
     monkeypatch.setattr(migration, "_tokens", fifth_fails)
     moved = migrate_text(stored, old, new)
-    assert len(calls) == 5
-    assert [(c.name, c.line) for c in moved.conflicts] == [("", 1)]
+    assert moved.unreadable is not None and not moved.conflicts
     assert moved.text == stored
 
 
@@ -184,3 +202,15 @@ def test_a_word_spelled_another_way_that_did_not_change_stays():
     assert moved.text == spelled.replace(
         unicodedata.normalize("NFD", f" {old_word} "), f" {new_word} "
     )
+
+
+def test_tokens_that_do_not_line_up_are_never_reported_as_names(releases):
+    """Lone carriage returns and a continuation: on any Python, either the
+    move is clean or the file is refused whole, never a punctuation mark
+    named as a conflict."""
+    old, new, old_word, new_word = releases
+    stored = localize(old, "x = (1 in [1]) \\\n    or 2\n").replace("\n", "\r")
+    moved = migrate_text(stored, old, new)
+    assert all(c.name == "" or c.name.isidentifier() for c in moved.conflicts)
+    if not moved.ok:
+        assert moved.unreadable is not None or moved.conflicts

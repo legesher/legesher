@@ -731,3 +731,53 @@ def test_a_section_with_an_entry_it_cannot_read_stops_the_move(history, project)
     assert result.exit_code == 2
     assert "entries that cannot be read" in result.output
     assert path.read_text(encoding="utf-8") == text
+
+
+def test_write_takes_the_project_named_through_a_link(history, project, tmp_path):
+    release, _ = installed()
+    config(project, OLD)
+    write_old(project, "a.py")
+    link = tmp_path / "link"
+    try:
+        link.symlink_to(project, target_is_directory=True)
+    except OSError:
+        pytest.skip("this platform does not let the test create symlinks")
+    for named in (str(link), str(project.resolve()) + os.sep):
+        config(project, OLD)
+        write_old(project, "a.py")
+        result = legesher(
+            "migrate", named, "--lang", LANGUAGE, "--to", release, "--write"
+        )
+        assert result.exit_code == 0, (named, result.output)
+        assert entry(project) == release
+
+
+def test_a_config_write_that_fails_part_way_leaves_the_config(
+    history, project, monkeypatch
+):
+    release, _ = installed()
+    path = config(project, OLD)
+    before = path.read_bytes()
+    write_old(project, "a.py")
+
+    def full_disk(_data):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr("legesher.config.dump_config", full_disk)
+    result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", release, "--write")
+    assert result.exit_code == 1
+    assert path.read_bytes() == before
+    assert not list(path.parent.glob(".*.legesher-write"))
+
+
+def test_a_conflict_in_a_file_already_moved_says_so(print_history, project):
+    release, words, old_print = print_history
+    config(project, OLD)
+    path = project / "a.py"
+    path.write_text(
+        TokenTranslator.from_language_pack(LANGUAGE).translate_code("print(1)\n"),
+        encoding="utf-8",
+    )
+    result = legesher("migrate", ".", "--lang", LANGUAGE, "--to", release)
+    assert result.exit_code == 1
+    assert f"run again with --from {release}" in result.output
