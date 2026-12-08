@@ -26,8 +26,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   review file in the in-your-language repository. It no longer asks them to
   edit the pack files, which are generated and replaced at the next
   regeneration. New packs get the same text from the exporter. The packs
-  publish runbook counts the seven conditions its push refuses on, matching its
-  own table.
+  publish runbook no longer miscounts the conditions its push refuses on.
 
 ## [0.29.0] - 2026-12-07
 

@@ -25,7 +25,6 @@ A load error on any other tier fails ``test_only_the_interpreter_gap_...``.
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -37,14 +36,16 @@ from legesher_i18n.language_registry import get_active_language_codes
 from legesher_i18n.pack_loader import LanguagePackLoader, _tier_versions
 from legesher_i18n.schema_validator import interpreter_needed_for_identifier
 
+from tests.upgrade_fixture import copy_of_i18n
 from tests.conftest import (
-    REPO_ROOT,
     TARGET,
     TREE,
     VERSION_IN_INIT,
     build,
+    minimal_env,
     module_dir,
     tree_release_number,
+    venv_python,
 )
 
 CODES = sorted(get_active_language_codes())
@@ -143,40 +144,6 @@ Path(sys.argv[1]).write_text(json.dumps(report, ensure_ascii=False), encoding="u
 """
 
 
-def _venv_python(venv: Path) -> Path:
-    if sys.platform == "win32":  # pragma: no cover - the push matrix only
-        return venv / "Scripts" / "python.exe"
-    return venv / "bin" / "python"
-
-
-def _minimal_env(venv: Path) -> dict[str, str]:
-    """No PYTHONPATH, no VIRTUAL_ENV, no workspace: only the new environment."""
-    env = {"PATH": os.pathsep.join([str(_venv_python(venv).parent), os.defpath])}
-    for name in ("SYSTEMROOT", "TEMP", "TMP"):  # Windows needs these to start
-        if name in os.environ:
-            env[name] = os.environ[name]
-    return env
-
-
-def _copy_of_i18n(dest: Path) -> Path:
-    """What the legesher-i18n wheel is built from, outside the source tree.
-
-    Its build hook copies the packs into ``legesher_i18n/bundled_packs/`` and
-    skips the copy when that folder exists, so a build in the source tree that
-    is interrupted can leave a partial copy that the next build ships.
-    """
-    source = REPO_ROOT / "libs" / "i18n"
-    dest.mkdir()
-    for name in ("pyproject.toml", "README.md", "LICENSE", "pdm_build.py"):
-        shutil.copy2(source / name, dest / name)
-    ignore = shutil.ignore_patterns(
-        "__pycache__", "*.pyc", "translations.db*", "bundled_packs"
-    )
-    for folder in ("legesher_i18n", "language-packs"):
-        shutil.copytree(source / folder, dest / folder, ignore=ignore)
-    return dest
-
-
 @pytest.fixture(scope="module")
 def probes(tmp_path_factory) -> dict[str, dict]:
     """Install both wheels into a new environment; run the probe twice."""
@@ -189,7 +156,7 @@ def probes(tmp_path_factory) -> dict[str, dict]:
         [
             "uv",
             "build",
-            str(_copy_of_i18n(base / "i18n")),
+            str(copy_of_i18n(base / "i18n")),
             "--no-sources",
             "--wheel",
             "--out-dir",
@@ -207,7 +174,7 @@ def probes(tmp_path_factory) -> dict[str, dict]:
         check=True,
         capture_output=True,
     )
-    python = _venv_python(venv)
+    python = venv_python(venv)
     subprocess.run(
         [
             "uv",
@@ -231,7 +198,7 @@ def probes(tmp_path_factory) -> dict[str, dict]:
         subprocess.run(
             [str(python), "-I", str(probe), str(out), ",".join(SECTIONS)],
             cwd=elsewhere,
-            env=_minimal_env(venv),
+            env=minimal_env(venv),
             check=True,
             capture_output=True,
         )
