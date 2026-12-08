@@ -363,7 +363,7 @@ def emit_artifacts(
         from tutorials import TutorialError, emit_tutorials
 
         try:
-            emit_tutorials(tutorials_dir, out_dir, bundles)
+            emit_tutorials(tutorials_dir, out_dir, bundles, version)
         except TutorialError as exc:
             print(f"error: {exc}", file=sys.stderr)
             raise SystemExit(1)

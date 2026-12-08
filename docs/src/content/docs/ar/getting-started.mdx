@@ -27,8 +27,8 @@ import LocalizedCode from '../../../components/LocalizedCode.astro';
 uv tool install --python 3.12 legesher
 ```
 
-يثبّت هذا الأمر `legesher` مع Python 3.12. كل اللغات التي يدعمها Legesher تعمل مع Python 3.12 وما بعده. أما اللغات
-التي تحمل كلماتها حركات أو علامات أخرى، كالعربية والبنغالية والهندية، فلا تعمل مع Python 3.10 ولا 3.11.
+يثبّت هذا الأمر `legesher` مع Python 3.12، وهو الإصدار الذي كُتبت له كل أمثلة الكود في هذا الموقع. أما اللغات التي
+تحمل كلماتها حركات أو علامات أخرى، كالعربية والبنغالية والهندية، فتحتاج إلى Python 3.12 أو أحدث.
 
 تأكد من نجاح التثبيت:
 
@@ -66,7 +66,7 @@ Hello, world
 إن اخترت لغة أخرى، فاستخدم رمزها بدلًا من `ar`. تجد كل الرموز في صفحة
 [اللغات المدعومة](/ar/reference/supported-languages/).
 
-لتستغني عن `--lang`، شغّل `legesher init` في مجلد مشروعك واختر لغتك. يحفظ Legesher اختيارك في
+لتستغني عن `--lang`، شغّل `legesher init` في مجلد مشروعك. سيطرح عليك بضعة أسئلة، منها لغتك، ويحفظ إجاباتك في
 `.legesher/config.yml`، وبعدها يكفي أن تكتب `legesher run hello.py`.
 
 ## 4. اقرأه بالإنجليزية
@@ -142,7 +142,7 @@ greet("world")
    uv tool install --python 3.12 legesher-language-server
    ```
 
-   إن كنت تستخدم pipx بدلًا من uv، فأعطه Python 3.12 أو أحدث:
+   استخدم Python نفسه الذي ثبّتّ به الأمر. إن كنت تستخدم pipx بدلًا من uv، فأعطه Python 3.12:
    `pipx install --python python3.12 legesher-language-server`. ثم أعد تشغيل VS Code ليجد الأمر `legesher-lsp`.
 
 3. اختر لغتك. يُفتح دليل **Get Started with Legesher** بعد تثبيت الامتداد، أو عند فتح ملف Python لأول مرة. في
@@ -191,7 +191,8 @@ greet("world")
 ### كلمة بحركات لا يتعرف عليها Python
 
 في Python 3.10 و3.11 لا تُعرف الكلمات التي تحمل حركات أو علامات أخرى، كما في العربية والبنغالية والهندية، فيظهر
-خطأ يقول إن الاسم غير معرّف أو خطأ في بناء الجملة. أعد تثبيت Legesher مع Python 3.12:
+خطأ يقول إن الاسم غير معرّف أو خطأ في بناء الجملة. وفي كل اللغات، يترك هذان الإصداران كلمات Python التي بين الأقواس
+المعقوفة في النص المنسّق (f-string) كما كتبتها. أعد تثبيت Legesher مع Python 3.12:
 
 ```sh
 uv tool install --force --python 3.12 legesher

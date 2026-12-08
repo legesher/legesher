@@ -27,9 +27,9 @@ No necesitas instalar Python por tu cuenta: uv descarga la versión que necesita
 uv tool install --python 3.12 legesher
 ```
 
-Esto instala el comando `legesher` con Python 3.12. Todos los idiomas que admite Legesher funcionan con Python 3.12
-o posterior. Los idiomas cuyas palabras llevan signos vocálicos u otras marcas, como el árabe, el bengalí o el
-hindi, no funcionan con Python 3.10 ni 3.11.
+Esto instala el comando `legesher` con Python 3.12, la versión para la que están escritos todos los ejemplos de
+código de este sitio. Los idiomas cuyas palabras llevan signos vocálicos u otras marcas, como el árabe, el bengalí
+o el hindi, necesitan Python 3.12 o posterior.
 
 Comprueba que funcionó:
 
@@ -69,8 +69,9 @@ Hello, world
 Si elegiste otro idioma, usa su código en lugar de `es`. Encontrarás todos los códigos en
 [Idiomas compatibles](/es/reference/supported-languages/).
 
-Para no tener que escribir `--lang`, ejecuta `legesher init` en la carpeta de tu proyecto y elige tu idioma.
-Legesher guarda tu elección en `.legesher/config.yml`, y después basta con `legesher run hello.py`.
+Para no tener que escribir `--lang`, ejecuta `legesher init` en la carpeta de tu proyecto. Te hace algunas
+preguntas, entre ellas tu idioma, y guarda tus respuestas en `.legesher/config.yml`. Después basta con
+`legesher run hello.py`.
 
 ## 4. Léelo en inglés
 
@@ -146,7 +147,7 @@ resaltado de palabras clave.
    uv tool install --python 3.12 legesher-language-server
    ```
 
-   Si usas pipx en lugar de uv, dale Python 3.12 o posterior:
+   Usa el mismo Python que para el comando. Si usas pipx en lugar de uv, dale Python 3.12:
    `pipx install --python python3.12 legesher-language-server`. Después reinicia VS Code para que encuentre el
    comando `legesher-lsp`.
 
@@ -200,7 +201,9 @@ ejecuta `legesher init` una vez en la carpeta.
 ### Una palabra con marcas no se reconoce
 
 En Python 3.10 y 3.11 no se reconocen las palabras que llevan signos vocálicos u otras marcas, como en árabe,
-bengalí o hindi: aparece un error de nombre no definido o de sintaxis. Vuelve a instalar Legesher con Python 3.12:
+bengalí o hindi: aparece un error de nombre no definido o de sintaxis. En todos los idiomas, esas versiones dejan
+además sin traducir las palabras de Python que van entre las llaves de una f-string. Vuelve a instalar Legesher con
+Python 3.12:
 
 ```sh
 uv tool install --force --python 3.12 legesher

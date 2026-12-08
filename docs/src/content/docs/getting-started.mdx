@@ -23,9 +23,8 @@ You do not need to install Python yourself. uv downloads the version Legesher ne
 uv tool install --python 3.12 legesher
 ```
 
-This installs the `legesher` command with Python 3.12. Every language Legesher supports works with Python 3.12
-and newer. Languages whose words carry vowel signs or other marks, such as Arabic, Bengali and Hindi, do not work
-with Python 3.10 or 3.11.
+This installs the `legesher` command with Python 3.12, the version every code sample on this site is written for.
+Languages whose words carry vowel signs or other marks, such as Arabic, Bengali and Hindi, need Python 3.12 or newer.
 
 Check that it worked:
 
@@ -65,8 +64,8 @@ Hello, world
 Use your language's code in place of `es`. Every code is listed on
 [Supported Languages](/reference/supported-languages/).
 
-To stop typing `--lang`, run `legesher init` in your project folder and choose your language. Legesher saves your
-choice in `.legesher/config.yml`, and `legesher run hello.py` then needs nothing more.
+To stop typing `--lang`, run `legesher init` in your project folder. It asks a few questions, your language among
+them, and saves your answers in `.legesher/config.yml`. `legesher run hello.py` then needs nothing more.
 
 ## 4. Read it in English
 
@@ -141,7 +140,7 @@ server, gives it hover, completion, error messages and keyword highlighting.
    uv tool install --python 3.12 legesher-language-server
    ```
 
-   If you use pipx instead of uv, give it Python 3.12 or newer:
+   Use the same Python as for the command. If you use pipx instead of uv, give it Python 3.12:
    `pipx install --python python3.12 legesher-language-server`. Then restart VS Code, so that it finds the
    `legesher-lsp` command.
 
@@ -192,7 +191,8 @@ run `legesher init` once in the folder.
 ### A word with marks is "not defined", or a syntax error
 
 On Python 3.10 and 3.11, words that carry vowel signs or other marks, as in Arabic, Bengali or Hindi, are not
-recognized. Install Legesher again with Python 3.12:
+recognized. In every language, those versions also leave Python's words inside an f-string's braces as you wrote
+them. Install Legesher again with Python 3.12:
 
 ```sh
 uv tool install --force --python 3.12 legesher

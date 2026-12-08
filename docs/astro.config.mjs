@@ -84,7 +84,7 @@ export default defineConfig({
 						},
 						{
 							label: 'Getting started',
-							translations: { es: 'Empieza aquí', ar: 'ابدأ هنا' },
+							translations: { es: 'Primeros pasos', ar: 'البدء' },
 							slug: 'getting-started',
 						},
 						{ label: 'Onboarding', slug: 'onboarding' },

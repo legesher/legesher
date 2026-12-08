@@ -1,3 +1,6 @@
 lang: es
 file: compras.py
 english_file: shopping.py
+mistake:
+  find: ("café", 1)]
+  replace: '("café", 1), ("arroz", 1)]  # el arroz aún no tiene precio'

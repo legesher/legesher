@@ -1,5 +1,7 @@
-"""The tutorials under docs/tutorials/: each program is what its pack ships, and each has a page."""
+"""The tutorials under docs/tutorials/: each program is what Legesher writes, prints what its page shows, and has a page."""
 
+import contextlib
+import io
 import json
 import re
 import shutil
@@ -9,11 +11,13 @@ import unicodedata
 from pathlib import Path
 
 import pytest
+import yaml
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 DOCS = SCRIPTS.parent
 TUTORIALS = DOCS / "tutorials"
 PAGES = DOCS / "src" / "content" / "docs"
+GENERATED = DOCS / "generated" / "tutorials"
 
 sys.path.insert(0, str(SCRIPTS))
 from generate_snippets import load_packs  # noqa: E402
@@ -25,6 +29,12 @@ from tutorials import (  # noqa: E402
 )
 
 SLUGS = sorted(p.name for p in TUTORIALS.iterdir() if p.is_dir())
+TABLE_OF_KIND = {
+    "keyword": "keywords",
+    "builtin": "builtins",
+    "exception": "exceptions_pascal",
+    "reserved": "reserved",
+}
 
 
 @pytest.fixture(scope="module")
@@ -50,85 +60,144 @@ def edit(path: Path, old: str, new: str) -> None:
     path.write_text(text.replace(old, new), encoding="utf-8")
 
 
+def run_english(tutorial) -> str:
+    """What english.py prints, with each answer typed after its prompt as a terminal shows it."""
+    out = io.StringIO()
+    answers = iter(tutorial.answers)
+
+    def typed(prompt=""):
+        answer = next(answers)
+        out.write(f"{prompt}{answer}\n")
+        return answer
+
+    code = compile(tutorial.english, tutorial.english_file_name, "exec")
+    with contextlib.redirect_stdout(out):
+        exec(code, {"__name__": "__main__", "input": typed})
+    return out.getvalue().rstrip("\n") + "\n"
+
+
 def test_there_are_tutorials():
     assert SLUGS, "docs/tutorials/ has no tutorials"
     assert [t.slug for t in load_tutorials(TUTORIALS)] == SLUGS
 
 
 @pytest.mark.parametrize("slug", SLUGS)
-def test_the_program_is_what_its_pack_ships(slug, bundles):
+def test_the_program_is_what_legesher_writes(slug, bundles):
     tutorial = load_tutorial(TUTORIALS / slug)
     payload = tutorial_payload(tutorial, bundles)
     assert payload["program"]["code"] == tutorial.program
+    assert "".join(t for t, _ in payload["program"]["spans"]) == tutorial.program
     assert payload["english"]["code"] == tutorial.english
-    # Every word the pack gives is coloured, and its English is a real Python word.
+    # Every word the pack gives is colored, and its English is a real Python word.
     assert payload["words"], f"{slug} uses no word of its pack"
-    coloured = {t for t, c in payload["program"]["spans"] if c != "plain"}
+    colored = {t for t, c in payload["program"]["spans"] if c != "plain"}
     for word in payload["words"]:
-        assert word["native"] in coloured
-        assert (
-            word["native"]
-            == bundles[tutorial.lang][
-                {
-                    "keyword": "keywords",
-                    "builtin": "builtins",
-                    "exception": "exceptions_pascal",
-                    "reserved": "reserved",
-                }[word["kind"]]
-            ][word["english"]]
-        )
+        assert word["native"] in colored
+        table = bundles[tutorial.lang][TABLE_OF_KIND[word["kind"]]]
+        assert word["native"] == table[word["english"]]
     # The author's names are spelled as the program spells them, in NFC.
     for name in payload["names"]:
         assert name in tutorial.program and name == unicodedata.normalize("NFC", name)
 
 
 @pytest.mark.parametrize("slug", SLUGS)
+def test_the_english_version_prints_the_output(slug):
+    tutorial = load_tutorial(TUTORIALS / slug)
+    assert run_english(tutorial) == tutorial.texts["output"]
+
+
+@pytest.mark.parametrize(
+    "slug", [s for s in SLUGS if load_tutorial(TUTORIALS / s).mistake]
+)
+def test_the_mistake_matches_its_transcript(slug):
+    tutorial = load_tutorial(TUTORIALS / slug)
+    find, replace = tutorial.mistake
+    lines = tutorial.program.replace(find, replace).splitlines()
+    shown = tutorial.texts["mistake"].splitlines()
+    at = next(i for i, line in enumerate(shown) if '".../' in line)
+    # The traceback names the changed program's line and quotes it.
+    numbers = re.findall(r"\d+", re.sub(r'"[^"]*"', "", shown[at]))
+    assert len(numbers) == 1, shown[at]
+    assert shown[at + 1].strip() == lines[int(numbers[0]) - 1].strip()
+    # What prints before the traceback is the start of the program's output.
+    printed = shown[: at - 1]
+    assert printed == tutorial.texts["output"].splitlines()[: len(printed)]
+
+
+@pytest.mark.parametrize("slug", SLUGS)
+def test_the_committed_artifact_is_current(slug, bundles):
+    payload = tutorial_payload(load_tutorial(TUTORIALS / slug), bundles)
+    committed = (GENERATED / f"{slug}.json").read_text(encoding="utf-8")
+    assert committed == json.dumps(payload, ensure_ascii=False) + "\n", (
+        f"docs/generated/tutorials/{slug}.json is stale; run `pnpm generate:snippets`"
+    )
+
+
+@pytest.mark.parametrize("slug", SLUGS)
 def test_every_tutorial_has_a_page_and_a_sidebar_entry(slug):
     page = PAGES / "tutorials" / f"{slug}.mdx"
     assert page.is_file(), f"tutorials/{slug} has no page at {page.relative_to(DOCS)}"
-    text = page.read_text(encoding="utf-8")
+    shows = {show for s, show in tutorial_tags(page) if s == slug}
     for part in ("program", "output"):
-        assert f'<TutorialCode slug="{slug}" show="{part}"' in text, (
-            f"{page.name} does not show the {part}"
-        )
+        assert part in shows, f"{page.name} does not show the {part}"
     config = (DOCS / "astro.config.mjs").read_text(encoding="utf-8")
     assert f"slug: 'tutorials/{slug}'" in config, (
         f"tutorials/{slug} is not in the sidebar"
     )
 
 
+def tutorial_tags(page: Path) -> list[tuple[str, str]]:
+    """(slug, show) of every TutorialCode and TutorialWords tag on a page, attributes in any order."""
+    tags = re.findall(
+        r"<Tutorial(?:Code|Words)\b([^>]*)>", page.read_text(encoding="utf-8")
+    )
+    found = []
+    for attrs in tags:
+        values = dict(re.findall(r'(\w+)="([^"]*)"', attrs))
+        found.append((values.get("slug", ""), values.get("show", "")))
+    return found
+
+
 def test_every_page_names_a_tutorial_and_a_part_that_exist():
     texts = {slug: {p.stem for p in (TUTORIALS / slug).glob("*.txt")} for slug in SLUGS}
-    uses = []
-    for page in PAGES.rglob("*.mdx"):
-        for slug, show in re.findall(
-            r'<Tutorial(?:Code|Words) slug="([^"]+)" show="([^"]+)"',
-            page.read_text(encoding="utf-8"),
-        ):
-            uses.append((page.relative_to(PAGES), slug, show))
+    uses = [
+        (page.relative_to(PAGES), slug, show)
+        for page in PAGES.rglob("*.mdx")
+        for slug, show in tutorial_tags(page)
+    ]
     assert uses
     for page, slug, show in uses:
         assert slug in texts, f"{page} names tutorial {slug!r}, which does not exist"
-        assert show in {"program", "english", "pack", "names"} | texts[slug], (
-            f"{page} shows {show!r} of {slug}"
-        )
+        allowed = {"program", "english", "pack", "names"} | texts[slug]
+        assert show in allowed, f"{page} shows {show!r} of {slug}"
 
 
 def test_a_word_the_pack_does_not_ship_is_refused(tmp_path, bundles):
     # The pack's print carries its vowel marks; without them it is not the pack's word.
     d = copy_tutorial(tmp_path)
     marked = 'طَبْع(f"{الطبق}'
-    line = next(
-        n
-        for n, text in enumerate(
-            (d / "program.py").read_text(encoding="utf-8").splitlines(), 1
-        )
-        if marked in text
-    )
+    program = (d / "program.py").read_text(encoding="utf-8").splitlines()
+    line = next(n for n, text in enumerate(program, 1) if marked in text)
     edit(d / "program.py", marked, 'طبع(f"{الطبق}')
     with refused(d.name, "program.py") as caught:
         tutorial_payload(load_tutorial(d), bundles)
     assert f"line {line} " in str(caught.value) and "طبع" in str(caught.value)
+
+
+def test_the_highlighter_and_legesher_must_agree(tmp_path, bundles):
+    # Legesher keeps a name after a dot as written (`.format`); the docs'
+    # highlighter would show the pack's word for the builtin, which fails to run.
+    d = copy_tutorial(tmp_path)
+    edit(d / "english.py", "    print()\n", '    print("{} kg".format(3))\n')
+    edit(d / "program.py", "    طَبْع()\n", '    طَبْع("{} kg".format(3))\n')
+    with refused(d.name, "program.py") as caught:
+        tutorial_payload(load_tutorial(d), bundles)
+    assert "highlighter and Legesher disagree" in str(caught.value)
+    # Written in the highlighter's spelling instead, Legesher refuses it.
+    edit(d / "program.py", '"{} kg".format(3)', '"{} kg".التنسيق(3)')
+    with refused(d.name, "program.py") as caught:
+        tutorial_payload(load_tutorial(d), bundles)
+    assert "not what Legesher writes" in str(caught.value)
 
 
 def test_a_name_that_is_a_pack_word_is_refused(tmp_path, bundles):
@@ -139,6 +208,16 @@ def test_a_name_that_is_a_pack_word_is_refused(tmp_path, bundles):
     with refused(d.name, "program.py") as caught:
         tutorial_payload(load_tutorial(d), bundles)
     assert "'list'" in str(caught.value)
+
+
+def test_a_name_spelled_like_a_pack_word_in_another_case_is_refused(tmp_path, bundles):
+    # Legesher compares names case-insensitively: Imprimir is the Spanish pack's imprimir.
+    d = copy_tutorial(tmp_path, "shopping-list-spanish")
+    for file in ("program.py", "english.py"):
+        edit(d / file, "presupuesto", "Imprimir")
+    with refused(d.name, "program.py") as caught:
+        tutorial_payload(load_tutorial(d), bundles)
+    assert "'Imprimir'" in str(caught.value) and "'print'" in str(caught.value)
 
 
 def test_a_name_that_is_an_english_builtin_is_refused(tmp_path, bundles):
@@ -154,6 +233,15 @@ def test_a_tutorial_in_a_language_without_a_pack_is_refused(tmp_path, bundles):
     edit(d / "tutorial.yml", "lang: ar", "lang: xx")
     with refused(d.name, "tutorial.yml"):
         tutorial_payload(load_tutorial(d), bundles)
+
+
+@pytest.mark.parametrize("file", ["program.py", "english.py"])
+def test_a_bidi_control_in_a_program_is_refused(tmp_path, file):
+    d = copy_tutorial(tmp_path)
+    edit(d / file, "# ", "# \u202e")
+    with refused(d.name, file) as caught:
+        load_tutorial(d)
+    assert "U+202E" in str(caught.value)
 
 
 @pytest.mark.parametrize(
@@ -181,6 +269,35 @@ def test_a_missing_output_is_refused(tmp_path):
     d = copy_tutorial(tmp_path)
     (d / "output.txt").unlink()
     with refused(d.name, "output.txt"):
+        load_tutorial(d)
+
+
+def test_a_mistake_without_its_transcript_is_refused(tmp_path):
+    d = copy_tutorial(tmp_path)
+    (d / "mistake.txt").unlink()
+    with refused(d.name, "mistake.txt"):
+        load_tutorial(d)
+
+
+def test_a_mistake_whose_line_is_not_in_the_program_is_refused(tmp_path):
+    d = copy_tutorial(tmp_path)
+    data = yaml.safe_load((d / "tutorial.yml").read_text(encoding="utf-8"))
+    data["mistake"]["find"] = "اعرض(الطبق, 7)"
+    (d / "tutorial.yml").write_text(
+        yaml.safe_dump(data, allow_unicode=True), encoding="utf-8"
+    )
+    with refused(d.name, "tutorial.yml"):
+        load_tutorial(d)
+
+
+def test_answers_must_be_a_list_of_lines(tmp_path):
+    d = copy_tutorial(tmp_path, "quiz-bengali")
+    data = yaml.safe_load((d / "tutorial.yml").read_text(encoding="utf-8"))
+    data["answers"] = "পূর্ব"
+    (d / "tutorial.yml").write_text(
+        yaml.safe_dump(data, allow_unicode=True), encoding="utf-8"
+    )
+    with refused(d.name, "tutorial.yml"):
         load_tutorial(d)
 
 

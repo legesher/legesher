@@ -170,14 +170,14 @@ A docstring that promises a guarantee must match what the code delivers, no more
 
 Regenerate these; never edit them by hand. `make check-generated` diffs each against a fresh regeneration.
 
-| Artifact                                              | Source                                                 | Regenerate with                                         |
-| ----------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------- |
-| `libs/i18n/legesher_i18n/languages.json`              | `languages` rows with `in_registry = 1` in the DB      | `make generate-languages` (needs the DB)                |
-| `libs/vs-code/src/generated/languages.ts`             | the same rows, written by the same generator           | `make generate-languages` (needs the DB)                |
-| `docs/generated/`                                     | `docs/snippets/*.py`, shipped packs, `languages.json`  | `make generate-docs`                                    |
-| `libs/i18n/docs/schema-v2-reference.md`               | `schema_v2.sql` and `schema_v2.descriptions.yml`       | `make generate-schema-reference`                        |
-| `libs/i18n/language-packs/python/*/REFERENCE.md`      | pack YAML, `languages.json`, the generator itself      | `uv run python scripts/generate_reference_docs.py`      |
-| Pack README term counts                               | pack YAML                                              | `uv run python scripts/update_pack_readme_counts.py`    |
+| Artifact                                              | Source                                                                                | Regenerate with                                         |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `libs/i18n/legesher_i18n/languages.json`              | `languages` rows with `in_registry = 1` in the DB                                     | `make generate-languages` (needs the DB)                |
+| `libs/vs-code/src/generated/languages.ts`             | the same rows, written by the same generator                                          | `make generate-languages` (needs the DB)                |
+| `docs/generated/`                                     | `docs/snippets/`, `docs/stories/`, `docs/tutorials/`, shipped packs, `languages.json` | `make generate-docs`                                    |
+| `libs/i18n/docs/schema-v2-reference.md`               | `schema_v2.sql` and `schema_v2.descriptions.yml`                                      | `make generate-schema-reference`                        |
+| `libs/i18n/language-packs/python/*/REFERENCE.md`      | pack YAML, `languages.json`, the generator itself                                     | `uv run python scripts/generate_reference_docs.py`      |
+| Pack README term counts                               | pack YAML                                                                             | `uv run python scripts/update_pack_readme_counts.py`    |
 
 The pre-commit hooks regenerate some of these when their usual inputs change, but only `make check-generated`
 covers every input. Run it after changing a generator or anything a generator reads.

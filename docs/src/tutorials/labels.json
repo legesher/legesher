@@ -11,7 +11,8 @@
     "builtin": "built-in function",
     "exception": "exception",
     "reserved": "reserved name",
-    "separator": ", "
+    "separator": ", ",
+    "lines": "lines {first} to {last}"
   },
   "es": {
     "copy": "Copiar",
@@ -25,7 +26,8 @@
     "builtin": "función integrada",
     "exception": "excepción",
     "reserved": "nombre reservado",
-    "separator": ", "
+    "separator": ", ",
+    "lines": "líneas {first} a {last}"
   },
   "ar": {
     "copy": "نسخ",
@@ -39,6 +41,7 @@
     "builtin": "دالة مضمنة",
     "exception": "استثناء",
     "reserved": "اسم محجوز",
-    "separator": "، "
+    "separator": "، ",
+    "lines": "الأسطر {first} إلى {last}"
   }
 }

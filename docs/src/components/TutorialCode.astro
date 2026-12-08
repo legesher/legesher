@@ -2,7 +2,7 @@
 // One part of a tutorial (docs/tutorials/<slug>/, see scripts/tutorials.py):
 // its program, written in one language; the program's English version; or a
 // text a run prints. In the program, the words the language's pack gives
-// carry the code colours and the author's own words do not. A program in a
+// carry the code colors and the author's own words do not. A program in a
 // right-to-left language, and what it prints, read from the right, as the
 // playground lays them out.
 import labels from '../tutorials/labels.json';
@@ -35,7 +35,9 @@ const artifacts = import.meta.glob<Payload>(
 const tutorial = artifacts[`../../.astro/integrations/legesher-snippets/tutorials/${slug}.json`];
 if (!tutorial) throw new Error(`Unknown tutorial: ${slug}`);
 
-const locale = Astro.locals.starlightRoute.lang.split('-')[0].toLowerCase();
+// The content's language, not the site's: an untranslated page shows the English
+// content under /es/ or /ar/, and its labels should match that content.
+const locale = Astro.locals.starlightRoute.entryMeta.lang.split('-')[0].toLowerCase();
 const label = labels[locale as keyof typeof labels];
 if (!label) {
   throw new Error(`No tutorial labels for the "${locale}" locale. Add them to src/tutorials/labels.json.`);
@@ -86,6 +88,8 @@ if (lines) {
     throw new Error(`lines="${lines}" is outside ${slug}'s ${show}, which has ${rows.length} lines.`);
   }
   shown = rows.slice(first - 1, last);
+  title = `${title}, ${label.lines.replace('{first}', String(first)).replace('{last}', String(last))}`;
+  copyable = false;
 }
 
 const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -93,9 +97,10 @@ const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
 // order Python reads it in, whichever scripts its words are in. A string or
 // comment takes the direction of its first letter, not counting a string's
 // prefix and quotes: `f"` alone has none, so it follows the line, and an f
-// prefix cannot turn an Arabic string left-to-right. A text a run prints is
+// prefix cannot turn an Arabic string left-to-right. A comment's `#` follows
+// the line too, so it stays at the comment's start. A text a run prints is
 // shown as printed.
-const RTL_LETTER = /[֐-ࣿיִ-﷿ﹰ-ﻼ]/u;
+const RTL_LETTER = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/u;
 const isText = !(show === 'program' || show === 'english');
 const direction = (text: string, category: string) => {
   const body = category === 'string' ? text.replace(/^[A-Za-z]{0,3}(?:"""|'''|"|')/, '') : text;
@@ -103,8 +108,13 @@ const direction = (text: string, category: string) => {
   return first ? ` dir="${RTL_LETTER.test(first) ? 'rtl' : 'ltr'}"` : '';
 };
 const span = ([text, category]: [string, string]) => {
+  if (category === 'comment') {
+    const [, mark, words] = /^(#\s*)([\s\S]*)$/.exec(text) ?? ['', '', text];
+    const body = words ? `<span class="lg-comment"${direction(words, category)}>${escape(words)}</span>` : '';
+    return `<span class="lg-comment">${escape(mark)}</span>${body}`;
+  }
   if (category !== 'plain') {
-    const dir = category === 'string' || category === 'comment' ? direction(text, category) : '';
+    const dir = category === 'string' ? direction(text, category) : '';
     return `<span class="lg-${category}"${dir}>${escape(text)}</span>`;
   }
   return !isText && /\p{L}/u.test(text) ? `<span class="lg-name">${escape(text)}</span>` : escape(text);

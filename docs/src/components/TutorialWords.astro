@@ -24,7 +24,8 @@ const artifacts = import.meta.glob<Payload>(
 const tutorial = artifacts[`../../.astro/integrations/legesher-snippets/tutorials/${slug}.json`];
 if (!tutorial) throw new Error(`Unknown tutorial: ${slug}`);
 
-const locale = Astro.locals.starlightRoute.lang.split('-')[0].toLowerCase();
+// The content's language, as in TutorialCode: a fallback page shows English content.
+const locale = Astro.locals.starlightRoute.entryMeta.lang.split('-')[0].toLowerCase();
 const label = labels[locale as keyof typeof labels];
 if (!label) {
   throw new Error(`No tutorial labels for the "${locale}" locale. Add them to src/tutorials/labels.json.`);

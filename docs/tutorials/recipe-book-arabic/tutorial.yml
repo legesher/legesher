@@ -1,3 +1,6 @@
 lang: ar
 file: وصفات.py
 english_file: recipes.py
+mistake:
+  find: اعرض(الطبق, 6)
+  replace: اعرض(الطبخ, 6)
