@@ -65,11 +65,10 @@ Language packs use inheritance to minimize duplication:
 
 ## Contributing
 
-To contribute translations or improvements:
-
-1. Fork the [Legesher repository](https://github.com/legesher/legesher)
-2. Edit files in `libs/i18n/language-packs/python/pl/legesher_i18n_python_pl/packs/`
-3. Submit a pull request
+To review these translations or suggest better ones, copy this language's review file in the
+[in-your-language repository](https://github.com/legesher/in-your-language), mark what you would change,
+and open a pull request. The pack files in this folder are generated, so a direct edit to them is replaced
+at the next regeneration.
 
 Translation guidelines:
 
