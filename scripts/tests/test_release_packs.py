@@ -1515,6 +1515,10 @@ def test_a_revision_the_hub_holds_for_this_build_is_not_pushed_again(pushed_work
             _on_hub(files={**FILES, "data/vocabulary.parquet": "9"}),
             "holds other files than the planned export: data/vocabulary.parquet",
         ),
+        (
+            _on_hub(files={**FILES, "data/extra.parquet": "3"}),
+            "holds other files than the planned export: data/extra.parquet",
+        ),
     ],
 )
 def test_another_revision_under_the_tag_is_refused(pushed_work, revision, problem):
@@ -1522,6 +1526,15 @@ def test_another_revision_under_the_tag_is_refused(pushed_work, revision, proble
     net.put_hub_tags({"language-packs-v0.6.0": "c" * 40})
     net.put_hub("language-packs-v0.6.0", revision)
     with pytest.raises(rp.ReleaseRefused, match=re.escape(problem)):
+        rp.dataset_pushed(pushed_work, net)
+
+
+def test_a_record_without_the_planned_export_is_refused_by_name(pushed_work):
+    (pushed_work / "export" / "manifest.json").unlink()
+    net = FakeNet()
+    net.put_hub_tags({"language-packs-v0.6.0": "c" * 40})
+    net.put_hub("language-packs-v0.6.0", _on_hub())
+    with pytest.raises(rp.ReleaseRefused, match="no planned export manifest"):
         rp.dataset_pushed(pushed_work, net)
 
 

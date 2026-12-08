@@ -1107,9 +1107,15 @@ def dataset_pushed(work: Path, net: Net) -> bool:
     if the_plan.dataset_tag not in net.hub_tags():
         return False
     built = json.loads((work / "manifest.json").read_text(encoding="utf-8"))
-    planned = json.loads(
-        (work / "export" / "manifest.json").read_text(encoding="utf-8")
-    )
+    try:
+        planned = json.loads(
+            (work / "export" / "manifest.json").read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError) as error:
+        raise ReleaseRefused(
+            f"the release record holds no planned export manifest ({error}), so the "
+            f"Hub's {the_plan.dataset_tag} cannot be compared with it"
+        ) from None
     hub = net.hub_manifest(the_plan.dataset_tag) or {}
     expected = {
         "version": built.get("version"),
