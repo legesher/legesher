@@ -1,0 +1,458 @@
+"""Two builds of legesher-packs one word apart (CORE-3103).
+
+The first build is the real package, built from the pack tree. The second is
+built from a copy of the tree in which one language's word for one English
+keyword is changed and that language's own release number is raised. The
+second build also raises the package's version the way a changed word does
+(the minor number, below 1.0), so installing it over the first is an upgrade.
+
+No word is written here. The word that changes is read from the pack's own
+tables when the pair is built, and the new word is made from it: the old word
+written twice, or longer again where the pack already uses that spelling.
+
+The word history: when the tree holds the history writer of CORE-1893
+(``libs/i18n/scripts/build_word_history.py``), each build carries a history
+made the way a release makes it, the first from the tree and the second from
+the first's history and the changed copy. It covers the languages the caller
+names, which is all the harness reads. Until the writer exists the builds
+carry no history, and the checks that need one are expected failures that
+name CORE-1893.
+
+Another suite that needs the same pair can import this file by its path,
+with ``legesher_i18n`` and ``legesher_core`` importable and ``uv`` on PATH,
+and call ``harness_languages``, ``build_first``, ``build_second`` and
+``build_engine_wheels`` (whose ``out`` must not exist yet). Or it
+runs this file with the monorepo's environment, from the repository root::
+
+    uv run python libs/packs/tests/upgrade_fixture.py --language sv --out <dir>
+
+which writes ``first/wheel/<wheel>``, ``second/wheel/<wheel>`` and
+``change.json`` (the language, the term, both words, both release numbers,
+both package versions and both wheel paths), and no engine wheels.
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import keyword
+import re
+import shutil
+import subprocess
+import sys
+import unicodedata
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+import yaml
+
+PACKAGE_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = PACKAGE_ROOT.parents[1]
+TREE = REPO_ROOT / "libs" / "i18n" / "language-packs"
+TARGET = "python"
+HISTORY_WRITER = REPO_ROOT / "libs" / "i18n" / "scripts" / "build_word_history.py"
+
+#: The English keyword whose word the second build changes. This is Python's
+#: own word, not a rendering; CORE-1893's example is the Swedish word for it.
+TERM = "in"
+
+#: The language CORE-3103 names. Checked against the registry.
+SWEDISH = "sv"
+
+#: Sections whose words a name in code can be read as. The new word must not
+#: be one of them already.
+WORD_SECTIONS = ("keywords", "builtins", "exceptions", "implicit_params", "members")
+
+_VERSION_IN_INIT = re.compile(r'^__version__\s*=\s*"(?P<version>[^"]+)"', re.M)
+_VERSION_IN_PYPROJECT = re.compile(r'^version\s*=\s*"(?P<version>[^"]+)"', re.M)
+
+
+class FixtureError(RuntimeError):
+    """The tree or the build cannot give the pair the harness needs."""
+
+
+@dataclass(frozen=True)
+class Change:
+    """The one word that differs between the two builds."""
+
+    language: str
+    term: str
+    old_word: str
+    new_word: str
+    first_release: str
+    second_release: str
+
+
+@dataclass(frozen=True)
+class Build:
+    """One built wheel of legesher-packs."""
+
+    wheel: Path
+    version: str
+    history: Path | None
+
+
+def module_dir(tree: Path, code: str) -> Path:
+    return tree / TARGET / code / f"legesher_i18n_{TARGET}_{code}"
+
+
+def tier_files(tree: Path, code: str) -> list[Path]:
+    """The language's tier files, oldest first."""
+    files = list((module_dir(tree, code) / "packs").glob("*.yml"))
+    return sorted(files, key=lambda p: tuple(int(n) for n in p.stem.split(".")))
+
+
+def read_table(path: Path) -> dict:
+    return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+
+
+def word_for(tree: Path, code: str, term: str = TERM) -> tuple[str, list[Path]]:
+    """The language's word for ``term``, and every tier file that writes it.
+
+    A later tier repeats a word only to change it, so two different words in
+    one language would be two changes, not one; that is refused.
+    """
+    words = {}
+    for path in tier_files(tree, code):
+        word = (read_table(path).get("keywords") or {}).get(term)
+        if word is not None:
+            words[path] = word
+    if not words:
+        raise FixtureError(f"{code}: no tier file gives a word for {term!r}")
+    if len(set(words.values())) != 1:
+        raise FixtureError(
+            f"{code}: the tier files give {term!r} more than one word; "
+            "the harness changes exactly one"
+        )
+    return next(iter(words.values())), sorted(words)
+
+
+def has_combining_mark(word: str) -> bool:
+    """A nonspacing or spacing mark, in a word stored as NFC."""
+    return unicodedata.normalize("NFC", word) == word and any(
+        unicodedata.category(ch) in ("Mn", "Mc") for ch in word
+    )
+
+
+def harness_languages(tree: Path = TREE) -> list[str]:
+    """Swedish, and the first registered language whose word for ``in`` has a
+    combining mark and whose files every supported Python can read.
+
+    The second condition keeps the choice the same on every interpreter: a
+    pack whose identifiers need a newer Unicode table (``si`` and ``ja`` from
+    3.13) cannot load on the floor at all. A language whose tiers give the
+    term more than one word is passed over; Swedish must give one.
+    """
+    from legesher_i18n.language_registry import get_active_language_codes
+    from legesher_i18n.schema_validator import interpreter_needed_for_identifier
+
+    codes = sorted(get_active_language_codes())
+    if SWEDISH not in codes:
+        raise FixtureError(f"{SWEDISH!r} is not in the language registry")
+    word_for(tree, SWEDISH)  # Swedish must have one word to change
+    for code in codes:
+        try:
+            word, _ = word_for(tree, code)
+        except FixtureError:  # no single word for the term: not a candidate
+            continue
+        if not has_combining_mark(word):
+            continue
+        text = "".join(p.read_text(encoding="utf-8") for p in tier_files(tree, code))
+        if interpreter_needed_for_identifier(text) is None:
+            return [SWEDISH, code]
+    raise FixtureError(
+        f"no registered language's word for {TERM!r} has a combining mark in a "
+        "pack every supported Python can read"
+    )
+
+
+def taken_words(tree: Path, code: str) -> set[str]:
+    """Every word of the language's tables, as compared (NFKC and casefold)."""
+    from legesher_core.text_identity import compare_key
+
+    taken = set()
+    for path in tier_files(tree, code):
+        table = read_table(path)
+        for section in WORD_SECTIONS:
+            values = table.get(section) or {}
+            if isinstance(values, dict):
+                taken.update(
+                    compare_key(v) for v in values.values() if isinstance(v, str)
+                )
+    return taken
+
+
+def new_word_for(old: str, taken: set[str]) -> str:
+    """The old word written twice, longer while the pack already uses it."""
+    from legesher_core.text_identity import compare_key
+
+    candidate = old + old
+    while (
+        compare_key(candidate) in taken
+        or keyword.iskeyword(candidate)
+        or keyword.issoftkeyword(candidate)
+    ):
+        candidate += old
+    if not candidate.isidentifier():
+        raise FixtureError(f"{candidate!r} made from {old!r} is not an identifier")
+    return candidate
+
+
+def raise_patch(release: str) -> str:
+    """The next release number. The harness takes no view on which part a
+    changed word moves in a language's own number; it raises the last."""
+    major, minor, patch = (int(n) for n in release.split("."))
+    return f"{major}.{minor}.{patch + 1}"
+
+
+def raise_minor(version: str) -> str:
+    """The package's next version when a word changes (below 1.0, the minor)."""
+    major, minor, _ = (int(n) for n in version.split("."))
+    return f"{major}.{minor + 1}.0"
+
+
+def _replace_version(path: Path, pattern: re.Pattern[str], new: str) -> str:
+    """Replace the one version line ``pattern`` finds; return the old value."""
+    text = path.read_bytes().decode("utf-8")
+    found = list(pattern.finditer(text))
+    if len(found) != 1:
+        raise FixtureError(f"{path}: expected one version line, found {len(found)}")
+    match = found[0]
+    start, end = match.span("version")
+    path.write_bytes((text[:start] + new + text[end:]).encode("utf-8"))
+    return match.group("version")
+
+
+def make_changed_tree(
+    dest: Path, code: str, *, tree: Path = TREE, term: str = TERM
+) -> Change:
+    """Copy ``tree`` to ``dest`` with one word of ``code`` changed and its
+    release number raised. Every other byte of every shipped file is kept,
+    except in the tier files that write the word, whose tables are written
+    again; reading them back must give the original tables with that one
+    word changed, or the copy is refused."""
+    shutil.copytree(tree, dest, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    old, files = word_for(dest, code, term)
+    new = new_word_for(old, taken_words(dest, code))
+    for path in files:
+        table = read_table(path)
+        table["keywords"][term] = new
+        path.write_bytes(
+            yaml.safe_dump(
+                table, allow_unicode=True, sort_keys=False, width=1_000_000
+            ).encode("utf-8")
+        )
+        expected = read_table(tree / path.relative_to(dest))
+        expected["keywords"][term] = new
+        if read_table(path) != expected:
+            raise FixtureError(
+                f"{path}: rewriting the table changed more than {term!r}"
+            )
+    module = module_dir(dest, code)
+    current = _VERSION_IN_INIT.search(
+        module.joinpath("__init__.py").read_text(encoding="utf-8")
+    )
+    if current is None:
+        raise FixtureError(f"{module}/__init__.py declares no __version__")
+    first = current.group("version")
+    second = raise_patch(first)
+    _replace_version(module / "__init__.py", _VERSION_IN_INIT, second)
+    in_pyproject = _replace_version(
+        module.parent / "pyproject.toml", _VERSION_IN_PYPROJECT, second
+    )
+    if in_pyproject != first:
+        raise FixtureError(
+            f"{code}: __init__.py says {first}, pyproject.toml {in_pyproject}"
+        )
+    return Change(code, term, old, new, first, second)
+
+
+def package_version(pyproject: Path) -> str:
+    found = _VERSION_IN_PYPROJECT.search(pyproject.read_text(encoding="utf-8"))
+    if found is None:
+        raise FixtureError(f"{pyproject} declares no version")
+    return found.group("version")
+
+
+def make_package_copy(dest: Path, version: str) -> Path:
+    """This package's source, without its tests or build output, at ``version``."""
+    shutil.copytree(
+        PACKAGE_ROOT,
+        dest,
+        ignore=shutil.ignore_patterns(
+            "tests", ".pdm-build", "dist", "build", "__pycache__", "*.pyc", ".*cache"
+        ),
+    )
+    _replace_version(dest / "pyproject.toml", _VERSION_IN_PYPROJECT, version)
+    return dest
+
+
+def write_history(
+    tree: Path, out: Path, codes: list[str], previous: Path | None
+) -> Path | None:
+    """The word history of ``codes`` as ``tree`` holds them, added to
+    ``previous``; None while the tree has no history writer (CORE-1893).
+
+    Once the engine has the history (``legesher_i18n.word_history``), a
+    missing writer is an error: a build without a history would keep the
+    migration checks failing for a reason that is not theirs.
+    """
+    if not HISTORY_WRITER.is_file():
+        if importlib.util.find_spec("legesher_i18n.word_history") is not None:
+            raise FixtureError(
+                f"legesher_i18n.word_history exists but {HISTORY_WRITER} does not: "
+                "the fixture writes the history with that script"
+            )
+        return None
+    source = out.parent / f"{out.name}-source"
+    (source / TARGET).mkdir(parents=True)
+    for path in (tree / TARGET).iterdir():
+        if path.is_file():
+            shutil.copy2(path, source / TARGET / path.name)
+    for code in codes:
+        shutil.copytree(tree / TARGET / code, source / TARGET / code)
+    out.mkdir(parents=True)
+    command = [
+        sys.executable,
+        str(HISTORY_WRITER),
+        "--packs-root",
+        str(source),
+        "--history-dir",
+        str(out),
+    ]
+    if previous is not None:
+        command += ["--previous", str(previous)]
+    result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8")
+    if result.returncode != 0:
+        raise FixtureError(
+            f"the history writer failed:\n{result.stdout}{result.stderr}"
+        )
+    return out
+
+
+def _uv_build(package: Path, out: Path, *args: str) -> None:
+    if shutil.which("uv") is None:  # pragma: no cover - uv is the repo's toolchain
+        raise FixtureError("the wheels are built with `uv`, which is not on PATH")
+    command = ["uv", "build", str(package), "--wheel", "--out-dir", str(out), *args]
+    result = subprocess.run(
+        command, cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8"
+    )
+    if result.returncode != 0:
+        raise FixtureError(
+            f"{' '.join(command)} failed:\n{result.stdout}{result.stderr}"
+        )
+
+
+def build_wheel(package: Path, out: Path, settings: dict[str, str]) -> Path:
+    """``uv build --wheel`` of ``package`` with ``-C`` settings; the wheel."""
+    args = [arg for key, value in settings.items() for arg in ("-C", f"{key}={value}")]
+    _uv_build(package, out, *args)
+    wheels = sorted(out.glob("*.whl"))
+    if len(wheels) != 1:
+        raise FixtureError(f"expected one wheel in {out}, found {wheels}")
+    return wheels[0]
+
+
+def copy_of_i18n(dest: Path) -> Path:
+    """What the legesher-i18n wheel is built from, outside the source tree.
+
+    Its build hook copies the packs into ``legesher_i18n/bundled_packs/`` and
+    skips the copy when that folder exists, so a build in the source tree that
+    is interrupted can leave a partial copy that the next build ships.
+    """
+    source = REPO_ROOT / "libs" / "i18n"
+    dest.mkdir()
+    for name in ("pyproject.toml", "README.md", "LICENSE", "pdm_build.py"):
+        shutil.copy2(source / name, dest / name)
+    ignore = shutil.ignore_patterns(
+        "__pycache__", "*.pyc", "translations.db*", "bundled_packs"
+    )
+    for folder in ("legesher_i18n", "language-packs"):
+        shutil.copytree(source / folder, dest / folder, ignore=ignore)
+    return dest
+
+
+def build_engine_wheels(
+    out: Path, packages: tuple[str, ...] = ("core", "runtime", "legesher")
+) -> list[Path]:
+    """Wheels of legesher-i18n and of ``packages`` (folders under ``libs/``),
+    built from this tree against the published names, not the workspace,
+    into ``out``, which must not exist yet.
+
+    The legesher-i18n wheel still bundles the packs, as its next release
+    will, so a loader beside an installed legesher-packs has the bundled copy
+    to choose instead.
+    """
+    out.mkdir(parents=True)
+    _uv_build(copy_of_i18n(out.parent / f"{out.name}-i18n-source"), out, "--no-sources")
+    for name in packages:
+        _uv_build(REPO_ROOT / "libs" / name, out, "--no-sources")
+    return sorted(out.glob("*.whl"))
+
+
+def build_first(out: Path, history_languages: list[str]) -> Build:
+    """The real package, from the tree as it is."""
+    history = write_history(TREE, out / "history", history_languages, previous=None)
+    settings = {"history-dir": str(history)} if history is not None else {}
+    wheel = build_wheel(PACKAGE_ROOT, out / "wheel", settings)
+    return Build(wheel, package_version(PACKAGE_ROOT / "pyproject.toml"), history)
+
+
+def build_second(
+    first: Build, code: str, out: Path, history_languages: list[str]
+) -> tuple[Build, Change]:
+    """A copy of the package one word of ``code`` apart from ``first``."""
+    tree = out / "language-packs"
+    change = make_changed_tree(tree, code)
+    version = raise_minor(first.version)
+    package = make_package_copy(out / "package", version)
+    history = write_history(
+        tree, out / "history", history_languages, previous=first.history
+    )
+    settings = {"packs-source": str(tree)}
+    if history is not None:
+        settings["history-dir"] = str(history)
+    wheel = build_wheel(package, out / "wheel", settings)
+    return Build(wheel, version, history), change
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Build two wheels of legesher-packs one word apart (CORE-3103)."
+    )
+    parser.add_argument(
+        "--language", default=SWEDISH, help="the language whose word changes"
+    )
+    parser.add_argument(
+        "--out", type=Path, required=True, help="an empty or new directory"
+    )
+    args = parser.parse_args(argv)
+
+    from legesher_i18n.language_registry import get_active_language_codes
+
+    if args.language not in get_active_language_codes():
+        parser.error(f"{args.language!r} is not in the language registry")
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    if any(out.iterdir()):
+        parser.error(f"{out} is not empty")
+    first = build_first(out / "first", [args.language])
+    second, change = build_second(first, args.language, out / "second", [args.language])
+    record = {
+        **asdict(change),
+        "first_version": first.version,
+        "second_version": second.version,
+        "first_wheel": str(first.wheel),
+        "second_wheel": str(second.wheel),
+        "history": first.history is not None,
+    }
+    (out / "change.json").write_text(
+        json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(out / "change.json")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

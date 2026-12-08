@@ -271,7 +271,9 @@ jobs:
 
       # legesher-packs (CORE-3101): builds its wheel and sdist, compares them
       # with the pack tree, and loads every language from the wheel in a
-      # clean environment. Serial, so each artifact is built once.
+      # clean environment. Serial, so each artifact is built once. Also the
+      # upgrade harness (CORE-3103): a second build one word apart, installed
+      # over the first beside the engine built from this tree.
       - name: Run legesher-packs tests
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: uv run pytest libs/packs/tests/ -v
