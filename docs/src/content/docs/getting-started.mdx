@@ -1,153 +1,161 @@
 ---
-title: Getting Started with Legesher
-description: Quick start guide for coding in your native language with Legesher
+title: Getting started
+description: Install Legesher, write your first program in your language, run it, and read it in English.
 ---
 
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 import LocalizedCode from '../../components/LocalizedCode.astro';
 
-Welcome to Legesher! This guide will help you start coding in your native language.
+Legesher lets you write Python with the words of your language and run it as ordinary Python. In a few
+minutes you will install it, write your first program, run it and read it in English.
+
+## What you need
+
+- A terminal: **Terminal** on macOS, **PowerShell** on Windows, or the terminal of your Linux system.
+- **uv**, a tool that installs Python programs. If you do not have it yet, install it with the command for your
+  system on [uv's installation page](https://docs.astral.sh/uv/getting-started/installation/).
+
+You do not need to install Python yourself. uv downloads the version Legesher needs.
+
+## 1. Install Legesher
+
+```sh
+uv tool install --python 3.12 legesher
+```
+
+This installs the `legesher` command with Python 3.12, the version every code sample on this site is written for.
+Languages whose words carry vowel signs or other marks, such as Arabic, Bengali and Hindi, need Python 3.12 or newer.
+
+Check that it worked:
+
+```sh
+legesher --version
+```
+
+You should see `legesher, version 0.29.0` or a newer version.
+
+If your terminal cannot find `legesher`, run `uv tool update-shell`, then close the terminal and open a new one.
+
+## 2. Write your first program
+
+Choose your language in the list above the code, then click **Copy**. Save the program in a new file named
+`hello.py`.
 
 <LocalizedCode slug="hello-world" />
 
-## Quick Start
+Python's own words, such as `def`, `try` and `print`, now appear in your language. Names such as `greet` are the
+author's choice: you can name your functions and values in any language.
 
-### 1. Install the VS Code Extension
+## 3. Run it
 
-Install from the VS Code Marketplace:
+Run the file, and tell Legesher which language it is written in. This example is in Spanish, whose language code
+is `es`:
 
-- Open the **Extensions** view (**Cmd+Shift+X** on macOS, **Ctrl+Shift+X** on Windows and Linux)
-- Search for **Legesher**
-- Click **Install**
-
-Or install manually:
-
-```bash
-code --install-extension legesher.legesher-vscode
+```sh
+legesher run hello.py --lang es
 ```
 
-{/* VISUAL: Screenshot of VS Code marketplace showing the Legesher extension */}
+You should see:
 
-Hover, completion, diagnostics and keyword highlighting come from a separate
-language server: the `legesher-lsp` command, from the `legesher-language-server`
-Python package. Install it with a tool installer, so that `legesher-lsp` works
-outside any project environment:
-
-```bash
-pipx install legesher-language-server
+```text
+Hello, world
 ```
 
-Or, with uv:
+Use your language's code in place of `es`. Every code is listed on
+[Supported Languages](/reference/supported-languages/).
 
-```bash
-uv tool install legesher-language-server
+To stop typing `--lang`, run `legesher init` in your project folder. It asks a few questions, your language among
+them, and saves your answers in `.legesher/config.yml`. `legesher run hello.py` then needs nothing more.
+
+## 4. Read it in English
+
+```sh
+legesher translate hello.py --from es --to en
 ```
 
-If the installer warns that its bin directory is not on your `PATH`, run
-`pipx ensurepath` or `uv tool update-shell`, then restart VS Code.
-
-The extension starts without the server, and the **Legesher** item in the status
-bar then shows a warning that names the package. `legesher-lsp` has to be on
-the `PATH` VS Code sees, or the `legesher.serverCommand` setting has to hold its
-full path.
-
-### 2. Select Your Language
-
-The **Get Started with Legesher** walkthrough opens after you install the extension, or
-the first time you open a Python file. In its **Choose Your Target Language** step, click
-**Select Language** and choose your language.
-
-Or manually:
-
-1. Open the Command Palette (**Cmd+Shift+P** on macOS, **Ctrl+Shift+P** on Windows and Linux)
-2. Type **Legesher: Select Language** and press **Enter**
-3. Choose your language from the list
-
-{/* VISUAL: [Demo 7] GIF/screenshot of the language selector dropdown in command palette */}
-
-### 3. Start Coding
-
-Open a Python file and start typing! Legesher will:
-
-- Provide keyword suggestions in your language
-- Show hover documentation in your language
-- Translate Python builtins and exceptions
-- Support IntelliSense in your native language
-
-{/* VISUAL: [Demo 10] GIF of autocomplete suggesting translated keywords in action */}
-
-## Supported Languages
-
-Legesher supports Python 3.10+ in **56 languages**, from Amharic (አማርኛ) to Xhosa
-(isiXhosa), including right-to-left languages such as Arabic (العربية), Hebrew (עברית),
-Persian (فارسی) and Urdu (اردو).
-
-See [Supported Languages](/reference/supported-languages/) for the full list.
-
-## Features
-
-### Keyword Translation
-
-Write Python keywords in your native language:
+Legesher prints the same program with Python's English words:
 
 ```python
-# Spanish example: keywords, control flow, and error handling
-definir saludar(nombre):
-    mensaje = f"¡Hola, {nombre}! Bienvenido a Legesher."
-    imprimir(mensaje)
-    devolver mensaje
+def saludar(nombre):
+    try:
+        print("Hello, " + nombre)
+    except TypeError:
+        print("Please pass a string")
 
-definir saludar_con_edad(nombre, edad):
-    si edad < 18:
-        categoria = "joven"
-    si_no edad < 65:
-        categoria = "adulto"
-    sino:
-        categoria = "sabio"
-    imprimir(f"¡Hola, {categoria} {nombre}!")
-    devolver categoria
 
-definir ejemplo_manejo_errores():
-    probar:
-        resultado = 100 / entero(entrada("Número: "))
-        imprimir(f"Resultado: {resultado}")
-    excepto errordedivisiónporcero:
-        imprimir("Error: No se puede dividir por cero.")
-    excepto errordevalor:
-        imprimir("Error: Ingresa un número válido.")
-    finalmente:
-        imprimir("Operación completada.")
+saludar("world")
 ```
 
-{/* VISUAL: [Demo 9] GIF of hover tooltip showing definir → def with documentation */}
+Only Python's words changed. The names and the text stay as the author wrote them, and your file stays as it is.
+To save the English version in a file, add `--output hello_en.py` to the command.
 
-### Git Integration
+## Make something
 
-Your code is stored in git in the language you wrote it in:
+Each tutorial builds a small program written entirely in one language: its keywords, its names, its text and its
+comments. You run it for real, then read it in English.
 
-- **Your view:** Code in your native language
-- **Git storage:** The author's language, one stored form per file; a stray keyword in another language is
-  normalized when the file is staged
-- **Run form:** English keywords, produced only when the code runs
+<CardGrid>
+	<LinkCard
+		title="A recipe book in Arabic"
+		description="Scale three recipes for the number of guests you are cooking for."
+		href="/tutorials/recipe-book-arabic/"
+	/>
+	<LinkCard
+		title="A quiz in Bengali"
+		description="Ask questions, check the answers you type, and keep score."
+		href="/tutorials/quiz-bengali/"
+	/>
+	<LinkCard
+		title="A shopping list in Spanish"
+		description="Add up a shopping list, then share it with a teammate who reads English."
+		href="/tutorials/shopping-list-spanish/"
+	/>
+	<LinkCard
+		title="A class timetable in Chinese"
+		description="Print a week of classes and count how often each subject comes up."
+		href="/tutorials/timetable-chinese/"
+	/>
+	<LinkCard
+		title="Market prices in Swahili"
+		description="Price a basket of fruit at a market stall and work out the change."
+		href="/tutorials/market-prices-swahili/"
+	/>
+</CardGrid>
 
-{/* VISUAL: [Demo 15] Clean filter flow diagram: one stored form per file, stray-keyword normalization at git add, run form at run time */}
+## Add VS Code
 
-### IntelliSense Support
+The VS Code extension shows Python's words in your language while you write. A separate program, the language
+server, gives it hover, completion, error messages and keyword highlighting.
 
-Get completions, hover docs, and diagnostics in your language:
+1. Install the extension. In VS Code, open the **Extensions** view (**Cmd+Shift+X** on macOS, **Ctrl+Shift+X**
+   on Windows and Linux), search for **Legesher** and click **Install**. You can also install it from a terminal:
 
-- Type `imprimir` and see suggestions for `print()`
-- Hover over functions to see localized documentation
-- Error messages in your language
+   ```sh
+   code --install-extension legesher.legesher-vscode
+   ```
 
-{/* VISUAL: [Demo 11] Screenshot of semantic token highlighting with translated keywords */}
+2. Install the language server:
 
-## Settings
+   ```sh
+   uv tool install --python 3.12 legesher-language-server
+   ```
+
+   Install it with the same Python as the `legesher` command. If you use pipx instead of uv, give it Python 3.12:
+   `pipx install --python python3.12 legesher-language-server`. Then restart VS Code, so that it finds the
+   `legesher-lsp` command.
+
+3. Choose your language. The **Get Started with Legesher** walkthrough opens after you install the extension, or
+   the first time you open a Python file. In its **Choose Your Target Language** step, click **Select Language**.
+   You can also open the Command Palette (**Cmd+Shift+P** on macOS, **Ctrl+Shift+P** on Windows and Linux), run
+   **Legesher: Select Language** and choose your language.
+
+Open a Python file and start typing. Hover over a word to see it in your language and in English.
+
+To change your language later, click the language in the status bar, or run **Legesher: Select Language** again.
 
 ### Telemetry
 
-Control what data Legesher collects:
-
-**Basic telemetry** (disabled by default):
+Basic telemetry is off unless you turn it on:
 
 ```json
 {
@@ -155,7 +163,7 @@ Control what data Legesher collects:
 }
 ```
 
-**ML training contributions** (opt-in only):
+Contributing to machine learning training is a separate setting, also off unless you turn it on:
 
 ```json
 {
@@ -168,42 +176,45 @@ This setting covers the extension's translation feedback only. Code sent to the 
 
 [Learn more about privacy](https://www.legesher.io/privacy)
 
-### Language Selection
-
-Change your coding language anytime:
-
-1. Click the language indicator in the status bar (bottom right)
-2. Or use the Command Palette: **Legesher: Select Language**
-
 ## Troubleshooting
 
-### Extension not activating?
+### The terminal cannot find `legesher`
 
-1. Check that you have Python installed
-2. Open a `.py` file to trigger activation
-3. Check the Output panel: **View** > **Output**, then choose **Legesher Language Server** in the
-   panel's dropdown
+uv installs commands into a folder your terminal may not search yet. Run `uv tool update-shell`, then open a new
+terminal.
 
-### Translations not showing?
+### "was read as English (en)"
 
-1. Hover over the **Legesher** item in the status bar. If it shows a warning, the
-   language server was not found, and the tooltip names the package it needs
-2. Verify language selection: Check status bar
-3. Restart the language server: Command Palette > **Legesher: Restart Language Server**
-4. Check for errors in the **Output** panel
+`legesher run` reads a file as English unless you name its language. Add `--lang` and your language's code, or
+run `legesher init` once in the folder.
 
-{/* VISUAL: [Demo 13] Screenshot of status bar showing connection indicator states */}
+### Errors on Python 3.10 or 3.11
+
+On Python 3.10 and 3.11, words that carry vowel signs or other marks, as in Arabic, Bengali or Hindi, are not
+recognized. In every language, those versions also leave Python's words inside an f-string's braces as you wrote
+them. Install Legesher again with Python 3.12:
+
+```sh
+uv tool install --force --python 3.12 legesher
+```
+
+### VS Code shows no translations
+
+1. Hover over the **Legesher** item in the status bar. A warning there means VS Code did not find the language
+   server, and the tooltip names the package it needs.
+2. Check that your language is selected in the status bar.
+3. Restart the language server: Command Palette, then **Legesher: Restart Language Server**.
+4. Look for errors in the **Output** panel: **View**, then **Output**, then **Legesher Language Server** in the
+   panel's list.
 
 ### Need help?
 
 - [Report an issue](https://github.com/legesher/legesher/issues)
 - [Join our community](https://legesher.io/go/slack)
 
-## What's Next?
+## What's next?
 
-- Browse all [supported languages](/reference/supported-languages/)
-- [Contribute](https://github.com/legesher/legesher/blob/main/CONTRIBUTING.md) translations or code on GitHub
-
----
-
-**Ready to code?** Open a Python file and start typing in your language!
+- Build one of the tutorials above, or write Python in your language in the [Playground](/playground/), with
+  nothing to install.
+- Browse all [supported languages](/reference/supported-languages/).
+- [Contribute](https://github.com/legesher/legesher/blob/main/CONTRIBUTING.md) translations or code on GitHub.

@@ -69,7 +69,7 @@ generate-languages:
 	@echo "Done! Don't forget to rebuild the VS Code extension: make vscode-compile"
 
 # Generate the docs site's snippet/highlight artifacts
-# Source: docs/snippets/*.py + shipped packs + languages.json (no translations.db needed)
+# Source: docs/snippets/*.py + docs/stories/ + docs/tutorials/ + shipped packs + languages.json (no translations.db needed)
 # Output: docs/generated/
 generate-docs:
 	@echo "Generating docs snippet artifacts..."
@@ -285,7 +285,7 @@ check-generated-docs:
 		rm -rf "$$tmp"; \
 	else \
 		echo "ERROR: docs/generated is out of date!"; \
-		echo "  Source: docs/snippets/ + shipped language packs + languages.json"; \
+		echo "  Source: docs/snippets/ + docs/stories/ + docs/tutorials/ + shipped language packs + languages.json"; \
 		echo "  Generated: docs/generated/"; \
 		diff -r -q "$$tmp/out" docs/generated || true; \
 		echo ""; \

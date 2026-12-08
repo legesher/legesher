@@ -1,0 +1,80 @@
+---
+title: A class timetable in Chinese
+description: Print a week of classes in Chinese, count how often each subject comes up, and read it in English.
+---
+
+import TutorialCode from '../../../components/TutorialCode.astro';
+import TutorialWords from '../../../components/TutorialWords.astro';
+
+You will write a class timetable in Chinese. It prints each day's classes in order, counts how many times a week
+each subject comes up and adds up the week. Python's words, the names, the days, the subjects and the comments are
+all in Chinese.
+
+Before you start, install Legesher as [Getting started](/getting-started/) shows.
+
+## 1. Write the timetable
+
+Create a file named `课程表.py` ("timetable") and copy this program into it:
+
+<TutorialCode slug="timetable-chinese" show="program" />
+
+The words in color come from Legesher's Chinese language pack: `定义` is `def`, `对于` is `for` and `打印` is
+`print`. Every other word is the author's own.
+
+`课程表` maps each day, from `星期一` (Monday) to `星期五` (Friday), to its classes. `显示一天` ("show one day")
+prints one day with its classes numbered. Then the program counts each subject in `次数` ("times") and adds up the
+week in `一共` ("in all").
+
+## 2. Run it
+
+```sh
+legesher run 课程表.py --lang zh
+```
+
+You should see:
+
+<TutorialCode slug="timetable-chinese" show="output" />
+
+## 3. Read it in English
+
+```sh
+legesher translate 课程表.py --from zh --to en --output timetable.py
+```
+
+`timetable.py` is the same program with Python's English words. Here is the part that counts the subjects:
+
+<TutorialCode slug="timetable-chinese" show="english" lines="22-36" />
+
+Only the pack's words changed: `对于` became `for`, `如果` became `if` and `求和` became `sum`. The days, the
+subjects and the names are still Chinese.
+
+To check that nothing was lost, translate the English version back to Chinese and compare the two files. On macOS
+and Linux:
+
+```sh
+legesher translate timetable.py --from en --to zh --output back.py
+diff 课程表.py back.py
+```
+
+`diff` prints nothing: the two files are the same, byte for byte.
+
+## 4. Make it yours
+
+- Add Saturday: add a `"星期六"` entry to `课程表` with its classes. The counts and the total follow.
+- Change a day's classes, and run it again to see the new counts.
+
+## Words in this program
+
+These words come from the Chinese pack:
+
+<TutorialWords slug="timetable-chinese" show="pack" />
+
+The author wrote these names:
+
+<TutorialWords slug="timetable-chinese" show="names" />
+
+The days, the subjects, the text in quotes and the comments are the author's too. One letter stays in Latin
+script: the `f` before each formatted string.
+
+The Chinese pack is experimental: its words can change as Chinese speakers review them. If a word reads oddly to
+you, [suggest a better one](https://github.com/legesher/legesher/blob/main/libs/i18n/language-packs/python/zh/REFERENCE.md).

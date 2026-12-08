@@ -1,132 +1,162 @@
 ---
 title: البدء مع Legesher
-description: دليل البدء السريع للبرمجة بلغتك الأم مع Legesher
+description: ثبّت Legesher، واكتب أول برنامج لك بلغتك، وشغّله، واقرأه بالإنجليزية.
 sidebar:
   badge:
     text: بحاجة لمراجعة
     variant: default
 ---
 
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 import LocalizedCode from '../../../components/LocalizedCode.astro';
 
-مرحبًا بك في Legesher! سيساعدك هذا الدليل على البدء في البرمجة بلغتك الأم.
+يتيح لك Legesher أن تكتب Python بكلمات لغتك، وأن تشغّله كأي برنامج Python. في بضع دقائق ستثبّته، وتكتب أول برنامج
+لك، وتشغّله، وتقرأه بالإنجليزية.
+
+## ما تحتاج إليه
+
+- طرفية: **Terminal** على macOS، أو **PowerShell** على Windows، أو طرفية نظام Linux لديك.
+- الأداة **uv**، وهي تثبّت برامج Python. إن لم تكن لديك بعد، فثبّتها بالأمر الخاص بنظامك من
+  [صفحة تثبيت uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+لا تحتاج إلى تثبيت Python بنفسك، فالأداة uv تحمّل الإصدار الذي يحتاجه Legesher.
+
+## 1. ثبّت Legesher
+
+```sh
+uv tool install --python 3.12 legesher
+```
+
+يثبّت هذا الأمر `legesher` مع Python 3.12، وهو الإصدار الذي كُتبت له كل أمثلة الكود في هذا الموقع. أما اللغات التي
+تحمل كلماتها حركات أو علامات أخرى، كالعربية والبنغالية والهندية، فتحتاج إلى Python 3.12 أو أحدث.
+
+تأكد من نجاح التثبيت:
+
+```sh
+legesher --version
+```
+
+سترى `legesher, version 0.29.0` أو إصدارًا أحدث.
+
+إن لم تجد الطرفية الأمر `legesher`، فشغّل `uv tool update-shell`، ثم أغلق الطرفية وافتح طرفية جديدة.
+
+## 2. اكتب أول برنامج لك
+
+اختر لغتك من القائمة فوق الكود، ثم انقر **نسخ**. احفظ البرنامج في ملف جديد باسم `hello.py`.
 
 <LocalizedCode slug="hello-world" />
 
-## البدء السريع
+كلمات Python نفسها، مثل `def` و`try` و`print`، تظهر الآن بلغتك. أما أسماء مثل `greet` فيختارها كاتب البرنامج،
+ويمكنك أن تسمّي دوالك وقيمك بأي لغة.
 
-### 1. ثبّت امتداد VS Code
+## 3. شغّله
 
-ثبّته من VS Code Marketplace:
+شغّل الملف، وأخبر Legesher باللغة التي كُتب بها. هذا المثال بالعربية، ورمزها `ar`:
 
-- افتح لوحة الامتدادات (**Cmd+Shift+X** على macOS، و**Ctrl+Shift+X** على Windows وLinux)
-- ابحث عن **Legesher**
-- انقر على **Install**
-
-أو ثبّته يدويًا:
-
-```bash
-code --install-extension legesher.legesher-vscode
+```sh
+legesher run hello.py --lang ar
 ```
 
-{/* VISUAL: Screenshot of VS Code marketplace showing the Legesher extension */}
+سترى:
 
-### 2. اختر لغتك
+```text
+Hello, world
+```
 
-يُفتح دليل **Get Started with Legesher** بعد تثبيت الامتداد، أو عند فتح ملف Python لأول مرة. في
-خطوة **Choose Your Target Language**، انقر على **Select Language** واختر لغتك.
+إن اخترت لغة أخرى، فاستخدم رمزها بدلًا من `ar`. تجد كل الرموز في صفحة
+[اللغات المدعومة](/ar/reference/supported-languages/).
 
-أو يدويًا:
+لتستغني عن `--lang`، شغّل `legesher init` في مجلد مشروعك. سيطرح عليك بضعة أسئلة، منها لغتك، ويحفظ إجاباتك في
+`.legesher/config.yml`، وبعدها يكفي أن تكتب `legesher run hello.py`.
 
-1. افتح لوحة الأوامر (**Cmd+Shift+P** على macOS، و**Ctrl+Shift+P** على Windows وLinux)
-2. اكتب **Legesher: Select Language** ثم اضغط **Enter**
-3. اختر لغتك من القائمة
+## 4. اقرأه بالإنجليزية
 
-{/* VISUAL: [Demo 7] GIF/screenshot of the language selector dropdown in command palette */}
+```sh
+legesher translate hello.py --from ar --to en
+```
 
-### 3. ابدأ البرمجة
-
-افتح ملف Python وابدأ الكتابة! سيقوم Legesher بما يلي:
-
-- اقتراح الكلمات المفتاحية بلغتك
-- عرض وثائق التحويم بلغتك
-- ترجمة الدوال المضمنة والاستثناءات في Python
-- دعم IntelliSense بلغتك الأم
-
-{/* VISUAL: [Demo 10] GIF of autocomplete suggesting translated keywords in action */}
-
-## اللغات المدعومة
-
-يدعم Legesher حاليًا Python 3.10 وما بعده مع ترجمات إلى **56 لغة**، من الأمهرية (አማርኛ) إلى
-الخوسية (isiXhosa)، ومنها لغات تُكتب من اليمين إلى اليسار مثل العربية والعبرية (עברית) والفارسية
-(فارسی) والأردية (اردو).
-
-راجع [اللغات المدعومة](/ar/reference/supported-languages/) للاطلاع على القائمة الكاملة.
-
-## الميزات
-
-### ترجمة الكلمات المفتاحية
-
-اكتب الكلمات المفتاحية في Python بلغتك الأم:
+يطبع Legesher البرنامج نفسه بكلمات Python الإنجليزية:
 
 ```python
-# Spanish example: keywords, control flow, and error handling
-definir saludar(nombre):
-    mensaje = f"¡Hola, {nombre}! Bienvenido a Legesher."
-    imprimir(mensaje)
-    devolver mensaje
+def greet(name):
+    try:
+        print("Hello, " + name)
+    except TypeError:
+        print("Please pass a string")
 
-definir saludar_con_edad(nombre, edad):
-    si edad < 18:
-        categoria = "joven"
-    si_no edad < 65:
-        categoria = "adulto"
-    sino:
-        categoria = "sabio"
-    imprimir(f"¡Hola, {categoria} {nombre}!")
-    devolver categoria
 
-definir ejemplo_manejo_errores():
-    probar:
-        resultado = 100 / entero(entrada("Número: "))
-        imprimir(f"Resultado: {resultado}")
-    excepto errordedivisiónporcero:
-        imprimir("Error: No se puede dividir por cero.")
-    excepto errordevalor:
-        imprimir("Error: Ingresa un número válido.")
-    finalmente:
-        imprimir("Operación completada.")
+greet("world")
 ```
 
-{/* VISUAL: [Demo 9] GIF of hover tooltip showing definir → def with documentation */}
+لم يتغير إلا كلمات Python. بقيت الأسماء والنصوص كما كتبها صاحبها، وبقي ملفك كما هو. لحفظ النسخة الإنجليزية في ملف،
+أضف `--output hello_en.py` إلى الأمر.
 
-### التكامل مع git
+## اصنع شيئًا
 
-يُخزَّن كودك في git باللغة التي كتبته بها:
+كل درس تطبيقي يبني برنامجًا صغيرًا مكتوبًا بالكامل بلغة واحدة: كلماته المفتاحية وأسماؤه ونصوصه وتعليقاته. تشغّله
+فعلًا، ثم تقرأه بالإنجليزية.
 
-- **ما تراه أنت:** الكود بلغتك الأم
-- **التخزين في git:** لغة المؤلف، شكل مخزَّن واحد لكل ملف؛ وأي كلمة مفتاحية بلغة أخرى تتسلل إلى الملف تُعاد إلى لغته عند `git add`
-- **شكل التنفيذ:** كلمات مفتاحية بالإنجليزية، تُنتَج فقط عند تشغيل الكود
+<CardGrid>
+	<LinkCard
+		title="كتاب وصفات بالعربية"
+		description="اضبط ثلاث وصفات لعدد الضيوف الذين تطبخ لهم."
+		href="/ar/tutorials/recipe-book-arabic/"
+	/>
+	<LinkCard
+		title="مسابقة أسئلة بالبنغالية"
+		description="اطرح أسئلة، وتحقق من الإجابات التي تكتبها، واحسب النتيجة."
+		href="/ar/tutorials/quiz-bengali/"
+	/>
+	<LinkCard
+		title="قائمة مشتريات بالإسبانية"
+		description="اجمع قائمة مشتريات، ثم شاركها مع زميل يقرأ الإنجليزية."
+		href="/ar/tutorials/shopping-list-spanish/"
+	/>
+	<LinkCard
+		title="جدول حصص بالصينية"
+		description="اطبع حصص أسبوع كامل، واحسب كم مرة تأتي كل مادة."
+		href="/ar/tutorials/timetable-chinese/"
+	/>
+	<LinkCard
+		title="أسعار السوق بالسواحيلية"
+		description="احسب ثمن سلة فاكهة في كشك بالسوق، واحسب الباقي."
+		href="/ar/tutorials/market-prices-swahili/"
+	/>
+</CardGrid>
 
-{/* VISUAL: [Demo 15] Clean filter flow diagram: one stored form per file, stray-keyword normalization at git add, run form at run time */}
+## أضف VS Code
 
-### دعم IntelliSense
+يعرض امتداد VS Code كلمات Python بلغتك أثناء الكتابة. ويمنحه برنامج منفصل، هو خادم اللغة، معلومات التحويم والإكمال
+التلقائي ورسائل الأخطاء وتلوين الكلمات المفتاحية.
 
-احصل على الإكمال التلقائي ووثائق التحويم والتشخيصات بلغتك:
+1. ثبّت الامتداد. في VS Code، افتح لوحة **Extensions** (**Cmd+Shift+X** على macOS، و**Ctrl+Shift+X** على Windows
+   وLinux)، وابحث عن **Legesher**، ثم انقر **Install**. ويمكنك أيضًا تثبيته من الطرفية:
 
-- اكتب `imprimir` وسترى اقتراحات لـ `print()`
-- حوّم فوق الدوال لرؤية وثائق مترجمة
-- رسائل الخطأ بلغتك
+   ```sh
+   code --install-extension legesher.legesher-vscode
+   ```
 
-{/* VISUAL: [Demo 11] Screenshot of semantic token highlighting with translated keywords */}
+2. ثبّت خادم اللغة:
 
-## الإعدادات
+   ```sh
+   uv tool install --python 3.12 legesher-language-server
+   ```
+
+   ثبّته بإصدار Python نفسه الذي ثبّتّ به الأمر `legesher`. إن كنت تستخدم pipx بدلًا من uv، فأعطه Python 3.12:
+   `pipx install --python python3.12 legesher-language-server`. ثم أعد تشغيل VS Code ليجد الأمر `legesher-lsp`.
+
+3. اختر لغتك. يُفتح دليل **Get Started with Legesher** بعد تثبيت الامتداد، أو عند فتح ملف Python لأول مرة. في
+   خطوة **Choose Your Target Language**، انقر **Select Language**. ويمكنك أيضًا أن تفتح لوحة الأوامر
+   (**Cmd+Shift+P** على macOS، و**Ctrl+Shift+P** على Windows وLinux)، وتشغّل **Legesher: Select Language**، ثم
+   تختار لغتك.
+
+افتح ملف Python وابدأ الكتابة. مرّر المؤشر فوق كلمة لتراها بلغتك وبالإنجليزية.
+
+لتغيير لغتك لاحقًا، انقر اللغة في شريط الحالة، أو شغّل **Legesher: Select Language** مرة أخرى.
 
 ### القياس عن بُعد
 
-تحكم في البيانات التي يجمعها Legesher:
-
-**القياس الأساسي عن بُعد** (معطّل افتراضيًا):
+القياس الأساسي عن بُعد معطّل ما لم تفعّله:
 
 ```json
 {
@@ -134,7 +164,7 @@ definir ejemplo_manejo_errores():
 }
 ```
 
-**المساهمة في تدريب نماذج تعلم الآلة** (بموافقة صريحة فقط):
+والمساهمة في تدريب نماذج تعلم الآلة إعداد منفصل، وهو معطّل أيضًا ما لم تفعّله:
 
 ```json
 {
@@ -147,29 +177,34 @@ definir ejemplo_manejo_errores():
 
 [اعرف المزيد عن الخصوصية](https://www.legesher.io/privacy)
 
-### اختيار اللغة
-
-غيّر لغة البرمجة في أي وقت:
-
-1. انقر على مؤشر اللغة في شريط الحالة (أسفل يمين النافذة)
-2. أو استخدم لوحة الأوامر: **Legesher: Select Language**
-
 ## استكشاف الأخطاء وإصلاحها
 
-### الامتداد لا يتفعّل؟
+### الطرفية لا تجد `legesher`
 
-1. تأكد من أن Python مثبت لديك
-2. افتح ملف `.py` لتشغيل التفعيل
-3. راجع لوحة الإخراج: **View** > **Output** ثم اختر **Legesher Language Server** من القائمة المنسدلة
-   في اللوحة
+تثبّت الأداة uv الأوامر في مجلد قد لا تبحث فيه طرفيتك بعد. شغّل `uv tool update-shell`، ثم افتح طرفية جديدة.
 
-### الترجمات لا تظهر؟
+### "was read as English (en)"
 
-1. تحقق من اختيار اللغة: راجع شريط الحالة
-2. أعد تشغيل خادم اللغة: لوحة الأوامر > **Legesher: Restart Language Server**
-3. ابحث عن الأخطاء في لوحة **Output**
+يقرأ `legesher run` الملف على أنه بالإنجليزية ما لم تذكر لغته. أضف `--lang` مع رمز لغتك، أو شغّل `legesher init`
+مرة واحدة في المجلد.
 
-{/* VISUAL: [Demo 13] Screenshot of status bar showing connection indicator states */}
+### أخطاء مع Python 3.10 أو 3.11
+
+في Python 3.10 و3.11 لا تُعرف الكلمات التي تحمل حركات أو علامات أخرى، كما في العربية والبنغالية والهندية، فيظهر
+خطأ يقول إن الاسم غير معرّف أو خطأ في بناء الجملة. وفي كل اللغات، يترك هذان الإصداران كلمات Python التي بين الأقواس
+المعقوفة في النص المنسّق (f-string) كما كتبتها. أعد تثبيت Legesher مع Python 3.12:
+
+```sh
+uv tool install --force --python 3.12 legesher
+```
+
+### لا تظهر الترجمات في VS Code
+
+1. مرّر المؤشر فوق عنصر **Legesher** في شريط الحالة. إن ظهر تحذير، فهذا يعني أن VS Code لم يجد خادم اللغة، ويذكر
+   التلميح اسم الحزمة التي يحتاجها.
+2. تأكد من اختيار لغتك في شريط الحالة.
+3. أعد تشغيل خادم اللغة: لوحة الأوامر، ثم **Legesher: Restart Language Server**.
+4. ابحث عن الأخطاء في لوحة **Output**: **View**، ثم **Output**، ثم **Legesher Language Server** من قائمة اللوحة.
 
 ### هل تحتاج إلى مساعدة؟
 
@@ -178,9 +213,6 @@ definir ejemplo_manejo_errores():
 
 ## ماذا بعد؟
 
-- استعرض جميع [اللغات المدعومة](/ar/reference/supported-languages/)
-- [ساهم](https://github.com/legesher/legesher/blob/main/CONTRIBUTING.md) بترجمات أو كود على GitHub
-
----
-
-**هل أنت جاهز للبرمجة؟** افتح ملف Python وابدأ الكتابة بلغتك!
+- ابنِ أحد الدروس التطبيقية أعلاه، أو اكتب Python بلغتك في [ساحة التجريب](/ar/playground/) دون تثبيت أي شيء.
+- استعرض جميع [اللغات المدعومة](/ar/reference/supported-languages/).
+- [ساهم](https://github.com/legesher/legesher/blob/main/CONTRIBUTING.md) بترجمات أو كود على GitHub.

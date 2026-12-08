@@ -74,8 +74,8 @@ export default defineConfig({
 			},
 			sidebar: [
 				{
-					label: 'Getting Started',
-					translations: { es: 'Primeros pasos', ar: 'البدء' },
+					label: 'Start here',
+					translations: { es: 'Empieza aquí', ar: 'ابدأ هنا' },
 					items: [
 						{
 							label: 'Why Legesher?',
@@ -83,8 +83,8 @@ export default defineConfig({
 							slug: 'why-legesher',
 						},
 						{
-							label: 'Quick Start',
-							translations: { es: 'Inicio rápido', ar: 'البدء السريع' },
+							label: 'Getting started',
+							translations: { es: 'Primeros pasos', ar: 'البدء' },
 							slug: 'getting-started',
 						},
 						{ label: 'Onboarding', slug: 'onboarding' },
@@ -92,6 +92,37 @@ export default defineConfig({
 							label: 'Playground',
 							translations: { es: 'Zona de pruebas', ar: 'ساحة التجريب' },
 							slug: 'playground',
+						},
+					],
+				},
+				{
+					label: 'Tutorials',
+					translations: { es: 'Tutoriales', ar: 'دروس تطبيقية' },
+					items: [
+						{
+							label: 'Recipe book in Arabic',
+							translations: { es: 'Recetario en árabe', ar: 'كتاب وصفات بالعربية' },
+							slug: 'tutorials/recipe-book-arabic',
+						},
+						{
+							label: 'Quiz in Bengali',
+							translations: { es: 'Juego de preguntas en bengalí', ar: 'مسابقة أسئلة بالبنغالية' },
+							slug: 'tutorials/quiz-bengali',
+						},
+						{
+							label: 'Shopping list in Spanish',
+							translations: { es: 'Lista de la compra en español', ar: 'قائمة مشتريات بالإسبانية' },
+							slug: 'tutorials/shopping-list-spanish',
+						},
+						{
+							label: 'Class timetable in Chinese',
+							translations: { es: 'Horario de clases en chino', ar: 'جدول حصص بالصينية' },
+							slug: 'tutorials/timetable-chinese',
+						},
+						{
+							label: 'Market prices in Swahili',
+							translations: { es: 'Precios del mercado en suajili', ar: 'أسعار السوق بالسواحيلية' },
+							slug: 'tutorials/market-prices-swahili',
 						},
 					],
 				},

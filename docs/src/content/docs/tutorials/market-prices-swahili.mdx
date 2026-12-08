@@ -1,0 +1,81 @@
+---
+title: Market prices in Swahili
+description: Price a basket of fruit at a market stall in Swahili, work out the change, and read it in English.
+---
+
+import TutorialCode from '../../../components/TutorialCode.astro';
+import TutorialWords from '../../../components/TutorialWords.astro';
+
+You will write the till for a fruit stall at a market, in Swahili. It prices a basket of fruit, adds up the
+total, works out the change from the money you hand over and says how many more mangoes the change would buy.
+Python's words, the names, the text and the comments are all in Swahili.
+
+Before you start, install Legesher as [Getting started](/getting-started/) shows.
+
+## 1. Write the till
+
+Create a file named `sokoni.py` ("at the market") and copy this program into it:
+
+<TutorialCode slug="market-prices-swahili" show="program" />
+
+The words in color come from Legesher's Swahili language pack: `fasili` is `def`, `kwa` is `for`, `chapisha` is
+`print` and `wakati` is `while`. Every other word is the author's own.
+
+`bei` holds the price of each fruit in shillings, `kikapu` ("basket") lists what you are buying and how many, and
+`pesa` is the money you hand over. `gharama_ya` ("the cost of") adds up the basket. The `wakati` loop counts how
+many mangoes, `maembe`, the change would buy.
+
+## 2. Run it
+
+```sh
+legesher run sokoni.py --lang sw
+```
+
+You should see:
+
+<TutorialCode slug="market-prices-swahili" show="output" />
+
+## 3. Read it in English
+
+```sh
+legesher translate sokoni.py --from sw --to en --output market.py
+```
+
+`market.py` is the same program with Python's English words. Here is the part that works out the change:
+
+<TutorialCode slug="market-prices-swahili" show="english" lines="19-32" />
+
+Only the pack's words changed: `ikiwa` became `if`, `wakati` became `while` and `vinginevyo` became `else`. The
+names and the text are still Swahili.
+
+To check that nothing was lost, translate the English version back to Swahili and compare the two files. On macOS
+and Linux:
+
+```sh
+legesher translate market.py --from en --to sw --output back.py
+diff sokoni.py back.py
+```
+
+`diff` prints nothing: the two files are the same, byte for byte.
+
+## 4. Make it yours
+
+- Pay with less money: set `pesa = 4000`. The last line tells you how many more shillings you need.
+- Buy avocados too: add `("parachichi", 2)` to `kikapu`. The price list already has them.
+- Add a fruit and its price to `bei`, then put it in the basket.
+
+## Words in this program
+
+These words come from the Swahili pack:
+
+<TutorialWords slug="market-prices-swahili" show="pack" />
+
+The author wrote these names:
+
+<TutorialWords slug="market-prices-swahili" show="names" />
+
+The text in quotes and the comments are the author's too. One letter is not Swahili: the `f` before each formatted
+string.
+
+The Swahili pack is experimental: its words can change as Swahili speakers review them. If a word reads oddly to
+you, [suggest a better one](https://github.com/legesher/legesher/blob/main/libs/i18n/language-packs/python/sw/REFERENCE.md).

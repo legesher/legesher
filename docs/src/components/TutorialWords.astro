@@ -1,0 +1,55 @@
+---
+// Which words of a tutorial's program come from the language's pack, and
+// which the author wrote, read from the same generated artifact as the program
+// (scripts/tutorials.py), so the list always matches the code on the page.
+import labels from '../tutorials/labels.json';
+
+interface Payload {
+  lang: string;
+  words: { native: string; english: string; kind: 'keyword' | 'builtin' | 'exception' | 'reserved' }[];
+  names: string[];
+}
+
+interface Props {
+  slug: string;
+  /** "pack": a table of the pack's words and Python's English for each; "names": the author's names. */
+  show: 'pack' | 'names';
+}
+const { slug, show } = Astro.props;
+
+const artifacts = import.meta.glob<Payload>(
+  '../../.astro/integrations/legesher-snippets/tutorials/*.json',
+  { eager: true, import: 'default' },
+);
+const tutorial = artifacts[`../../.astro/integrations/legesher-snippets/tutorials/${slug}.json`];
+if (!tutorial) throw new Error(`Unknown tutorial: ${slug}`);
+
+// The content's language, as in TutorialCode: a fallback page shows English content.
+const locale = Astro.locals.starlightRoute.entryMeta.lang.split('-')[0].toLowerCase();
+const label = labels[locale as keyof typeof labels];
+if (!label) {
+  throw new Error(`No tutorial labels for the "${locale}" locale. Add them to src/tutorials/labels.json.`);
+}
+---
+{show === 'pack' ? (
+  <table class="lg-tut-words">
+    <thead>
+      <tr><th>{label.inProgram}</th><th>{label.python}</th><th>{label.kind}</th></tr>
+    </thead>
+    <tbody>
+      {tutorial.words.map((w) => (
+        <tr>
+          <td><code lang={tutorial.lang} dir="auto">{w.native}</code></td>
+          <td><code lang="en" dir="ltr">{w.english}</code></td>
+          <td>{label[w.kind]}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+) : (
+  <p class="lg-tut-names">
+    {tutorial.names.map((name, i) => (
+      <>{i > 0 && label.separator}<code lang={tutorial.lang} dir="auto">{name}</code></>
+    ))}
+  </p>
+)}

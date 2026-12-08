@@ -89,6 +89,16 @@
 }
 
 /*
+ * On a right-to-left page a code block's lines are left-to-right (Expressive
+ * Code sets them so), but the block inherited the page's direction, so a line
+ * too wide for a phone opened scrolled to its end and hid its start
+ * ("v tool install ..."). The block itself reads left-to-right too.
+ */
+[dir='rtl'] .expressive-code pre {
+	direction: ltr;
+}
+
+/*
  * The onboarding page sets its playground side by side, so its column takes
  * the room a table of contents would. Only a page holding .onb-wide changes.
  */

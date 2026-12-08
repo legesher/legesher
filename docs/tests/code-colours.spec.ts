@@ -69,8 +69,10 @@ for (const scheme of SCHEMES) {
     expect(vars).toEqual(PALETTE[scheme]);
 
     // Where the site's code blocks render the same kind of token, they agree.
+    // The Spanish tutorial's Python block has a comment, numbers and strings.
+    await page.goto('/tutorials/shopping-list-spanish/');
     const ec = await page.locator('.expressive-code pre').evaluateAll((pres) => {
-      const python = pres.find((p) => p.textContent!.includes('definir'))!;
+      const python = pres.find((p) => p.textContent!.includes('arroz'))!;
       const colourOf = (pred: (t: string) => boolean) => {
         const span = [...python.querySelectorAll('.ec-line span')].find((s) => !s.children.length && pred(s.textContent!.trim()));
         return span ? getComputedStyle(span).color : null;
@@ -79,7 +81,7 @@ for (const scheme of SCHEMES) {
         bg: getComputedStyle(python).backgroundColor,
         comment: colourOf((t) => t.startsWith('#')),
         number: colourOf((t) => /^\d+$/.test(t)),
-        string: colourOf((t) => t.includes('joven')),
+        string: colourOf((t) => t.includes('arroz')),
       };
     });
     expect(hex(ec.bg)).toBe(PALETTE[scheme].bg);

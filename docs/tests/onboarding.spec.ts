@@ -74,14 +74,14 @@ test.describe('the page', () => {
     expect(checklistBox.y).toBeGreaterThan(pgBox.y + pgBox.height - 1);
   });
 
-  test('is listed in the sidebar as Onboarding, right after Quick Start', async ({ page }) => {
+  test('is listed in the sidebar as Onboarding, right after Getting started', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/onboarding/');
     const links = await page.locator('nav.sidebar a').allTextContents();
     const labels = links.map((t) => t.trim());
-    const quickStart = labels.indexOf('Quick Start');
-    expect(quickStart).toBeGreaterThanOrEqual(0);
-    expect(labels[quickStart + 1]).toBe('Onboarding');
+    const gettingStarted = labels.indexOf('Getting started');
+    expect(gettingStarted).toBeGreaterThanOrEqual(0);
+    expect(labels[gettingStarted + 1]).toBe('Onboarding');
     await expect(page.locator('nav.sidebar a[aria-current="page"]')).toHaveText('Onboarding');
   });
 

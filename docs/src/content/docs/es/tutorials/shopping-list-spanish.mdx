@@ -1,0 +1,109 @@
+---
+title: Una lista de la compra en español
+description: Suma una lista de la compra en español, compártela con alguien que lee inglés y lee los errores de Python en español.
+sidebar:
+  badge:
+    text: revisión
+    variant: default
+---
+
+import TutorialCode from '../../../../components/TutorialCode.astro';
+import TutorialWords from '../../../../components/TutorialWords.astro';
+
+Vas a escribir una lista de la compra en español que suma lo que cuesta cada cosa y compara el total con tu
+presupuesto. Después la compartes con alguien de tu equipo que lee inglés y la recuperas sin perder ni un carácter.
+
+Antes de empezar, instala Legesher como explica [Primeros pasos con Legesher](/es/getting-started/).
+
+## 1. Escribe la lista
+
+Crea un archivo llamado `compras.py` y copia en él este programa:
+
+<TutorialCode slug="shopping-list-spanish" show="program" />
+
+Las palabras en color vienen del paquete de idioma español de Legesher: `definir` es `def`, `por` es `for` e
+`imprimir` es `print`. Las demás palabras son de quien escribió el programa.
+
+`precios` guarda el precio de cada artículo, `compras` dice qué vas a comprar y cuántas unidades, y `presupuesto`
+es tu presupuesto. `total_de` suma la lista.
+
+## 2. Ejecútala
+
+```sh
+legesher run compras.py --lang es
+```
+
+Deberías ver:
+
+<TutorialCode slug="shopping-list-spanish" show="output" />
+
+## 3. Compártela en inglés
+
+Alguien de tu equipo que lee inglés puede trabajar con el mismo programa. Tradúcelo para esa persona:
+
+```sh
+legesher translate compras.py --from es --to en --output shopping.py
+```
+
+<TutorialCode slug="shopping-list-spanish" show="english" />
+
+Las palabras de Python ahora están en inglés. Tus nombres, el texto y el comentario siguen en español, tal como
+los escribiste. Para ejecutarlo no hace falta Legesher, porque `shopping.py` es Python normal:
+
+```sh
+python3 shopping.py
+```
+
+Muestra la misma lista y el mismo total.
+
+Cuando te devuelvan el archivo, tradúcelo al español y compáralo con el tuyo. En macOS y Linux:
+
+```sh
+legesher translate shopping.py --from en --to es --output de_vuelta.py
+diff compras.py de_vuelta.py
+```
+
+`diff` no muestra nada: los dos archivos son idénticos, byte a byte.
+
+## 4. Comete un error
+
+Los mensajes de error de Python también salen en español. Añade arroz a la lista sin ponerle precio. Cambia la
+línea de `compras` por esta:
+
+```python
+compras = [("pan", 2), ("leche", 3), ("huevos", 1), ("café", 1), ("arroz", 1)]  # el arroz aún no tiene precio
+```
+
+Vuelve a ejecutarla:
+
+```sh
+legesher run compras.py --lang es
+```
+
+<TutorialCode slug="shopping-list-spanish" show="mistake" />
+
+La lista se imprime hasta el arroz. Después el error, en español, muestra la línea y `errordeclave: 'arroz'`:
+`precios` no tiene precio para `arroz`. Añádeselo, por ejemplo `"arroz": 1.10`, y la lista vuelve a sumar.
+
+## 5. Hazla tuya
+
+- Baja el presupuesto: pon `presupuesto = 10` y ejecuta la lista. La última línea te dice cuánto tienes que quitar.
+- Añade tus propios artículos y precios.
+- Para añadir otra condición, usa `si_no`, que es `elif`. En este paquete, `sino` es `else`.
+
+## Las palabras de este programa
+
+Estas palabras vienen del paquete español:
+
+<TutorialWords slug="shopping-list-spanish" show="pack" />
+
+Estos nombres los escribió quien hizo el programa:
+
+<TutorialWords slug="shopping-list-spanish" show="names" />
+
+El texto entre comillas y el comentario también son suyos. Dos signos no son palabras: la `f` delante de cada
+cadena con formato y `:.2f`, que muestra un número con dos decimales.
+
+El paquete español es experimental: sus palabras pueden cambiar a medida que lo revisen hablantes de español. Si
+una palabra te suena rara,
+[propón una mejor](https://github.com/legesher/legesher/blob/main/libs/i18n/language-packs/python/es/REFERENCE.md).

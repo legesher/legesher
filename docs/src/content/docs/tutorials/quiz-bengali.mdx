@@ -1,0 +1,85 @@
+---
+title: A quiz in Bengali
+description: Write a short quiz in Bengali that asks questions, checks the answers you type and keeps score.
+---
+
+import TutorialCode from '../../../components/TutorialCode.astro';
+import TutorialWords from '../../../components/TutorialWords.astro';
+
+You will write a short quiz in Bengali. It asks three questions, checks each answer you type and tells you your
+score at the end. Python's words, the names, the questions and the messages are all in Bengali.
+
+Before you start, install Legesher as [Getting started](/getting-started/) shows. Bengali needs Python 3.12 or
+newer, and that page sets it up.
+
+## 1. Write the quiz
+
+Create a file named `কুইজ.py` ("quiz") and copy this program into it:
+
+<TutorialCode slug="quiz-bengali" show="program" />
+
+The words in color come from Legesher's Bengali language pack: `যদি` is `if`, `মুদ্রণ` is `print` and `ইনপুট` is
+`input`. Every other word is the author's own.
+
+`প্রশ্নগুলো` ("the questions") is a list of questions, each with its answer. The loop asks them one at a time,
+with their number, `ক্রম`. The score, `নম্বর`, goes up by one for each right answer, and the last lines choose a
+message for the final score.
+
+## 2. Play it
+
+```sh
+legesher run কুইজ.py --lang bn
+```
+
+Type your answer after each question and press **Enter**. If you answer `পূর্ব`, `মধু` and `আট`, you should see:
+
+<TutorialCode slug="quiz-bengali" show="output" />
+
+The quiz compares the text you type with its answer, letter by letter, so type the answer in Bengali script.
+
+## 3. Read it in English
+
+```sh
+legesher translate কুইজ.py --from bn --to en --output quiz.py
+```
+
+`quiz.py` is the same quiz with Python's English words. Here is the part that asks the questions:
+
+<TutorialCode slug="quiz-bengali" show="english" lines="9-24" />
+
+Only the pack's words changed: `জন্য` became `for`, `যদি` became `if` and `অথবাযদি` became `elif`. The questions,
+the answers and the names are still Bengali.
+
+To check that nothing was lost, translate the English version back to Bengali and compare the two files. On macOS
+and Linux:
+
+```sh
+legesher translate quiz.py --from en --to bn --output back.py
+diff কুইজ.py back.py
+```
+
+`diff` prints nothing: the two files are the same, byte for byte.
+
+## 4. Make it yours
+
+- Add a question: add a pair to `প্রশ্নগুলো`, the question first and its answer second. The score and the final
+  message count the new question without any other change.
+- Change the message for each score.
+- Write numbers with Bengali digits if you like. `legesher run` reads `১` as 1 in the code, so
+  `গণনা(প্রশ্নগুলো, ১)` works. When you translate the file to English, it comes back as `1`.
+
+## Words in this program
+
+These words come from the Bengali pack:
+
+<TutorialWords slug="quiz-bengali" show="pack" />
+
+The author wrote these names:
+
+<TutorialWords slug="quiz-bengali" show="names" />
+
+The questions, the answers, the messages and the comment are the author's too. One letter stays in Latin script:
+the `f` before each formatted string.
+
+The Bengali pack is experimental: its words can change as Bengali speakers review them. If a word reads oddly to
+you, [suggest a better one](https://github.com/legesher/legesher/blob/main/libs/i18n/language-packs/python/bn/REFERENCE.md).
