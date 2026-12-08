@@ -20,7 +20,8 @@ PAGES = DOCS / "src" / "content" / "docs"
 GENERATED = DOCS / "generated" / "tutorials"
 
 sys.path.insert(0, str(SCRIPTS))
-from generate_snippets import load_packs  # noqa: E402
+import tutorials  # noqa: E402
+from generate_snippets import PACK_VERSION_DEFAULT, load_packs  # noqa: E402
 from tutorials import (  # noqa: E402
     TutorialError,
     load_tutorial,
@@ -109,10 +110,11 @@ def test_the_english_version_prints_the_output(slug):
 @pytest.mark.parametrize(
     "slug", [s for s in SLUGS if load_tutorial(TUTORIALS / s).mistake]
 )
-def test_the_mistake_matches_its_transcript(slug):
+def test_the_mistake_matches_its_transcript(slug, bundles):
     tutorial = load_tutorial(TUTORIALS / slug)
     find, replace = tutorial.mistake
-    lines = tutorial.program.replace(find, replace).splitlines()
+    changed = tutorial.program.replace(find, replace)
+    lines = changed.splitlines()
     shown = tutorial.texts["mistake"].splitlines()
     at = next(i for i, line in enumerate(shown) if '".../' in line)
     # The traceback names the changed program's line and quotes it.
@@ -122,6 +124,13 @@ def test_the_mistake_matches_its_transcript(slug):
     # What prints before the traceback is the start of the program's output.
     printed = shown[: at - 1]
     assert printed == tutorial.texts["output"].splitlines()[: len(printed)]
+    # The last line starts with the pack's word for the error the changed program raises.
+    english = tutorials._engine(tutorial.lang, PACK_VERSION_DEFAULT).reverse()
+    code = compile(english.translate_code(changed), tutorial.english_file_name, "exec")
+    with pytest.raises(Exception) as raised, contextlib.redirect_stdout(io.StringIO()):
+        exec(code, {"__name__": "__main__"})
+    word = bundles[tutorial.lang]["exceptions_pascal"][type(raised.value).__name__]
+    assert shown[-1].startswith(f"{word}:"), (shown[-1], word)
 
 
 @pytest.mark.parametrize("slug", SLUGS)
@@ -182,6 +191,47 @@ def test_a_word_the_pack_does_not_ship_is_refused(tmp_path, bundles):
     with refused(d.name, "program.py") as caught:
         tutorial_payload(load_tutorial(d), bundles)
     assert f"line {line} " in str(caught.value) and "طبع" in str(caught.value)
+
+
+def test_legesher_must_read_the_program_back_as_the_english_version(
+    monkeypatch, bundles
+):
+    # An engine that writes the program but reads it back differently.
+    real = tutorials._engine("ar", PACK_VERSION_DEFAULT)
+
+    class Reader:
+        def translate_code(self, code):
+            return real.reverse().translate_code(code).replace("round(", "abs(")
+
+    class Engine:
+        def translate_code(self, *args, **kwargs):
+            return real.translate_code(*args, **kwargs)
+
+        def reverse(self):
+            return Reader()
+
+    monkeypatch.setattr(tutorials, "_engine", lambda lang, version: Engine())
+    d = TUTORIALS / "recipe-book-arabic"
+    with refused(d.name, "english.py") as caught:
+        tutorial_payload(load_tutorial(d), bundles)
+    assert "not what Legesher reads program.py as" in str(caught.value)
+
+
+def test_the_engine_uses_the_pack_version_of_the_docs(monkeypatch, bundles):
+    versions = []
+    real = tutorials.TokenTranslator.from_language_pack
+
+    def recording(lang, python_version):
+        versions.append(python_version)
+        return real(lang, python_version=python_version)
+
+    monkeypatch.setattr(tutorials.TokenTranslator, "from_language_pack", recording)
+    tutorials._engine.cache_clear()
+    try:
+        tutorial_payload(load_tutorial(TUTORIALS / "timetable-chinese"), bundles)
+    finally:
+        tutorials._engine.cache_clear()
+    assert versions == [PACK_VERSION_DEFAULT]
 
 
 def test_the_highlighter_and_legesher_must_agree(tmp_path, bundles):

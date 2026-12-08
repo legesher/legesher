@@ -140,7 +140,7 @@ server, gives it hover, completion, error messages and keyword highlighting.
    uv tool install --python 3.12 legesher-language-server
    ```
 
-   Use the same Python as for the command. If you use pipx instead of uv, give it Python 3.12:
+   Install it with the same Python as the `legesher` command. If you use pipx instead of uv, give it Python 3.12:
    `pipx install --python python3.12 legesher-language-server`. Then restart VS Code, so that it finds the
    `legesher-lsp` command.
 
@@ -188,7 +188,7 @@ terminal.
 `legesher run` reads a file as English unless you name its language. Add `--lang` and your language's code, or
 run `legesher init` once in the folder.
 
-### A word with marks is "not defined", or a syntax error
+### Errors on Python 3.10 or 3.11
 
 On Python 3.10 and 3.11, words that carry vowel signs or other marks, as in Arabic, Bengali or Hindi, are not
 recognized. In every language, those versions also leave Python's words inside an f-string's braces as you wrote

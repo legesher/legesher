@@ -74,8 +74,8 @@ export default defineConfig({
 			},
 			sidebar: [
 				{
-					label: 'Getting Started',
-					translations: { es: 'Primeros pasos', ar: 'البدء' },
+					label: 'Start here',
+					translations: { es: 'Empieza aquí', ar: 'ابدأ هنا' },
 					items: [
 						{
 							label: 'Why Legesher?',

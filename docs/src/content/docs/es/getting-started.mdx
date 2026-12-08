@@ -147,7 +147,7 @@ resaltado de palabras clave.
    uv tool install --python 3.12 legesher-language-server
    ```
 
-   Usa el mismo Python que para el comando. Si usas pipx en lugar de uv, dale Python 3.12:
+   Instálalo con el mismo Python que el comando `legesher`. Si usas pipx en lugar de uv, dale Python 3.12:
    `pipx install --python python3.12 legesher-language-server`. Después reinicia VS Code para que encuentre el
    comando `legesher-lsp`.
 
@@ -198,7 +198,7 @@ una terminal nueva.
 `legesher run` lee un archivo como inglés si no indicas su idioma. Añade `--lang` con el código de tu idioma, o
 ejecuta `legesher init` una vez en la carpeta.
 
-### Una palabra con marcas no se reconoce
+### Errores con Python 3.10 o 3.11
 
 En Python 3.10 y 3.11 no se reconocen las palabras que llevan signos vocálicos u otras marcas, como en árabe,
 bengalí o hindi: aparece un error de nombre no definido o de sintaxis. En todos los idiomas, esas versiones dejan

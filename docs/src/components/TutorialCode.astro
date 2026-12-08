@@ -44,19 +44,20 @@ if (!label) {
 }
 
 let spans: [string, string][];
-let title: string;
+let file = '';
+let title = '';
 let rtl: boolean;
 let codeLang: string;
 let copyable: boolean;
 if (show === 'program') {
   ({ spans } = tutorial.program);
-  title = tutorial.file;
+  file = tutorial.file;
   rtl = tutorial.rtl;
   codeLang = tutorial.lang;
   copyable = true;
 } else if (show === 'english') {
   ({ spans } = tutorial.english);
-  title = tutorial.englishFile;
+  file = tutorial.englishFile;
   rtl = false;
   codeLang = 'en';
   copyable = true;
@@ -88,7 +89,7 @@ if (lines) {
     throw new Error(`lines="${lines}" is outside ${slug}'s ${show}, which has ${rows.length} lines.`);
   }
   shown = rows.slice(first - 1, last);
-  title = `${title}, ${label.lines.replace('{first}', String(first)).replace('{last}', String(last))}`;
+  title = label.separator + label.lines.replace('{first}', String(first)).replace('{last}', String(last));
   copyable = false;
 }
 
@@ -123,7 +124,7 @@ const html = shown.map((row) => row.map(span).join('')).join('\n') + '\n';
 ---
 <figure class="lg-tut">
   <div class="lg-tut-bar">
-    <span class="lg-tut-title" dir="auto">{title}</span>
+    <span class="lg-tut-title" dir={Astro.locals.starlightRoute.entryMeta.dir}>{file && <bdi>{file}</bdi>}{title}</span>
     {copyable && (
       <>
         <!-- Hidden until the script below wires it: it does nothing without JavaScript. -->
