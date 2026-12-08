@@ -9,14 +9,24 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/export_packs.py --packs-manifest` pairs a dataset revision with the
+  `legesher-packs` release built from the same pack files: it checks every
+  pack file and release number the package's manifest lists against the tree,
+  then records the package's version and fingerprint in the dataset manifest
+  (`legesher_packs`) and names the version in the card's release table. A
+  push requires it, tags the revision `language-packs-v<version>` on the Hub,
+  and refuses a version the Hub has already tagged. The dataset moves to
+  0.6.0. [CORE-3102]
+
 ### Changed
 
 - Each pack README's Contributing section sends contributors to the language's
   review file in the in-your-language repository. It no longer asks them to
   edit the pack files, which are generated and replaced at the next
   regeneration. New packs get the same text from the exporter. The packs
-  publish runbook counts the seven conditions its push refuses on, matching its
-  own table.
+  publish runbook no longer miscounts the conditions its push refuses on.
 
 ## [0.29.0] - 2026-12-07
 

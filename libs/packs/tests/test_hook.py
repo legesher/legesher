@@ -84,11 +84,22 @@ def test_a_file_beside_the_packs_that_would_not_ship_is_refused(tree_copy):
         ('__version__ = "0.0.1"\n__version__ = "0.0.2"\n', "found 2"),
         ('__version__ = "0.1"\n', "not X.Y.Z"),
         ('__version__ = "0.0.1rc1"\n', "not X.Y.Z"),
+        # The loader's spelling rule (CORE-1893): one release, one spelling.
+        ('__version__ = "0.0.05"\n', "not X.Y.Z"),
+        ('__version__ = "0.٠.5"\n', "not X.Y.Z"),
+        ('__version__ = "0.0.5"\n' + "#" * (64 * 1024) + "\n", "larger than"),
     ],
 )
 def test_a_release_number_the_loader_cannot_read_is_refused(tree_copy, init, problem):
     (module_dir(tree_copy, FIRST) / "__init__.py").write_text(init, encoding="utf-8")
     with pytest.raises(pdm_build.PacksBuildError, match=problem):
+        pdm_build.collect_pack_files(tree_copy)
+
+
+def test_a_release_number_file_that_is_not_utf8_is_refused(tree_copy):
+    init = module_dir(tree_copy, FIRST) / "__init__.py"
+    init.write_bytes(b'__version__ = "0.0.5"\n# \xff\xfe\n')
+    with pytest.raises(pdm_build.PacksBuildError, match="is not UTF-8"):
         pdm_build.collect_pack_files(tree_copy)
 
 
@@ -150,6 +161,29 @@ def test_the_generation_record_is_recorded(tmp_path):
     with zipfile.ZipFile(wheel) as archive:
         manifest = json.loads(archive.read(f"{PACKAGE_DIR}/manifest.json"))
     assert manifest["generation"] == record
+
+
+def test_the_dataset_revision_is_recorded(tmp_path):
+    revision = "language-packs-v0.6.0"
+    (wheel,) = build(tmp_path / "out", "--wheel", "-C", f"dataset-revision={revision}")
+    with zipfile.ZipFile(wheel) as archive:
+        manifest = json.loads(archive.read(f"{PACKAGE_DIR}/manifest.json"))
+    assert manifest["dataset_revision"] == revision
+
+
+@pytest.mark.parametrize(
+    "revision",
+    [
+        "0.6.0",
+        "language-packs-v0.6",
+        "language-packs-v0.06.0",
+        "legesher-packs-v0.1.0",
+        "language-packs-v0.6.0\n",
+    ],
+)
+def test_a_dataset_revision_that_is_not_a_release_tag_is_refused(revision):
+    with pytest.raises(pdm_build.PacksBuildError, match="not a dataset release tag"):
+        pdm_build._dataset_revision({"dataset-revision": revision})
 
 
 def test_a_generation_record_without_its_fields_is_refused(tmp_path):
