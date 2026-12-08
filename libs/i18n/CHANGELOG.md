@@ -11,12 +11,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
-- The pack loader finds an installed `legesher-packs` (import name
-  `legesher_packs`). Its sources, in order: the monorepo tree, the installed
-  `legesher-packs`, the copy bundled in this wheel. A pack an earlier source
-  found is not replaced by a later one, so with both installed the
-  `legesher-packs` files are loaded. Installed per-language distributions
-  still replace all three until that step is retired. [CORE-3101]
 - `scripts/export_packs.py --packs-manifest` pairs a dataset revision with the
   `legesher-packs` release built from the same pack files: it checks every
   pack file and release number the package's manifest lists against the tree,
@@ -25,6 +19,17 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   push requires it, tags the revision `language-packs-v<version>` on the Hub,
   and refuses a version the Hub has already tagged. The dataset moves to
   0.6.0. [CORE-3102]
+
+## [0.29.0] - 2026-12-07
+
+### Added
+
+- The pack loader finds an installed `legesher-packs` (import name
+  `legesher_packs`). Its sources, in order: the monorepo tree, the installed
+  `legesher-packs`, the copy bundled in this wheel. A pack an earlier source
+  found is not replaced by a later one, so with both installed the
+  `legesher-packs` files are loaded. Installed per-language distributions
+  still replace all three until that step is retired. [CORE-3101]
 
 ### Changed
 
