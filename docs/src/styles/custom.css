@@ -89,6 +89,16 @@
 }
 
 /*
+ * A program written in a right-to-left language reads from the right, as the
+ * playground lays it out. Expressive Code makes every code line left-to-right,
+ * so a block inside .lg-rtl-code (a tutorial's Arabic program and its output)
+ * turns its lines around. Commands stay outside it and stay left-to-right.
+ */
+.lg-rtl-code .expressive-code .ec-line {
+	direction: rtl;
+}
+
+/*
  * The onboarding page sets its playground side by side, so its column takes
  * the room a table of contents would. Only a page holding .onb-wide changes.
  */

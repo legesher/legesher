@@ -1,0 +1,44 @@
+{
+  "en": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "failed": "Copy failed",
+    "output": "Output",
+    "inProgram": "In the program",
+    "python": "Python's word",
+    "kind": "Kind",
+    "keyword": "keyword",
+    "builtin": "built-in function",
+    "exception": "exception",
+    "reserved": "reserved name",
+    "separator": ", "
+  },
+  "es": {
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "failed": "No se pudo copiar",
+    "output": "Salida",
+    "inProgram": "En el programa",
+    "python": "Palabra de Python",
+    "kind": "Tipo",
+    "keyword": "palabra clave",
+    "builtin": "función integrada",
+    "exception": "excepción",
+    "reserved": "nombre reservado",
+    "separator": ", "
+  },
+  "ar": {
+    "copy": "نسخ",
+    "copied": "تم النسخ",
+    "failed": "تعذّر النسخ",
+    "output": "المخرجات",
+    "inProgram": "في البرنامج",
+    "python": "كلمة Python",
+    "kind": "النوع",
+    "keyword": "كلمة مفتاحية",
+    "builtin": "دالة مضمنة",
+    "exception": "استثناء",
+    "reserved": "اسم محجوز",
+    "separator": "، "
+  }
+}

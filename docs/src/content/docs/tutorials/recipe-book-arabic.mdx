@@ -1,0 +1,99 @@
+---
+title: A recipe book in Arabic
+description: Write a small recipe book in Arabic, scale its recipes for your guests, run it, and read it in English.
+---
+
+import TutorialCode from '../../../components/TutorialCode.astro';
+import TutorialWords from '../../../components/TutorialWords.astro';
+
+You will write a small recipe book in Arabic. It holds three recipes and works out how much of each ingredient
+you need for the number of guests you are cooking for. Everything in the file is Arabic: Python's words, the
+names, the text and the comments.
+
+Before you start, install Legesher as [Getting started](/getting-started/) shows. Arabic needs Python 3.12 or
+newer, and that page sets it up.
+
+## 1. Write the recipe book
+
+Create a file named `وصفات.py` ("recipes") and copy this program into it:
+
+<TutorialCode slug="recipe-book-arabic" show="program" />
+
+The words in color come from Legesher's Arabic language pack: `تعريف` is `def` and `طَبْع` is `print`. Every
+other word is the author's own.
+
+The recipes are a dictionary. Each dish says how many people it serves, `تكفي`, and lists its ingredients with
+their amounts. `اضبط` ("adjust") scales one amount for your guests, and `اعرض` ("show") prints one recipe.
+
+## 2. Run it
+
+```sh
+legesher run وصفات.py --lang ar
+```
+
+You should see each recipe, sorted by name, for six guests:
+
+<TutorialCode slug="recipe-book-arabic" show="output" />
+
+## 3. Read it in English
+
+```sh
+legesher translate وصفات.py --from ar --to en --output recipes.py
+```
+
+`recipes.py` is the same program with Python's English words. Here is its second half:
+
+<TutorialCode slug="recipe-book-arabic" show="english" lines="34-51" />
+
+Only the pack's words changed: `تعريف` became `def` and `طَبْع` became `print`. The names, the text and the
+comments are still Arabic, and `recipes.py` runs with Python alone.
+
+To check that nothing was lost, translate the English version back to Arabic and compare the two files. On macOS
+and Linux:
+
+```sh
+legesher translate recipes.py --from en --to ar --output back.py
+diff وصفات.py back.py
+```
+
+`diff` prints nothing: the two files are the same, byte for byte.
+
+## 4. Make a mistake
+
+Python's error messages come in Arabic too. In the last line, change `الطبق` to `الطبخ`, a name the program does not
+have, and run it again:
+
+```sh
+legesher run وصفات.py --lang ar
+```
+
+<TutorialCode slug="recipe-book-arabic" show="mistake" />
+
+The message says that the name `الطبخ` is not defined, shows the line, and asks whether you meant `الطبق`. Change
+the line back to run the recipe book again.
+
+Another mistake is easy to make: typing a word without its vowel marks. Legesher reads `طَبْع`, with its marks, as
+`print`. Typed as `طبع`, it is a name Python does not know. Copy the pack's words as this page shows them.
+
+## 5. Make it yours
+
+- Add a recipe: copy one dish in `الوصفات`, then change its name, how many people it serves and its ingredients.
+- Cook for a different number of guests: change `6` in the last line.
+- Type numbers with Arabic-Indic digits if you like. `legesher run` reads `٦` as 6, and the Arabic comma `،` as a
+  comma. When you translate the file to English, they come back as `6` and `,`.
+
+## Words in this program
+
+These words come from the Arabic pack:
+
+<TutorialWords slug="recipe-book-arabic" show="pack" />
+
+The author wrote these names:
+
+<TutorialWords slug="recipe-book-arabic" show="names" />
+
+The text in quotes and the comments are the author's too. Two marks stay in Latin letters: the `f` before each
+formatted string, and `:g`, which prints `3.0` as `3`.
+
+The Arabic pack is experimental: its words can change as Arabic speakers review them. If a word reads oddly to
+you, [suggest a better one](https://github.com/legesher/legesher/blob/main/libs/i18n/language-packs/python/ar/REFERENCE.md).

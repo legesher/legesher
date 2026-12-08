@@ -1,0 +1,104 @@
+---
+title: A shopping list in Spanish
+description: Add up a shopping list in Spanish, share it with a teammate who reads English, and read Python's errors in Spanish.
+---
+
+import TutorialCode from '../../../components/TutorialCode.astro';
+import TutorialWords from '../../../components/TutorialWords.astro';
+
+You will write a shopping list in Spanish that adds up what each item costs and checks the total against your
+budget. Then you share it with a teammate who reads English, and get it back without losing a character.
+
+Before you start, install Legesher as [Getting started](/getting-started/) shows.
+
+## 1. Write the list
+
+Create a file named `compras.py` ("shopping") and copy this program into it:
+
+<TutorialCode slug="shopping-list-spanish" show="program" />
+
+The words in color come from Legesher's Spanish language pack: `definir` is `def`, `por` is `for` and `imprimir`
+is `print`. Every other word is the author's own.
+
+`precios` holds the price of each item, `compras` lists what you are buying and how many of each, and
+`presupuesto` is your budget. `total_de` adds up the list.
+
+## 2. Run it
+
+```sh
+legesher run compras.py --lang es
+```
+
+You should see:
+
+<TutorialCode slug="shopping-list-spanish" show="output" />
+
+## 3. Share it in English
+
+A teammate who reads English can work on the same program. Translate it for them:
+
+```sh
+legesher translate compras.py --from es --to en --output shopping.py
+```
+
+<TutorialCode slug="shopping-list-spanish" show="english" />
+
+Python's words are now English. Your names, the text and the comment stay in Spanish, as you wrote them. Your
+teammate does not need Legesher to run it, because `shopping.py` is ordinary Python:
+
+```sh
+python3 shopping.py
+```
+
+It prints the same list and the same total.
+
+When your teammate sends the file back, translate it to Spanish and compare it with yours. On macOS and Linux:
+
+```sh
+legesher translate shopping.py --from en --to es --output de_vuelta.py
+diff compras.py de_vuelta.py
+```
+
+`diff` prints nothing: the two files are the same, byte for byte.
+
+## 4. Make a mistake
+
+Python's error messages come in Spanish too. Add rice to the list without giving it a price. Change the `compras`
+line to:
+
+```python
+compras = [("pan", 2), ("leche", 3), ("huevos", 1), ("café", 1), ("arroz", 1)]  # el arroz aún no tiene precio
+```
+
+Run it again:
+
+```sh
+legesher run compras.py --lang es
+```
+
+<TutorialCode slug="shopping-list-spanish" show="mistake" />
+
+The list prints up to the rice. Then the error, in Spanish, shows the line and `errordeclave: 'arroz'`: `precios`
+has no price for `arroz`. Add one, such as `"arroz": 1.10`, and the list adds up again.
+
+## 5. Make it yours
+
+- Lower the budget: set `presupuesto = 10` and run the list. The last line tells you how much to take off.
+- Add your own items and prices.
+- To add another condition, use `si_no`, which is `elif`. In this pack, `sino` is `else`.
+
+## Words in this program
+
+These words come from the Spanish pack:
+
+<TutorialWords slug="shopping-list-spanish" show="pack" />
+
+The author wrote these names:
+
+<TutorialWords slug="shopping-list-spanish" show="names" />
+
+The text in quotes and the comment are the author's too. Two marks are not words: the `f` before each formatted
+string, and `:.2f`, which prints a number with two decimals.
+
+The Spanish pack is experimental: its words can change as Spanish speakers review them. If a word reads oddly to
+you, [suggest a better one](https://github.com/legesher/legesher/blob/main/libs/i18n/language-packs/python/es/REFERENCE.md).

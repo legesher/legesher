@@ -14,9 +14,10 @@ docs/snippets/identifiers/<lang>.yml), highlight-terms/<lang>.json
 (per-language token sets driving the playground's localized syntax
 highlighting), onboarding/<slug>.json (the onboarding page's three examples
 from docs/snippets/onboarding/, with no identifier glossary, plus any Pro
-views saved under docs/snippets/onboarding/pro/), and stories/<id>.json (the
+views saved under docs/snippets/onboarding/pro/), stories/<id>.json (the
 What's New pages' feature stories, read from docs/stories/ by default; see
-stories.py).
+stories.py), and tutorials/<slug>.json (the tutorials' programs, each written
+in one language, read from docs/tutorials/ by default; see tutorials.py).
 """
 
 from __future__ import annotations
@@ -285,6 +286,7 @@ def emit_artifacts(
     out_dir: Path,
     version: str = PACK_VERSION_DEFAULT,
     stories_dir: Path | None = None,
+    tutorials_dir: Path | None = None,
 ) -> None:
     bundles = load_packs(version)
     glossaries = load_identifier_glossaries(snippets_dir)
@@ -353,6 +355,16 @@ def emit_artifacts(
         try:
             emit_stories(stories_dir, out_dir, bundles)
         except StoryError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            raise SystemExit(1)
+
+    if tutorials_dir is not None:
+        # tutorials imports this module, so it is imported only here.
+        from tutorials import TutorialError, emit_tutorials
+
+        try:
+            emit_tutorials(tutorials_dir, out_dir, bundles)
+        except TutorialError as exc:
             print(f"error: {exc}", file=sys.stderr)
             raise SystemExit(1)
 
@@ -522,11 +534,20 @@ def main() -> None:
         default=None,
         help="feature stories directory (default: the 'stories' directory beside --snippets, when it exists)",
     )
+    parser.add_argument(
+        "--tutorials",
+        type=Path,
+        default=None,
+        help="tutorials directory (default: the 'tutorials' directory beside --snippets, when it exists)",
+    )
     args = parser.parse_args()
     stories = args.stories
     if stories is None and (args.snippets.parent / "stories").is_dir():
         stories = args.snippets.parent / "stories"
-    emit_artifacts(args.snippets, args.out, args.version, stories)
+    tutorials = args.tutorials
+    if tutorials is None and (args.snippets.parent / "tutorials").is_dir():
+        tutorials = args.snippets.parent / "tutorials"
+    emit_artifacts(args.snippets, args.out, args.version, stories, tutorials)
 
 
 if __name__ == "__main__":

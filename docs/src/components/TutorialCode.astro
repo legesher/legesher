@@ -1,0 +1,181 @@
+---
+// One part of a tutorial (docs/tutorials/<slug>/, see scripts/tutorials.py):
+// its program, written in one language; the program's English version; or a
+// text a run prints. In the program, the words the language's pack gives
+// carry the code colours and the author's own words do not. A program in a
+// right-to-left language, and what it prints, read from the right, as the
+// playground lays them out.
+import labels from '../tutorials/labels.json';
+
+interface Payload {
+  lang: string;
+  rtl: boolean;
+  file: string;
+  englishFile: string;
+  program: { code: string; spans: [string, string][] };
+  english: { code: string; spans: [string, string][] };
+  texts: Record<string, string>;
+}
+
+interface Props {
+  slug: string;
+  /** "program", "english", or the name of one of the tutorial's .txt files ("output"). */
+  show: string;
+  /** Only these lines, first and last inclusive, as "35-52". */
+  lines?: string;
+}
+const { slug, show, lines } = Astro.props;
+
+// Bundled at build time via static glob: import.meta.url is not source-relative
+// once Astro prerenders from dist/.prerender/, so runtime fs reads break there.
+const artifacts = import.meta.glob<Payload>(
+  '../../.astro/integrations/legesher-snippets/tutorials/*.json',
+  { eager: true, import: 'default' },
+);
+const tutorial = artifacts[`../../.astro/integrations/legesher-snippets/tutorials/${slug}.json`];
+if (!tutorial) throw new Error(`Unknown tutorial: ${slug}`);
+
+const locale = Astro.locals.starlightRoute.lang.split('-')[0].toLowerCase();
+const label = labels[locale as keyof typeof labels];
+if (!label) {
+  throw new Error(`No tutorial labels for the "${locale}" locale. Add them to src/tutorials/labels.json.`);
+}
+
+let spans: [string, string][];
+let title: string;
+let rtl: boolean;
+let codeLang: string;
+let copyable: boolean;
+if (show === 'program') {
+  ({ spans } = tutorial.program);
+  title = tutorial.file;
+  rtl = tutorial.rtl;
+  codeLang = tutorial.lang;
+  copyable = true;
+} else if (show === 'english') {
+  ({ spans } = tutorial.english);
+  title = tutorial.englishFile;
+  rtl = false;
+  codeLang = 'en';
+  copyable = true;
+} else if (show in tutorial.texts) {
+  spans = [[tutorial.texts[show], 'plain']];
+  title = label.output;
+  rtl = tutorial.rtl;
+  codeLang = tutorial.lang;
+  copyable = false;
+} else {
+  throw new Error(`Tutorial ${slug} has no "${show}": use program, english, or one of ${Object.keys(tutorial.texts).join(', ')}.`);
+}
+
+// Split every span at line breaks, so that a range of lines can be shown.
+const rows: [string, string][][] = [[]];
+for (const [text, category] of spans) {
+  text.split('\n').forEach((part, i) => {
+    if (i > 0) rows.push([]);
+    if (part) rows[rows.length - 1].push([part, category]);
+  });
+}
+if (rows.length > 1 && rows[rows.length - 1].length === 0) rows.pop();
+let shown = rows;
+if (lines) {
+  const match = /^(\d+)-(\d+)$/.exec(lines);
+  if (!match) throw new Error(`lines="${lines}" must be two line numbers, as "35-52".`);
+  const [first, last] = [Number(match[1]), Number(match[2])];
+  if (first < 1 || last < first || last > rows.length) {
+    throw new Error(`lines="${lines}" is outside ${slug}'s ${show}, which has ${rows.length} lines.`);
+  }
+  shown = rows.slice(first - 1, last);
+}
+
+const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+// Every word is its own bidirectional isolate, so a line of code keeps the
+// order Python reads it in, whichever scripts its words are in. A string or
+// comment takes the direction of its first letter, not counting a string's
+// prefix and quotes: `f"` alone has none, so it follows the line, and an f
+// prefix cannot turn an Arabic string left-to-right. A text a run prints is
+// shown as printed.
+const RTL_LETTER = /[֐-ࣿיִ-﷿ﹰ-ﻼ]/u;
+const isText = !(show === 'program' || show === 'english');
+const direction = (text: string, category: string) => {
+  const body = category === 'string' ? text.replace(/^[A-Za-z]{0,3}(?:"""|'''|"|')/, '') : text;
+  const first = body.match(/\p{L}/u)?.[0];
+  return first ? ` dir="${RTL_LETTER.test(first) ? 'rtl' : 'ltr'}"` : '';
+};
+const span = ([text, category]: [string, string]) => {
+  if (category !== 'plain') {
+    const dir = category === 'string' || category === 'comment' ? direction(text, category) : '';
+    return `<span class="lg-${category}"${dir}>${escape(text)}</span>`;
+  }
+  return !isText && /\p{L}/u.test(text) ? `<span class="lg-name">${escape(text)}</span>` : escape(text);
+};
+const html = shown.map((row) => row.map(span).join('')).join('\n') + '\n';
+---
+<figure class="lg-tut">
+  <div class="lg-tut-bar">
+    <span class="lg-tut-title" dir="auto">{title}</span>
+    {copyable && (
+      <>
+        <!-- Hidden until the script below wires it: it does nothing without JavaScript. -->
+        <button type="button" class="lg-tut-copy" data-copied={label.copied} data-failed={label.failed} hidden>{label.copy}</button>
+        <span class="sr-only" role="status"></span>
+      </>
+    )}
+  </div>
+  <pre dir={rtl ? 'rtl' : 'ltr'} lang={codeLang}><code set:html={html} /></pre>
+</figure>
+<style is:global>
+  .lg-tut { margin-top: 1rem; border: 1px solid var(--sl-color-gray-5); border-radius: 0.5rem; overflow: hidden; }
+  .lg-tut-bar {
+    display: flex; align-items: center; gap: 0.75rem; min-height: 2.25rem;
+    padding: 0.3rem 0.75rem; font-size: var(--sl-text-sm);
+    background: var(--sl-color-gray-6); border-bottom: 1px solid var(--sl-color-gray-5);
+  }
+  .lg-tut-title { font-weight: 600; }
+  .lg-tut-copy {
+    margin-inline-start: auto; background: transparent; color: inherit; cursor: pointer;
+    border: 1px solid var(--sl-color-gray-4); border-radius: 0.25rem; padding: 0.1rem 0.6rem;
+  }
+  .lg-tut-copy:focus-visible { outline-offset: 2px; }
+  .lg-tut pre {
+    margin: 0; padding: 1rem; overflow-x: auto; border: 0; border-radius: 0;
+    background: var(--lg-code-bg); color: var(--lg-code-fg);
+  }
+  .lg-tut pre code { color: inherit; }
+  .lg-tut pre span { unicode-bidi: isolate; }
+  /* The site's code palette (src/styles/custom.css), as every code block uses it. */
+  .lg-tut .lg-keyword { color: var(--lg-code-keyword); }
+  .lg-tut .lg-builtin, .lg-tut .lg-exception { color: var(--lg-code-builtin); }
+  .lg-tut .lg-reserved { color: var(--lg-code-self); }
+  .lg-tut .lg-string { color: var(--lg-code-string); }
+  .lg-tut .lg-comment { color: var(--lg-code-comment); }
+  .lg-tut .lg-number { color: var(--lg-code-number); }
+</style>
+<script is:inline>
+  // Wire every unwired copy button idempotently (a page holds several). The
+  // button copies the code as stored, in its logical order.
+  (() => {
+    document.querySelectorAll('.lg-tut .lg-tut-copy').forEach((btn) => {
+      if (btn.dataset.lgWired) return;
+      btn.dataset.lgWired = '1';
+      btn.hidden = false;
+      const idle = btn.textContent;
+      const status = btn.parentElement.querySelector('[role="status"]');
+      let reset = 0;
+      const show = (text) => {
+        btn.textContent = text;
+        status.textContent = text;
+        clearTimeout(reset);
+        reset = setTimeout(() => { btn.textContent = idle; status.textContent = ''; }, 2000);
+      };
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(btn.closest('.lg-tut').querySelector('pre').textContent);
+          show(btn.dataset.copied);
+        } catch (e) {
+          show(btn.dataset.failed);
+        }
+      });
+    });
+  })();
+</script>
