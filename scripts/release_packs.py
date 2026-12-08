@@ -1097,27 +1097,44 @@ def check_hub_token(environ: dict[str, str], fetch: Any = None) -> None:
 def dataset_pushed(work: Path, net: Net) -> bool:
     """Whether the Hub already holds this release's dataset revision.
 
-    True when the release tag is on the Hub and that revision names this
-    build: a re-run of a job that pushed and then stopped goes on to the
-    checks after it. A revision under the tag that names another build is
-    refused.
+    True when the release tag is on the Hub and that revision is the one the
+    plan exported: the same dataset version, the same pairing with this
+    build, and the same files. A re-run of a job that pushed and then stopped
+    goes on to the checks after it. Any other revision under the tag is
+    refused: a version is published once.
     """
     the_plan = Plan.read(work)
     if the_plan.dataset_tag not in net.hub_tags():
         return False
     built = json.loads((work / "manifest.json").read_text(encoding="utf-8"))
+    planned = json.loads(
+        (work / "export" / "manifest.json").read_text(encoding="utf-8")
+    )
     hub = net.hub_manifest(the_plan.dataset_tag) or {}
     expected = {
         "version": built.get("version"),
         "fingerprint": built.get("fingerprint"),
     }
-    if (
-        hub.get("version") != the_plan.dataset_version
-        or hub.get("legesher_packs") != expected
-    ):
+    tag = the_plan.dataset_tag
+    if hub.get("version") != the_plan.dataset_version:
         raise ReleaseRefused(
-            f"the Hub's {the_plan.dataset_tag} names {hub.get('legesher_packs')}, not "
-            f"this build ({expected}); a version is published once"
+            f"the Hub's {tag} states version {hub.get('version')}, not "
+            f"DATASET_VERSION {the_plan.dataset_version}"
+        )
+    if hub.get("legesher_packs") != expected:
+        raise ReleaseRefused(
+            f"the Hub's {tag} pairs with {hub.get('legesher_packs')}, not with this "
+            f"build {expected}; a version is published once"
+        )
+    differ = sorted(
+        rel
+        for rel in set(planned.get("files") or {}) | set(hub.get("files") or {})
+        if (planned.get("files") or {}).get(rel) != (hub.get("files") or {}).get(rel)
+    )
+    if differ:
+        raise ReleaseRefused(
+            f"the Hub's {tag} holds other files than the planned export: "
+            f"{', '.join(differ[:5])}; a version is published once"
         )
     return True
 

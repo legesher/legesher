@@ -1468,42 +1468,60 @@ def test_a_tag_on_another_commit_stops_the_step_and_pushes_nothing(tag_step):
 # -- a re-run after a push that landed --------------------------------------
 
 
+FILES = {"data/vocabulary.parquet": "1", "README.md": "2"}
+
+
 @pytest.fixture
 def pushed_work(tmp_path) -> Path:
     work = tmp_path / "work"
-    work.mkdir()
+    (work / "export").mkdir(parents=True)
     _plan_file(work, version="0.1.0")
     (work / "manifest.json").write_text(
         json.dumps({"version": "0.1.0", "fingerprint": "sha256:f"}), encoding="utf-8"
     )
+    (work / "export" / "manifest.json").write_text(
+        json.dumps({"files": FILES}), encoding="utf-8"
+    )
     return work
+
+
+def _on_hub(**overrides) -> dict:
+    revision = {
+        "version": "0.6.0",
+        "legesher_packs": {"version": "0.1.0", "fingerprint": "sha256:f"},
+        "files": dict(FILES),
+    }
+    revision.update(overrides)
+    return revision
 
 
 def test_a_revision_the_hub_holds_for_this_build_is_not_pushed_again(pushed_work):
     net = FakeNet()
     assert rp.dataset_pushed(pushed_work, net) is False
     net.put_hub_tags({"language-packs-v0.6.0": "c" * 40})
-    net.put_hub(
-        "language-packs-v0.6.0",
-        {
-            "version": "0.6.0",
-            "legesher_packs": {"version": "0.1.0", "fingerprint": "sha256:f"},
-        },
-    )
+    net.put_hub("language-packs-v0.6.0", _on_hub())
     assert rp.dataset_pushed(pushed_work, net) is True
 
 
-def test_a_revision_under_the_tag_for_another_build_is_refused(pushed_work):
+@pytest.mark.parametrize(
+    "revision, problem",
+    [
+        (_on_hub(version="0.5.0"), "states version 0.5.0, not DATASET_VERSION 0.6.0"),
+        (
+            _on_hub(legesher_packs={"version": "0.1.0", "fingerprint": "sha256:g"}),
+            "pairs with",
+        ),
+        (
+            _on_hub(files={**FILES, "data/vocabulary.parquet": "9"}),
+            "holds other files than the planned export: data/vocabulary.parquet",
+        ),
+    ],
+)
+def test_another_revision_under_the_tag_is_refused(pushed_work, revision, problem):
     net = FakeNet()
     net.put_hub_tags({"language-packs-v0.6.0": "c" * 40})
-    net.put_hub(
-        "language-packs-v0.6.0",
-        {
-            "version": "0.6.0",
-            "legesher_packs": {"version": "0.1.0", "fingerprint": "sha256:g"},
-        },
-    )
-    with pytest.raises(rp.ReleaseRefused, match="a version is published once"):
+    net.put_hub("language-packs-v0.6.0", revision)
+    with pytest.raises(rp.ReleaseRefused, match=re.escape(problem)):
         rp.dataset_pushed(pushed_work, net)
 
 
