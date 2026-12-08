@@ -21,14 +21,19 @@ dependencies = [
     # false, so a breaking change moves 0.x to the next minor, not to 1.0.
     # pip's default upgrade strategy leaves an installed dependency alone while
     # it satisfies the floor, so with 0.28.0 floors `pip install -U legesher`
-    # could keep i18n at 0.28.0 to 0.28.2. The API minimum is 0.28.0 (below);
-    # the floors sit at 0.28.3 so an upgrade also brings i18n's 0.28.2 and
-    # 0.28.3 fixes, and core, which releases with it, moves to the same version.
+    # could keep i18n at 0.28.0 to 0.28.2. The i18n API minimum is 0.28.0
+    # (below); its floor sits at 0.28.3 so an upgrade also brings i18n's 0.28.2
+    # and 0.28.3 fixes.
     #
-    # Core: `runtime/import_hook.py` imports `legesher_core.utils.continues_identifier`,
-    # first released in 0.28.0. A floor below that left 0.27.0 in place under a
-    # 0.28.0 CLI, which failed at import.
-    "legesher-core[treesitter]>=0.28.3,<1.0.0",
+    # Core: the CLI imports `legesher_core.keyword_names` (`cli/run.py`,
+    # `keyword_names.py`; CORE-3053) and `round_trip.colliding_names`, `compiles`
+    # and `term_kind` (`cli/translate.py`; CORE-3024), all first released in
+    # 0.29.0. 0.29.0 shipped with a 0.28.3 floor, so a held-back core 0.28.3
+    # stopped its CLI at import (CORE-3119). Before that, `runtime/import_hook.py`
+    # needed `legesher_core.utils.continues_identifier` (0.28.0), and a lower
+    # floor left 0.27.0 under a 0.28.0 CLI, which failed at import.
+    # scripts/tests/test_internal_dependency_floors.py checks every floor here.
+    "legesher-core[treesitter]>=0.29.0,<1.0.0",
     # i18n: `runtime/import_hook.py` imports
     # `legesher_i18n.language_registry.get_native_digits`, first released in
     # 0.28.0 (`cli/main.py`'s `legesher_i18n.console_encoding` dates from 0.24.0).

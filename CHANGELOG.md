@@ -9,6 +9,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- **legesher**: requires `legesher-core` 0.29.0 or later. 0.29.0 accepted
+  `legesher-core` 0.28.3, which lacks `legesher_core.keyword_names` and the
+  `round_trip` names its CLI imports, so an environment that kept core 0.28.3
+  could not start `legesher`. A new check in `scripts/tests` installs each
+  published package against the lowest `legesher-*` versions its metadata
+  allows, imports its modules and resolves every sibling import in its files.
+
 ## [0.29.0] - 2026-12-07
 
 ### Added
