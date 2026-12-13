@@ -538,6 +538,11 @@ def test_footer_points_at_in_your_language_not_the_yaml(templates, code: str) ->
     bcp47 = REGISTRY[code]["bcp47"]
     assert f"`reviews/{bcp47}/{bcp47}-<your-github-username>.md`" in text
     assert "leave the first line of the file and" in text
+    # The footer says what the reviewing guide says: a suggestion adds an option,
+    # and only the Required boxes must be ticked.
+    assert "adds an option and never replaces the current one" in text
+    assert "proposes a replacement" not in text
+    assert "tick the Required boxes" in text
     assert "—" not in text
 
 

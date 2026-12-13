@@ -47,8 +47,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and the old address redirects, so issue links recorded by earlier imports
   still resolve. An issue imported under the old name and imported again is
   recorded as a second session; the moderation runbook says how to avoid it.
-  The moderation runbook, `CLAUDE.md` and the issue parser's docstring no
-  longer describe the issue forms as open. The Hugging Face dataset
+  The moderation runbook, `CLAUDE.md` and the issue parser's docstring say
+  the issue forms were removed. The template's "How to submit" steps say a
+  suggested word adds an option, and that only the Required boxes must be
+  ticked. The Hugging Face dataset
   `legesher/language-packs` keeps its name.
 - `scripts/README.md` describes the scripts that exist. It described a
   pipeline whose last step called a script that is no longer in the

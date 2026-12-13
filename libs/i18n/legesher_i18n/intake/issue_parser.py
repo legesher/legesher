@@ -1,6 +1,6 @@
 """Stage-0 parser: GitHub issue-form emoji notation → canonical review bundle.
 
-The ``language_pack_review.yml`` form is archived, and the issues filed
+The ``language_pack_review.yml`` form was removed, and the issues filed
 through it remain; this parser turns a filled-in issue into the SAME wire
 shape the Stage-1 review app emits, so one pipeline serves every lane:
 

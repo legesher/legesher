@@ -24,7 +24,7 @@ week with an empty queue still ends with the queue checked.
 
 ## The queue
 
-Until the issue forms were archived, community submissions arrived as GitHub
+Until the issue forms were removed, community submissions arrived as GitHub
 issues from four forms, each carrying `contrib:localization`. The table records
 what each form asked for:
 
