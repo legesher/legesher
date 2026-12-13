@@ -85,7 +85,22 @@ NOT_PUBLISHED = {"legesher-vs-code"}
 #: entry no longer needed.
 AWAITING_RELEASE: dict[str, dict[str, str]] = {
     "legesher": {
+        "console script legesher": "CORE-1893",
+        "import legesher.cli": "CORE-1893",
+        "import legesher.pack_version_check": "CORE-1893",
+        "legesher_core.migration:TextMigration": "CORE-1893",
+        "legesher_core.migration:migrate_text": "CORE-1893",
+        "legesher_core.migration:reads_in_pieces": "CORE-1893",
         "legesher_i18n.pack_loader:PACK_VERSION_PATTERN": "CORE-1893",
+        "legesher_i18n.word_history:ReleaseWords": "CORE-1893",
+        "legesher_i18n.word_history:WORD_SECTIONS": "CORE-1893",
+        "legesher_i18n.word_history:WordHistory": "CORE-1893",
+        "legesher_i18n.word_history:WordHistoryError": "CORE-1893",
+        "legesher_i18n.word_history:installed_words": "CORE-1893",
+        "legesher_i18n.word_history:load_history": "CORE-1893",
+        "legesher_i18n.word_history:release_key": "CORE-1893",
+        "legesher_i18n.word_history:serve_tier": "CORE-1893",
+        "legesher_i18n:PACK_VERSION_PATTERN": "CORE-1893",
     },
 }
 
