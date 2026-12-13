@@ -34,7 +34,7 @@ COMBINING_CODES = sorted(
 )
 
 PR_AUTHOR = "native-reviewer"
-PR_URL = "https://github.com/legesher/language-packs/pull/400"
+PR_URL = "https://github.com/legesher/in-your-language/pull/400"
 
 #: ``terms.category`` values per template section, as the v2 migration mints them.
 SECTION_CATEGORIES = {

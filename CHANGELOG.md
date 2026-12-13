@@ -9,6 +9,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- **i18n**: the contribution repository is `legesher/in-your-language`. It was
+  renamed from `legesher/language-packs`, and the old address redirects, so
+  links in reviews already submitted keep working. Every pack's `REFERENCE.md`
+  review template now links to the new name, and its "How to submit" steps
+  match the reviewing guide: a suggested word adds an option and never
+  replaces the current one, and only the Required boxes must be ticked. The
+  Hugging Face dataset `legesher/language-packs` keeps its name.
+
 ### Fixed
 
 - **legesher**: requires `legesher-core` 0.29.0 or later. 0.29.0 accepted

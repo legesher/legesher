@@ -1,6 +1,6 @@
 """The mechanical gate on a markdown review pull request.
 
-Runs with no database, no salt and no identity minting: in a language-packs
+Runs with no database, no salt and no identity minting: in an in-your-language
 pull-request check through the published package, or on a maintainer's
 machine before an import. It reads the file with the importer's own reader
 (:func:`legesher_i18n.intake.review_parser.read_review`), checks the pin with
@@ -221,7 +221,7 @@ def gate_review_file(
     Args:
         text: the review file.
         template_text: the template it was copied from.
-        path: the file's path in language-packs.
+        path: the file's path in the in-your-language repository.
         author: the pull request author's GitHub login.
         known_versions: every version the pinned pack has carried.
         python_versions: the Python versions the pack has a version file for.

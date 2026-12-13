@@ -1,9 +1,9 @@
 """Markdown review lane: a filled review template → canonical review bundle.
 
 A reviewer copies a pack's generated ``REFERENCE.md`` (``reference/<tag>.md`` in
-language-packs) to ``reviews/<tag>/<tag>-<github-username>.md``, fills the
-``Suggested`` and ``Comments`` columns, ticks the boxes under "Before you
-submit" and opens a pull request. Once it merges, this module turns the file
+the in-your-language repository) to ``reviews/<tag>/<tag>-<github-username>.md``,
+fills the ``Suggested`` and ``Comments`` columns, ticks the boxes under "Before
+you submit" and opens a pull request. Once it merges, this module turns the file
 into the SAME bundle every other lane produces, so one pipeline imports it.
 
 The reader keys on structure, never on prose: the hidden first line, the
@@ -717,7 +717,8 @@ def parse_review_file(
     Args:
         text: the review file as it is on the merged branch.
         template_text: the template it was copied from (same hidden first line).
-        path: its path in language-packs (``reviews/<tag>/<tag>-<user>.md``).
+        path: its path in the in-your-language repository
+            (``reviews/<tag>/<tag>-<user>.md``).
         pull_request: the pull request that carried it; identity comes from here.
         conn: the target v2 database, used only to resolve row keys to concepts.
 

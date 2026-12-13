@@ -27,6 +27,17 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   edit the pack files, which are generated and replaced at the next
   regeneration. New packs get the same text from the exporter. The packs
   publish runbook no longer miscounts the conditions its push refuses on.
+- The review templates, the intake docstrings and
+  `docs/intake-moderation-runbook.md` name the contribution repository
+  `legesher/in-your-language`. It was renamed from `legesher/language-packs`,
+  and the old address redirects, so issue links recorded by earlier imports
+  still resolve. An issue imported under the old name and imported again is
+  recorded as a second session; the moderation runbook says how to avoid it.
+  The moderation runbook, `CLAUDE.md` and the issue parser's docstring say
+  the issue forms were removed. The template's "How to submit" steps say a
+  suggested word adds an option, and that only the Required boxes must be
+  ticked. The Hugging Face dataset
+  `legesher/language-packs` keeps its name.
 
 ## [0.29.0] - 2026-12-07
 

@@ -211,7 +211,7 @@ def known_pins_from_template(
 ) -> tuple[set[str], set[str]]:
     """``(pack versions, Python versions)`` a published template has ever pinned.
 
-    The index a check uses where no pack tree exists (language-packs, which
+    The index a check uses where no pack tree exists (in-your-language, which
     holds only ``reference/<tag>.md``): the template's own metadata line, plus,
     when *use_git* is true, every metadata line git history ever added to it.
     A review pinning a version that no published template carried is refused.
