@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-13
+
 ### Fixed
 
 - `legesher` requires `legesher-core` 0.29.0 or later. 0.29.0 declared
