@@ -9,10 +9,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
-## [0.29.1] - 2026-12-13
-
-## [0.29.0] - 2026-12-07
-
 ### Added
 
 - `legesher_core.migration.migrate_text` moves a file from one release of a
@@ -22,6 +18,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The git filter warns, and still filters, when the project's
   `pack_versions` names a release whose words differ from the installed
   pack's.
+
+## [0.29.1] - 2026-12-13
+
+## [0.29.0] - 2026-12-07
+
+### Added
+
 - `legesher_core.round_trip.colliding_names(written, sent, returned)`: the
   names of the source that a round trip gives back as another word, with
   where each stands, or None when the three texts do not tokenize one for
