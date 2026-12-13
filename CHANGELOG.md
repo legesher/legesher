@@ -9,7 +9,27 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- **legesher**: requires `legesher-core` 0.29.0 or later. 0.29.0 accepted
+  `legesher-core` 0.28.3, which lacks `legesher_core.keyword_names` and the
+  `round_trip` names its CLI imports, so an environment that kept core 0.28.3
+  could not start `legesher`. A new check in `scripts/tests` installs each
+  published package against the lowest `legesher-*` versions its metadata
+  allows, imports its modules and resolves every sibling import in its files.
+
+## [0.29.0] - 2026-12-07
+
 ### Added
+
+- **packs**: `legesher-packs`, a new package in `libs/packs/` holding every
+  language pack, `version-index.yml` and each language's own release number,
+  built from `libs/i18n/language-packs/` with the pack files byte for byte. It
+  has its own version line from 0.1.0, declares Apache-2.0, names the Hugging
+  Face dataset `legesher/language-packs`, and carries a manifest with a
+  checksum for every file. **i18n**: the pack loader finds an installed
+  `legesher-packs` ahead of the copy bundled in `legesher-i18n`; the monorepo
+  tree still comes first.
 
 - **legesher**: a localized script that uses a keyword's word as a name now
   says which word. A pack's word for a keyword is as reserved as the keyword
@@ -78,6 +98,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   hand, it called a script that no longer exists, and it would have written
   pack files without going through the translations database.
   `libs/i18n/scripts/README.md` now describes the scripts that exist.
+
+### Fixed
+
+- **ci**: each release train sends its release commits and its tag in one
+  atomic push. When GitHub refused a train's tag push, the version commit was
+  already on `main` with no tag, and the train could not run again until the
+  tag was made by hand. A refused push now leaves `main` and the tags as they
+  were, and the train can run again. Each train builds its packages before the
+  push and creates its GitHub release after it. The release checklist says
+  what to do when a run stops partway.
 
 ## [0.28.3] - 2026-11-24
 
@@ -1891,9 +1921,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 | Package                  | Version | Changed? |
 | ------------------------ | ------- | -------- |
-| legesher-core            | 0.28.3  | Yes      |
-| legesher-i18n            | 0.28.3  | Yes      |
-| legesher (CLI)           | 0.28.3  | —        |
+| legesher-core            | 0.29.0  | Yes      |
+| legesher-i18n            | 0.29.0  | Yes      |
+| legesher (CLI)           | 0.29.0  | —        |
 | legesher-language-server | 0.3.1   | Yes      |
 | legesher-vscode          | 0.1.8   | —        |
 

@@ -91,7 +91,7 @@ generate-schema-reference:
 # ============================================================================
 
 # Run all tests across the monorepo
-test: test-i18n test-core test-legesher test-language-server test-mcp test-runtime
+test: test-i18n test-core test-legesher test-language-server test-mcp test-runtime test-packs
 	@echo "All tests complete!"
 
 test-all: test
@@ -149,6 +149,13 @@ test-mcp-docker:
 test-runtime:
 	@echo "Running runtime tests..."
 	cd libs/runtime && uv run pytest tests/ -v
+
+# legesher-packs (CORE-3101). Run from the root: libs/packs is not a workspace
+# member, so `uv run` inside it would make a separate environment. Serial on
+# purpose: the suite builds its wheel, sdist and clean environment once.
+test-packs:
+	@echo "Running legesher-packs tests..."
+	uv run pytest libs/packs/tests -v
 
 # Test with coverage
 test-coverage:
