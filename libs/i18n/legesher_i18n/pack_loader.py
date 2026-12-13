@@ -40,6 +40,33 @@ MAX_INHERITANCE_DEPTH = 10
 # filesystem join (closes the gap; the ``extends`` field has its own guard).
 _VERSION_PATTERN = re.compile(r"^(\d+\.\d+|default)$")
 
+#: The pack tree in a monorepo checkout, where the packs are generated.
+_MONOREPO_PACKS_ROOT = Path(__file__).parent.parent / "language-packs"
+
+#: The copy built into the ``legesher-i18n`` wheel.
+_BUNDLED_PACKS_ROOT = Path(__file__).parent / "bundled_packs"
+
+#: The import name of the ``legesher-packs`` distribution.
+PACKS_PACKAGE = "legesher_packs"
+
+
+def _packs_package_root() -> Path | None:
+    """The directory of the installed ``legesher-packs``, or None.
+
+    Found with ``find_spec``, so discovery imports nothing from the package.
+    The directory holds one folder per target language, laid out like the
+    monorepo tree, so a pack's release number (its ``__init__.py``) sits in
+    the same directory as its tables.
+    """
+    try:
+        spec = importlib.util.find_spec(PACKS_PACKAGE)
+    except (ImportError, ValueError) as error:
+        logger.debug(f"{PACKS_PACKAGE} not usable: {error}")
+        return None
+    if spec is None or not spec.submodule_search_locations:
+        return None
+    return Path(next(iter(spec.submodule_search_locations)))
+
 
 def _parse_xy(version: str) -> tuple[int, int] | None:
     """Parse a leading ``X.Y`` from a version string, ignoring any suffix.
@@ -271,9 +298,9 @@ class LanguagePack:
 class LanguagePackLoader:
     """Load language packs with inheritance resolution and caching.
 
-    Discovers packs from two locations: the in-repo monorepo layout under
-    ``libs/i18n/language-packs/`` and installed distributions named
-    ``legesher-i18n-{target}-{lang}``. Resolves ``extends:`` chains at load
+    Discovers packs (see :meth:`_discover_packs`) from the monorepo tree, the
+    installed ``legesher-packs``, the copy bundled in ``legesher-i18n``, and
+    installed distributions named ``legesher-i18n-{target}-{lang}``. Resolves ``extends:`` chains at load
     time, merges parent keyword, builtin, and exception translations, and
     caches results via LRU for repeated lookups. Thread-safe.
 
@@ -285,12 +312,7 @@ class LanguagePackLoader:
     """
 
     def __init__(self) -> None:
-        """Initialize the loader.
-
-        Packs are discovered from two locations (see :meth:`_discover_packs`):
-        the in-repo monorepo layout under ``libs/i18n/language-packs/`` and
-        installed distributions named ``legesher-i18n-{target}-{lang}``.
-        """
+        """Initialize the loader. Packs are discovered on first use."""
         self._discovered_packs: dict[str, Path] | None = None
 
     @staticmethod
@@ -321,11 +343,20 @@ class LanguagePackLoader:
                                 )
 
     def _discover_packs(self) -> dict[str, Path]:
-        """Discover all available language packs from monorepo and installed packages.
+        """Discover all available language packs.
 
-        Checks two locations:
-        1. Development monorepo: libs/i18n/language-packs/{target}/{lang}/
-        2. Installed packages: legesher-i18n-{target}-{lang}
+        Sources, in order. A pack found in an earlier source is not replaced
+        by a later one, except by step 4:
+
+        1. The monorepo tree, ``libs/i18n/language-packs/`` (development).
+        2. The installed ``legesher-packs`` (import name ``legesher_packs``).
+        3. The copy bundled in the ``legesher-i18n`` wheel, ``bundled_packs/``.
+        4. Installed distributions named ``legesher-i18n-{target}-{lang}``,
+           which replace what steps 1 to 3 found.
+
+        Each source has the layout ``{root}/{target}/{lang}/
+        legesher_i18n_{target}_{lang}/``, so a pack's tables and its
+        ``__init__.py`` always come from one directory.
 
         Returns:
             Dictionary mapping pack keys to their base paths.
@@ -343,18 +374,23 @@ class LanguagePackLoader:
 
         discovered: dict[str, Path] = {}
 
-        # 1. Check development monorepo structure
-        # Path: libs/i18n/language-packs/{target}/{lang}/legesher_i18n_{target}_{lang}/
-        monorepo_root = Path(__file__).parent.parent / "language-packs"
+        # 1. The monorepo tree.
+        monorepo_root = _MONOREPO_PACKS_ROOT
         if monorepo_root.exists():
             self._scan_pack_root(monorepo_root, discovered, "monorepo")
 
-        # 2. Check bundled packs inside legesher_i18n package
-        bundled_root = Path(__file__).parent / "bundled_packs"
+        # 2. The installed legesher-packs. A source checkout or an editable
+        # install of it holds no pack folders, so it adds nothing here.
+        packs_root = _packs_package_root()
+        if packs_root is not None and packs_root.is_dir():
+            self._scan_pack_root(packs_root, discovered, PACKS_PACKAGE)
+
+        # 3. The copy bundled in the legesher-i18n wheel.
+        bundled_root = _BUNDLED_PACKS_ROOT
         if bundled_root.exists() and bundled_root.resolve() != monorepo_root.resolve():
             self._scan_pack_root(bundled_root, discovered, "bundled")
 
-        # 3. Check installed packages using importlib
+        # 4. Installed per-language distributions (CORE-2414 retires this step).
         # Package naming: legesher-i18n-{target}-{lang} -> legesher_i18n_{target}_{lang}
         try:
             for dist in importlib.metadata.distributions():

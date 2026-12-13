@@ -100,4 +100,4 @@ idiomas activos.
 
 ## Añade tu idioma
 
-Si tu idioma no aparece en la lista anterior, puedes contribuir con un nuevo paquete de idioma. Cada paquete requiere traducir las palabras clave, las funciones integradas y las excepciones de Python a tu idioma. Consulta la [guía de contribución en GitHub](https://github.com/legesher/legesher/blob/main/CONTRIBUTING.md) para ver las instrucciones.
+Si tu idioma no aparece en la lista anterior, añádelo a tu [perfil de Legesher](https://app.legesher.io/profile#languages); cuando exista un primer borrador de su paquete, podrás revisarlo. Si aparece, ayúdalo a avanzar más allá de experimental [revisando su paquete](/es/contribute/review-a-language-pack/).

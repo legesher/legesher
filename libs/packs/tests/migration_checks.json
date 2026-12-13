@@ -1,0 +1,9 @@
+{
+  "state": "expected_failure",
+  "ticket": "CORE-1893",
+  "checks": [
+    "test_migrate_back_gives_the_original_file_byte_for_byte",
+    "test_migrate_moves_the_stored_file_and_its_english_is_unchanged",
+    "test_migrate_reports_a_name_spelled_like_the_new_word_and_writes_nothing"
+  ]
+}

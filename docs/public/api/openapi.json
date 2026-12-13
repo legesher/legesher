@@ -1081,7 +1081,7 @@
         "type": "object"
       },
       "TokenResponse": {
-        "description": "RFC 6749 §5.1 access-token response (successful device redemption).\n\nThe access token is a newly created Legesher API key: use it as\n``Authorization: Bearer <token>`` like any other key. It does not\nexpire and there is no refresh token; revoke it with\n``POST /v1/oauth/revoke``.",
+        "description": "RFC 6749 §5.1 access-token response (successful device redemption).\n\nThe access token is a newly created Legesher Bridge API key: use it as\n``Authorization: Bearer <token>`` like any other key. It does not\nexpire and there is no refresh token; revoke it with\n``POST /v1/oauth/revoke``.",
         "properties": {
           "access_token": {
             "description": "A newly minted API key (lgsh_live_…). Shown exactly once.",

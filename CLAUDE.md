@@ -2,8 +2,8 @@
 
 Guidance for AI coding sessions in this repository. This file holds what applies everywhere. Package detail
 lives in each package's own `CLAUDE.md` (`libs/core`, `libs/i18n`, `libs/legesher`, `libs/language-server`,
-`libs/vs-code`); `libs/mcp` and `libs/runtime` have a README instead. Human setup is in `DEVELOPMENT.md`, and
-contribution rules (licensing, DCO, release trains) are in `CONTRIBUTING.md`.
+`libs/vs-code`); `libs/mcp`, `libs/runtime` and `libs/packs` have a README instead. Human setup is in
+`DEVELOPMENT.md`, and contribution rules (licensing, DCO, release trains) are in `CONTRIBUTING.md`.
 
 ## What this repository is
 
@@ -15,6 +15,7 @@ Python `>=3.10,<4.0`; development uses 3.13 (`.python-version`).
 | ---------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------ |
 | `libs/i18n/`                             | `legesher-i18n`               | Pack loading and validation, language registry, translations DB tooling        |
 | `libs/i18n/language-packs/python/{lang}` | `legesher-i18n-python-{lang}` | One package per natural language, versioned and released on its own            |
+| `libs/packs/`                            | `legesher-packs`              | Every pack file in one data package, built from the tree above                 |
 | `libs/core/`                             | `legesher-core`               | Translation engine (token and tree-sitter backends), git filter, Unicode guard |
 | `libs/legesher/`                         | `legesher`                    | The `legesher` CLI and runtime import hooks                                    |
 | `libs/runtime/`                          | `legesher-runtime`            | Localized tracebacks, required by the CLI                                      |
@@ -24,7 +25,9 @@ Python `>=3.10,<4.0`; development uses 3.13 (`.python-version`).
 | `docs/`                                  |                               | Astro Starlight site for docs.legesher.io (pnpm)                               |
 
 Internal dependencies point one way: `legesher-i18n` depends on no other package here; core, runtime,
-language-server and the packs build on it; the CLI and the MCP server build on core. Each package's
+language-server and the packs build on it; the CLI and the MCP server build on core. `legesher-packs` depends on
+nothing and is not a workspace member, so run its tests and builds from the root (`uv run` inside `libs/packs`
+makes a separate environment). Each package's
 `pyproject.toml` (`package.json` for the extension) holds its version; do not copy version numbers into docs.
 
 The pack count is the number of directories under `libs/i18n/language-packs/python/` (56 today;
@@ -37,8 +40,8 @@ The Makefile is the entry point. Run it from the repository root.
 
 ```bash
 make install              # uv sync --all-extras (CI runs plain `uv sync`)
-make test                 # test-i18n, test-core, test-legesher, test-language-server, test-mcp, test-runtime in turn
-make test-core            # one package; the other five targets follow the same naming
+make test                 # test-i18n, -core, -legesher, -language-server, -mcp, -runtime, -packs in turn
+make test-core            # one package; the other six targets follow the same naming
 uv run pytest scripts/tests -q   # repo scripts, workflow auditor, repo-hygiene guard; ci.yml runs it on every PR
 make lint                 # ruff check libs/
 make format               # ruff check --fix, then ruff format
@@ -54,6 +57,9 @@ tests stopped being collected, so find out why.
 - language-server: `644 passed, 5 deselected, 3 xfailed`
 - mcp: `367 passed, 10 deselected, 1 xfailed`
 - runtime: `57 passed`
+- packs: `394 passed, 6 xfailed` (3.13; the xfails are the upgrade harness's migration checks, CORE-1893). On 3.10,
+  `391 passed, 9 xfailed`: also the `ja` and `si` comparisons (the identifier gap) and the harness's checks that
+  read a file in its combining-mark language, Bengali today (tokenizer gap 1)
 - scripts/tests: `1924 passed, 118 skipped`
 
 The deselected tests are the `scheduled` release-tier suites, which have their own targets:
@@ -98,9 +104,13 @@ Where this and generic testing advice disagree, this wins.
 - **Ledgers in the tree:** `KNOWN_ROUND_TRIP_FAILURES` in `libs/core/tests/integration/test_every_pack.py` (same
   shape in `libs/mcp/tests/test_roundtrip_sweep.py`); the interpreter-gap ledger in
   `libs/core/tests/interpreter_gaps.py` (CPython 3.10/3.11 tokenizer and pre-Unicode-15.1 identifier rules);
-  `STALE_VERSION_MAX` in `libs/core/tests/integration/test_all_languages_parametrized.py`; and
+  `STALE_VERSION_MAX` in `libs/core/tests/integration/test_all_languages_parametrized.py`;
   `INDEX_ENTRY_PENDING` in `libs/i18n/tests/test_baseline_against_stdlib.py` (a Python release the term inventory
-  registers before `version-index.yml` lists it). Add to an existing ledger before inventing a new one.
+  registers before `version-index.yml` lists it); and `libs/packs/tests/migration_checks.json`, the state of the
+  upgrade harness's migration checks (strict xfails naming CORE-1893 while it says `expected_failure`; a check
+  holds it to whether the CLI has `migrate`). The change that makes the checks pass sets it to `pass`. The packs
+  release run (CORE-3102) is to read it and refuse a release that changes a word until then. Add to an existing
+  ledger before inventing a new one.
 - **Parametrize language coverage from `get_active_language_codes()`.** A frozen `["es", "ar"]` with the rest
   commented out passes while testing almost nothing.
 - **One corpus.** Cross-pack constructs go in `libs/core/tests/fixtures/corpus/`, registered in
@@ -218,7 +228,8 @@ explains the model.
 | Foundation      | `legesher-core`, `legesher-i18n`, `legesher`        | `v{version}`                    | `release-foundation.yml`      |
 | MCP server      | `legesher-mcp`                                      | `mcp-v{version}`                | `release-mcp.yml`             |
 | Language server | `legesher-language-server`                          | `language-server-v{version}`    | `release-language-server.yml` |
-| Language packs  | `legesher-i18n-python-{lang}`                       | `i18n-python-{lang}-v{version}` | `release-language-packs.yml`  |
+| Language packs  | `legesher-i18n-python-{lang}` (switched off)        | `i18n-python-{lang}-v{version}` | `release-language-packs.yml`  |
+| Packs release   | `legesher-packs` and the HF dataset                 | `legesher-packs-v{version}`     | `release-packs.yml`           |
 | VS Code         | `legesher-vscode`                                   | `vscode-v{version}`             | `release-apps.yml`            |
 
 Facts that change what you write:
@@ -243,6 +254,9 @@ Facts that change what you write:
   `scripts/tests/test_semantic_release_configs.py` checks this.
 - The release commit prefixes `chore(release)`, `chore: update uv.lock` and `docs(changelog): stamp` skip CI and
   the trains. Do not start a normal commit subject with them.
+- `release-packs.yml` is not a train: it is dispatched, it does not compute versions (the package's and
+  `DATASET_VERSION` are set by hand), and one run uploads `legesher-packs` and pushes the dataset revision.
+  `scripts/release_packs.py` decides and refuses; `.github/RELEASE_CHECKLIST.md` walks a release.
 - No train uploads to PyPI. `publish-pypi.yml` is a manual dispatch per target (`foundation`, `language-server`,
   `mcp`, `runtime`, packs). `legesher-runtime` has no train: its version moves by hand, and a new runtime version
   is published before `foundation`. The `i18n`, `core` and `cli` targets exist only for the first publish to an

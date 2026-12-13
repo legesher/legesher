@@ -229,27 +229,27 @@ def test_missing_locale_code_is_a_parse_error(db_path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# The field sequence is checked against a dated copy of the live form in
-# legesher/language-packs. Copying the form by hand is how the "Other"
+# The field sequence is checked against a dated copy of the form as it was
+# last offered in legesher/in-your-language. Copying the form by hand is how the "Other"
 # language input went missing and every real submission was refused.
 # ---------------------------------------------------------------------------
 
 FORM_SNAPSHOTS = Path(__file__).parent / "fixtures" / "issue_forms"
 
 
-def live_review_form() -> dict:
+def last_offered_review_form() -> dict:
     snapshots = sorted(FORM_SNAPSHOTS.glob("language_pack_review.*.yml"))
     assert len(snapshots) == 1, f"expected one dated form copy, found {snapshots}"
     return yaml.safe_load(snapshots[0].read_text(encoding="utf-8"))
 
 
-def test_the_field_order_matches_the_live_review_form() -> None:
+def test_the_field_order_matches_the_last_offered_review_form() -> None:
     # The only exclusion is the `markdown` element: it is prose with no label,
     # and GitHub renders no heading for it in the issue body. Every other
     # element (dropdown, input, textarea, checkboxes) renders a `###` heading.
     form_labels = [
         element["attributes"]["label"]
-        for element in live_review_form()["body"]
+        for element in last_offered_review_form()["body"]
         if element["type"] != "markdown"
     ]
     unknown = [label for label in form_labels if label not in _FIELD_ORDER]

@@ -98,4 +98,4 @@ lists.
 
 ## Adding Your Language
 
-If your language isn't listed above, you can contribute a new language pack. Each pack requires translating Python's keywords, builtins, and exceptions into your language. See the [contributing guide on GitHub](https://github.com/legesher/legesher/blob/main/CONTRIBUTING.md) for instructions.
+If your language isn't listed above, add it to your [Legesher profile](https://app.legesher.io/profile#languages); once a first draft of its pack exists, you can review it. If it is listed, help it move beyond experimental by [reviewing its pack](/contribute/review-a-language-pack/).

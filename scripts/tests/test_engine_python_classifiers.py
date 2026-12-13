@@ -1,7 +1,8 @@
 """The engine packages declare the same Python versions, through the newest one registered.
 
 Six distributions make up the engine (the packs are separate and declare
-their own tiers). Each carries a hand-kept list of
+their own tiers; ``legesher-packs`` is held to the floor and newest-release
+checks because the engine loads it on every version it supports). Each carries a hand-kept list of
 ``Programming Language :: Python :: 3.X`` classifiers. A new Python release
 has to reach all six; this guard fails when one is forgotten, when a list has
 a hole in it, or when the lists stop short of the newest release the term
@@ -31,6 +32,10 @@ ENGINE_PACKAGES = (
 #: editor extension that is never published to an index, so its classifiers
 #: are shown nowhere. It moves with the extension, not with the engine.
 NOT_PUBLISHED = ("vs-code",)
+#: ``libs/packs`` (``legesher-packs``) holds data, not engine code. The engine
+#: loads it on every Python it supports, so it declares the same versions and
+#: is held to the same two checks, but it is released on its own line.
+DATA_PACKAGES = ("packs",)
 CLASSIFIER = re.compile(
     r'^\s*"Programming Language :: Python :: (\d+)\.(\d+)",\s*$', re.M
 )
@@ -60,10 +65,10 @@ def test_every_engine_package_directory_is_listed() -> None:
     on_disk = sorted(
         path.parent.name for path in (ROOT / "libs").glob("*/pyproject.toml")
     )
-    assert on_disk == sorted(ENGINE_PACKAGES + NOT_PUBLISHED)
+    assert on_disk == sorted(ENGINE_PACKAGES + NOT_PUBLISHED + DATA_PACKAGES)
 
 
-@pytest.mark.parametrize("package", ENGINE_PACKAGES)
+@pytest.mark.parametrize("package", ENGINE_PACKAGES + DATA_PACKAGES)
 def test_classifiers_run_from_the_floor_without_a_gap(package: str) -> None:
     declared = _declared(package)
     assert declared, f"libs/{package}/pyproject.toml declares no Python minor version"
@@ -89,7 +94,7 @@ def test_all_engine_packages_declare_the_same_versions() -> None:
     assert differing == {}, f"expected {reference} everywhere, got {differing}"
 
 
-@pytest.mark.parametrize("package", ENGINE_PACKAGES)
+@pytest.mark.parametrize("package", ENGINE_PACKAGES + DATA_PACKAGES)
 def test_classifiers_reach_the_newest_release_the_inventory_registers(
     package: str,
 ) -> None:
