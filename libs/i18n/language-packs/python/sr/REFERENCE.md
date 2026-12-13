@@ -342,10 +342,11 @@ review; they often matter more than any single word.
    account that opens the pull request.
 2. For each term you have an opinion on: `✓` in Comments endorses the current word; `Keep` plus a
    note endorses it with a recorded limitation; a word in Suggested plus your reasoning in Comments
-   proposes a replacement. Leave the other rows untouched, and leave the first line of the file and
-   the Key, English, current-word and Applies to columns as they are: the importer reads them.
-3. Fill in "About you", tick the boxes under "Before you submit", and open a pull request with one
-   language per pull request. Sign your commits off (`git commit -s`).
+   offers another word, which adds an option and never replaces the current one. Leave the other
+   rows untouched, and leave the first line of the file and the Key, English, current-word and
+   Applies to columns as they are: the importer reads them.
+3. Fill in "About you", tick the Required boxes under "Before you submit", and open a pull request
+   with one language per pull request. Sign your commits off (`git commit -s`).
 4. A second review of the same pack version updates your existing file. After a pack version bump,
    start a new file named `sr-Cyrl-<your-github-username>-<pack-version>.md` from the regenerated template.
 
