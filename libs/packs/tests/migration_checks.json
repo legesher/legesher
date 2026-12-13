@@ -1,5 +1,5 @@
 {
-  "state": "expected_failure",
+  "state": "pass",
   "ticket": "CORE-1893",
   "checks": [
     "test_migrate_back_gives_the_original_file_byte_for_byte",
