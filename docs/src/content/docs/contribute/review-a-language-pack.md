@@ -42,8 +42,8 @@ Python pack.
 
 ## What happens next
 
-1. A maintainer runs the review check, reads every line, and replies on your pull request within
-   7 days: either it is ready to merge, or the reply names exactly what to fix.
+1. The review check runs automatically on your pull request, and a maintainer reads every line and
+   replies within 7 days: either it is ready to merge, or the reply names exactly what to fix.
 2. Push any fixes to the same branch, with each commit signed off.
 3. After the merge, a maintainer imports your review, and your endorsements and suggestions appear
    in the next published release of the language corpus. A new word you suggest is held until a

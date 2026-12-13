@@ -46,8 +46,9 @@ para revisar un paquete de Python.
 
 ## Qué pasa después
 
-1. Una persona mantenedora ejecuta la comprobación, lee cada línea y responde en tu pull request en
-   un plazo de 7 días: o está lista para fusionarse, o la respuesta indica exactamente qué corregir.
+1. La comprobación de la revisión se ejecuta automáticamente en tu pull request, y una persona
+   mantenedora lee cada línea y responde en un plazo de 7 días: o está lista para fusionarse, o la
+   respuesta indica exactamente qué corregir.
 2. Sube las correcciones a la misma rama, con cada commit firmado.
 3. Tras la fusión, una persona mantenedora importa tu revisión, y tus respaldos y sugerencias
    aparecen en la siguiente versión publicada del corpus lingüístico. Una palabra nueva que sugieras
