@@ -3,9 +3,11 @@
 Runs with no database, no salt and no identity minting: in an in-your-language
 pull-request check through the published package, or on a maintainer's
 machine before an import. It reads the file with the importer's own reader
-(:func:`legesher_i18n.intake.review_parser.read_review`), checks the pin with
-:func:`~legesher_i18n.intake.review_template.check_review_pin`, and runs the
-mechanical checks over the ``Suggested`` column:
+(:func:`legesher_i18n.intake.review_parser.read_review`), so a format 2 file
+with a row still unanswered fails here exactly as it would at import, checks
+the pin with :func:`~legesher_i18n.intake.review_template.check_review_pin`,
+and runs the mechanical checks over every word in the ``Suggested`` column
+(in format 2 that is any row with a word there, whatever its Response):
 
 * ``identifier``: a valid Python identifier AT THE PINNED PYTHON VERSION, made
   term-aware (``except*`` keeps its ``*``). The running interpreter's tables
@@ -46,7 +48,7 @@ from legesher_i18n.intake.review_parser import (
     read_review,
     template_words,
 )
-from legesher_i18n.intake.review_template import check_review_pin
+from legesher_i18n.intake.review_template import check_review_pin, parse_metadata_line
 from legesher_i18n.schema_validator import (
     _UNICODE_OF_CPYTHON,
     TIERED_IDENTIFIER_RELEASE,
@@ -75,6 +77,17 @@ _PIN_RE = re.compile(r"(\d{1,3})\.(\d{1,3})", re.ASCII)
 _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _SHARED_TERMS = frozenset({"type"})
 _TIER_WORD_RE = re.compile(r"\d+\.\d+ to \d+\.\d+: `([^`]+)`")
+#: The report's "Read:" line: ``(count key, noun)`` in order, each shown when
+#: the format counts it. Format 1 counts endorsement, suggestion and comment.
+_COUNTED = (
+    ("endorsement", "endorsement", "endorsements"),
+    ("preference", "preference for another word", "preferences for another word"),
+    ("flag", "flag", "flags"),
+    ("unsure", "unsure answer", "unsure answers"),
+    ("suggestion", "suggestion", "suggestions"),
+    ("comment", "comment", "comments"),
+    ("unanswered", "unanswered row", "unanswered rows"),
+)
 
 
 def _version(text: str) -> tuple[int, ...]:
@@ -141,8 +154,9 @@ class GateReport:
             lines += [
                 "Read: "
                 + ", ".join(
-                    plural(self.counts.get(name, 0), name)
-                    for name in ("endorsement", "suggestion", "comment")
+                    f"{self.counts[name]} {one if self.counts[name] == 1 else many}"
+                    for name, one, many in _COUNTED
+                    if name in self.counts
                 )
                 + f" over {plural(self.counts.get('row', 0), 'row')}.",
                 "",
@@ -265,10 +279,12 @@ def gate_review_file(
         folded_current += [
             (other_key, unicodedata.normalize("NFKC", w)) for w in shipped
         ]
+    # Format 1 reads a word in Suggested as the row's verdict; format 2 reads it
+    # on any row, so every word there gets the same checks.
     suggestions = {
         row.key: unicodedata.normalize("NFC", row.suggested)
         for row in review.rows
-        if row.verdict == "suggest"
+        if row.suggested
     }
 
     def add(key: str | None, check: str, severity: str, detail: str) -> None:
@@ -417,11 +433,22 @@ def gate_review_file(
                 "ask the reviewer to remove it",
             )
 
-    endorsements = sum(row.verdict in ("endorse", "keep") for row in review.rows)
+    def count(*verdicts: str) -> int:
+        return sum(row.verdict in verdicts for row in review.rows)
+
     report.counts = {
         "row": len(review.rows),
-        "endorsement": endorsements,
+        "endorsement": count("endorse", "keep"),
         "suggestion": len(suggestions),
-        "comment": sum(row.verdict == "comment" for row in review.rows),
     }
+    # The template's format decides how the rows were read (``read_review``).
+    if parse_metadata_line(template_text).format == 1:
+        report.counts["comment"] = count("comment")
+    else:
+        report.counts |= {
+            "preference": count("prefer"),
+            "flag": count("flag"),
+            "unsure": count("unsure"),
+            "unanswered": count("unanswered"),
+        }
     return report

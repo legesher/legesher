@@ -3,10 +3,19 @@
 Each ``libs/i18n/language-packs/python/<code>/REFERENCE.md`` is both the
 readable reference for a pack and the markdown review template for it: a
 reviewer copies the file into the in-your-language repository as
-``reviews/<bcp47>/<bcp47>-<github-username>.md``, fills the Suggested
-and Comments columns, and opens a pull request. The same bytes are mirrored to
-the preview repository (``languages/<code>/REFERENCE.md``) and in-your-language
+``reviews/<bcp47>/<bcp47>-<github-username>.md``, gives every row one tag in
+the Response column (filling Suggested and Comments where the tag asks), and
+opens a pull request. The same bytes are mirrored to the preview repository
+(``languages/<code>/REFERENCE.md``) and in-your-language
 (``reference/<bcp47>.md``).
+
+The template is review file format 2 (``FORMAT_VERSION``, CORE-3137). It
+opens with the reviewer's checklist (each item links to its section; the term
+sections carry their row counts), the tag legend and the word-length
+guidance, so the instructions sit above the tables. The checklist is the
+reviewer's own: the parser reads consent only from the boxes under "Before you
+submit". The badges carry the pack's name and version, the Python range of its
+version files, its script and its status.
 
 By default the files are written in place, next to each pack. ``--out DIR``
 writes ``DIR/<code>/REFERENCE.md`` instead, which is how
@@ -80,6 +89,9 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - Python 3.10
     import tomli as tomllib  # type: ignore[import-not-found, no-redef]
 
+from urllib.parse import quote
+
+from legesher_i18n.intake.review_parser import RESPONSES, UNANSWERED
 from legesher_i18n.intake.review_template import (
     FORMAT_VERSION,
     TemplateMetadata,
@@ -1535,15 +1547,119 @@ def _applies_to(row: TermRow) -> str:
 def _term_table(view: PackView, section: str) -> str:
     column = f"{view.name} · {view.pack_version} · Python {view.python}"
     lines = [
-        f"| Key | English | {column} | Applies to | Suggested | Comments |",
-        f"| --- | ------- | {'-' * len(column)} | ---------- | --------- | -------- |",
+        f"| Key | English | {column} | Applies to | Response | Suggested | Comments |",
+        f"| --- | ------- | {'-' * len(column)} | ---------- | -------- | --------- | -------- |",
     ]
     for row in view.section_rows(section):
         word = f"`{row.word}`" if row.word is not None else "(no word in this pack)"
         lines.append(
-            f"| `{row.key}` | `{row.english}` | {word} | {_applies_to(row)} | | |"
+            f"| `{row.key}` | `{row.english}` | {word} | {_applies_to(row)} | {UNANSWERED} | | |"
         )
     return "\n".join(lines)
+
+
+#: What each Response tag means and what else the row needs, in the legend.
+TAG_LEGEND = {
+    "endorse": ("I would teach this word as it is.", "Comments: optional"),
+    "endorse + note": ("I would teach it, with a limit.", "Comments: the limit"),
+    "prefer another": ("I would teach a different word.", "Suggested: that word"),
+    "flag": ("Wrong meaning, harmful or wrong register.", "Comments: why"),
+    "unsure": ("I don't know this one well enough.", "Comments: why"),
+}
+
+
+def _tag_legend() -> str:
+    """The legend table: one row per Response tag, then the sign every row starts with."""
+    if list(TAG_LEGEND) != list(RESPONSES):
+        raise ValueError(
+            f"the legend's tags {list(TAG_LEGEND)} differ from the parser's {list(RESPONSES)}"
+        )
+    lines = ["| Tag | It means | Also fill in |", "| --- | -------- | ------------ |"]
+    for tag, (meaning, also) in TAG_LEGEND.items():
+        lines.append(f"| {RESPONSES[tag]} {tag} | {meaning} | {also} |")
+    lines.append(
+        f"| {UNANSWERED} | Not answered yet. Every row starts this way. "
+        "| Replace it with one tag |"
+    )
+    return "\n".join(lines)
+
+
+def heading_anchor(title: str) -> str:
+    """The link fragment GitHub gives a ``## title`` heading."""
+    kept = "".join(ch for ch in title.lower() if ch.isalnum() or ch in " -_")
+    return kept.replace(" ", "-")
+
+
+def _checklist(view: PackView, folder: str, first_file: str) -> str:
+    """The reviewer's to-do list at the top: every step, each linked to its section."""
+    items = [
+        f"Copy this file to `reviews/{folder}/{first_file}` in the "
+        f"[in-your-language repository]({IN_YOUR_LANGUAGE_URL}).",
+        "Fill in [About you](#about-you).",
+        *(
+            f"Answer every row of [{SECTION_TITLES[section]}]"
+            f"(#{heading_anchor(SECTION_TITLES[section])}) "
+            f"({len(view.section_rows(section))} rows)."
+            for section in SECTIONS
+        ),
+        "Tick the Required boxes in [Before you submit](#before-you-submit).",
+        'Choose one answer on the "Credit me as" line in '
+        "[Before you submit](#before-you-submit).",
+        "Open a pull request for this one language, with signed-off commits "
+        "(`git commit -s`).",
+    ]
+    return "\n".join(f"- [ ] {item}" for item in items)
+
+
+def shield_part(text: str) -> str:
+    """One label or message of a static shields.io badge path.
+
+    shields.io splits the path on ``-`` and reads ``_`` as a space, so a
+    literal ``-`` is doubled, a literal ``_`` is doubled, a space becomes
+    ``_``, and everything else that is not URL-safe is percent-encoded.
+    """
+    escaped = text.replace("-", "--").replace("_", "__").replace(" ", "_")
+    return quote(escaped, safe="-_.~")
+
+
+def _badge(
+    alt: str, label: str, message: str, color: str, logo: str | None = None
+) -> str:
+    query = "style=for-the-badge" + (f"&logo={logo}&logoColor=white" if logo else "")
+    return (
+        f"![{alt}](https://img.shields.io/badge/"
+        f"{shield_part(label)}-{shield_part(message)}-{color}?{query})"
+    )
+
+
+def python_range(view: PackView) -> str:
+    """The Python versions the pack's version files cover: ``3.10 to 3.14``."""
+    first, last = view.python_versions[0], view.python_versions[-1]
+    return first if first == last else f"{first} to {last}"
+
+
+def _badges(view: PackView, script: str) -> str:
+    """Static badges: the pack and its version, its Python range, script, status."""
+    status = view.status.capitalize()
+    python = python_range(view)
+    return "\n".join(
+        [
+            _badge(
+                f"{view.pack_name} {view.pack_version}",
+                view.pack_name,
+                view.pack_version,
+                "blue",
+            ),
+            _badge(f"Python {python}", "Python", python, "blue", logo="python"),
+            _badge(f"Script: {script}", "Script", script, "green"),
+            _badge(
+                f"Status: {status}",
+                "Status",
+                status,
+                "yellow" if view.status == "experimental" else "brightgreen",
+            ),
+        ]
+    )
 
 
 SECTION_TITLES = {
@@ -1589,25 +1705,14 @@ def render_template(view: PackView, english_view: PackView) -> str:
     iso639_2 = view.iso639_2
     status = view.status
     script = LANGUAGE_SCRIPTS.get(code, "Unknown")
-    status_color = "yellow" if status == "experimental" else "brightgreen"
-    badges = (
-        f"![Legesher](https://img.shields.io/badge/Legesher-{code}-blue?"
-        f"style=for-the-badge&logo=python&logoColor=white)\n"
-        f"![Script](https://img.shields.io/badge/Script-"
-        f"{script.replace(' ', '%20').replace('(', '%28').replace(')', '%29').replace(',', '%2C')}"
-        f"-green?style=for-the-badge)\n"
-        f"![Status](https://img.shields.io/badge/Status-{status.capitalize()}-"
-        f"{status_color}?style=for-the-badge)"
-    )
-    if view.rtl:
-        badges += "\n![RTL](https://img.shields.io/badge/Direction-RTL-orange?style=for-the-badge)"
+    badges = _badges(view, script)
 
     rtl_note = ""
     if view.rtl:
         rtl_note = (
-            "\n>\n> **Note:** This is a right-to-left (RTL) language. RTL support is a work in\n"
-            "> progress; the words below render in the same order a Python source line shows\n"
-            "> them."
+            "\n\n**Note:** This is a right-to-left (RTL) language. RTL support is a work in\n"
+            "progress; the words below render in the same order a Python source line shows\n"
+            "them."
         )
 
     older = [v for v in view.python_versions if v != view.python]
@@ -1634,7 +1739,9 @@ def render_template(view: PackView, english_view: PackView) -> str:
         lacking_note = (
             "\n\nTerms this pack has no word for yet (listed so the row still exists): "
             + ", ".join(f"`{key}`" for key in view.lacking)
-            + "."
+            + f". On those rows there is no word to endorse or flag: answer "
+            f"{RESPONSES['prefer another']} prefer another with a first word in "
+            f"Suggested, or {RESPONSES['unsure']} unsure with your reason in Comments."
         )
 
     sections = "\n\n".join(
@@ -1647,19 +1754,29 @@ def render_template(view: PackView, english_view: PackView) -> str:
 
 {badges}
 
-> Write Python code in {name}. This guide shows the {name} words Legesher
-> understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `{view.pack_name}` {view.pack_version}.{rtl_note}
+Write Python code in {name}. This file lists the {name} words Legesher understands for Python's
+keywords, built-in functions, exceptions and reserved words, as shipped in `{view.pack_name}`
+{view.pack_version}. It is also the review template for that pack: to review it, work down this list
+and tick each box as you go.
 
-This file is also the review template for this pack. To review it, copy this file to
-`reviews/{folder}/{first_file}` in the
-[in-your-language repository]({IN_YOUR_LANGUAGE_URL}), fill in the Suggested and
-Comments columns for the terms you want to review, and open a pull request. Untouched rows
-mean "no opinion". The full guide is
+{_checklist(view, folder, first_file)}
+
+To answer a row, replace the {UNANSWERED} in its Response column with one tag about the word already in
+the pack. Every row needs one tag, and the review check fails while any row still shows {UNANSWERED}.
+
+{_tag_legend()}
+
+The word alone works too (`endorse`, `prefer another`), and so does the sign alone. Suggested is open
+on every row, so you can endorse the current word and still offer another one there.
+A word in Suggested adds an option and never replaces the current one. Prefer the shortest word that
+still reads naturally, because people type it often. When an idea needs a phrase, put the short word
+in Suggested and the full phrase in Comments, the way Python shortens "else if" to `elif`. Comments
+can also carry hashtags such as `#established`, `#loanword`, `#transliteration`, `#coinage`,
+`#region` or `#register`. The full guide is
 [REVIEWING.md]({IN_YOUR_LANGUAGE_URL}/blob/main/REVIEWING.md).
 
 The words shown are the Python {view.python} view of this pack, its newest version file.
-{coverage}{base_note}{lacking_note}
+{coverage}{rtl_note}{base_note}{lacking_note}
 
 ## About you
 
@@ -1732,11 +1849,9 @@ review; they often matter more than any single word.
 1. Copy this file to `reviews/{folder}/{first_file}` in the
    [in-your-language repository]({IN_YOUR_LANGUAGE_URL}). The username in the name must be the
    account that opens the pull request.
-2. For each term you have an opinion on: `✓` in Comments endorses the current word; `Keep` plus a
-   note endorses it with a recorded limitation; a word in Suggested plus your reasoning in Comments
-   offers another word, which adds an option and never replaces the current one. Leave the other
-   rows untouched, and leave the first line of the file and the Key, English, current-word and
-   Applies to columns as they are: the importer reads them.
+2. Give every row one tag in its Response column (the tags are listed at the top of this file), fill
+   in Suggested and Comments where the tag asks for them, and leave the first line of the file and
+   the Key, English, current-word and Applies to columns as they are: the importer reads them.
 3. Fill in "About you", tick the Required boxes under "Before you submit", and open a pull request
    with one language per pull request. Sign your commits off (`git commit -s`).
 4. A second review of the same pack version updates your existing file. After a pack version bump,

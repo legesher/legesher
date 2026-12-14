@@ -1,8 +1,9 @@
 """The review template's consistency contract (CORE-1702).
 
 ``scripts/generate_reference_docs.py`` writes one REFERENCE.md per registry
-language. That file is the markdown review template: a reviewer copies it,
-fills the Suggested and Comments columns, and submits it. The contract below
+language. That file is the markdown review template (review file format 2): a
+reviewer copies it, gives every row one tag in the Response column, fills
+Suggested and Comments where the tag asks, and submits it. The contract below
 is what makes a review interpretable later, across pack versions, Python
 versions, languages and dialects:
 
@@ -19,6 +20,10 @@ versions, languages and dialects:
 * a dialect pack marks the rows it inherits from its base.
 * the example program round-trips: with its pack words reversed to English it
   compiles, and none of its illustrative identifiers is a word of the pack.
+* the top of the file is the reviewer's checklist (each item linked to a
+  heading the file has, each term section with its row count), the tag legend
+  the parser reads, and the badges, whose pack version and Python range are
+  the pack's own (CORE-3137).
 
 Expected values are derived from the YAML and the registry in this module,
 independently of the generator's own loader.
@@ -37,6 +42,7 @@ import sqlite3
 import sys
 import tokenize
 import unicodedata
+import urllib.parse
 from collections import Counter
 from pathlib import Path
 
@@ -125,8 +131,13 @@ def _pyproject(code: str, packs_root: Path = PACKS_DIR) -> dict:
         return tomllib.load(handle)["project"]
 
 
+#: Cells per term row in a format 2 template: Key, English, current word,
+#: Applies to, Response, Suggested, Comments.
+ROW_CELLS = 7
+
+
 def _rows(text: str) -> dict[str, list[str]]:
-    """Key -> stripped cells of every six-cell term row in *text*."""
+    """Key -> stripped cells of every seven-cell term row in *text*."""
     rows: dict[str, list[str]] = {}
     in_fence = False
     for line in text.splitlines():
@@ -136,7 +147,7 @@ def _rows(text: str) -> dict[str, list[str]]:
         if in_fence or not line.startswith("| `"):
             continue
         cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        if len(cells) == 6:
+        if len(cells) == ROW_CELLS:
             rows[cells[0].strip("`")] = cells
     return rows
 
@@ -827,6 +838,7 @@ HOOK_PATHS = [
     "libs/i18n/language-packs/python/version-index.yml",
     "libs/i18n/legesher_i18n/languages.json",
     "libs/i18n/legesher_i18n/intake/review_template.py",
+    "libs/i18n/legesher_i18n/intake/review_parser.py",
     "scripts/generate_reference_docs.py",
 ]
 
@@ -848,15 +860,10 @@ def test_regenerate_hook_fires_on_every_template_input(path: str) -> None:
     )
 
 
-# --- the template read back by the review parser (CORE-2508) ------------------------
-#
-# The parser keys on what the generator writes: the hidden line, the six boxes,
-# the six columns and the row keys. These tests render templates the shipped
-# packs cannot produce today (a dialect, a lacking term) and read them back, so
-# the parser's decisions on those rows are pinned to the generator's real output.
-
 from legesher_i18n.db.schema_v2 import apply_schema_v2  # noqa: E402
 from legesher_i18n.intake.review_parser import (  # noqa: E402
+    RESPONSES,
+    UNANSWERED,
     PullRequest,
     ReviewFileRefused,
     parse_review_file,
@@ -864,18 +871,224 @@ from legesher_i18n.intake.review_parser import (  # noqa: E402
 )
 
 
-def _filled(template: str, rows: dict[str, tuple[str, str]], user: str = "reviewer") -> str:
-    """Tick every box, name *user*, fill *rows* (key -> Suggested, Comments)."""
-    text = template.replace("`<your-github-username>`", f"`{user}`", 1).replace("- [ ]", "- [x]")
+# --- the top of the template: badges, checklist, tag legend (CORE-3137) --------------
+
+_BADGE_RE = re.compile(
+    r"^!\[(?P<alt>[^\]]*)\]\((?P<url>https://img\.shields\.io/badge/[^)\s]+)\)$"
+)
+
+
+def _shield(url: str) -> tuple[str, str]:
+    """``(label, message)`` of a static shields.io badge, decoded without the generator.
+
+    shields.io splits the path on single ``-``, reads ``--`` as a dash, ``_``
+    as a space and ``__`` as an underscore.
+    """
+    path = urllib.parse.unquote(urllib.parse.urlsplit(url).path)
+    assert path.startswith("/badge/"), url
+    parts = path[len("/badge/") :].replace("--", "\0").split("-")
+    assert len(parts) == 3, url
+    label, message = (
+        part.replace("\0", "-").replace("__", "\1").replace("_", " ").replace("\1", "_")
+        for part in parts[:2]
+    )
+    return label, message
+
+
+def _header(text: str) -> list[str]:
+    """The lines between the title and the first section heading."""
+    lines = text.splitlines()
+    end = next(index for index, line in enumerate(lines) if line.startswith("## "))
+    return lines[2:end]
+
+
+def _badges(text: str) -> list[tuple[str, str, str]]:
+    found = [_BADGE_RE.match(line) for line in _header(text)]
+    return [(m["alt"], *_shield(m["url"])) for m in found if m is not None]
+
+
+def _python_range(code: str, packs_root: Path = PACKS_DIR) -> str:
+    stems = [path.stem for path in _version_files(code, packs_root)]
+    return stems[0] if len(stems) == 1 else f"{stems[0]} to {stems[-1]}"
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_badges_carry_the_pack_its_python_range_script_and_status(
+    templates, code: str
+) -> None:
+    project = _pyproject(code)
+    python = _python_range(code)
+    status = REGISTRY[code].get("status", "experimental").capitalize()
+    assert _badges(templates[code]) == [
+        (f"{project['name']} {project['version']}", project["name"], project["version"]),
+        (f"Python {python}", "Python", python),
+        (f"Script: {G.LANGUAGE_SCRIPTS[code]}", "Script", G.LANGUAGE_SCRIPTS[code]),
+        (f"Status: {status}", "Status", status),
+    ]
+
+
+def test_the_python_badge_follows_a_new_version_file(
+    tmp_path: Path, english_view
+) -> None:
+    """A pack that gains a version file shows it with no generator change.
+
+    The newest file is copied under the next minor version, so nothing names
+    a release by hand: the range must end wherever the files end.
+    """
+    packs_root = tmp_path / "packs"
+    shutil.copytree(PACKS_DIR / "ml", packs_root / "ml")
+    shutil.copytree(PACKS_DIR / "en", packs_root / "en")
+    newest = _version_files("ml", packs_root)[-1]
+    major, minor = newest.stem.split(".")
+    following = f"{major}.{int(minor) + 1}"
+    (newest.parent / f"{following}.yml").write_text(
+        f"language: ml\ntarget: python\nversion: '{following}'\nextends: {newest.name}\n",
+        encoding="utf-8",
+    )
+    view = G.load_pack_view("ml", packs_root=packs_root)
+    text = G.render_template(view, english_view)
+    first = _version_files("ml", packs_root)[0].stem
+    assert (f"Python {first} to {following}", "Python", f"{first} to {following}") in (
+        _badges(text)
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "label"),
+    [
+        ("legesher-i18n-python-es-mx", "legesher--i18n--python--es--mx"),
+        ("snake_case word", "snake__case_word"),
+        ("Japanese (Kanji, Hiragana)", "Japanese_%28Kanji%2C_Hiragana%29"),
+    ],
+)
+def test_badge_text_is_escaped_the_way_shields_reads_it(text: str, label: str) -> None:
+    assert G.shield_part(text) == label
+    url = f"https://img.shields.io/badge/{G.shield_part(text)}-1.0-blue"
+    assert _shield(url) == (text, "1.0")
+
+
+def _anchor(title: str) -> str:
+    """GitHub's heading fragment: lower case, punctuation dropped, spaces to dashes."""
+    return re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_the_checklist_opens_the_file_and_links_every_step(
+    templates, code: str
+) -> None:
+    text = templates[code]
+    header = _header(text)
+    boxes = [line for line in header if line.startswith("- [ ] ")]
+    # The first thing after the title and badges is one lead-in paragraph,
+    # then the list itself.
+    prose = [line for line in header if line and not _BADGE_RE.match(line)]
+    lead = prose[: prose.index(boxes[0])]
+    assert lead[0].startswith(f"Write Python code in {REGISTRY[code]['name']}. ")
+    assert "review template" in " ".join(lead) and len(lead) <= 4
+    assert header.index(lead[-1]) + 2 == header.index(boxes[0])
+    anchors = {
+        _anchor(line[3:]) for line in text.splitlines() if line.startswith("## ")
+    }
+    for box in boxes:
+        for fragment in re.findall(r"\]\(#([^)]+)\)", box):
+            assert fragment in anchors, (box, fragment)
+    bcp47 = REGISTRY[code]["bcp47"]
+    assert f"`reviews/{bcp47}/{bcp47}-<your-github-username>.md`" in boxes[0]
+    assert any("[About you](#about-you)" in box for box in boxes)
+    assert any("Required boxes" in box and "#before-you-submit" in box for box in boxes)
+    assert any("Credit me as" in box for box in boxes)
+    assert "git commit -s" in boxes[-1] and "pull request" in boxes[-1]
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_the_checklist_counts_the_rows_of_every_term_section(
+    templates, code: str
+) -> None:
+    text = templates[code]
+    boxes = [line for line in _header(text) if line.startswith("- [ ] Answer every row")]
+    sections = re.split(r"^## ", text, flags=re.MULTILINE)
+    tables = {
+        part.split("\n", 1)[0]: len(_rows(part)) for part in sections if _rows(part)
+    }
+    assert len(tables) == len(SECTIONS)
+    assert [
+        (match["title"], int(match["count"]))
+        for box in boxes
+        if (match := re.search(r"\[(?P<title>[^\]]+)\]\(#[^)]+\) \((?P<count>\d+) rows\)", box))
+    ] == list(tables.items())
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_every_row_ships_unanswered_and_the_legend_lists_the_parsers_tags(
+    templates, code: str
+) -> None:
+    text = templates[code]
+    assert parse_metadata_line(text).format == 2
+    rows = _rows(text)
+    assert rows and {cells[4] for cells in rows.values()} == {UNANSWERED}
+    assert {(cells[5], cells[6]) for cells in rows.values()} == {("", "")}
+    for line in text.splitlines():
+        if line.startswith("| Key |"):
+            assert line.endswith("| Applies to | Response | Suggested | Comments |")
+    legend = [
+        line.split(" | ")[0][2:] for line in _header(text) if line.startswith("| ")
+    ][2:]
+    assert legend == [f"{sign} {tag}" for tag, sign in RESPONSES.items()] + [UNANSWERED]
+    intro = " ".join(_header(text))
+    assert "Every row needs one tag" in intro
+    assert "adds an option and never replaces the current one" in intro
+    assert "shortest word" in intro and "`elif`" in intro
+    assert "—" not in text and not re.search(r"\b\d+ days?\b", text)
+
+
+# --- the template read back by the review parser (CORE-2508, CORE-3137) ----------------
+#
+# The parser keys on what the generator writes: the hidden line, the six boxes
+# under "Before you submit", the seven columns and the row keys. These tests
+# render templates the shipped packs cannot produce today (a dialect, a lacking
+# term) and read them back, so the parser's decisions on those rows are pinned to
+# the generator's real output. Format 1 rows are pinned in libs/i18n/tests.
+
+SECTION_CATEGORY = {
+    "keywords": "keyword",
+    "builtins": "builtin_func",
+    "exceptions": "exception",
+    "implicit_params": "implicit_param",
+}
+
+
+def _tag(name: str) -> str:
+    return f"{RESPONSES[name]} {name}"
+
+
+def _filled(
+    template: str, rows: dict[str, tuple[str, str, str]], user: str = "reviewer"
+) -> str:
+    """Tick every box, name *user*, answer *rows* (key -> Response, Suggested, Comments).
+
+    Every other row is endorsed; a row with no word is answered unsure.
+    """
+    text = template.replace("`<your-github-username>`", f"`{user}`", 1).replace(
+        "- [ ]", "- [x]"
+    )
+    tail = f"| {UNANSWERED} | | |"
     lines = text.split("\n")
     for index, line in enumerate(lines):
-        for key, (suggested, comments) in rows.items():
-            if line.startswith(f"| `{key}` |"):
-                lines[index] = f"{line[: -len('| | |')]}| {suggested} | {comments} |"
+        if not line.startswith("| `") or not line.endswith(tail):
+            continue
+        key = line.split("`", 2)[1]
+        if key in rows:
+            cells = rows[key]
+        elif "| (no word in this pack) |" in line:
+            cells = (_tag("unsure"), "", "no word yet")
+        else:
+            cells = (_tag("endorse"), "", "")
+        lines[index] = f"{line[: -len(tail)]}| {' | '.join(cells)} |"
     return "\n".join(lines)
 
 
-def _concept_db(tmp_path: Path, tag: str, terms: dict[str, str]) -> sqlite3.Connection:
+def _concept_db(tmp_path: Path, tag: str, template: str) -> sqlite3.Connection:
+    """Python, the locale *tag*, and one concept per template row (``section-term``)."""
     conn = sqlite3.connect(tmp_path / "contract.db")
     apply_schema_v2(conn)
     conn.execute(
@@ -887,16 +1100,24 @@ def _concept_db(tmp_path: Path, tag: str, terms: dict[str, str]) -> sqlite3.Conn
         " direction, in_registry) VALUES (?, ?, ?, ?, ?, 'ltr', 1)",
         (tag, language, region or None, tag, tag),
     )
-    for term, category in terms.items():
+    named: set[str] = set()
+    for key in _rows(template):
+        section, term = key.split(".", 1)
         cursor = conn.execute(
             "INSERT INTO concepts(slug, definition_en, category) VALUES (?, ?, ?)",
-            (term, term, category),
+            (f"{section}-{term}".lower(), term, SECTION_CATEGORY[section]),
         )
         conn.execute(
-            "INSERT INTO terms(concept_id, programming_language, name, category)"
-            " VALUES (?, 'python', ?, ?)",
-            (cursor.lastrowid, term, category),
+            "INSERT INTO terms(concept_id, programming_language, name, category,"
+            " export_role) VALUES (?, 'python', ?, ?, ?)",
+            (
+                cursor.lastrowid,
+                term,
+                SECTION_CATEGORY[section],
+                "secondary" if term in named else "primary",
+            ),
         )
+        named.add(term)
     return conn
 
 
@@ -919,28 +1140,61 @@ def _dialect_template(tmp_path: Path) -> str:
     return G.render_template(view, english)
 
 
-def test_a_verdict_on_an_inherited_dialect_row_is_evidence_for_the_dialect(
-    tmp_path: Path,
-) -> None:
-    template = _dialect_template(tmp_path)
-    base_word = _merged("es", upto="3.10")["keywords.while"]
-    text = _filled(template, {"keywords.while": ("", "✓"), "keywords.for": ("`pa_cada`", "regional")})
-    review = read_review_file(text, template)
-    inherited = {row.key: row.inherited_from for row in review.answered}
-    assert inherited == {"keywords.while": "es", "keywords.for": "es"}
-    assert any("inherited from es" in note and "es-MX" in note for note in review.notes)
-
-    conn = _concept_db(tmp_path, "es-MX", {"while": "keyword", "for": "keyword"})
-    bundle = parse_review_file(
+def _dialect_bundle(tmp_path: Path, template: str, text: str):
+    conn = _concept_db(tmp_path, "es-MX", template)
+    return parse_review_file(
         text,
         template_text=template,
         path="reviews/es-MX/es-MX-reviewer.md",
         pull_request=PullRequest("https://github.com/legesher/in-your-language/pull/9", 9, "reviewer"),
         conn=conn,
-    ).bundle
-    assert bundle["locale"] == "es-MX"
-    surfaces = {r["concept"]: [e["surface_form"] for e in r["endorsements"]] for r in bundle["responses"]}
-    assert surfaces == {"while": [base_word], "for": ["pa_cada"]}
+    )
+
+
+def test_a_verdict_on_an_inherited_dialect_row_is_evidence_for_the_dialect(
+    tmp_path: Path,
+) -> None:
+    template = _dialect_template(tmp_path)
+    base_word = _merged("es", upto="3.10")["keywords.while"]
+    text = _filled(
+        template,
+        {
+            "keywords.while": (_tag("endorse"), "", ""),
+            "keywords.for": (_tag("prefer another"), "`pa_cada`", "regional"),
+        },
+    )
+    review = read_review_file(text, template)
+    inherited = {row.key: row.inherited_from for row in review.answered}
+    assert (inherited["keywords.while"], inherited["keywords.for"]) == ("es", "es")
+    assert inherited["keywords.if"] is None
+    assert any(
+        "`keywords.while` is inherited from es" in note and "es-MX" in note
+        for note in review.notes
+    )
+
+    parsed = _dialect_bundle(tmp_path, template, text)
+    assert parsed.bundle["locale"] == "es-MX"
+    surfaces = {
+        r["concept"]: [e["surface_form"] for e in r["endorsements"]]
+        for r in parsed.bundle["responses"]
+    }
+    assert surfaces["keywords-while"] == [base_word]
+    assert surfaces["keywords-for"] == ["pa_cada"]
+
+
+def test_a_flag_on_an_inherited_row_the_dialect_has_not_met_is_commentary(
+    tmp_path: Path,
+) -> None:
+    """The base word is no option for the dialect yet, and a flag never mints one."""
+    template = _dialect_template(tmp_path)
+    text = _filled(template, {"keywords.while": (_tag("flag"), "", "reads as a threat in MX")})
+    parsed = _dialect_bundle(tmp_path, template, text)
+    (response,) = [r for r in parsed.bundle["responses"] if r["concept"] == "keywords-while"]
+    assert response["flags"] == [] and response["endorsements"] == []
+    assert response["commentary"] == [
+        {"topic": "general", "body": "flag: reads as a threat in MX"}
+    ]
+    assert any("`keywords.while`: flagged" in note for note in parsed.notes)
 
 
 def _lacking_template(tmp_path: Path, english_view) -> str:
@@ -954,23 +1208,55 @@ def _lacking_template(tmp_path: Path, english_view) -> str:
     return G.render_template(G.load_pack_view("si", packs_root=packs_root), english_view)
 
 
-@pytest.mark.parametrize("comments", ["✓", "Keep: fine as it is"])
-def test_a_tick_or_keep_on_a_no_word_row_is_refused_by_key(
-    tmp_path: Path, english_view, comments: str
-) -> None:
-    template = _lacking_template(tmp_path, english_view)
-    with pytest.raises(ReviewFileRefused) as caught:
-        read_review_file(_filled(template, {"keywords.while": ("", comments)}), template)
-    problems = "\n".join(caught.value.problems)
-    assert "keywords.while" in problems and "nothing to endorse" in problems
-
-
-def test_a_suggestion_on_a_no_word_row_proposes_the_first_word(
+def test_the_lacking_note_says_how_to_answer_a_row_with_no_word(
     tmp_path: Path, english_view
 ) -> None:
     template = _lacking_template(tmp_path, english_view)
-    text = _filled(template, {"keywords.while": ("`අතරතුර`", "the usual word for while")})
-    (row,) = read_review_file(text, template).answered
-    assert (row.key, row.current, row.verdict, row.suggested) == (
-        "keywords.while", None, "suggest", "අතරතුර",
+    note = next(line for line in template.splitlines() if line.startswith("Terms this pack has no word"))
+    assert "`keywords.while`" in note
+    assert _tag("prefer another") in note and _tag("unsure") in note
+
+
+@pytest.mark.parametrize("response", ["endorse", "endorse + note", "flag"])
+def test_endorse_or_flag_on_a_no_word_row_is_refused_by_key(
+    tmp_path: Path, english_view, response: str
+) -> None:
+    template = _lacking_template(tmp_path, english_view)
+    text = _filled(template, {"keywords.while": (_tag(response), "", "a reason")})
+    with pytest.raises(ReviewFileRefused) as caught:
+        read_review_file(text, template)
+    problems = "\n".join(caught.value.problems)
+    assert "`keywords.while`" in problems and "no word for this term yet" in problems
+
+
+def test_prefer_another_on_a_no_word_row_proposes_the_first_word(
+    tmp_path: Path, english_view
+) -> None:
+    template = _lacking_template(tmp_path, english_view)
+    text = _filled(
+        template,
+        {"keywords.while": (_tag("prefer another"), "`අතරතුර`", "the usual word for while")},
     )
+    row = {r.key: r for r in read_review_file(text, template).answered}["keywords.while"]
+    assert (row.current, row.verdict, row.response, row.suggested) == (
+        None, "prefer", "prefer another", "අතරතුර",
+    )
+
+
+def test_prefer_another_on_a_no_word_row_needs_the_word(
+    tmp_path: Path, english_view
+) -> None:
+    template = _lacking_template(tmp_path, english_view)
+    text = _filled(template, {"keywords.while": (_tag("prefer another"), "", "")})
+    with pytest.raises(ReviewFileRefused) as caught:
+        read_review_file(text, template)
+    assert "`keywords.while`" in "\n".join(caught.value.problems)
+
+
+def test_unsure_on_a_no_word_row_is_a_pass_with_its_reason(
+    tmp_path: Path, english_view
+) -> None:
+    template = _lacking_template(tmp_path, english_view)
+    text = _filled(template, {"keywords.while": (_tag("unsure"), "", "two words compete here")})
+    row = {r.key: r for r in read_review_file(text, template).answered}["keywords.while"]
+    assert (row.current, row.verdict, row.comment) == (None, "unsure", "two words compete here")

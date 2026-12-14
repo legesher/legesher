@@ -886,9 +886,10 @@ all 56 packs are available today with community validation in progress.
 What that means for you:
 
 1. **Offering a better word** is always in season. Review your language's pack by pull request in
-   [legesher/in-your-language](https://github.com/legesher/in-your-language#start-here): put your word in
-   the Suggested column, with a note on whether it is established usage, a coinage, or a loanword
-   your community genuinely uses. You are adding an option, not fighting the current pick.
+   [legesher/in-your-language](https://github.com/legesher/in-your-language#start-here): every term
+   gets one tag in the Response column, and your word goes in the Suggested column, with a note on
+   whether it is established usage, a coinage, or a loanword your community genuinely uses. You are
+   adding an option, not fighting the current pick.
 2. **Improving existing translations** happens the same way: suggest the better option and say why.
    When native reviewers endorse it, the pick moves.
 3. **Native review** is how packs climb the ladder from experimental toward official. The

@@ -3,8 +3,13 @@
 A review template (the generated ``REFERENCE.md`` of one pack) opens with one
 HTML comment that pins what the reviewer saw::
 
-    <!-- legesher-review-template format=1 pack=legesher-i18n-python-si
+    <!-- legesher-review-template format=2 pack=legesher-i18n-python-si
          pack_version=0.0.3 python=3.14 code=si bcp47=si digest=0123456789ab -->
+
+``format`` names the shape of the term tables and what a row means. The
+generator writes :data:`FORMAT_VERSION`; the reader accepts every format in
+:data:`READ_FORMATS`, so a review copied from an older template still reads
+against that template (``review_parser`` documents each format's rows).
 
 Three callers share this module so the line has one definition:
 
@@ -43,7 +48,13 @@ except ModuleNotFoundError:  # pragma: no cover - Python 3.10
 
 #: Bumped only on a deliberate change to the template's shape. Every template
 #: regenerates on a bump; nothing else touches more than one pack's template.
-FORMAT_VERSION = 1
+#: Format 2 (CORE-3137) adds the Response column and asks for an answer on
+#: every row.
+FORMAT_VERSION = 2
+
+#: The formats a review file may carry. Format 1 stays readable for the
+#: reviews copied from a format 1 template before the bump.
+READ_FORMATS = (1, 2)
 
 METADATA_PREFIX = "legesher-review-template"
 
@@ -88,8 +99,17 @@ class TemplateMetadata:
 
     @property
     def kit_version(self) -> str:
-        """The bundle's ``kit_version`` for a review made from this template."""
-        return f"reference-md/{self.pack}@{self.pack_version}+py{self.python}#{self.digest}"
+        """The bundle's ``kit_version`` for a review made from this template.
+
+        Format 1 keeps the value it always had, so a re-import of a format 1
+        file mints the same session. Later formats name themselves, because
+        one pack version and digest then has two templates whose rows mean
+        different things.
+        """
+        prefix = (
+            "reference-md" if self.format == 1 else f"reference-md/format-{self.format}"
+        )
+        return f"{prefix}/{self.pack}@{self.pack_version}+py{self.python}#{self.digest}"
 
 
 def render_metadata_line(meta: TemplateMetadata) -> str:
@@ -128,12 +148,14 @@ def parse_metadata_line(text: str) -> TemplateMetadata:
         raise ReviewTemplateError(
             f"metadata line is missing {', '.join(missing)}: {code_span(first_line)}"
         )
-    if values["format"] != str(FORMAT_VERSION):
+    readable = {str(version): version for version in READ_FORMATS}
+    if values["format"] not in readable:
         raise ReviewTemplateError(
-            f"metadata line says format={values['format']}; this code reads format={FORMAT_VERSION}"
+            f"metadata line says format={values['format']}; this code reads "
+            + " and ".join(f"format={version}" for version in READ_FORMATS)
         )
     return TemplateMetadata(
-        format=FORMAT_VERSION,
+        format=readable[values["format"]],
         pack=values["pack"],
         pack_version=values["pack_version"],
         python=values["python"],

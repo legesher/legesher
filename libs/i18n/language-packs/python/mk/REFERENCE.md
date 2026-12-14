@@ -1,19 +1,45 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-mk pack_version=0.0.4 python=3.15 code=mk bcp47=mk digest=ac908b63c2dc -->
+<!-- legesher-review-template format=2 pack=legesher-i18n-python-mk pack_version=0.0.4 python=3.15 code=mk bcp47=mk digest=ac908b63c2dc -->
 # Macedonian (Македонски) · legesher-i18n-python-mk 0.0.4 · Python 3.15
 
-![Legesher](https://img.shields.io/badge/Legesher-mk-blue?style=for-the-badge&logo=python&logoColor=white)
-![Script](https://img.shields.io/badge/Script-Cyrillic-green?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
+![legesher-i18n-python-mk 0.0.4](https://img.shields.io/badge/legesher--i18n--python--mk-0.0.4-blue?style=for-the-badge)
+![Python 3.10 to 3.15](https://img.shields.io/badge/Python-3.10_to_3.15-blue?style=for-the-badge&logo=python&logoColor=white)
+![Script: Cyrillic](https://img.shields.io/badge/Script-Cyrillic-green?style=for-the-badge)
+![Status: Experimental](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
 
-> Write Python code in Macedonian. This guide shows the Macedonian words Legesher
-> understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-mk` 0.0.4.
+Write Python code in Macedonian. This file lists the Macedonian words Legesher understands for Python's
+keywords, built-in functions, exceptions and reserved words, as shipped in `legesher-i18n-python-mk`
+0.0.4. It is also the review template for that pack: to review it, work down this list
+and tick each box as you go.
 
-This file is also the review template for this pack. To review it, copy this file to
-`reviews/mk/mk-<your-github-username>.md` in the
-[in-your-language repository](https://github.com/legesher/in-your-language), fill in the Suggested and
-Comments columns for the terms you want to review, and open a pull request. Untouched rows
-mean "no opinion". The full guide is
+- [ ] Copy this file to `reviews/mk/mk-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
+- [ ] Fill in [About you](#about-you).
+- [ ] Answer every row of [Keywords](#keywords) (40 rows).
+- [ ] Answer every row of [Built-in Functions](#built-in-functions) (76 rows).
+- [ ] Answer every row of [Exceptions](#exceptions) (71 rows).
+- [ ] Answer every row of [Reserved Words](#reserved-words) (2 rows).
+- [ ] Tick the Required boxes in [Before you submit](#before-you-submit).
+- [ ] Choose one answer on the "Credit me as" line in [Before you submit](#before-you-submit).
+- [ ] Open a pull request for this one language, with signed-off commits (`git commit -s`).
+
+To answer a row, replace the ⬜ in its Response column with one tag about the word already in
+the pack. Every row needs one tag, and the review check fails while any row still shows ⬜.
+
+| Tag | It means | Also fill in |
+| --- | -------- | ------------ |
+| 🟢 endorse | I would teach this word as it is. | Comments: optional |
+| 🟡 endorse + note | I would teach it, with a limit. | Comments: the limit |
+| 🔵 prefer another | I would teach a different word. | Suggested: that word |
+| 🔴 flag | Wrong meaning, harmful or wrong register. | Comments: why |
+| ⚪ unsure | I don't know this one well enough. | Comments: why |
+| ⬜ | Not answered yet. Every row starts this way. | Replace it with one tag |
+
+The word alone works too (`endorse`, `prefer another`), and so does the sign alone. Suggested is open
+on every row, so you can endorse the current word and still offer another one there.
+A word in Suggested adds an option and never replaces the current one. Prefer the shortest word that
+still reads naturally, because people type it often. When an idea needs a phrase, put the short word
+in Suggested and the full phrase in Comments, the way Python shortens "else if" to `elif`. Comments
+can also carry hashtags such as `#established`, `#loanword`, `#transliteration`, `#coinage`,
+`#region` or `#register`. The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
 The words shown are the Python 3.15 view of this pack, its newest version file.
@@ -63,209 +89,209 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Macedonian (40 terms).
 
-| Key | English | Macedonian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | -------------------------------- | ---------- | --------- | -------- |
-| `keywords.and` | `and` | `и` | 3.10+ | | |
-| `keywords.as` | `as` | `како` | 3.10+ | | |
-| `keywords.assert` | `assert` | `тврди` | 3.10+ | | |
-| `keywords.async` | `async` | `асинхрон` | 3.10+ | | |
-| `keywords.await` | `await` | `чекај` | 3.10+ | | |
-| `keywords.break` | `break` | `прекини` | 3.10+ | | |
-| `keywords.case` | `case` | `случај` | 3.10+ | | |
-| `keywords.class` | `class` | `класа` | 3.10+ | | |
-| `keywords.continue` | `continue` | `продолжи` | 3.10+ | | |
-| `keywords.def` | `def` | `дефинирај` | 3.10+ | | |
-| `keywords.del` | `del` | `избриши` | 3.10+ | | |
-| `keywords.elif` | `elif` | `инакуако` | 3.10+ | | |
-| `keywords.else` | `else` | `инаку` | 3.10+ | | |
-| `keywords.except` | `except` | `освен` | 3.10+ | | |
-| `keywords.except*` | `except*` | `освен_ѕвезда*` | 3.11+ | | |
-| `keywords.False` | `False` | `лажно` | 3.10+ | | |
-| `keywords.finally` | `finally` | `конечно` | 3.10+ | | |
-| `keywords.for` | `for` | `за` | 3.10+ | | |
-| `keywords.from` | `from` | `од` | 3.10+ | | |
-| `keywords.global` | `global` | `глобален` | 3.10+ | | |
-| `keywords.if` | `if` | `ако` | 3.10+ | | |
-| `keywords.import` | `import` | `увези` | 3.10+ | | |
-| `keywords.in` | `in` | `во` | 3.10+ | | |
-| `keywords.is` | `is` | `е` | 3.10+ | | |
-| `keywords.lambda` | `lambda` | `ламбда` | 3.10+ | | |
-| `keywords.lazy` | `lazy` | `одложен` | 3.15+ | | |
-| `keywords.match` | `match` | `совпаѓање` | 3.10+ | | |
-| `keywords.None` | `None` | `ништо` | 3.10+ | | |
-| `keywords.nonlocal` | `nonlocal` | `нелокален` | 3.10+ | | |
-| `keywords.not` | `not` | `не` | 3.10+ | | |
-| `keywords.or` | `or` | `или` | 3.10+ | | |
-| `keywords.pass` | `pass` | `премини` | 3.10+ | | |
-| `keywords.raise` | `raise` | `подигни` | 3.10+ | | |
-| `keywords.return` | `return` | `врати` | 3.10+ | | |
-| `keywords.True` | `True` | `вистина` | 3.10+ | | |
-| `keywords.try` | `try` | `обиди` | 3.10+ | | |
-| `keywords.type` | `type` | `типизирај` | 3.12+ | | |
-| `keywords.while` | `while` | `додека` | 3.10+ | | |
-| `keywords.with` | `with` | `со` | 3.10+ | | |
-| `keywords.yield` | `yield` | `произведи` | 3.10+ | | |
+| Key | English | Macedonian · 0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | -------------------------------- | ---------- | -------- | --------- | -------- |
+| `keywords.and` | `and` | `и` | 3.10+ | ⬜ | | |
+| `keywords.as` | `as` | `како` | 3.10+ | ⬜ | | |
+| `keywords.assert` | `assert` | `тврди` | 3.10+ | ⬜ | | |
+| `keywords.async` | `async` | `асинхрон` | 3.10+ | ⬜ | | |
+| `keywords.await` | `await` | `чекај` | 3.10+ | ⬜ | | |
+| `keywords.break` | `break` | `прекини` | 3.10+ | ⬜ | | |
+| `keywords.case` | `case` | `случај` | 3.10+ | ⬜ | | |
+| `keywords.class` | `class` | `класа` | 3.10+ | ⬜ | | |
+| `keywords.continue` | `continue` | `продолжи` | 3.10+ | ⬜ | | |
+| `keywords.def` | `def` | `дефинирај` | 3.10+ | ⬜ | | |
+| `keywords.del` | `del` | `избриши` | 3.10+ | ⬜ | | |
+| `keywords.elif` | `elif` | `инакуако` | 3.10+ | ⬜ | | |
+| `keywords.else` | `else` | `инаку` | 3.10+ | ⬜ | | |
+| `keywords.except` | `except` | `освен` | 3.10+ | ⬜ | | |
+| `keywords.except*` | `except*` | `освен_ѕвезда*` | 3.11+ | ⬜ | | |
+| `keywords.False` | `False` | `лажно` | 3.10+ | ⬜ | | |
+| `keywords.finally` | `finally` | `конечно` | 3.10+ | ⬜ | | |
+| `keywords.for` | `for` | `за` | 3.10+ | ⬜ | | |
+| `keywords.from` | `from` | `од` | 3.10+ | ⬜ | | |
+| `keywords.global` | `global` | `глобален` | 3.10+ | ⬜ | | |
+| `keywords.if` | `if` | `ако` | 3.10+ | ⬜ | | |
+| `keywords.import` | `import` | `увези` | 3.10+ | ⬜ | | |
+| `keywords.in` | `in` | `во` | 3.10+ | ⬜ | | |
+| `keywords.is` | `is` | `е` | 3.10+ | ⬜ | | |
+| `keywords.lambda` | `lambda` | `ламбда` | 3.10+ | ⬜ | | |
+| `keywords.lazy` | `lazy` | `одложен` | 3.15+ | ⬜ | | |
+| `keywords.match` | `match` | `совпаѓање` | 3.10+ | ⬜ | | |
+| `keywords.None` | `None` | `ништо` | 3.10+ | ⬜ | | |
+| `keywords.nonlocal` | `nonlocal` | `нелокален` | 3.10+ | ⬜ | | |
+| `keywords.not` | `not` | `не` | 3.10+ | ⬜ | | |
+| `keywords.or` | `or` | `или` | 3.10+ | ⬜ | | |
+| `keywords.pass` | `pass` | `премини` | 3.10+ | ⬜ | | |
+| `keywords.raise` | `raise` | `подигни` | 3.10+ | ⬜ | | |
+| `keywords.return` | `return` | `врати` | 3.10+ | ⬜ | | |
+| `keywords.True` | `True` | `вистина` | 3.10+ | ⬜ | | |
+| `keywords.try` | `try` | `обиди` | 3.10+ | ⬜ | | |
+| `keywords.type` | `type` | `типизирај` | 3.12+ | ⬜ | | |
+| `keywords.while` | `while` | `додека` | 3.10+ | ⬜ | | |
+| `keywords.with` | `with` | `со` | 3.10+ | ⬜ | | |
+| `keywords.yield` | `yield` | `произведи` | 3.10+ | ⬜ | | |
 
 ## Built-in Functions
 
 Python's built-in functions and types in Macedonian (76 terms).
 
-| Key | English | Macedonian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | -------------------------------- | ---------- | --------- | -------- |
-| `builtins.__import__` | `__import__` | `__увоз__` | 3.10+ | | |
-| `builtins.__lazy_import__` | `__lazy_import__` | `__одложенувоз__` | 3.15+ | | |
-| `builtins.abs` | `abs` | `апсолутна` | 3.10+ | | |
-| `builtins.aiter` | `aiter` | `аитер` | 3.10+ | | |
-| `builtins.all` | `all` | `сите` | 3.10+ | | |
-| `builtins.anext` | `anext` | `аследен` | 3.10+ | | |
-| `builtins.any` | `any` | `било` | 3.10+ | | |
-| `builtins.ascii` | `ascii` | `аскии` | 3.10+ | | |
-| `builtins.bin` | `bin` | `бинарен` | 3.10+ | | |
-| `builtins.bool` | `bool` | `булов` | 3.10+ | | |
-| `builtins.breakpoint` | `breakpoint` | `точканапрекин` | 3.10+ | | |
-| `builtins.bytearray` | `bytearray` | `низабајти` | 3.10+ | | |
-| `builtins.bytes` | `bytes` | `бајти` | 3.10+ | | |
-| `builtins.callable` | `callable` | `повиклив` | 3.10+ | | |
-| `builtins.chr` | `chr` | `знак` | 3.10+ | | |
-| `builtins.classmethod` | `classmethod` | `методнакласа` | 3.10+ | | |
-| `builtins.compile` | `compile` | `компилирај` | 3.10+ | | |
-| `builtins.complex` | `complex` | `комплексен` | 3.10+ | | |
-| `builtins.delattr` | `delattr` | `избришиатрибут` | 3.10+ | | |
-| `builtins.dict` | `dict` | `речник` | 3.10+ | | |
-| `builtins.dir` | `dir` | `директориум` | 3.10+ | | |
-| `builtins.divmod` | `divmod` | `делмод` | 3.10+ | | |
-| `builtins.ellipsis` | `ellipsis` | `елипса` | 3.10+ | | |
-| `builtins.enumerate` | `enumerate` | `наброј` | 3.10+ | | |
-| `builtins.eval` | `eval` | `евалуирај` | 3.10+ | | |
-| `builtins.exec` | `exec` | `изврши` | 3.10+ | | |
-| `builtins.filter` | `filter` | `филтрирај` | 3.10+ | | |
-| `builtins.float` | `float` | `децимален` | 3.10+ | | |
-| `builtins.format` | `format` | `формат` | 3.10+ | | |
-| `builtins.frozendict` | `frozendict` | `замрзнатречник` | 3.15+ | | |
-| `builtins.frozenset` | `frozenset` | `замрзнатомноже` | 3.10+ | | |
-| `builtins.getattr` | `getattr` | `земиатрибут` | 3.10+ | | |
-| `builtins.globals` | `globals` | `глобални` | 3.10+ | | |
-| `builtins.hasattr` | `hasattr` | `имаатрибут` | 3.10+ | | |
-| `builtins.hash` | `hash` | `хеш` | 3.10+ | | |
-| `builtins.help` | `help` | `помош` | 3.10+ | | |
-| `builtins.hex` | `hex` | `хексадецимален` | 3.10+ | | |
-| `builtins.id` | `id` | `идентификатор` | 3.10+ | | |
-| `builtins.input` | `input` | `внес` | 3.10+ | | |
-| `builtins.int` | `int` | `целброј` | 3.10+ | | |
-| `builtins.isinstance` | `isinstance` | `еинстанца` | 3.10+ | | |
-| `builtins.issubclass` | `issubclass` | `еподкласа` | 3.10+ | | |
-| `builtins.iter` | `iter` | `итератор` | 3.10+ | | |
-| `builtins.len` | `len` | `должина` | 3.10+ | | |
-| `builtins.list` | `list` | `листа` | 3.10+ | | |
-| `builtins.locals` | `locals` | `локални` | 3.10+ | | |
-| `builtins.map` | `map` | `мапирај` | 3.10+ | | |
-| `builtins.max` | `max` | `максимум` | 3.10+ | | |
-| `builtins.memoryview` | `memoryview` | `погледнамеморија` | 3.10+ | | |
-| `builtins.min` | `min` | `минимум` | 3.10+ | | |
-| `builtins.next` | `next` | `следен` | 3.10+ | | |
-| `builtins.notimplemented` | `notimplemented` | `неимплементирано` | 3.10+ | | |
-| `builtins.object` | `object` | `објект` | 3.10+ | | |
-| `builtins.oct` | `oct` | `октален` | 3.10+ | | |
-| `builtins.open` | `open` | `отвори` | 3.10+ | | |
-| `builtins.ord` | `ord` | `реденброј` | 3.10+ | | |
-| `builtins.pow` | `pow` | `степен` | 3.10+ | | |
-| `builtins.print` | `print` | `печати` | 3.10+ | | |
-| `builtins.property` | `property` | `својство` | 3.10+ | | |
-| `builtins.range` | `range` | `опсег` | 3.10+ | | |
-| `builtins.repr` | `repr` | `претстави` | 3.10+ | | |
-| `builtins.reversed` | `reversed` | `обратен` | 3.10+ | | |
-| `builtins.round` | `round` | `заокружи` | 3.10+ | | |
-| `builtins.sentinel` | `sentinel` | `маркер` | 3.15+ | | |
-| `builtins.set` | `set` | `множество` | 3.10+ | | |
-| `builtins.setattr` | `setattr` | `поставиатрибут` | 3.10+ | | |
-| `builtins.slice` | `slice` | `исечок` | 3.10+ | | |
-| `builtins.sorted` | `sorted` | `подредено` | 3.10+ | | |
-| `builtins.staticmethod` | `staticmethod` | `статичкиметод` | 3.10+ | | |
-| `builtins.str` | `str` | `текст` | 3.10+ | | |
-| `builtins.sum` | `sum` | `збир` | 3.10+ | | |
-| `builtins.super` | `super` | `надкласа` | 3.10+ | | |
-| `builtins.tuple` | `tuple` | `торка` | 3.10+ | | |
-| `builtins.type` | `type` | `тип` | 3.10+ | | |
-| `builtins.vars` | `vars` | `променливи` | 3.10+ | | |
-| `builtins.zip` | `zip` | `спои` | 3.10+ | | |
+| Key | English | Macedonian · 0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | -------------------------------- | ---------- | -------- | --------- | -------- |
+| `builtins.__import__` | `__import__` | `__увоз__` | 3.10+ | ⬜ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__одложенувоз__` | 3.15+ | ⬜ | | |
+| `builtins.abs` | `abs` | `апсолутна` | 3.10+ | ⬜ | | |
+| `builtins.aiter` | `aiter` | `аитер` | 3.10+ | ⬜ | | |
+| `builtins.all` | `all` | `сите` | 3.10+ | ⬜ | | |
+| `builtins.anext` | `anext` | `аследен` | 3.10+ | ⬜ | | |
+| `builtins.any` | `any` | `било` | 3.10+ | ⬜ | | |
+| `builtins.ascii` | `ascii` | `аскии` | 3.10+ | ⬜ | | |
+| `builtins.bin` | `bin` | `бинарен` | 3.10+ | ⬜ | | |
+| `builtins.bool` | `bool` | `булов` | 3.10+ | ⬜ | | |
+| `builtins.breakpoint` | `breakpoint` | `точканапрекин` | 3.10+ | ⬜ | | |
+| `builtins.bytearray` | `bytearray` | `низабајти` | 3.10+ | ⬜ | | |
+| `builtins.bytes` | `bytes` | `бајти` | 3.10+ | ⬜ | | |
+| `builtins.callable` | `callable` | `повиклив` | 3.10+ | ⬜ | | |
+| `builtins.chr` | `chr` | `знак` | 3.10+ | ⬜ | | |
+| `builtins.classmethod` | `classmethod` | `методнакласа` | 3.10+ | ⬜ | | |
+| `builtins.compile` | `compile` | `компилирај` | 3.10+ | ⬜ | | |
+| `builtins.complex` | `complex` | `комплексен` | 3.10+ | ⬜ | | |
+| `builtins.delattr` | `delattr` | `избришиатрибут` | 3.10+ | ⬜ | | |
+| `builtins.dict` | `dict` | `речник` | 3.10+ | ⬜ | | |
+| `builtins.dir` | `dir` | `директориум` | 3.10+ | ⬜ | | |
+| `builtins.divmod` | `divmod` | `делмод` | 3.10+ | ⬜ | | |
+| `builtins.ellipsis` | `ellipsis` | `елипса` | 3.10+ | ⬜ | | |
+| `builtins.enumerate` | `enumerate` | `наброј` | 3.10+ | ⬜ | | |
+| `builtins.eval` | `eval` | `евалуирај` | 3.10+ | ⬜ | | |
+| `builtins.exec` | `exec` | `изврши` | 3.10+ | ⬜ | | |
+| `builtins.filter` | `filter` | `филтрирај` | 3.10+ | ⬜ | | |
+| `builtins.float` | `float` | `децимален` | 3.10+ | ⬜ | | |
+| `builtins.format` | `format` | `формат` | 3.10+ | ⬜ | | |
+| `builtins.frozendict` | `frozendict` | `замрзнатречник` | 3.15+ | ⬜ | | |
+| `builtins.frozenset` | `frozenset` | `замрзнатомноже` | 3.10+ | ⬜ | | |
+| `builtins.getattr` | `getattr` | `земиатрибут` | 3.10+ | ⬜ | | |
+| `builtins.globals` | `globals` | `глобални` | 3.10+ | ⬜ | | |
+| `builtins.hasattr` | `hasattr` | `имаатрибут` | 3.10+ | ⬜ | | |
+| `builtins.hash` | `hash` | `хеш` | 3.10+ | ⬜ | | |
+| `builtins.help` | `help` | `помош` | 3.10+ | ⬜ | | |
+| `builtins.hex` | `hex` | `хексадецимален` | 3.10+ | ⬜ | | |
+| `builtins.id` | `id` | `идентификатор` | 3.10+ | ⬜ | | |
+| `builtins.input` | `input` | `внес` | 3.10+ | ⬜ | | |
+| `builtins.int` | `int` | `целброј` | 3.10+ | ⬜ | | |
+| `builtins.isinstance` | `isinstance` | `еинстанца` | 3.10+ | ⬜ | | |
+| `builtins.issubclass` | `issubclass` | `еподкласа` | 3.10+ | ⬜ | | |
+| `builtins.iter` | `iter` | `итератор` | 3.10+ | ⬜ | | |
+| `builtins.len` | `len` | `должина` | 3.10+ | ⬜ | | |
+| `builtins.list` | `list` | `листа` | 3.10+ | ⬜ | | |
+| `builtins.locals` | `locals` | `локални` | 3.10+ | ⬜ | | |
+| `builtins.map` | `map` | `мапирај` | 3.10+ | ⬜ | | |
+| `builtins.max` | `max` | `максимум` | 3.10+ | ⬜ | | |
+| `builtins.memoryview` | `memoryview` | `погледнамеморија` | 3.10+ | ⬜ | | |
+| `builtins.min` | `min` | `минимум` | 3.10+ | ⬜ | | |
+| `builtins.next` | `next` | `следен` | 3.10+ | ⬜ | | |
+| `builtins.notimplemented` | `notimplemented` | `неимплементирано` | 3.10+ | ⬜ | | |
+| `builtins.object` | `object` | `објект` | 3.10+ | ⬜ | | |
+| `builtins.oct` | `oct` | `октален` | 3.10+ | ⬜ | | |
+| `builtins.open` | `open` | `отвори` | 3.10+ | ⬜ | | |
+| `builtins.ord` | `ord` | `реденброј` | 3.10+ | ⬜ | | |
+| `builtins.pow` | `pow` | `степен` | 3.10+ | ⬜ | | |
+| `builtins.print` | `print` | `печати` | 3.10+ | ⬜ | | |
+| `builtins.property` | `property` | `својство` | 3.10+ | ⬜ | | |
+| `builtins.range` | `range` | `опсег` | 3.10+ | ⬜ | | |
+| `builtins.repr` | `repr` | `претстави` | 3.10+ | ⬜ | | |
+| `builtins.reversed` | `reversed` | `обратен` | 3.10+ | ⬜ | | |
+| `builtins.round` | `round` | `заокружи` | 3.10+ | ⬜ | | |
+| `builtins.sentinel` | `sentinel` | `маркер` | 3.15+ | ⬜ | | |
+| `builtins.set` | `set` | `множество` | 3.10+ | ⬜ | | |
+| `builtins.setattr` | `setattr` | `поставиатрибут` | 3.10+ | ⬜ | | |
+| `builtins.slice` | `slice` | `исечок` | 3.10+ | ⬜ | | |
+| `builtins.sorted` | `sorted` | `подредено` | 3.10+ | ⬜ | | |
+| `builtins.staticmethod` | `staticmethod` | `статичкиметод` | 3.10+ | ⬜ | | |
+| `builtins.str` | `str` | `текст` | 3.10+ | ⬜ | | |
+| `builtins.sum` | `sum` | `збир` | 3.10+ | ⬜ | | |
+| `builtins.super` | `super` | `надкласа` | 3.10+ | ⬜ | | |
+| `builtins.tuple` | `tuple` | `торка` | 3.10+ | ⬜ | | |
+| `builtins.type` | `type` | `тип` | 3.10+ | ⬜ | | |
+| `builtins.vars` | `vars` | `променливи` | 3.10+ | ⬜ | | |
+| `builtins.zip` | `zip` | `спои` | 3.10+ | ⬜ | | |
 
 ## Exceptions
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Macedonian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | -------------------------------- | ---------- | --------- | -------- |
-| `exceptions.arithmeticerror` | `arithmeticerror` | `аритметичкагрешка` | 3.10+ | | |
-| `exceptions.assertionerror` | `assertionerror` | `грешканатврдење` | 3.10+ | | |
-| `exceptions.attributeerror` | `attributeerror` | `грешканаатрибут` | 3.10+ | | |
-| `exceptions.baseexception` | `baseexception` | `основенисклучок` | 3.10+ | | |
-| `exceptions.baseexceptiongroup` | `baseexceptiongroup` | `основенисклучокгрупа` | 3.11+ | | |
-| `exceptions.blockingioerror` | `blockingioerror` | `грешканаблокирачковнес` | 3.10+ | | |
-| `exceptions.brokenpipeerror` | `brokenpipeerror` | `грешканасчуканцевка` | 3.10+ | | |
-| `exceptions.buffererror` | `buffererror` | `грешканабафер` | 3.10+ | | |
-| `exceptions.byteswarning` | `byteswarning` | `предупредувањезабајти` | 3.10+ | | |
-| `exceptions.childprocesserror` | `childprocesserror` | `грешканадетскипроцес` | 3.10+ | | |
-| `exceptions.connectionabortederror` | `connectionabortederror` | `прекинатаврска` | 3.10+ | | |
-| `exceptions.connectionerror` | `connectionerror` | `грешканаврска` | 3.10+ | | |
-| `exceptions.connectionrefusederror` | `connectionrefusederror` | `одбиенаврска` | 3.10+ | | |
-| `exceptions.connectionreseterror` | `connectionreseterror` | `ресетиранаврска` | 3.10+ | | |
-| `exceptions.deprecationwarning` | `deprecationwarning` | `предупредувањезазастареност` | 3.10+ | | |
-| `exceptions.encodingwarning` | `encodingwarning` | `предупредувањезакодирање` | 3.10+ | | |
-| `exceptions.environmenterror` | `environmenterror` | `грешканаоколина` | 3.10+ | | |
-| `exceptions.eoferror` | `eoferror` | `грешканакрајнадатотека` | 3.10+ | | |
-| `exceptions.exception` | `exception` | `исклучок` | 3.10+ | | |
-| `exceptions.exceptiongroup` | `exceptiongroup` | `исклучокгрупа` | 3.11+ | | |
-| `exceptions.fileexistserror` | `fileexistserror` | `датотекапостои` | 3.10+ | | |
-| `exceptions.filenotfounderror` | `filenotfounderror` | `датотеканенајдена` | 3.10+ | | |
-| `exceptions.floatingpointerror` | `floatingpointerror` | `грешканадецималнаточка` | 3.10+ | | |
-| `exceptions.futurewarning` | `futurewarning` | `предупредувањезаидно` | 3.10+ | | |
-| `exceptions.generatorexit` | `generatorexit` | `излезнагенератор` | 3.10+ | | |
-| `exceptions.importcycleerror` | `importcycleerror` | `грешканакруженувоз` | 3.15+ | | |
-| `exceptions.importerror` | `importerror` | `грешканаувоз` | 3.10+ | | |
-| `exceptions.importwarning` | `importwarning` | `предупредувањезаувоз` | 3.10+ | | |
-| `exceptions.indentationerror` | `indentationerror` | `грешканавовлекување` | 3.10+ | | |
-| `exceptions.indexerror` | `indexerror` | `грешканаиндекс` | 3.10+ | | |
-| `exceptions.interruptederror` | `interruptederror` | `грешканапрекин` | 3.10+ | | |
-| `exceptions.ioerror` | `ioerror` | `грешканавлезизлез` | 3.10+ | | |
-| `exceptions.isadirectoryerror` | `isadirectoryerror` | `грешкаедиректориум` | 3.10+ | | |
-| `exceptions.keyboardinterrupt` | `keyboardinterrupt` | `прекиноднатипковница` | 3.10+ | | |
-| `exceptions.keyerror` | `keyerror` | `грешканаклуч` | 3.10+ | | |
-| `exceptions.lookuperror` | `lookuperror` | `грешканапребарување` | 3.10+ | | |
-| `exceptions.memoryerror` | `memoryerror` | `грешканамеморија` | 3.10+ | | |
-| `exceptions.modulenotfounderror` | `modulenotfounderror` | `модулненајден` | 3.10+ | | |
-| `exceptions.nameerror` | `nameerror` | `грешканаиме` | 3.10+ | | |
-| `exceptions.notadirectoryerror` | `notadirectoryerror` | `грешканеедиректориум` | 3.10+ | | |
-| `exceptions.notimplementederror` | `notimplementederror` | `грешканеимплементирано` | 3.10+ | | |
-| `exceptions.oserror` | `oserror` | `грешканасистем` | 3.10+ | | |
-| `exceptions.overflowerror` | `overflowerror` | `грешканапреполнување` | 3.10+ | | |
-| `exceptions.pendingdeprecationwarning` | `pendingdeprecationwarning` | `предупредувањезачекачказастареност` | 3.10+ | | |
-| `exceptions.permissionerror` | `permissionerror` | `грешканадозвола` | 3.10+ | | |
-| `exceptions.processlookuperror` | `processlookuperror` | `грешканапребарувањепроцес` | 3.10+ | | |
-| `exceptions.pythonfinalizationerror` | `pythonfinalizationerror` | `грешканафинализацијанапајтон` | 3.13+ | | |
-| `exceptions.recursionerror` | `recursionerror` | `грешканарекурзија` | 3.10+ | | |
-| `exceptions.referenceerror` | `referenceerror` | `грешканареференца` | 3.10+ | | |
-| `exceptions.resourcewarning` | `resourcewarning` | `предупредувањезаресурс` | 3.10+ | | |
-| `exceptions.runtimeerror` | `runtimeerror` | `грешканаизвршување` | 3.10+ | | |
-| `exceptions.runtimewarning` | `runtimewarning` | `предупредувањезаизвршување` | 3.10+ | | |
-| `exceptions.stopasynciteration` | `stopasynciteration` | `запрасинхитерација` | 3.10+ | | |
-| `exceptions.stopiteration` | `stopiteration` | `заприитерација` | 3.10+ | | |
-| `exceptions.syntaxerror` | `syntaxerror` | `синтаксичкагрешка` | 3.10+ | | |
-| `exceptions.syntaxwarning` | `syntaxwarning` | `синтаксичкопредупредување` | 3.10+ | | |
-| `exceptions.systemerror` | `systemerror` | `системскагрешка` | 3.10+ | | |
-| `exceptions.systemexit` | `systemexit` | `излезодсистем` | 3.10+ | | |
-| `exceptions.taberror` | `taberror` | `грешканатабулатор` | 3.10+ | | |
-| `exceptions.timeouterror` | `timeouterror` | `грешканаистекувањевреме` | 3.10+ | | |
-| `exceptions.typeerror` | `typeerror` | `грешканатип` | 3.10+ | | |
-| `exceptions.unboundlocalerror` | `unboundlocalerror` | `неврзаналокалнагрешка` | 3.10+ | | |
-| `exceptions.unicodedecodeerror` | `unicodedecodeerror` | `грешканауникоддекодирање` | 3.10+ | | |
-| `exceptions.unicodeencodeerror` | `unicodeencodeerror` | `грешканауникодкодирање` | 3.10+ | | |
-| `exceptions.unicodeerror` | `unicodeerror` | `грешканауникод` | 3.10+ | | |
-| `exceptions.unicodetranslateerror` | `unicodetranslateerror` | `грешканауникодпреведување` | 3.10+ | | |
-| `exceptions.unicodewarning` | `unicodewarning` | `предупредувањезауникод` | 3.10+ | | |
-| `exceptions.userwarning` | `userwarning` | `кориснипредупредување` | 3.10+ | | |
-| `exceptions.valueerror` | `valueerror` | `грешканавредност` | 3.10+ | | |
-| `exceptions.warning` | `warning` | `предупредување` | 3.10+ | | |
-| `exceptions.zerodivisionerror` | `zerodivisionerror` | `грешканаделењесонула` | 3.10+ | | |
+| Key | English | Macedonian · 0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | -------------------------------- | ---------- | -------- | --------- | -------- |
+| `exceptions.arithmeticerror` | `arithmeticerror` | `аритметичкагрешка` | 3.10+ | ⬜ | | |
+| `exceptions.assertionerror` | `assertionerror` | `грешканатврдење` | 3.10+ | ⬜ | | |
+| `exceptions.attributeerror` | `attributeerror` | `грешканаатрибут` | 3.10+ | ⬜ | | |
+| `exceptions.baseexception` | `baseexception` | `основенисклучок` | 3.10+ | ⬜ | | |
+| `exceptions.baseexceptiongroup` | `baseexceptiongroup` | `основенисклучокгрупа` | 3.11+ | ⬜ | | |
+| `exceptions.blockingioerror` | `blockingioerror` | `грешканаблокирачковнес` | 3.10+ | ⬜ | | |
+| `exceptions.brokenpipeerror` | `brokenpipeerror` | `грешканасчуканцевка` | 3.10+ | ⬜ | | |
+| `exceptions.buffererror` | `buffererror` | `грешканабафер` | 3.10+ | ⬜ | | |
+| `exceptions.byteswarning` | `byteswarning` | `предупредувањезабајти` | 3.10+ | ⬜ | | |
+| `exceptions.childprocesserror` | `childprocesserror` | `грешканадетскипроцес` | 3.10+ | ⬜ | | |
+| `exceptions.connectionabortederror` | `connectionabortederror` | `прекинатаврска` | 3.10+ | ⬜ | | |
+| `exceptions.connectionerror` | `connectionerror` | `грешканаврска` | 3.10+ | ⬜ | | |
+| `exceptions.connectionrefusederror` | `connectionrefusederror` | `одбиенаврска` | 3.10+ | ⬜ | | |
+| `exceptions.connectionreseterror` | `connectionreseterror` | `ресетиранаврска` | 3.10+ | ⬜ | | |
+| `exceptions.deprecationwarning` | `deprecationwarning` | `предупредувањезазастареност` | 3.10+ | ⬜ | | |
+| `exceptions.encodingwarning` | `encodingwarning` | `предупредувањезакодирање` | 3.10+ | ⬜ | | |
+| `exceptions.environmenterror` | `environmenterror` | `грешканаоколина` | 3.10+ | ⬜ | | |
+| `exceptions.eoferror` | `eoferror` | `грешканакрајнадатотека` | 3.10+ | ⬜ | | |
+| `exceptions.exception` | `exception` | `исклучок` | 3.10+ | ⬜ | | |
+| `exceptions.exceptiongroup` | `exceptiongroup` | `исклучокгрупа` | 3.11+ | ⬜ | | |
+| `exceptions.fileexistserror` | `fileexistserror` | `датотекапостои` | 3.10+ | ⬜ | | |
+| `exceptions.filenotfounderror` | `filenotfounderror` | `датотеканенајдена` | 3.10+ | ⬜ | | |
+| `exceptions.floatingpointerror` | `floatingpointerror` | `грешканадецималнаточка` | 3.10+ | ⬜ | | |
+| `exceptions.futurewarning` | `futurewarning` | `предупредувањезаидно` | 3.10+ | ⬜ | | |
+| `exceptions.generatorexit` | `generatorexit` | `излезнагенератор` | 3.10+ | ⬜ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `грешканакруженувоз` | 3.15+ | ⬜ | | |
+| `exceptions.importerror` | `importerror` | `грешканаувоз` | 3.10+ | ⬜ | | |
+| `exceptions.importwarning` | `importwarning` | `предупредувањезаувоз` | 3.10+ | ⬜ | | |
+| `exceptions.indentationerror` | `indentationerror` | `грешканавовлекување` | 3.10+ | ⬜ | | |
+| `exceptions.indexerror` | `indexerror` | `грешканаиндекс` | 3.10+ | ⬜ | | |
+| `exceptions.interruptederror` | `interruptederror` | `грешканапрекин` | 3.10+ | ⬜ | | |
+| `exceptions.ioerror` | `ioerror` | `грешканавлезизлез` | 3.10+ | ⬜ | | |
+| `exceptions.isadirectoryerror` | `isadirectoryerror` | `грешкаедиректориум` | 3.10+ | ⬜ | | |
+| `exceptions.keyboardinterrupt` | `keyboardinterrupt` | `прекиноднатипковница` | 3.10+ | ⬜ | | |
+| `exceptions.keyerror` | `keyerror` | `грешканаклуч` | 3.10+ | ⬜ | | |
+| `exceptions.lookuperror` | `lookuperror` | `грешканапребарување` | 3.10+ | ⬜ | | |
+| `exceptions.memoryerror` | `memoryerror` | `грешканамеморија` | 3.10+ | ⬜ | | |
+| `exceptions.modulenotfounderror` | `modulenotfounderror` | `модулненајден` | 3.10+ | ⬜ | | |
+| `exceptions.nameerror` | `nameerror` | `грешканаиме` | 3.10+ | ⬜ | | |
+| `exceptions.notadirectoryerror` | `notadirectoryerror` | `грешканеедиректориум` | 3.10+ | ⬜ | | |
+| `exceptions.notimplementederror` | `notimplementederror` | `грешканеимплементирано` | 3.10+ | ⬜ | | |
+| `exceptions.oserror` | `oserror` | `грешканасистем` | 3.10+ | ⬜ | | |
+| `exceptions.overflowerror` | `overflowerror` | `грешканапреполнување` | 3.10+ | ⬜ | | |
+| `exceptions.pendingdeprecationwarning` | `pendingdeprecationwarning` | `предупредувањезачекачказастареност` | 3.10+ | ⬜ | | |
+| `exceptions.permissionerror` | `permissionerror` | `грешканадозвола` | 3.10+ | ⬜ | | |
+| `exceptions.processlookuperror` | `processlookuperror` | `грешканапребарувањепроцес` | 3.10+ | ⬜ | | |
+| `exceptions.pythonfinalizationerror` | `pythonfinalizationerror` | `грешканафинализацијанапајтон` | 3.13+ | ⬜ | | |
+| `exceptions.recursionerror` | `recursionerror` | `грешканарекурзија` | 3.10+ | ⬜ | | |
+| `exceptions.referenceerror` | `referenceerror` | `грешканареференца` | 3.10+ | ⬜ | | |
+| `exceptions.resourcewarning` | `resourcewarning` | `предупредувањезаресурс` | 3.10+ | ⬜ | | |
+| `exceptions.runtimeerror` | `runtimeerror` | `грешканаизвршување` | 3.10+ | ⬜ | | |
+| `exceptions.runtimewarning` | `runtimewarning` | `предупредувањезаизвршување` | 3.10+ | ⬜ | | |
+| `exceptions.stopasynciteration` | `stopasynciteration` | `запрасинхитерација` | 3.10+ | ⬜ | | |
+| `exceptions.stopiteration` | `stopiteration` | `заприитерација` | 3.10+ | ⬜ | | |
+| `exceptions.syntaxerror` | `syntaxerror` | `синтаксичкагрешка` | 3.10+ | ⬜ | | |
+| `exceptions.syntaxwarning` | `syntaxwarning` | `синтаксичкопредупредување` | 3.10+ | ⬜ | | |
+| `exceptions.systemerror` | `systemerror` | `системскагрешка` | 3.10+ | ⬜ | | |
+| `exceptions.systemexit` | `systemexit` | `излезодсистем` | 3.10+ | ⬜ | | |
+| `exceptions.taberror` | `taberror` | `грешканатабулатор` | 3.10+ | ⬜ | | |
+| `exceptions.timeouterror` | `timeouterror` | `грешканаистекувањевреме` | 3.10+ | ⬜ | | |
+| `exceptions.typeerror` | `typeerror` | `грешканатип` | 3.10+ | ⬜ | | |
+| `exceptions.unboundlocalerror` | `unboundlocalerror` | `неврзаналокалнагрешка` | 3.10+ | ⬜ | | |
+| `exceptions.unicodedecodeerror` | `unicodedecodeerror` | `грешканауникоддекодирање` | 3.10+ | ⬜ | | |
+| `exceptions.unicodeencodeerror` | `unicodeencodeerror` | `грешканауникодкодирање` | 3.10+ | ⬜ | | |
+| `exceptions.unicodeerror` | `unicodeerror` | `грешканауникод` | 3.10+ | ⬜ | | |
+| `exceptions.unicodetranslateerror` | `unicodetranslateerror` | `грешканауникодпреведување` | 3.10+ | ⬜ | | |
+| `exceptions.unicodewarning` | `unicodewarning` | `предупредувањезауникод` | 3.10+ | ⬜ | | |
+| `exceptions.userwarning` | `userwarning` | `кориснипредупредување` | 3.10+ | ⬜ | | |
+| `exceptions.valueerror` | `valueerror` | `грешканавредност` | 3.10+ | ⬜ | | |
+| `exceptions.warning` | `warning` | `предупредување` | 3.10+ | ⬜ | | |
+| `exceptions.zerodivisionerror` | `zerodivisionerror` | `грешканаделењесонула` | 3.10+ | ⬜ | | |
 
 ## Reserved Words
 
@@ -273,10 +299,10 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Macedonian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | -------------------------------- | ---------- | --------- | -------- |
-| `implicit_params.cls` | `cls` | `себекласа` | 3.10+ | | |
-| `implicit_params.self` | `self` | `себе` | 3.10+ | | |
+| Key | English | Macedonian · 0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | -------------------------------- | ---------- | -------- | --------- | -------- |
+| `implicit_params.cls` | `cls` | `себекласа` | 3.10+ | ⬜ | | |
+| `implicit_params.self` | `self` | `себе` | 3.10+ | ⬜ | | |
 
 ## Example Code
 
@@ -345,11 +371,9 @@ review; they often matter more than any single word.
 1. Copy this file to `reviews/mk/mk-<your-github-username>.md` in the
    [in-your-language repository](https://github.com/legesher/in-your-language). The username in the name must be the
    account that opens the pull request.
-2. For each term you have an opinion on: `✓` in Comments endorses the current word; `Keep` plus a
-   note endorses it with a recorded limitation; a word in Suggested plus your reasoning in Comments
-   offers another word, which adds an option and never replaces the current one. Leave the other
-   rows untouched, and leave the first line of the file and the Key, English, current-word and
-   Applies to columns as they are: the importer reads them.
+2. Give every row one tag in its Response column (the tags are listed at the top of this file), fill
+   in Suggested and Comments where the tag asks for them, and leave the first line of the file and
+   the Key, English, current-word and Applies to columns as they are: the importer reads them.
 3. Fill in "About you", tick the Required boxes under "Before you submit", and open a pull request
    with one language per pull request. Sign your commits off (`git commit -s`).
 4. A second review of the same pack version updates your existing file. After a pack version bump,

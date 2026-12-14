@@ -97,7 +97,13 @@ history.
 
 It names every failing row by its key (an edited current word, an invalid or
 colliding suggestion) and every file-level problem (an unticked box, a file
-name that is not the author's, a pin that does not exist).
+name that is not the author's, a pin that does not exist). A review copied
+from a format 2 template (`format=2` on its first line) also fails while any
+row still reads `⬜` or is missing, naming each by key and line, and on a
+Response tag that is unknown or lacks what it asks for (`prefer another`
+without a word in Suggested, `endorse + note`, `flag` or `unsure` without
+Comments). A format 1 review is read against its own format 1 template, where
+an untouched row is no opinion.
 Rows marked `version-tier` are warnings: a spelling that needs a newer Python
 than the row's earliest version (a Sinhala joiner needs 3.13, say), which the
 pack would also need in a form the earlier versions can read. The pack

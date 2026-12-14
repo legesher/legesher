@@ -1,19 +1,45 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-ca pack_version=0.0.4 python=3.15 code=ca bcp47=ca digest=10c4b0a6b0d7 -->
+<!-- legesher-review-template format=2 pack=legesher-i18n-python-ca pack_version=0.0.4 python=3.15 code=ca bcp47=ca digest=10c4b0a6b0d7 -->
 # Catalan (Català) · legesher-i18n-python-ca 0.0.4 · Python 3.15
 
-![Legesher](https://img.shields.io/badge/Legesher-ca-blue?style=for-the-badge&logo=python&logoColor=white)
-![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
+![legesher-i18n-python-ca 0.0.4](https://img.shields.io/badge/legesher--i18n--python--ca-0.0.4-blue?style=for-the-badge)
+![Python 3.10 to 3.15](https://img.shields.io/badge/Python-3.10_to_3.15-blue?style=for-the-badge&logo=python&logoColor=white)
+![Script: Latin](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
+![Status: Experimental](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
 
-> Write Python code in Catalan. This guide shows the Catalan words Legesher
-> understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-ca` 0.0.4.
+Write Python code in Catalan. This file lists the Catalan words Legesher understands for Python's
+keywords, built-in functions, exceptions and reserved words, as shipped in `legesher-i18n-python-ca`
+0.0.4. It is also the review template for that pack: to review it, work down this list
+and tick each box as you go.
 
-This file is also the review template for this pack. To review it, copy this file to
-`reviews/ca/ca-<your-github-username>.md` in the
-[in-your-language repository](https://github.com/legesher/in-your-language), fill in the Suggested and
-Comments columns for the terms you want to review, and open a pull request. Untouched rows
-mean "no opinion". The full guide is
+- [ ] Copy this file to `reviews/ca/ca-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
+- [ ] Fill in [About you](#about-you).
+- [ ] Answer every row of [Keywords](#keywords) (40 rows).
+- [ ] Answer every row of [Built-in Functions](#built-in-functions) (76 rows).
+- [ ] Answer every row of [Exceptions](#exceptions) (71 rows).
+- [ ] Answer every row of [Reserved Words](#reserved-words) (2 rows).
+- [ ] Tick the Required boxes in [Before you submit](#before-you-submit).
+- [ ] Choose one answer on the "Credit me as" line in [Before you submit](#before-you-submit).
+- [ ] Open a pull request for this one language, with signed-off commits (`git commit -s`).
+
+To answer a row, replace the ⬜ in its Response column with one tag about the word already in
+the pack. Every row needs one tag, and the review check fails while any row still shows ⬜.
+
+| Tag | It means | Also fill in |
+| --- | -------- | ------------ |
+| 🟢 endorse | I would teach this word as it is. | Comments: optional |
+| 🟡 endorse + note | I would teach it, with a limit. | Comments: the limit |
+| 🔵 prefer another | I would teach a different word. | Suggested: that word |
+| 🔴 flag | Wrong meaning, harmful or wrong register. | Comments: why |
+| ⚪ unsure | I don't know this one well enough. | Comments: why |
+| ⬜ | Not answered yet. Every row starts this way. | Replace it with one tag |
+
+The word alone works too (`endorse`, `prefer another`), and so does the sign alone. Suggested is open
+on every row, so you can endorse the current word and still offer another one there.
+A word in Suggested adds an option and never replaces the current one. Prefer the shortest word that
+still reads naturally, because people type it often. When an idea needs a phrase, put the short word
+in Suggested and the full phrase in Comments, the way Python shortens "else if" to `elif`. Comments
+can also carry hashtags such as `#established`, `#loanword`, `#transliteration`, `#coinage`,
+`#region` or `#register`. The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
 The words shown are the Python 3.15 view of this pack, its newest version file.
@@ -63,209 +89,209 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Catalan (40 terms).
 
-| Key | English | Catalan · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ----------------------------- | ---------- | --------- | -------- |
-| `keywords.and` | `and` | `i` | 3.10+ | | |
-| `keywords.as` | `as` | `com` | 3.10+ | | |
-| `keywords.assert` | `assert` | `afirmar` | 3.10+ | | |
-| `keywords.async` | `async` | `asincron` | 3.10+ | | |
-| `keywords.await` | `await` | `esperar` | 3.10+ | | |
-| `keywords.break` | `break` | `trencar` | 3.10+ | | |
-| `keywords.case` | `case` | `cas` | 3.10+ | | |
-| `keywords.class` | `class` | `classe` | 3.10+ | | |
-| `keywords.continue` | `continue` | `continuar` | 3.10+ | | |
-| `keywords.def` | `def` | `definir` | 3.10+ | | |
-| `keywords.del` | `del` | `eliminar` | 3.10+ | | |
-| `keywords.elif` | `elif` | `sinosi` | 3.10+ | | |
-| `keywords.else` | `else` | `sino` | 3.10+ | | |
-| `keywords.except` | `except` | `excepte` | 3.10+ | | |
-| `keywords.except*` | `except*` | `excepte*` | 3.11+ | | |
-| `keywords.False` | `False` | `Fals` | 3.10+ | | |
-| `keywords.finally` | `finally` | `finalment` | 3.10+ | | |
-| `keywords.for` | `for` | `per` | 3.10+ | | |
-| `keywords.from` | `from` | `de` | 3.10+ | | |
-| `keywords.global` | `global` | `global_` | 3.10+ | | |
-| `keywords.if` | `if` | `si` | 3.10+ | | |
-| `keywords.import` | `import` | `importar` | 3.10+ | | |
-| `keywords.in` | `in` | `en` | 3.10+ | | |
-| `keywords.is` | `is` | `es` | 3.10+ | | |
-| `keywords.lambda` | `lambda` | `lambda_` | 3.10+ | | |
-| `keywords.lazy` | `lazy` | `ajornat` | 3.15+ | | |
-| `keywords.match` | `match` | `coincidencia` | 3.10+ | | |
-| `keywords.None` | `None` | `Cap` | 3.10+ | | |
-| `keywords.nonlocal` | `nonlocal` | `nolocal` | 3.10+ | | |
-| `keywords.not` | `not` | `no` | 3.10+ | | |
-| `keywords.or` | `or` | `o` | 3.10+ | | |
-| `keywords.pass` | `pass` | `passar` | 3.10+ | | |
-| `keywords.raise` | `raise` | `llençar` | 3.10+ | | |
-| `keywords.return` | `return` | `retornar` | 3.10+ | | |
-| `keywords.True` | `True` | `Cert` | 3.10+ | | |
-| `keywords.try` | `try` | `intentar` | 3.10+ | | |
-| `keywords.type` | `type` | `tipus_` | 3.12+ | | |
-| `keywords.while` | `while` | `mentre` | 3.10+ | | |
-| `keywords.with` | `with` | `amb` | 3.10+ | | |
-| `keywords.yield` | `yield` | `cedir` | 3.10+ | | |
+| Key | English | Catalan · 0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ----------------------------- | ---------- | -------- | --------- | -------- |
+| `keywords.and` | `and` | `i` | 3.10+ | ⬜ | | |
+| `keywords.as` | `as` | `com` | 3.10+ | ⬜ | | |
+| `keywords.assert` | `assert` | `afirmar` | 3.10+ | ⬜ | | |
+| `keywords.async` | `async` | `asincron` | 3.10+ | ⬜ | | |
+| `keywords.await` | `await` | `esperar` | 3.10+ | ⬜ | | |
+| `keywords.break` | `break` | `trencar` | 3.10+ | ⬜ | | |
+| `keywords.case` | `case` | `cas` | 3.10+ | ⬜ | | |
+| `keywords.class` | `class` | `classe` | 3.10+ | ⬜ | | |
+| `keywords.continue` | `continue` | `continuar` | 3.10+ | ⬜ | | |
+| `keywords.def` | `def` | `definir` | 3.10+ | ⬜ | | |
+| `keywords.del` | `del` | `eliminar` | 3.10+ | ⬜ | | |
+| `keywords.elif` | `elif` | `sinosi` | 3.10+ | ⬜ | | |
+| `keywords.else` | `else` | `sino` | 3.10+ | ⬜ | | |
+| `keywords.except` | `except` | `excepte` | 3.10+ | ⬜ | | |
+| `keywords.except*` | `except*` | `excepte*` | 3.11+ | ⬜ | | |
+| `keywords.False` | `False` | `Fals` | 3.10+ | ⬜ | | |
+| `keywords.finally` | `finally` | `finalment` | 3.10+ | ⬜ | | |
+| `keywords.for` | `for` | `per` | 3.10+ | ⬜ | | |
+| `keywords.from` | `from` | `de` | 3.10+ | ⬜ | | |
+| `keywords.global` | `global` | `global_` | 3.10+ | ⬜ | | |
+| `keywords.if` | `if` | `si` | 3.10+ | ⬜ | | |
+| `keywords.import` | `import` | `importar` | 3.10+ | ⬜ | | |
+| `keywords.in` | `in` | `en` | 3.10+ | ⬜ | | |
+| `keywords.is` | `is` | `es` | 3.10+ | ⬜ | | |
+| `keywords.lambda` | `lambda` | `lambda_` | 3.10+ | ⬜ | | |
+| `keywords.lazy` | `lazy` | `ajornat` | 3.15+ | ⬜ | | |
+| `keywords.match` | `match` | `coincidencia` | 3.10+ | ⬜ | | |
+| `keywords.None` | `None` | `Cap` | 3.10+ | ⬜ | | |
+| `keywords.nonlocal` | `nonlocal` | `nolocal` | 3.10+ | ⬜ | | |
+| `keywords.not` | `not` | `no` | 3.10+ | ⬜ | | |
+| `keywords.or` | `or` | `o` | 3.10+ | ⬜ | | |
+| `keywords.pass` | `pass` | `passar` | 3.10+ | ⬜ | | |
+| `keywords.raise` | `raise` | `llençar` | 3.10+ | ⬜ | | |
+| `keywords.return` | `return` | `retornar` | 3.10+ | ⬜ | | |
+| `keywords.True` | `True` | `Cert` | 3.10+ | ⬜ | | |
+| `keywords.try` | `try` | `intentar` | 3.10+ | ⬜ | | |
+| `keywords.type` | `type` | `tipus_` | 3.12+ | ⬜ | | |
+| `keywords.while` | `while` | `mentre` | 3.10+ | ⬜ | | |
+| `keywords.with` | `with` | `amb` | 3.10+ | ⬜ | | |
+| `keywords.yield` | `yield` | `cedir` | 3.10+ | ⬜ | | |
 
 ## Built-in Functions
 
 Python's built-in functions and types in Catalan (76 terms).
 
-| Key | English | Catalan · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ----------------------------- | ---------- | --------- | -------- |
-| `builtins.__import__` | `__import__` | `__importar__` | 3.10+ | | |
-| `builtins.__lazy_import__` | `__lazy_import__` | `__importarajornat__` | 3.15+ | | |
-| `builtins.abs` | `abs` | `absolut` | 3.10+ | | |
-| `builtins.aiter` | `aiter` | `aiterador` | 3.10+ | | |
-| `builtins.all` | `all` | `tots` | 3.10+ | | |
-| `builtins.anext` | `anext` | `aseguent` | 3.10+ | | |
-| `builtins.any` | `any` | `qualsevol` | 3.10+ | | |
-| `builtins.ascii` | `ascii` | `ascii_` | 3.10+ | | |
-| `builtins.bin` | `bin` | `binari` | 3.10+ | | |
-| `builtins.bool` | `bool` | `boolea` | 3.10+ | | |
-| `builtins.breakpoint` | `breakpoint` | `puntruptura` | 3.10+ | | |
-| `builtins.bytearray` | `bytearray` | `matriubytes` | 3.10+ | | |
-| `builtins.bytes` | `bytes` | `octets` | 3.10+ | | |
-| `builtins.callable` | `callable` | `cridable` | 3.10+ | | |
-| `builtins.chr` | `chr` | `caracter` | 3.10+ | | |
-| `builtins.classmethod` | `classmethod` | `metodeclasse` | 3.10+ | | |
-| `builtins.compile` | `compile` | `compilar` | 3.10+ | | |
-| `builtins.complex` | `complex` | `complexe` | 3.10+ | | |
-| `builtins.delattr` | `delattr` | `eliminatribut` | 3.10+ | | |
-| `builtins.dict` | `dict` | `diccionari` | 3.10+ | | |
-| `builtins.dir` | `dir` | `directori` | 3.10+ | | |
-| `builtins.divmod` | `divmod` | `divmod_` | 3.10+ | | |
-| `builtins.ellipsis` | `ellipsis` | `elipsi` | 3.10+ | | |
-| `builtins.enumerate` | `enumerate` | `enumerar` | 3.10+ | | |
-| `builtins.eval` | `eval` | `avaluar` | 3.10+ | | |
-| `builtins.exec` | `exec` | `executar` | 3.10+ | | |
-| `builtins.filter` | `filter` | `filtrar` | 3.10+ | | |
-| `builtins.float` | `float` | `flotant` | 3.10+ | | |
-| `builtins.format` | `format` | `formatar` | 3.10+ | | |
-| `builtins.frozendict` | `frozendict` | `diccionarigelat` | 3.15+ | | |
-| `builtins.frozenset` | `frozenset` | `conjuntgelat` | 3.10+ | | |
-| `builtins.getattr` | `getattr` | `obteniratribut` | 3.10+ | | |
-| `builtins.globals` | `globals` | `globals_` | 3.10+ | | |
-| `builtins.hasattr` | `hasattr` | `teatribut` | 3.10+ | | |
-| `builtins.hash` | `hash` | `resum` | 3.10+ | | |
-| `builtins.help` | `help` | `ajuda` | 3.10+ | | |
-| `builtins.hex` | `hex` | `hexadecimal` | 3.10+ | | |
-| `builtins.id` | `id` | `identificador` | 3.10+ | | |
-| `builtins.input` | `input` | `entrada` | 3.10+ | | |
-| `builtins.int` | `int` | `enter` | 3.10+ | | |
-| `builtins.isinstance` | `isinstance` | `esinstancia` | 3.10+ | | |
-| `builtins.issubclass` | `issubclass` | `essubclasse` | 3.10+ | | |
-| `builtins.iter` | `iter` | `iterador` | 3.10+ | | |
-| `builtins.len` | `len` | `longitud` | 3.10+ | | |
-| `builtins.list` | `list` | `llista` | 3.10+ | | |
-| `builtins.locals` | `locals` | `locals_` | 3.10+ | | |
-| `builtins.map` | `map` | `mapejar` | 3.10+ | | |
-| `builtins.max` | `max` | `maxim` | 3.10+ | | |
-| `builtins.memoryview` | `memoryview` | `vistaMemoria` | 3.10+ | | |
-| `builtins.min` | `min` | `minim` | 3.10+ | | |
-| `builtins.next` | `next` | `seguent` | 3.10+ | | |
-| `builtins.notimplemented` | `notimplemented` | `noimplementat` | 3.10+ | | |
-| `builtins.object` | `object` | `objecte` | 3.10+ | | |
-| `builtins.oct` | `oct` | `octal` | 3.10+ | | |
-| `builtins.open` | `open` | `obrir` | 3.10+ | | |
-| `builtins.ord` | `ord` | `ordinal` | 3.10+ | | |
-| `builtins.pow` | `pow` | `potencia` | 3.10+ | | |
-| `builtins.print` | `print` | `imprimir` | 3.10+ | | |
-| `builtins.property` | `property` | `propietat` | 3.10+ | | |
-| `builtins.range` | `range` | `rang` | 3.10+ | | |
-| `builtins.repr` | `repr` | `representar` | 3.10+ | | |
-| `builtins.reversed` | `reversed` | `invertit` | 3.10+ | | |
-| `builtins.round` | `round` | `arrodonir` | 3.10+ | | |
-| `builtins.sentinel` | `sentinel` | `sentinella` | 3.15+ | | |
-| `builtins.set` | `set` | `conjunt` | 3.10+ | | |
-| `builtins.setattr` | `setattr` | `establiratribut` | 3.10+ | | |
-| `builtins.slice` | `slice` | `segment` | 3.10+ | | |
-| `builtins.sorted` | `sorted` | `ordenat` | 3.10+ | | |
-| `builtins.staticmethod` | `staticmethod` | `metodeestatic` | 3.10+ | | |
-| `builtins.str` | `str` | `cadena` | 3.10+ | | |
-| `builtins.sum` | `sum` | `suma` | 3.10+ | | |
-| `builtins.super` | `super` | `superior` | 3.10+ | | |
-| `builtins.tuple` | `tuple` | `tupla` | 3.10+ | | |
-| `builtins.type` | `type` | `tipus` | 3.10+ | | |
-| `builtins.vars` | `vars` | `variables` | 3.10+ | | |
-| `builtins.zip` | `zip` | `combinar` | 3.10+ | | |
+| Key | English | Catalan · 0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ----------------------------- | ---------- | -------- | --------- | -------- |
+| `builtins.__import__` | `__import__` | `__importar__` | 3.10+ | ⬜ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__importarajornat__` | 3.15+ | ⬜ | | |
+| `builtins.abs` | `abs` | `absolut` | 3.10+ | ⬜ | | |
+| `builtins.aiter` | `aiter` | `aiterador` | 3.10+ | ⬜ | | |
+| `builtins.all` | `all` | `tots` | 3.10+ | ⬜ | | |
+| `builtins.anext` | `anext` | `aseguent` | 3.10+ | ⬜ | | |
+| `builtins.any` | `any` | `qualsevol` | 3.10+ | ⬜ | | |
+| `builtins.ascii` | `ascii` | `ascii_` | 3.10+ | ⬜ | | |
+| `builtins.bin` | `bin` | `binari` | 3.10+ | ⬜ | | |
+| `builtins.bool` | `bool` | `boolea` | 3.10+ | ⬜ | | |
+| `builtins.breakpoint` | `breakpoint` | `puntruptura` | 3.10+ | ⬜ | | |
+| `builtins.bytearray` | `bytearray` | `matriubytes` | 3.10+ | ⬜ | | |
+| `builtins.bytes` | `bytes` | `octets` | 3.10+ | ⬜ | | |
+| `builtins.callable` | `callable` | `cridable` | 3.10+ | ⬜ | | |
+| `builtins.chr` | `chr` | `caracter` | 3.10+ | ⬜ | | |
+| `builtins.classmethod` | `classmethod` | `metodeclasse` | 3.10+ | ⬜ | | |
+| `builtins.compile` | `compile` | `compilar` | 3.10+ | ⬜ | | |
+| `builtins.complex` | `complex` | `complexe` | 3.10+ | ⬜ | | |
+| `builtins.delattr` | `delattr` | `eliminatribut` | 3.10+ | ⬜ | | |
+| `builtins.dict` | `dict` | `diccionari` | 3.10+ | ⬜ | | |
+| `builtins.dir` | `dir` | `directori` | 3.10+ | ⬜ | | |
+| `builtins.divmod` | `divmod` | `divmod_` | 3.10+ | ⬜ | | |
+| `builtins.ellipsis` | `ellipsis` | `elipsi` | 3.10+ | ⬜ | | |
+| `builtins.enumerate` | `enumerate` | `enumerar` | 3.10+ | ⬜ | | |
+| `builtins.eval` | `eval` | `avaluar` | 3.10+ | ⬜ | | |
+| `builtins.exec` | `exec` | `executar` | 3.10+ | ⬜ | | |
+| `builtins.filter` | `filter` | `filtrar` | 3.10+ | ⬜ | | |
+| `builtins.float` | `float` | `flotant` | 3.10+ | ⬜ | | |
+| `builtins.format` | `format` | `formatar` | 3.10+ | ⬜ | | |
+| `builtins.frozendict` | `frozendict` | `diccionarigelat` | 3.15+ | ⬜ | | |
+| `builtins.frozenset` | `frozenset` | `conjuntgelat` | 3.10+ | ⬜ | | |
+| `builtins.getattr` | `getattr` | `obteniratribut` | 3.10+ | ⬜ | | |
+| `builtins.globals` | `globals` | `globals_` | 3.10+ | ⬜ | | |
+| `builtins.hasattr` | `hasattr` | `teatribut` | 3.10+ | ⬜ | | |
+| `builtins.hash` | `hash` | `resum` | 3.10+ | ⬜ | | |
+| `builtins.help` | `help` | `ajuda` | 3.10+ | ⬜ | | |
+| `builtins.hex` | `hex` | `hexadecimal` | 3.10+ | ⬜ | | |
+| `builtins.id` | `id` | `identificador` | 3.10+ | ⬜ | | |
+| `builtins.input` | `input` | `entrada` | 3.10+ | ⬜ | | |
+| `builtins.int` | `int` | `enter` | 3.10+ | ⬜ | | |
+| `builtins.isinstance` | `isinstance` | `esinstancia` | 3.10+ | ⬜ | | |
+| `builtins.issubclass` | `issubclass` | `essubclasse` | 3.10+ | ⬜ | | |
+| `builtins.iter` | `iter` | `iterador` | 3.10+ | ⬜ | | |
+| `builtins.len` | `len` | `longitud` | 3.10+ | ⬜ | | |
+| `builtins.list` | `list` | `llista` | 3.10+ | ⬜ | | |
+| `builtins.locals` | `locals` | `locals_` | 3.10+ | ⬜ | | |
+| `builtins.map` | `map` | `mapejar` | 3.10+ | ⬜ | | |
+| `builtins.max` | `max` | `maxim` | 3.10+ | ⬜ | | |
+| `builtins.memoryview` | `memoryview` | `vistaMemoria` | 3.10+ | ⬜ | | |
+| `builtins.min` | `min` | `minim` | 3.10+ | ⬜ | | |
+| `builtins.next` | `next` | `seguent` | 3.10+ | ⬜ | | |
+| `builtins.notimplemented` | `notimplemented` | `noimplementat` | 3.10+ | ⬜ | | |
+| `builtins.object` | `object` | `objecte` | 3.10+ | ⬜ | | |
+| `builtins.oct` | `oct` | `octal` | 3.10+ | ⬜ | | |
+| `builtins.open` | `open` | `obrir` | 3.10+ | ⬜ | | |
+| `builtins.ord` | `ord` | `ordinal` | 3.10+ | ⬜ | | |
+| `builtins.pow` | `pow` | `potencia` | 3.10+ | ⬜ | | |
+| `builtins.print` | `print` | `imprimir` | 3.10+ | ⬜ | | |
+| `builtins.property` | `property` | `propietat` | 3.10+ | ⬜ | | |
+| `builtins.range` | `range` | `rang` | 3.10+ | ⬜ | | |
+| `builtins.repr` | `repr` | `representar` | 3.10+ | ⬜ | | |
+| `builtins.reversed` | `reversed` | `invertit` | 3.10+ | ⬜ | | |
+| `builtins.round` | `round` | `arrodonir` | 3.10+ | ⬜ | | |
+| `builtins.sentinel` | `sentinel` | `sentinella` | 3.15+ | ⬜ | | |
+| `builtins.set` | `set` | `conjunt` | 3.10+ | ⬜ | | |
+| `builtins.setattr` | `setattr` | `establiratribut` | 3.10+ | ⬜ | | |
+| `builtins.slice` | `slice` | `segment` | 3.10+ | ⬜ | | |
+| `builtins.sorted` | `sorted` | `ordenat` | 3.10+ | ⬜ | | |
+| `builtins.staticmethod` | `staticmethod` | `metodeestatic` | 3.10+ | ⬜ | | |
+| `builtins.str` | `str` | `cadena` | 3.10+ | ⬜ | | |
+| `builtins.sum` | `sum` | `suma` | 3.10+ | ⬜ | | |
+| `builtins.super` | `super` | `superior` | 3.10+ | ⬜ | | |
+| `builtins.tuple` | `tuple` | `tupla` | 3.10+ | ⬜ | | |
+| `builtins.type` | `type` | `tipus` | 3.10+ | ⬜ | | |
+| `builtins.vars` | `vars` | `variables` | 3.10+ | ⬜ | | |
+| `builtins.zip` | `zip` | `combinar` | 3.10+ | ⬜ | | |
 
 ## Exceptions
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Catalan · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ----------------------------- | ---------- | --------- | -------- |
-| `exceptions.arithmeticerror` | `arithmeticerror` | `erroraritmetic` | 3.10+ | | |
-| `exceptions.assertionerror` | `assertionerror` | `errorafirmacio` | 3.10+ | | |
-| `exceptions.attributeerror` | `attributeerror` | `erroratribut` | 3.10+ | | |
-| `exceptions.baseexception` | `baseexception` | `excepciobase` | 3.10+ | | |
-| `exceptions.baseexceptiongroup` | `baseexceptiongroup` | `grupexcepciobase` | 3.11+ | | |
-| `exceptions.blockingioerror` | `blockingioerror` | `errorbloqueiges` | 3.10+ | | |
-| `exceptions.brokenpipeerror` | `brokenpipeerror` | `errorcanoneria` | 3.10+ | | |
-| `exceptions.buffererror` | `buffererror` | `errormemoriaintermedia` | 3.10+ | | |
-| `exceptions.byteswarning` | `byteswarning` | `avisoctets` | 3.10+ | | |
-| `exceptions.childprocesserror` | `childprocesserror` | `errorprocesfill` | 3.10+ | | |
-| `exceptions.connectionabortederror` | `connectionabortederror` | `errorconnexiointerrompuda` | 3.10+ | | |
-| `exceptions.connectionerror` | `connectionerror` | `errorconnexio` | 3.10+ | | |
-| `exceptions.connectionrefusederror` | `connectionrefusederror` | `errorconnexiorefusada` | 3.10+ | | |
-| `exceptions.connectionreseterror` | `connectionreseterror` | `errorconnexioreiniciada` | 3.10+ | | |
-| `exceptions.deprecationwarning` | `deprecationwarning` | `avisobsolescencia` | 3.10+ | | |
-| `exceptions.encodingwarning` | `encodingwarning` | `aviscodificacio` | 3.10+ | | |
-| `exceptions.environmenterror` | `environmenterror` | `errorentorn` | 3.10+ | | |
-| `exceptions.eoferror` | `eoferror` | `errorfinal` | 3.10+ | | |
-| `exceptions.exception` | `exception` | `excepcio` | 3.10+ | | |
-| `exceptions.exceptiongroup` | `exceptiongroup` | `grupexcepcio` | 3.11+ | | |
-| `exceptions.fileexistserror` | `fileexistserror` | `errorfitxerexistent` | 3.10+ | | |
-| `exceptions.filenotfounderror` | `filenotfounderror` | `errorfitxernotrobat` | 3.10+ | | |
-| `exceptions.floatingpointerror` | `floatingpointerror` | `errorpuntflotant` | 3.10+ | | |
-| `exceptions.futurewarning` | `futurewarning` | `avisfutur` | 3.10+ | | |
-| `exceptions.generatorexit` | `generatorexit` | `sortitagenerador` | 3.10+ | | |
-| `exceptions.importcycleerror` | `importcycleerror` | `errorimportaciocircular` | 3.15+ | | |
-| `exceptions.importerror` | `importerror` | `errorimportacio` | 3.10+ | | |
-| `exceptions.importwarning` | `importwarning` | `avisimportacio` | 3.10+ | | |
-| `exceptions.indentationerror` | `indentationerror` | `errorsagnament` | 3.10+ | | |
-| `exceptions.indexerror` | `indexerror` | `errorindex` | 3.10+ | | |
-| `exceptions.interruptederror` | `interruptederror` | `errorinterromput` | 3.10+ | | |
-| `exceptions.ioerror` | `ioerror` | `errores` | 3.10+ | | |
-| `exceptions.isadirectoryerror` | `isadirectoryerror` | `erroresdirectori` | 3.10+ | | |
-| `exceptions.keyboardinterrupt` | `keyboardinterrupt` | `interrupcioteclat` | 3.10+ | | |
-| `exceptions.keyerror` | `keyerror` | `errorclau` | 3.10+ | | |
-| `exceptions.lookuperror` | `lookuperror` | `errorcerca` | 3.10+ | | |
-| `exceptions.memoryerror` | `memoryerror` | `errormemoria` | 3.10+ | | |
-| `exceptions.modulenotfounderror` | `modulenotfounderror` | `errormodulnotrobat` | 3.10+ | | |
-| `exceptions.nameerror` | `nameerror` | `errornom` | 3.10+ | | |
-| `exceptions.notadirectoryerror` | `notadirectoryerror` | `errornoesdirectori` | 3.10+ | | |
-| `exceptions.notimplementederror` | `notimplementederror` | `errornoimplementat` | 3.10+ | | |
-| `exceptions.oserror` | `oserror` | `errorsistemaoperatiu` | 3.10+ | | |
-| `exceptions.overflowerror` | `overflowerror` | `errordesbordament` | 3.10+ | | |
-| `exceptions.pendingdeprecationwarning` | `pendingdeprecationwarning` | `avisobsolescenciapendent` | 3.10+ | | |
-| `exceptions.permissionerror` | `permissionerror` | `errorpermis` | 3.10+ | | |
-| `exceptions.processlookuperror` | `processlookuperror` | `errorcercaproces` | 3.10+ | | |
-| `exceptions.pythonfinalizationerror` | `pythonfinalizationerror` | `errorfinalitzaciopython` | 3.13+ | | |
-| `exceptions.recursionerror` | `recursionerror` | `errorrecursio` | 3.10+ | | |
-| `exceptions.referenceerror` | `referenceerror` | `errorreferencia` | 3.10+ | | |
-| `exceptions.resourcewarning` | `resourcewarning` | `avisrecurs` | 3.10+ | | |
-| `exceptions.runtimeerror` | `runtimeerror` | `errorexecucio` | 3.10+ | | |
-| `exceptions.runtimewarning` | `runtimewarning` | `avisexecucio` | 3.10+ | | |
-| `exceptions.stopasynciteration` | `stopasynciteration` | `aturariteracioasincrona` | 3.10+ | | |
-| `exceptions.stopiteration` | `stopiteration` | `aturariteracio` | 3.10+ | | |
-| `exceptions.syntaxerror` | `syntaxerror` | `errorsintaxi` | 3.10+ | | |
-| `exceptions.syntaxwarning` | `syntaxwarning` | `avissintaxi` | 3.10+ | | |
-| `exceptions.systemerror` | `systemerror` | `errorsistema` | 3.10+ | | |
-| `exceptions.systemexit` | `systemexit` | `sortidasistema` | 3.10+ | | |
-| `exceptions.taberror` | `taberror` | `errortabulacio` | 3.10+ | | |
-| `exceptions.timeouterror` | `timeouterror` | `errortempsesgotat` | 3.10+ | | |
-| `exceptions.typeerror` | `typeerror` | `errortipus` | 3.10+ | | |
-| `exceptions.unboundlocalerror` | `unboundlocalerror` | `errorlocalnovinculat` | 3.10+ | | |
-| `exceptions.unicodedecodeerror` | `unicodedecodeerror` | `errordescodificaciounicode` | 3.10+ | | |
-| `exceptions.unicodeencodeerror` | `unicodeencodeerror` | `errorcodificaciounicode` | 3.10+ | | |
-| `exceptions.unicodeerror` | `unicodeerror` | `errorunicode` | 3.10+ | | |
-| `exceptions.unicodetranslateerror` | `unicodetranslateerror` | `errortraduccio` | 3.10+ | | |
-| `exceptions.unicodewarning` | `unicodewarning` | `avisunicode` | 3.10+ | | |
-| `exceptions.userwarning` | `userwarning` | `avisusuari` | 3.10+ | | |
-| `exceptions.valueerror` | `valueerror` | `errorvalor` | 3.10+ | | |
-| `exceptions.warning` | `warning` | `avis` | 3.10+ | | |
-| `exceptions.zerodivisionerror` | `zerodivisionerror` | `errordivisiozero` | 3.10+ | | |
+| Key | English | Catalan · 0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ----------------------------- | ---------- | -------- | --------- | -------- |
+| `exceptions.arithmeticerror` | `arithmeticerror` | `erroraritmetic` | 3.10+ | ⬜ | | |
+| `exceptions.assertionerror` | `assertionerror` | `errorafirmacio` | 3.10+ | ⬜ | | |
+| `exceptions.attributeerror` | `attributeerror` | `erroratribut` | 3.10+ | ⬜ | | |
+| `exceptions.baseexception` | `baseexception` | `excepciobase` | 3.10+ | ⬜ | | |
+| `exceptions.baseexceptiongroup` | `baseexceptiongroup` | `grupexcepciobase` | 3.11+ | ⬜ | | |
+| `exceptions.blockingioerror` | `blockingioerror` | `errorbloqueiges` | 3.10+ | ⬜ | | |
+| `exceptions.brokenpipeerror` | `brokenpipeerror` | `errorcanoneria` | 3.10+ | ⬜ | | |
+| `exceptions.buffererror` | `buffererror` | `errormemoriaintermedia` | 3.10+ | ⬜ | | |
+| `exceptions.byteswarning` | `byteswarning` | `avisoctets` | 3.10+ | ⬜ | | |
+| `exceptions.childprocesserror` | `childprocesserror` | `errorprocesfill` | 3.10+ | ⬜ | | |
+| `exceptions.connectionabortederror` | `connectionabortederror` | `errorconnexiointerrompuda` | 3.10+ | ⬜ | | |
+| `exceptions.connectionerror` | `connectionerror` | `errorconnexio` | 3.10+ | ⬜ | | |
+| `exceptions.connectionrefusederror` | `connectionrefusederror` | `errorconnexiorefusada` | 3.10+ | ⬜ | | |
+| `exceptions.connectionreseterror` | `connectionreseterror` | `errorconnexioreiniciada` | 3.10+ | ⬜ | | |
+| `exceptions.deprecationwarning` | `deprecationwarning` | `avisobsolescencia` | 3.10+ | ⬜ | | |
+| `exceptions.encodingwarning` | `encodingwarning` | `aviscodificacio` | 3.10+ | ⬜ | | |
+| `exceptions.environmenterror` | `environmenterror` | `errorentorn` | 3.10+ | ⬜ | | |
+| `exceptions.eoferror` | `eoferror` | `errorfinal` | 3.10+ | ⬜ | | |
+| `exceptions.exception` | `exception` | `excepcio` | 3.10+ | ⬜ | | |
+| `exceptions.exceptiongroup` | `exceptiongroup` | `grupexcepcio` | 3.11+ | ⬜ | | |
+| `exceptions.fileexistserror` | `fileexistserror` | `errorfitxerexistent` | 3.10+ | ⬜ | | |
+| `exceptions.filenotfounderror` | `filenotfounderror` | `errorfitxernotrobat` | 3.10+ | ⬜ | | |
+| `exceptions.floatingpointerror` | `floatingpointerror` | `errorpuntflotant` | 3.10+ | ⬜ | | |
+| `exceptions.futurewarning` | `futurewarning` | `avisfutur` | 3.10+ | ⬜ | | |
+| `exceptions.generatorexit` | `generatorexit` | `sortitagenerador` | 3.10+ | ⬜ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `errorimportaciocircular` | 3.15+ | ⬜ | | |
+| `exceptions.importerror` | `importerror` | `errorimportacio` | 3.10+ | ⬜ | | |
+| `exceptions.importwarning` | `importwarning` | `avisimportacio` | 3.10+ | ⬜ | | |
+| `exceptions.indentationerror` | `indentationerror` | `errorsagnament` | 3.10+ | ⬜ | | |
+| `exceptions.indexerror` | `indexerror` | `errorindex` | 3.10+ | ⬜ | | |
+| `exceptions.interruptederror` | `interruptederror` | `errorinterromput` | 3.10+ | ⬜ | | |
+| `exceptions.ioerror` | `ioerror` | `errores` | 3.10+ | ⬜ | | |
+| `exceptions.isadirectoryerror` | `isadirectoryerror` | `erroresdirectori` | 3.10+ | ⬜ | | |
+| `exceptions.keyboardinterrupt` | `keyboardinterrupt` | `interrupcioteclat` | 3.10+ | ⬜ | | |
+| `exceptions.keyerror` | `keyerror` | `errorclau` | 3.10+ | ⬜ | | |
+| `exceptions.lookuperror` | `lookuperror` | `errorcerca` | 3.10+ | ⬜ | | |
+| `exceptions.memoryerror` | `memoryerror` | `errormemoria` | 3.10+ | ⬜ | | |
+| `exceptions.modulenotfounderror` | `modulenotfounderror` | `errormodulnotrobat` | 3.10+ | ⬜ | | |
+| `exceptions.nameerror` | `nameerror` | `errornom` | 3.10+ | ⬜ | | |
+| `exceptions.notadirectoryerror` | `notadirectoryerror` | `errornoesdirectori` | 3.10+ | ⬜ | | |
+| `exceptions.notimplementederror` | `notimplementederror` | `errornoimplementat` | 3.10+ | ⬜ | | |
+| `exceptions.oserror` | `oserror` | `errorsistemaoperatiu` | 3.10+ | ⬜ | | |
+| `exceptions.overflowerror` | `overflowerror` | `errordesbordament` | 3.10+ | ⬜ | | |
+| `exceptions.pendingdeprecationwarning` | `pendingdeprecationwarning` | `avisobsolescenciapendent` | 3.10+ | ⬜ | | |
+| `exceptions.permissionerror` | `permissionerror` | `errorpermis` | 3.10+ | ⬜ | | |
+| `exceptions.processlookuperror` | `processlookuperror` | `errorcercaproces` | 3.10+ | ⬜ | | |
+| `exceptions.pythonfinalizationerror` | `pythonfinalizationerror` | `errorfinalitzaciopython` | 3.13+ | ⬜ | | |
+| `exceptions.recursionerror` | `recursionerror` | `errorrecursio` | 3.10+ | ⬜ | | |
+| `exceptions.referenceerror` | `referenceerror` | `errorreferencia` | 3.10+ | ⬜ | | |
+| `exceptions.resourcewarning` | `resourcewarning` | `avisrecurs` | 3.10+ | ⬜ | | |
+| `exceptions.runtimeerror` | `runtimeerror` | `errorexecucio` | 3.10+ | ⬜ | | |
+| `exceptions.runtimewarning` | `runtimewarning` | `avisexecucio` | 3.10+ | ⬜ | | |
+| `exceptions.stopasynciteration` | `stopasynciteration` | `aturariteracioasincrona` | 3.10+ | ⬜ | | |
+| `exceptions.stopiteration` | `stopiteration` | `aturariteracio` | 3.10+ | ⬜ | | |
+| `exceptions.syntaxerror` | `syntaxerror` | `errorsintaxi` | 3.10+ | ⬜ | | |
+| `exceptions.syntaxwarning` | `syntaxwarning` | `avissintaxi` | 3.10+ | ⬜ | | |
+| `exceptions.systemerror` | `systemerror` | `errorsistema` | 3.10+ | ⬜ | | |
+| `exceptions.systemexit` | `systemexit` | `sortidasistema` | 3.10+ | ⬜ | | |
+| `exceptions.taberror` | `taberror` | `errortabulacio` | 3.10+ | ⬜ | | |
+| `exceptions.timeouterror` | `timeouterror` | `errortempsesgotat` | 3.10+ | ⬜ | | |
+| `exceptions.typeerror` | `typeerror` | `errortipus` | 3.10+ | ⬜ | | |
+| `exceptions.unboundlocalerror` | `unboundlocalerror` | `errorlocalnovinculat` | 3.10+ | ⬜ | | |
+| `exceptions.unicodedecodeerror` | `unicodedecodeerror` | `errordescodificaciounicode` | 3.10+ | ⬜ | | |
+| `exceptions.unicodeencodeerror` | `unicodeencodeerror` | `errorcodificaciounicode` | 3.10+ | ⬜ | | |
+| `exceptions.unicodeerror` | `unicodeerror` | `errorunicode` | 3.10+ | ⬜ | | |
+| `exceptions.unicodetranslateerror` | `unicodetranslateerror` | `errortraduccio` | 3.10+ | ⬜ | | |
+| `exceptions.unicodewarning` | `unicodewarning` | `avisunicode` | 3.10+ | ⬜ | | |
+| `exceptions.userwarning` | `userwarning` | `avisusuari` | 3.10+ | ⬜ | | |
+| `exceptions.valueerror` | `valueerror` | `errorvalor` | 3.10+ | ⬜ | | |
+| `exceptions.warning` | `warning` | `avis` | 3.10+ | ⬜ | | |
+| `exceptions.zerodivisionerror` | `zerodivisionerror` | `errordivisiozero` | 3.10+ | ⬜ | | |
 
 ## Reserved Words
 
@@ -273,10 +299,10 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Catalan · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ----------------------------- | ---------- | --------- | -------- |
-| `implicit_params.cls` | `cls` | `classemateixa` | 3.10+ | | |
-| `implicit_params.self` | `self` | `mateix` | 3.10+ | | |
+| Key | English | Catalan · 0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ----------------------------- | ---------- | -------- | --------- | -------- |
+| `implicit_params.cls` | `cls` | `classemateixa` | 3.10+ | ⬜ | | |
+| `implicit_params.self` | `self` | `mateix` | 3.10+ | ⬜ | | |
 
 ## Example Code
 
@@ -345,11 +371,9 @@ review; they often matter more than any single word.
 1. Copy this file to `reviews/ca/ca-<your-github-username>.md` in the
    [in-your-language repository](https://github.com/legesher/in-your-language). The username in the name must be the
    account that opens the pull request.
-2. For each term you have an opinion on: `✓` in Comments endorses the current word; `Keep` plus a
-   note endorses it with a recorded limitation; a word in Suggested plus your reasoning in Comments
-   offers another word, which adds an option and never replaces the current one. Leave the other
-   rows untouched, and leave the first line of the file and the Key, English, current-word and
-   Applies to columns as they are: the importer reads them.
+2. Give every row one tag in its Response column (the tags are listed at the top of this file), fill
+   in Suggested and Comments where the tag asks for them, and leave the first line of the file and
+   the Key, English, current-word and Applies to columns as they are: the importer reads them.
 3. Fill in "About you", tick the Required boxes under "Before you submit", and open a pull request
    with one language per pull request. Sign your commits off (`git commit -s`).
 4. A second review of the same pack version updates your existing file. After a pack version bump,

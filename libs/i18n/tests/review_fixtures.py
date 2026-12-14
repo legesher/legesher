@@ -1,20 +1,28 @@
-"""Filled review files made from the real generated templates (CORE-2508).
+"""Filled review files made from the real generated templates (CORE-2508, CORE-3137).
 
 Every fixture starts from a pack's own ``REFERENCE.md`` on disk, the file a
-reviewer copies, and edits it the way a reviewer does: two cells per row, the
+reviewer copies, and edits it the way a reviewer does: the row cells, the
 About-you lines, the boxes, the credit line, the notes section. Nothing here
 types a template by hand, so a template change reaches the parser's tests the
 moment it is regenerated.
+
+The generator writes review file format 2 (:func:`reference_text`). The format
+1 tests read :func:`template_text`: the same file in the format 1 shape it
+replaced (no Response column, no top checklist, ``format=1`` on line 1), which
+is what the reviews copied before the bump are read against. ``FORMAT_1_*``
+are two real format 1 templates as they shipped, kept byte for byte.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
 from legesher_i18n.db.schema_v2 import apply_schema_v2
+from legesher_i18n.intake.review_parser import NO_WORD, UNANSWERED
 from legesher_i18n.surface_validation import allowed_scripts_for
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -52,8 +60,56 @@ _CREDIT_LINE = (
 _NOTES_ANCHOR = "review; they often matter more than any single word.\n"
 
 
-def template_text(code: str) -> str:
+#: The real format 1 templates of the two packs with format 1 reviews in flight.
+FORMAT_1_SNAPSHOTS = Path(__file__).parent / "fixtures" / "review_templates"
+_FORMAT_2_TAIL = f" | {UNANSWERED} | | |"
+_FORMAT_2_SEPARATOR = " | ---------- | -------- | --------- | -------- |"
+
+
+def reference_text(code: str) -> str:
+    """The pack's generated ``REFERENCE.md``: the format 2 template reviewers copy now."""
     return (PACKS_DIR / code / "REFERENCE.md").read_text(encoding="utf-8")
+
+
+def as_format_1(text: str) -> str:
+    """*text*, a format 2 template, in the format 1 shape it replaced.
+
+    The parser reads structure, never prose, so dropping the Response column,
+    the checklist above the first section and the ``format=2`` stamp is the
+    whole difference it sees. Every term row must convert, or this raises.
+    """
+    lines = text.split("\n")
+    assert " format=2 " in lines[0], lines[0]
+    lines[0] = lines[0].replace(" format=2 ", " format=1 ", 1)
+    first_section = next(i for i, line in enumerate(lines) if line.startswith("## "))
+    converted: list[str] = []
+    for index, line in enumerate(lines):
+        if index < first_section and line.startswith("- [ ] "):
+            continue
+        if line.startswith("| Key |"):
+            assert " | Response | Suggested |" in line, line
+            line = line.replace(" | Response | Suggested |", " | Suggested |")
+        elif line.startswith("| --- | ------- |"):
+            assert line.endswith(_FORMAT_2_SEPARATOR), line
+            line = (
+                line[: -len(_FORMAT_2_SEPARATOR)]
+                + " | ---------- | --------- | -------- |"
+            )
+        elif line.startswith("| `"):
+            assert line.endswith(_FORMAT_2_TAIL), line
+            line = line[: -len(_FORMAT_2_TAIL)] + " | | |"
+        converted.append(line)
+    return "\n".join(converted)
+
+
+def template_text(code: str) -> str:
+    """The pack's template in format 1, the shape the format 1 tests read."""
+    return as_format_1(reference_text(code))
+
+
+def format_1_snapshot(code: str) -> str:
+    """A real format 1 template as it shipped (``ml`` and ``si``)."""
+    return (FORMAT_1_SNAPSHOTS / f"format-1.{code}.txt").read_text(encoding="utf-8")
 
 
 def pinned(code: str, field: str) -> str:
@@ -114,12 +170,18 @@ def fill(
         text = text.replace(_RELATIONSHIP_TAIL, f"(keep one): {relationship}", 1)
     if credit is not None:
         text = text.replace(_CREDIT_LINE, f"Credit me as (keep one): {credit}", 1)
+    # Only the boxes under "Before you submit" are consent; a format 2
+    # template's checklist at the top stays as it is.
     boxes = set(ticked)
-    parts = text.split("- [ ]")
-    text = parts[0] + "".join(
+    head, marker, tail = text.partition("\n## Before you submit\n")
+    assert marker, "the template has no Before you submit section"
+    section, next_heading, rest = tail.partition("\n## ")
+    parts = section.split("- [ ]")
+    section = parts[0] + "".join(
         ("- [x]" if index in boxes else "- [ ]") + part
         for index, part in enumerate(parts[1:])
     )
+    text = head + marker + section + next_heading + rest
     if rows:
         lines = text.split("\n")
         for index, line in enumerate(lines):
@@ -136,6 +198,47 @@ def fill(
         assert _NOTES_ANCHOR in text
         text = text.replace(_NOTES_ANCHOR, f"{_NOTES_ANCHOR}\n{notes}\n", 1)
     return text
+
+
+#: What :func:`answer` puts on a row it is not told about.
+ENDORSE = ("\U0001f7e2 endorse", "", "")
+UNSURE_NO_WORD = ("\u26aa unsure", "", "no word to judge yet")
+_ROW_KEY_RE = re.compile(r"^\| `([^`]+)` \|")
+
+
+def answer(
+    template: str,
+    rows: Mapping[str, tuple[str, str, str]] | None = None,
+    *,
+    rest: tuple[str, str, str] | None = ENDORSE,
+    **kwargs,
+) -> str:
+    """A format 2 review of *template*: ``rows`` maps key -> (Response, Suggested, Comments).
+
+    Every other row gets *rest* (a ``(no word in this pack)`` row gets
+    :data:`UNSURE_NO_WORD`, since nothing there can be endorsed), or keeps its
+    ``⬜`` when *rest* is ``None``. The other keywords are :func:`fill`'s.
+    """
+    lines = fill(template, **kwargs).split("\n")
+    filled: set[str] = set()
+    for index, line in enumerate(lines):
+        match = _ROW_KEY_RE.match(line)
+        if match is None or not line.endswith(_FORMAT_2_TAIL):
+            continue
+        key = match.group(1)
+        if rows and key in rows:
+            cells = rows[key]
+            filled.add(key)
+        elif rest is None:
+            continue
+        else:
+            cells = UNSURE_NO_WORD if f"| {NO_WORD} |" in line else rest
+        lines[index] = (
+            line[: -len(_FORMAT_2_TAIL) + 1] + "| " + " | ".join(cells) + " |"
+        )
+    missing = sorted(set(rows or ()) - filled)
+    assert not missing, missing
+    return "\n".join(lines)
 
 
 def pull_request(

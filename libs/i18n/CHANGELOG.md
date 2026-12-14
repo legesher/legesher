@@ -9,6 +9,38 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Review file format 2. Every pack's `REFERENCE.md` review template has a
+  Response column between Applies to and Suggested, and every row ships as
+  `⬜`. The reviewer answers each row about the word already in the pack with
+  one tag: `🟢 endorse`, `🟡 endorse + note` (the limit in Comments),
+  `🔵 prefer another` (the word in Suggested), `🔴 flag` (why in Comments) or
+  `⚪ unsure` (why in Comments); the word or the sign alone also reads.
+  `check-review-files` and `import-review-file` fail a format 2 file while any
+  row is unanswered or missing, naming each row by key and line, and name a
+  tag that is unknown, contradicts its sign, or lacks what it asks for.
+  Suggested is read on every row: `🟢 endorse` with a word there endorses both
+  words. A flag on a word the database holds reaches `option_flags` (reason
+  `wrong_meaning`, the comment as its note); `unsure` is recorded as
+  commentary. A format 2 session's kit version names its format
+  (`reference-md/format-2/...`). [CORE-3137]
+- The template opens with the reviewer's checklist, each step linked to its
+  section and each term section with its row count, then the tag legend and
+  a note on word length: prefer the shortest word that still reads naturally,
+  and put a phrase in Comments with its short form in Suggested. Only the
+  boxes under "Before you submit" are consent. The badges show the pack and
+  its version, the Python range of its version files, its script and its
+  status; the direction badge is gone, and a right-to-left pack still says
+  so in a note above its tables and in Language Details. [CORE-3137]
+
+### Changed
+
+- Format 1 review files still parse, check and import exactly as before,
+  each against the format 1 template it was copied from, and keep their kit
+  version. The template metadata reads `format=1` and `format=2`.
+  [CORE-3137]
+
 ## [0.31.0] - 2026-12-14
 
 ### Added

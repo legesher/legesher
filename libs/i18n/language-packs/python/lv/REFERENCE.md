@@ -1,19 +1,45 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-lv pack_version=0.0.4 python=3.15 code=lv bcp47=lv digest=3c547ec83bf4 -->
+<!-- legesher-review-template format=2 pack=legesher-i18n-python-lv pack_version=0.0.4 python=3.15 code=lv bcp47=lv digest=3c547ec83bf4 -->
 # Latvian (Latviešu) · legesher-i18n-python-lv 0.0.4 · Python 3.15
 
-![Legesher](https://img.shields.io/badge/Legesher-lv-blue?style=for-the-badge&logo=python&logoColor=white)
-![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
+![legesher-i18n-python-lv 0.0.4](https://img.shields.io/badge/legesher--i18n--python--lv-0.0.4-blue?style=for-the-badge)
+![Python 3.10 to 3.15](https://img.shields.io/badge/Python-3.10_to_3.15-blue?style=for-the-badge&logo=python&logoColor=white)
+![Script: Latin](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
+![Status: Experimental](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
 
-> Write Python code in Latvian. This guide shows the Latvian words Legesher
-> understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-lv` 0.0.4.
+Write Python code in Latvian. This file lists the Latvian words Legesher understands for Python's
+keywords, built-in functions, exceptions and reserved words, as shipped in `legesher-i18n-python-lv`
+0.0.4. It is also the review template for that pack: to review it, work down this list
+and tick each box as you go.
 
-This file is also the review template for this pack. To review it, copy this file to
-`reviews/lv/lv-<your-github-username>.md` in the
-[in-your-language repository](https://github.com/legesher/in-your-language), fill in the Suggested and
-Comments columns for the terms you want to review, and open a pull request. Untouched rows
-mean "no opinion". The full guide is
+- [ ] Copy this file to `reviews/lv/lv-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
+- [ ] Fill in [About you](#about-you).
+- [ ] Answer every row of [Keywords](#keywords) (40 rows).
+- [ ] Answer every row of [Built-in Functions](#built-in-functions) (76 rows).
+- [ ] Answer every row of [Exceptions](#exceptions) (71 rows).
+- [ ] Answer every row of [Reserved Words](#reserved-words) (2 rows).
+- [ ] Tick the Required boxes in [Before you submit](#before-you-submit).
+- [ ] Choose one answer on the "Credit me as" line in [Before you submit](#before-you-submit).
+- [ ] Open a pull request for this one language, with signed-off commits (`git commit -s`).
+
+To answer a row, replace the ⬜ in its Response column with one tag about the word already in
+the pack. Every row needs one tag, and the review check fails while any row still shows ⬜.
+
+| Tag | It means | Also fill in |
+| --- | -------- | ------------ |
+| 🟢 endorse | I would teach this word as it is. | Comments: optional |
+| 🟡 endorse + note | I would teach it, with a limit. | Comments: the limit |
+| 🔵 prefer another | I would teach a different word. | Suggested: that word |
+| 🔴 flag | Wrong meaning, harmful or wrong register. | Comments: why |
+| ⚪ unsure | I don't know this one well enough. | Comments: why |
+| ⬜ | Not answered yet. Every row starts this way. | Replace it with one tag |
+
+The word alone works too (`endorse`, `prefer another`), and so does the sign alone. Suggested is open
+on every row, so you can endorse the current word and still offer another one there.
+A word in Suggested adds an option and never replaces the current one. Prefer the shortest word that
+still reads naturally, because people type it often. When an idea needs a phrase, put the short word
+in Suggested and the full phrase in Comments, the way Python shortens "else if" to `elif`. Comments
+can also carry hashtags such as `#established`, `#loanword`, `#transliteration`, `#coinage`,
+`#region` or `#register`. The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
 The words shown are the Python 3.15 view of this pack, its newest version file.
@@ -63,209 +89,209 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Latvian (40 terms).
 
-| Key | English | Latvian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ----------------------------- | ---------- | --------- | -------- |
-| `keywords.and` | `and` | `un` | 3.10+ | | |
-| `keywords.as` | `as` | `kā` | 3.10+ | | |
-| `keywords.assert` | `assert` | `apliecināt` | 3.10+ | | |
-| `keywords.async` | `async` | `asinhroni` | 3.10+ | | |
-| `keywords.await` | `await` | `gaidīt` | 3.10+ | | |
-| `keywords.break` | `break` | `pārtraukt` | 3.10+ | | |
-| `keywords.case` | `case` | `gadījums` | 3.10+ | | |
-| `keywords.class` | `class` | `klase` | 3.10+ | | |
-| `keywords.continue` | `continue` | `turpināt` | 3.10+ | | |
-| `keywords.def` | `def` | `definēt` | 3.10+ | | |
-| `keywords.del` | `del` | `dzēst` | 3.10+ | | |
-| `keywords.elif` | `elif` | `citādiJa` | 3.10+ | | |
-| `keywords.else` | `else` | `citādi` | 3.10+ | | |
-| `keywords.except` | `except` | `izņemot` | 3.10+ | | |
-| `keywords.except*` | `except*` | `izņemot*` | 3.11+ | | |
-| `keywords.False` | `False` | `Nepatiess` | 3.10+ | | |
-| `keywords.finally` | `finally` | `visbeidzot` | 3.10+ | | |
-| `keywords.for` | `for` | `katram` | 3.10+ | | |
-| `keywords.from` | `from` | `no` | 3.10+ | | |
-| `keywords.global` | `global` | `globāls` | 3.10+ | | |
-| `keywords.if` | `if` | `ja` | 3.10+ | | |
-| `keywords.import` | `import` | `importēt` | 3.10+ | | |
-| `keywords.in` | `in` | `iekš` | 3.10+ | | |
-| `keywords.is` | `is` | `ir` | 3.10+ | | |
-| `keywords.lambda` | `lambda` | `lambda` | 3.10+ | | |
-| `keywords.lazy` | `lazy` | `slinki` | 3.15+ | | |
-| `keywords.match` | `match` | `atbilstība` | 3.10+ | | |
-| `keywords.None` | `None` | `Neviens` | 3.10+ | | |
-| `keywords.nonlocal` | `nonlocal` | `nelokāls` | 3.10+ | | |
-| `keywords.not` | `not` | `nē` | 3.10+ | | |
-| `keywords.or` | `or` | `vai` | 3.10+ | | |
-| `keywords.pass` | `pass` | `izlaist` | 3.10+ | | |
-| `keywords.raise` | `raise` | `izsaukt` | 3.10+ | | |
-| `keywords.return` | `return` | `atgriezt` | 3.10+ | | |
-| `keywords.True` | `True` | `Patiess` | 3.10+ | | |
-| `keywords.try` | `try` | `mēģināt` | 3.10+ | | |
-| `keywords.type` | `type` | `tips` | 3.12+ | | |
-| `keywords.while` | `while` | `kamēr` | 3.10+ | | |
-| `keywords.with` | `with` | `ar` | 3.10+ | | |
-| `keywords.yield` | `yield` | `iegūt` | 3.10+ | | |
+| Key | English | Latvian · 0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ----------------------------- | ---------- | -------- | --------- | -------- |
+| `keywords.and` | `and` | `un` | 3.10+ | ⬜ | | |
+| `keywords.as` | `as` | `kā` | 3.10+ | ⬜ | | |
+| `keywords.assert` | `assert` | `apliecināt` | 3.10+ | ⬜ | | |
+| `keywords.async` | `async` | `asinhroni` | 3.10+ | ⬜ | | |
+| `keywords.await` | `await` | `gaidīt` | 3.10+ | ⬜ | | |
+| `keywords.break` | `break` | `pārtraukt` | 3.10+ | ⬜ | | |
+| `keywords.case` | `case` | `gadījums` | 3.10+ | ⬜ | | |
+| `keywords.class` | `class` | `klase` | 3.10+ | ⬜ | | |
+| `keywords.continue` | `continue` | `turpināt` | 3.10+ | ⬜ | | |
+| `keywords.def` | `def` | `definēt` | 3.10+ | ⬜ | | |
+| `keywords.del` | `del` | `dzēst` | 3.10+ | ⬜ | | |
+| `keywords.elif` | `elif` | `citādiJa` | 3.10+ | ⬜ | | |
+| `keywords.else` | `else` | `citādi` | 3.10+ | ⬜ | | |
+| `keywords.except` | `except` | `izņemot` | 3.10+ | ⬜ | | |
+| `keywords.except*` | `except*` | `izņemot*` | 3.11+ | ⬜ | | |
+| `keywords.False` | `False` | `Nepatiess` | 3.10+ | ⬜ | | |
+| `keywords.finally` | `finally` | `visbeidzot` | 3.10+ | ⬜ | | |
+| `keywords.for` | `for` | `katram` | 3.10+ | ⬜ | | |
+| `keywords.from` | `from` | `no` | 3.10+ | ⬜ | | |
+| `keywords.global` | `global` | `globāls` | 3.10+ | ⬜ | | |
+| `keywords.if` | `if` | `ja` | 3.10+ | ⬜ | | |
+| `keywords.import` | `import` | `importēt` | 3.10+ | ⬜ | | |
+| `keywords.in` | `in` | `iekš` | 3.10+ | ⬜ | | |
+| `keywords.is` | `is` | `ir` | 3.10+ | ⬜ | | |
+| `keywords.lambda` | `lambda` | `lambda` | 3.10+ | ⬜ | | |
+| `keywords.lazy` | `lazy` | `slinki` | 3.15+ | ⬜ | | |
+| `keywords.match` | `match` | `atbilstība` | 3.10+ | ⬜ | | |
+| `keywords.None` | `None` | `Neviens` | 3.10+ | ⬜ | | |
+| `keywords.nonlocal` | `nonlocal` | `nelokāls` | 3.10+ | ⬜ | | |
+| `keywords.not` | `not` | `nē` | 3.10+ | ⬜ | | |
+| `keywords.or` | `or` | `vai` | 3.10+ | ⬜ | | |
+| `keywords.pass` | `pass` | `izlaist` | 3.10+ | ⬜ | | |
+| `keywords.raise` | `raise` | `izsaukt` | 3.10+ | ⬜ | | |
+| `keywords.return` | `return` | `atgriezt` | 3.10+ | ⬜ | | |
+| `keywords.True` | `True` | `Patiess` | 3.10+ | ⬜ | | |
+| `keywords.try` | `try` | `mēģināt` | 3.10+ | ⬜ | | |
+| `keywords.type` | `type` | `tips` | 3.12+ | ⬜ | | |
+| `keywords.while` | `while` | `kamēr` | 3.10+ | ⬜ | | |
+| `keywords.with` | `with` | `ar` | 3.10+ | ⬜ | | |
+| `keywords.yield` | `yield` | `iegūt` | 3.10+ | ⬜ | | |
 
 ## Built-in Functions
 
 Python's built-in functions and types in Latvian (76 terms).
 
-| Key | English | Latvian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ----------------------------- | ---------- | --------- | -------- |
-| `builtins.__import__` | `__import__` | `__importēt__` | 3.10+ | | |
-| `builtins.__lazy_import__` | `__lazy_import__` | `__slinkiImportēt__` | 3.15+ | | |
-| `builtins.abs` | `abs` | `absolūtā` | 3.10+ | | |
-| `builtins.aiter` | `aiter` | `asinhIterators` | 3.10+ | | |
-| `builtins.all` | `all` | `visi` | 3.10+ | | |
-| `builtins.anext` | `anext` | `asinhNākamais` | 3.10+ | | |
-| `builtins.any` | `any` | `jebkurš` | 3.10+ | | |
-| `builtins.ascii` | `ascii` | `askijs` | 3.10+ | | |
-| `builtins.bin` | `bin` | `binārs` | 3.10+ | | |
-| `builtins.bool` | `bool` | `būla` | 3.10+ | | |
-| `builtins.breakpoint` | `breakpoint` | `pārtraukumpunkts` | 3.10+ | | |
-| `builtins.bytearray` | `bytearray` | `baituMasīvs` | 3.10+ | | |
-| `builtins.bytes` | `bytes` | `baiti` | 3.10+ | | |
-| `builtins.callable` | `callable` | `izsaucams` | 3.10+ | | |
-| `builtins.chr` | `chr` | `simbols` | 3.10+ | | |
-| `builtins.classmethod` | `classmethod` | `klasesMetode` | 3.10+ | | |
-| `builtins.compile` | `compile` | `kompilēt` | 3.10+ | | |
-| `builtins.complex` | `complex` | `komplekss` | 3.10+ | | |
-| `builtins.delattr` | `delattr` | `dzēstAtribūtu` | 3.10+ | | |
-| `builtins.dict` | `dict` | `vārdnīca` | 3.10+ | | |
-| `builtins.dir` | `dir` | `direktorija` | 3.10+ | | |
-| `builtins.divmod` | `divmod` | `dalītModulis` | 3.10+ | | |
-| `builtins.ellipsis` | `ellipsis` | `daudzpunkte` | 3.10+ | | |
-| `builtins.enumerate` | `enumerate` | `uzskaitīt` | 3.10+ | | |
-| `builtins.eval` | `eval` | `izvērtēt` | 3.10+ | | |
-| `builtins.exec` | `exec` | `izpildīt` | 3.10+ | | |
-| `builtins.filter` | `filter` | `filtrēt` | 3.10+ | | |
-| `builtins.float` | `float` | `peldošs` | 3.10+ | | |
-| `builtins.format` | `format` | `formāts` | 3.10+ | | |
-| `builtins.frozendict` | `frozendict` | `iesaldētaVārdnīca` | 3.15+ | | |
-| `builtins.frozenset` | `frozenset` | `iesaldētaKopa` | 3.10+ | | |
-| `builtins.getattr` | `getattr` | `iegūtAtribūtu` | 3.10+ | | |
-| `builtins.globals` | `globals` | `globālie` | 3.10+ | | |
-| `builtins.hasattr` | `hasattr` | `irAtribūts` | 3.10+ | | |
-| `builtins.hash` | `hash` | `jaucējkods` | 3.10+ | | |
-| `builtins.help` | `help` | `palīdzība` | 3.10+ | | |
-| `builtins.hex` | `hex` | `heksadecimāls` | 3.10+ | | |
-| `builtins.id` | `id` | `identifikators` | 3.10+ | | |
-| `builtins.input` | `input` | `ievade` | 3.10+ | | |
-| `builtins.int` | `int` | `veselaisSkaitlis` | 3.10+ | | |
-| `builtins.isinstance` | `isinstance` | `irInstance` | 3.10+ | | |
-| `builtins.issubclass` | `issubclass` | `irApakšklase` | 3.10+ | | |
-| `builtins.iter` | `iter` | `iterators` | 3.10+ | | |
-| `builtins.len` | `len` | `garums` | 3.10+ | | |
-| `builtins.list` | `list` | `saraksts` | 3.10+ | | |
-| `builtins.locals` | `locals` | `lokālie` | 3.10+ | | |
-| `builtins.map` | `map` | `kartēt` | 3.10+ | | |
-| `builtins.max` | `max` | `maksimums` | 3.10+ | | |
-| `builtins.memoryview` | `memoryview` | `atmiņasSkats` | 3.10+ | | |
-| `builtins.min` | `min` | `minimums` | 3.10+ | | |
-| `builtins.next` | `next` | `nākamais` | 3.10+ | | |
-| `builtins.notimplemented` | `notimplemented` | `navRealizēts` | 3.10+ | | |
-| `builtins.object` | `object` | `objekts` | 3.10+ | | |
-| `builtins.oct` | `oct` | `oktāls` | 3.10+ | | |
-| `builtins.open` | `open` | `atvērt` | 3.10+ | | |
-| `builtins.ord` | `ord` | `kārta` | 3.10+ | | |
-| `builtins.pow` | `pow` | `pakāpe` | 3.10+ | | |
-| `builtins.print` | `print` | `drukāt` | 3.10+ | | |
-| `builtins.property` | `property` | `īpašība` | 3.10+ | | |
-| `builtins.range` | `range` | `diapazons` | 3.10+ | | |
-| `builtins.repr` | `repr` | `attēlojums` | 3.10+ | | |
-| `builtins.reversed` | `reversed` | `apgriezts` | 3.10+ | | |
-| `builtins.round` | `round` | `noapaļot` | 3.10+ | | |
-| `builtins.sentinel` | `sentinel` | `marķieris` | 3.15+ | | |
-| `builtins.set` | `set` | `kopa` | 3.10+ | | |
-| `builtins.setattr` | `setattr` | `iestatītAtribūtu` | 3.10+ | | |
-| `builtins.slice` | `slice` | `šķēle` | 3.10+ | | |
-| `builtins.sorted` | `sorted` | `sakārtots` | 3.10+ | | |
-| `builtins.staticmethod` | `staticmethod` | `statiskaMetode` | 3.10+ | | |
-| `builtins.str` | `str` | `virkne` | 3.10+ | | |
-| `builtins.sum` | `sum` | `summa` | 3.10+ | | |
-| `builtins.super` | `super` | `augšējais` | 3.10+ | | |
-| `builtins.tuple` | `tuple` | `kortežs` | 3.10+ | | |
-| `builtins.type` | `type` | `tips` | 3.10+ | | |
-| `builtins.vars` | `vars` | `mainīgie` | 3.10+ | | |
-| `builtins.zip` | `zip` | `savienot` | 3.10+ | | |
+| Key | English | Latvian · 0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ----------------------------- | ---------- | -------- | --------- | -------- |
+| `builtins.__import__` | `__import__` | `__importēt__` | 3.10+ | ⬜ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__slinkiImportēt__` | 3.15+ | ⬜ | | |
+| `builtins.abs` | `abs` | `absolūtā` | 3.10+ | ⬜ | | |
+| `builtins.aiter` | `aiter` | `asinhIterators` | 3.10+ | ⬜ | | |
+| `builtins.all` | `all` | `visi` | 3.10+ | ⬜ | | |
+| `builtins.anext` | `anext` | `asinhNākamais` | 3.10+ | ⬜ | | |
+| `builtins.any` | `any` | `jebkurš` | 3.10+ | ⬜ | | |
+| `builtins.ascii` | `ascii` | `askijs` | 3.10+ | ⬜ | | |
+| `builtins.bin` | `bin` | `binārs` | 3.10+ | ⬜ | | |
+| `builtins.bool` | `bool` | `būla` | 3.10+ | ⬜ | | |
+| `builtins.breakpoint` | `breakpoint` | `pārtraukumpunkts` | 3.10+ | ⬜ | | |
+| `builtins.bytearray` | `bytearray` | `baituMasīvs` | 3.10+ | ⬜ | | |
+| `builtins.bytes` | `bytes` | `baiti` | 3.10+ | ⬜ | | |
+| `builtins.callable` | `callable` | `izsaucams` | 3.10+ | ⬜ | | |
+| `builtins.chr` | `chr` | `simbols` | 3.10+ | ⬜ | | |
+| `builtins.classmethod` | `classmethod` | `klasesMetode` | 3.10+ | ⬜ | | |
+| `builtins.compile` | `compile` | `kompilēt` | 3.10+ | ⬜ | | |
+| `builtins.complex` | `complex` | `komplekss` | 3.10+ | ⬜ | | |
+| `builtins.delattr` | `delattr` | `dzēstAtribūtu` | 3.10+ | ⬜ | | |
+| `builtins.dict` | `dict` | `vārdnīca` | 3.10+ | ⬜ | | |
+| `builtins.dir` | `dir` | `direktorija` | 3.10+ | ⬜ | | |
+| `builtins.divmod` | `divmod` | `dalītModulis` | 3.10+ | ⬜ | | |
+| `builtins.ellipsis` | `ellipsis` | `daudzpunkte` | 3.10+ | ⬜ | | |
+| `builtins.enumerate` | `enumerate` | `uzskaitīt` | 3.10+ | ⬜ | | |
+| `builtins.eval` | `eval` | `izvērtēt` | 3.10+ | ⬜ | | |
+| `builtins.exec` | `exec` | `izpildīt` | 3.10+ | ⬜ | | |
+| `builtins.filter` | `filter` | `filtrēt` | 3.10+ | ⬜ | | |
+| `builtins.float` | `float` | `peldošs` | 3.10+ | ⬜ | | |
+| `builtins.format` | `format` | `formāts` | 3.10+ | ⬜ | | |
+| `builtins.frozendict` | `frozendict` | `iesaldētaVārdnīca` | 3.15+ | ⬜ | | |
+| `builtins.frozenset` | `frozenset` | `iesaldētaKopa` | 3.10+ | ⬜ | | |
+| `builtins.getattr` | `getattr` | `iegūtAtribūtu` | 3.10+ | ⬜ | | |
+| `builtins.globals` | `globals` | `globālie` | 3.10+ | ⬜ | | |
+| `builtins.hasattr` | `hasattr` | `irAtribūts` | 3.10+ | ⬜ | | |
+| `builtins.hash` | `hash` | `jaucējkods` | 3.10+ | ⬜ | | |
+| `builtins.help` | `help` | `palīdzība` | 3.10+ | ⬜ | | |
+| `builtins.hex` | `hex` | `heksadecimāls` | 3.10+ | ⬜ | | |
+| `builtins.id` | `id` | `identifikators` | 3.10+ | ⬜ | | |
+| `builtins.input` | `input` | `ievade` | 3.10+ | ⬜ | | |
+| `builtins.int` | `int` | `veselaisSkaitlis` | 3.10+ | ⬜ | | |
+| `builtins.isinstance` | `isinstance` | `irInstance` | 3.10+ | ⬜ | | |
+| `builtins.issubclass` | `issubclass` | `irApakšklase` | 3.10+ | ⬜ | | |
+| `builtins.iter` | `iter` | `iterators` | 3.10+ | ⬜ | | |
+| `builtins.len` | `len` | `garums` | 3.10+ | ⬜ | | |
+| `builtins.list` | `list` | `saraksts` | 3.10+ | ⬜ | | |
+| `builtins.locals` | `locals` | `lokālie` | 3.10+ | ⬜ | | |
+| `builtins.map` | `map` | `kartēt` | 3.10+ | ⬜ | | |
+| `builtins.max` | `max` | `maksimums` | 3.10+ | ⬜ | | |
+| `builtins.memoryview` | `memoryview` | `atmiņasSkats` | 3.10+ | ⬜ | | |
+| `builtins.min` | `min` | `minimums` | 3.10+ | ⬜ | | |
+| `builtins.next` | `next` | `nākamais` | 3.10+ | ⬜ | | |
+| `builtins.notimplemented` | `notimplemented` | `navRealizēts` | 3.10+ | ⬜ | | |
+| `builtins.object` | `object` | `objekts` | 3.10+ | ⬜ | | |
+| `builtins.oct` | `oct` | `oktāls` | 3.10+ | ⬜ | | |
+| `builtins.open` | `open` | `atvērt` | 3.10+ | ⬜ | | |
+| `builtins.ord` | `ord` | `kārta` | 3.10+ | ⬜ | | |
+| `builtins.pow` | `pow` | `pakāpe` | 3.10+ | ⬜ | | |
+| `builtins.print` | `print` | `drukāt` | 3.10+ | ⬜ | | |
+| `builtins.property` | `property` | `īpašība` | 3.10+ | ⬜ | | |
+| `builtins.range` | `range` | `diapazons` | 3.10+ | ⬜ | | |
+| `builtins.repr` | `repr` | `attēlojums` | 3.10+ | ⬜ | | |
+| `builtins.reversed` | `reversed` | `apgriezts` | 3.10+ | ⬜ | | |
+| `builtins.round` | `round` | `noapaļot` | 3.10+ | ⬜ | | |
+| `builtins.sentinel` | `sentinel` | `marķieris` | 3.15+ | ⬜ | | |
+| `builtins.set` | `set` | `kopa` | 3.10+ | ⬜ | | |
+| `builtins.setattr` | `setattr` | `iestatītAtribūtu` | 3.10+ | ⬜ | | |
+| `builtins.slice` | `slice` | `šķēle` | 3.10+ | ⬜ | | |
+| `builtins.sorted` | `sorted` | `sakārtots` | 3.10+ | ⬜ | | |
+| `builtins.staticmethod` | `staticmethod` | `statiskaMetode` | 3.10+ | ⬜ | | |
+| `builtins.str` | `str` | `virkne` | 3.10+ | ⬜ | | |
+| `builtins.sum` | `sum` | `summa` | 3.10+ | ⬜ | | |
+| `builtins.super` | `super` | `augšējais` | 3.10+ | ⬜ | | |
+| `builtins.tuple` | `tuple` | `kortežs` | 3.10+ | ⬜ | | |
+| `builtins.type` | `type` | `tips` | 3.10+ | ⬜ | | |
+| `builtins.vars` | `vars` | `mainīgie` | 3.10+ | ⬜ | | |
+| `builtins.zip` | `zip` | `savienot` | 3.10+ | ⬜ | | |
 
 ## Exceptions
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Latvian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ----------------------------- | ---------- | --------- | -------- |
-| `exceptions.arithmeticerror` | `arithmeticerror` | `AritmētiskāKļūda` | 3.10+ | | |
-| `exceptions.assertionerror` | `assertionerror` | `ApliecinājumaKļūda` | 3.10+ | | |
-| `exceptions.attributeerror` | `attributeerror` | `AtribūtaKļūda` | 3.10+ | | |
-| `exceptions.baseexception` | `baseexception` | `PamatIzņēmums` | 3.10+ | | |
-| `exceptions.baseexceptiongroup` | `baseexceptiongroup` | `PamatIzņēmumuGrupa` | 3.11+ | | |
-| `exceptions.blockingioerror` | `blockingioerror` | `BloķējošāIeIzKļūda` | 3.10+ | | |
-| `exceptions.brokenpipeerror` | `brokenpipeerror` | `PārrautaCaurulesKļūda` | 3.10+ | | |
-| `exceptions.buffererror` | `buffererror` | `BuferaKļūda` | 3.10+ | | |
-| `exceptions.byteswarning` | `byteswarning` | `BaituBrīdinājums` | 3.10+ | | |
-| `exceptions.childprocesserror` | `childprocesserror` | `BērnaProcesaKļūda` | 3.10+ | | |
-| `exceptions.connectionabortederror` | `connectionabortederror` | `SavienojumaPārtraukšanasKļūda` | 3.10+ | | |
-| `exceptions.connectionerror` | `connectionerror` | `SavienojumaKļūda` | 3.10+ | | |
-| `exceptions.connectionrefusederror` | `connectionrefusederror` | `SavienojumaAtteikumaKļūda` | 3.10+ | | |
-| `exceptions.connectionreseterror` | `connectionreseterror` | `SavienojumaAtiestatīšanasKļūda` | 3.10+ | | |
-| `exceptions.deprecationwarning` | `deprecationwarning` | `NovecošanasBrīdinājums` | 3.10+ | | |
-| `exceptions.encodingwarning` | `encodingwarning` | `KodējumaBrīdinājums` | 3.10+ | | |
-| `exceptions.environmenterror` | `environmenterror` | `VidesKļūda` | 3.10+ | | |
-| `exceptions.eoferror` | `eoferror` | `FailaBeiguKļūda` | 3.10+ | | |
-| `exceptions.exception` | `exception` | `Izņēmums` | 3.10+ | | |
-| `exceptions.exceptiongroup` | `exceptiongroup` | `IzņēmumuGrupa` | 3.11+ | | |
-| `exceptions.fileexistserror` | `fileexistserror` | `FailsEksistēKļūda` | 3.10+ | | |
-| `exceptions.filenotfounderror` | `filenotfounderror` | `FailsNavAtrastsKļūda` | 3.10+ | | |
-| `exceptions.floatingpointerror` | `floatingpointerror` | `PeldošāPunktaKļūda` | 3.10+ | | |
-| `exceptions.futurewarning` | `futurewarning` | `NākotnesBrīdinājums` | 3.10+ | | |
-| `exceptions.generatorexit` | `generatorexit` | `ĢeneratoraIzeja` | 3.10+ | | |
-| `exceptions.importcycleerror` | `importcycleerror` | `ImportēšanasCiklaKļūda` | 3.15+ | | |
-| `exceptions.importerror` | `importerror` | `ImportēšanasKļūda` | 3.10+ | | |
-| `exceptions.importwarning` | `importwarning` | `ImportēšanasBrīdinājums` | 3.10+ | | |
-| `exceptions.indentationerror` | `indentationerror` | `AtkāpesKļūda` | 3.10+ | | |
-| `exceptions.indexerror` | `indexerror` | `IndeksaKļūda` | 3.10+ | | |
-| `exceptions.interruptederror` | `interruptederror` | `PārtraukšanasKļūda` | 3.10+ | | |
-| `exceptions.ioerror` | `ioerror` | `IeIzKļūda` | 3.10+ | | |
-| `exceptions.isadirectoryerror` | `isadirectoryerror` | `IrDirektorijaKļūda` | 3.10+ | | |
-| `exceptions.keyboardinterrupt` | `keyboardinterrupt` | `TastatūrasPārtraukums` | 3.10+ | | |
-| `exceptions.keyerror` | `keyerror` | `AtslēgasKļūda` | 3.10+ | | |
-| `exceptions.lookuperror` | `lookuperror` | `MeklēšanasKļūda` | 3.10+ | | |
-| `exceptions.memoryerror` | `memoryerror` | `AtmiņasKļūda` | 3.10+ | | |
-| `exceptions.modulenotfounderror` | `modulenotfounderror` | `ModulisNavAtrastsKļūda` | 3.10+ | | |
-| `exceptions.nameerror` | `nameerror` | `NosaukumaKļūda` | 3.10+ | | |
-| `exceptions.notadirectoryerror` | `notadirectoryerror` | `NavDirektorijaKļūda` | 3.10+ | | |
-| `exceptions.notimplementederror` | `notimplementederror` | `NavRealizētsKļūda` | 3.10+ | | |
-| `exceptions.oserror` | `oserror` | `OperētājsistēmasKļūda` | 3.10+ | | |
-| `exceptions.overflowerror` | `overflowerror` | `PārpildesKļūda` | 3.10+ | | |
-| `exceptions.pendingdeprecationwarning` | `pendingdeprecationwarning` | `GaidāmāsNovecošanasBrīdinājums` | 3.10+ | | |
-| `exceptions.permissionerror` | `permissionerror` | `AtļaujasKļūda` | 3.10+ | | |
-| `exceptions.processlookuperror` | `processlookuperror` | `ProcesaMeklēšanasKļūda` | 3.10+ | | |
-| `exceptions.pythonfinalizationerror` | `pythonfinalizationerror` | `pythonpabeigšanaskļūda` | 3.13+ | | |
-| `exceptions.recursionerror` | `recursionerror` | `RekursijasKļūda` | 3.10+ | | |
-| `exceptions.referenceerror` | `referenceerror` | `AtsaucesKļūda` | 3.10+ | | |
-| `exceptions.resourcewarning` | `resourcewarning` | `ResursaBrīdinājums` | 3.10+ | | |
-| `exceptions.runtimeerror` | `runtimeerror` | `IzpildesKļūda` | 3.10+ | | |
-| `exceptions.runtimewarning` | `runtimewarning` | `IzpildesBrīdinājums` | 3.10+ | | |
-| `exceptions.stopasynciteration` | `stopasynciteration` | `ApturētAsinhIterāciju` | 3.10+ | | |
-| `exceptions.stopiteration` | `stopiteration` | `ApturētIterāciju` | 3.10+ | | |
-| `exceptions.syntaxerror` | `syntaxerror` | `SintaksesKļūda` | 3.10+ | | |
-| `exceptions.syntaxwarning` | `syntaxwarning` | `SintaksesBrīdinājums` | 3.10+ | | |
-| `exceptions.systemerror` | `systemerror` | `sistēmaskļūda` | 3.10+ | | |
-| `exceptions.systemexit` | `systemexit` | `SistēmasIzeja` | 3.10+ | | |
-| `exceptions.taberror` | `taberror` | `TabulācijasKļūda` | 3.10+ | | |
-| `exceptions.timeouterror` | `timeouterror` | `TaimautaKļūda` | 3.10+ | | |
-| `exceptions.typeerror` | `typeerror` | `TipaKļūda` | 3.10+ | | |
-| `exceptions.unboundlocalerror` | `unboundlocalerror` | `NesaistītsLokālaisKļūda` | 3.10+ | | |
-| `exceptions.unicodedecodeerror` | `unicodedecodeerror` | `UnikodaDekodēšanasKļūda` | 3.10+ | | |
-| `exceptions.unicodeencodeerror` | `unicodeencodeerror` | `UnikodaKodēšanasKļūda` | 3.10+ | | |
-| `exceptions.unicodeerror` | `unicodeerror` | `UnikodaKļūda` | 3.10+ | | |
-| `exceptions.unicodetranslateerror` | `unicodetranslateerror` | `UnikodaTulkošanasKļūda` | 3.10+ | | |
-| `exceptions.unicodewarning` | `unicodewarning` | `UnikodaBrīdinājums` | 3.10+ | | |
-| `exceptions.userwarning` | `userwarning` | `LietotājaBrīdinājums` | 3.10+ | | |
-| `exceptions.valueerror` | `valueerror` | `VērtībasKļūda` | 3.10+ | | |
-| `exceptions.warning` | `warning` | `Brīdinājums` | 3.10+ | | |
-| `exceptions.zerodivisionerror` | `zerodivisionerror` | `DalīšanasArNulliKļūda` | 3.10+ | | |
+| Key | English | Latvian · 0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ----------------------------- | ---------- | -------- | --------- | -------- |
+| `exceptions.arithmeticerror` | `arithmeticerror` | `AritmētiskāKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.assertionerror` | `assertionerror` | `ApliecinājumaKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.attributeerror` | `attributeerror` | `AtribūtaKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.baseexception` | `baseexception` | `PamatIzņēmums` | 3.10+ | ⬜ | | |
+| `exceptions.baseexceptiongroup` | `baseexceptiongroup` | `PamatIzņēmumuGrupa` | 3.11+ | ⬜ | | |
+| `exceptions.blockingioerror` | `blockingioerror` | `BloķējošāIeIzKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.brokenpipeerror` | `brokenpipeerror` | `PārrautaCaurulesKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.buffererror` | `buffererror` | `BuferaKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.byteswarning` | `byteswarning` | `BaituBrīdinājums` | 3.10+ | ⬜ | | |
+| `exceptions.childprocesserror` | `childprocesserror` | `BērnaProcesaKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.connectionabortederror` | `connectionabortederror` | `SavienojumaPārtraukšanasKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.connectionerror` | `connectionerror` | `SavienojumaKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.connectionrefusederror` | `connectionrefusederror` | `SavienojumaAtteikumaKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.connectionreseterror` | `connectionreseterror` | `SavienojumaAtiestatīšanasKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.deprecationwarning` | `deprecationwarning` | `NovecošanasBrīdinājums` | 3.10+ | ⬜ | | |
+| `exceptions.encodingwarning` | `encodingwarning` | `KodējumaBrīdinājums` | 3.10+ | ⬜ | | |
+| `exceptions.environmenterror` | `environmenterror` | `VidesKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.eoferror` | `eoferror` | `FailaBeiguKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.exception` | `exception` | `Izņēmums` | 3.10+ | ⬜ | | |
+| `exceptions.exceptiongroup` | `exceptiongroup` | `IzņēmumuGrupa` | 3.11+ | ⬜ | | |
+| `exceptions.fileexistserror` | `fileexistserror` | `FailsEksistēKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.filenotfounderror` | `filenotfounderror` | `FailsNavAtrastsKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.floatingpointerror` | `floatingpointerror` | `PeldošāPunktaKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.futurewarning` | `futurewarning` | `NākotnesBrīdinājums` | 3.10+ | ⬜ | | |
+| `exceptions.generatorexit` | `generatorexit` | `ĢeneratoraIzeja` | 3.10+ | ⬜ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `ImportēšanasCiklaKļūda` | 3.15+ | ⬜ | | |
+| `exceptions.importerror` | `importerror` | `ImportēšanasKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.importwarning` | `importwarning` | `ImportēšanasBrīdinājums` | 3.10+ | ⬜ | | |
+| `exceptions.indentationerror` | `indentationerror` | `AtkāpesKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.indexerror` | `indexerror` | `IndeksaKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.interruptederror` | `interruptederror` | `PārtraukšanasKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.ioerror` | `ioerror` | `IeIzKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.isadirectoryerror` | `isadirectoryerror` | `IrDirektorijaKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.keyboardinterrupt` | `keyboardinterrupt` | `TastatūrasPārtraukums` | 3.10+ | ⬜ | | |
+| `exceptions.keyerror` | `keyerror` | `AtslēgasKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.lookuperror` | `lookuperror` | `MeklēšanasKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.memoryerror` | `memoryerror` | `AtmiņasKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.modulenotfounderror` | `modulenotfounderror` | `ModulisNavAtrastsKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.nameerror` | `nameerror` | `NosaukumaKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.notadirectoryerror` | `notadirectoryerror` | `NavDirektorijaKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.notimplementederror` | `notimplementederror` | `NavRealizētsKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.oserror` | `oserror` | `OperētājsistēmasKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.overflowerror` | `overflowerror` | `PārpildesKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.pendingdeprecationwarning` | `pendingdeprecationwarning` | `GaidāmāsNovecošanasBrīdinājums` | 3.10+ | ⬜ | | |
+| `exceptions.permissionerror` | `permissionerror` | `AtļaujasKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.processlookuperror` | `processlookuperror` | `ProcesaMeklēšanasKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.pythonfinalizationerror` | `pythonfinalizationerror` | `pythonpabeigšanaskļūda` | 3.13+ | ⬜ | | |
+| `exceptions.recursionerror` | `recursionerror` | `RekursijasKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.referenceerror` | `referenceerror` | `AtsaucesKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.resourcewarning` | `resourcewarning` | `ResursaBrīdinājums` | 3.10+ | ⬜ | | |
+| `exceptions.runtimeerror` | `runtimeerror` | `IzpildesKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.runtimewarning` | `runtimewarning` | `IzpildesBrīdinājums` | 3.10+ | ⬜ | | |
+| `exceptions.stopasynciteration` | `stopasynciteration` | `ApturētAsinhIterāciju` | 3.10+ | ⬜ | | |
+| `exceptions.stopiteration` | `stopiteration` | `ApturētIterāciju` | 3.10+ | ⬜ | | |
+| `exceptions.syntaxerror` | `syntaxerror` | `SintaksesKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.syntaxwarning` | `syntaxwarning` | `SintaksesBrīdinājums` | 3.10+ | ⬜ | | |
+| `exceptions.systemerror` | `systemerror` | `sistēmaskļūda` | 3.10+ | ⬜ | | |
+| `exceptions.systemexit` | `systemexit` | `SistēmasIzeja` | 3.10+ | ⬜ | | |
+| `exceptions.taberror` | `taberror` | `TabulācijasKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.timeouterror` | `timeouterror` | `TaimautaKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.typeerror` | `typeerror` | `TipaKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.unboundlocalerror` | `unboundlocalerror` | `NesaistītsLokālaisKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.unicodedecodeerror` | `unicodedecodeerror` | `UnikodaDekodēšanasKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.unicodeencodeerror` | `unicodeencodeerror` | `UnikodaKodēšanasKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.unicodeerror` | `unicodeerror` | `UnikodaKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.unicodetranslateerror` | `unicodetranslateerror` | `UnikodaTulkošanasKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.unicodewarning` | `unicodewarning` | `UnikodaBrīdinājums` | 3.10+ | ⬜ | | |
+| `exceptions.userwarning` | `userwarning` | `LietotājaBrīdinājums` | 3.10+ | ⬜ | | |
+| `exceptions.valueerror` | `valueerror` | `VērtībasKļūda` | 3.10+ | ⬜ | | |
+| `exceptions.warning` | `warning` | `Brīdinājums` | 3.10+ | ⬜ | | |
+| `exceptions.zerodivisionerror` | `zerodivisionerror` | `DalīšanasArNulliKļūda` | 3.10+ | ⬜ | | |
 
 ## Reserved Words
 
@@ -273,10 +299,10 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Latvian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ----------------------------- | ---------- | --------- | -------- |
-| `implicit_params.cls` | `cls` | `pašaKlase` | 3.10+ | | |
-| `implicit_params.self` | `self` | `sevis` | 3.10+ | | |
+| Key | English | Latvian · 0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ----------------------------- | ---------- | -------- | --------- | -------- |
+| `implicit_params.cls` | `cls` | `pašaKlase` | 3.10+ | ⬜ | | |
+| `implicit_params.self` | `self` | `sevis` | 3.10+ | ⬜ | | |
 
 ## Example Code
 
@@ -345,11 +371,9 @@ review; they often matter more than any single word.
 1. Copy this file to `reviews/lv/lv-<your-github-username>.md` in the
    [in-your-language repository](https://github.com/legesher/in-your-language). The username in the name must be the
    account that opens the pull request.
-2. For each term you have an opinion on: `✓` in Comments endorses the current word; `Keep` plus a
-   note endorses it with a recorded limitation; a word in Suggested plus your reasoning in Comments
-   offers another word, which adds an option and never replaces the current one. Leave the other
-   rows untouched, and leave the first line of the file and the Key, English, current-word and
-   Applies to columns as they are: the importer reads them.
+2. Give every row one tag in its Response column (the tags are listed at the top of this file), fill
+   in Suggested and Comments where the tag asks for them, and leave the first line of the file and
+   the Key, English, current-word and Applies to columns as they are: the importer reads them.
 3. Fill in "About you", tick the Required boxes under "Before you submit", and open a pull request
    with one language per pull request. Sign your commits off (`git commit -s`).
 4. A second review of the same pack version updates your existing file. After a pack version bump,

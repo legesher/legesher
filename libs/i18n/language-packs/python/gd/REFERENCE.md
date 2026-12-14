@@ -1,19 +1,45 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-gd pack_version=0.0.4 python=3.15 code=gd bcp47=gd digest=8a0092a2fd32 -->
+<!-- legesher-review-template format=2 pack=legesher-i18n-python-gd pack_version=0.0.4 python=3.15 code=gd bcp47=gd digest=8a0092a2fd32 -->
 # Scottish Gaelic (Gàidhlig) · legesher-i18n-python-gd 0.0.4 · Python 3.15
 
-![Legesher](https://img.shields.io/badge/Legesher-gd-blue?style=for-the-badge&logo=python&logoColor=white)
-![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
+![legesher-i18n-python-gd 0.0.4](https://img.shields.io/badge/legesher--i18n--python--gd-0.0.4-blue?style=for-the-badge)
+![Python 3.10 to 3.15](https://img.shields.io/badge/Python-3.10_to_3.15-blue?style=for-the-badge&logo=python&logoColor=white)
+![Script: Latin](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
+![Status: Experimental](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
 
-> Write Python code in Scottish Gaelic. This guide shows the Scottish Gaelic words Legesher
-> understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-gd` 0.0.4.
+Write Python code in Scottish Gaelic. This file lists the Scottish Gaelic words Legesher understands for Python's
+keywords, built-in functions, exceptions and reserved words, as shipped in `legesher-i18n-python-gd`
+0.0.4. It is also the review template for that pack: to review it, work down this list
+and tick each box as you go.
 
-This file is also the review template for this pack. To review it, copy this file to
-`reviews/gd/gd-<your-github-username>.md` in the
-[in-your-language repository](https://github.com/legesher/in-your-language), fill in the Suggested and
-Comments columns for the terms you want to review, and open a pull request. Untouched rows
-mean "no opinion". The full guide is
+- [ ] Copy this file to `reviews/gd/gd-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
+- [ ] Fill in [About you](#about-you).
+- [ ] Answer every row of [Keywords](#keywords) (40 rows).
+- [ ] Answer every row of [Built-in Functions](#built-in-functions) (76 rows).
+- [ ] Answer every row of [Exceptions](#exceptions) (71 rows).
+- [ ] Answer every row of [Reserved Words](#reserved-words) (2 rows).
+- [ ] Tick the Required boxes in [Before you submit](#before-you-submit).
+- [ ] Choose one answer on the "Credit me as" line in [Before you submit](#before-you-submit).
+- [ ] Open a pull request for this one language, with signed-off commits (`git commit -s`).
+
+To answer a row, replace the ⬜ in its Response column with one tag about the word already in
+the pack. Every row needs one tag, and the review check fails while any row still shows ⬜.
+
+| Tag | It means | Also fill in |
+| --- | -------- | ------------ |
+| 🟢 endorse | I would teach this word as it is. | Comments: optional |
+| 🟡 endorse + note | I would teach it, with a limit. | Comments: the limit |
+| 🔵 prefer another | I would teach a different word. | Suggested: that word |
+| 🔴 flag | Wrong meaning, harmful or wrong register. | Comments: why |
+| ⚪ unsure | I don't know this one well enough. | Comments: why |
+| ⬜ | Not answered yet. Every row starts this way. | Replace it with one tag |
+
+The word alone works too (`endorse`, `prefer another`), and so does the sign alone. Suggested is open
+on every row, so you can endorse the current word and still offer another one there.
+A word in Suggested adds an option and never replaces the current one. Prefer the shortest word that
+still reads naturally, because people type it often. When an idea needs a phrase, put the short word
+in Suggested and the full phrase in Comments, the way Python shortens "else if" to `elif`. Comments
+can also carry hashtags such as `#established`, `#loanword`, `#transliteration`, `#coinage`,
+`#region` or `#register`. The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
 The words shown are the Python 3.15 view of this pack, its newest version file.
@@ -63,209 +89,209 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Scottish Gaelic (40 terms).
 
-| Key | English | Scottish Gaelic · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ------------------------------------- | ---------- | --------- | -------- |
-| `keywords.and` | `and` | `agus` | 3.10+ | | |
-| `keywords.as` | `as` | `mar` | 3.10+ | | |
-| `keywords.assert` | `assert` | `dearbh` | 3.10+ | | |
-| `keywords.async` | `async` | `neo_shioncronach` | 3.10+ | | |
-| `keywords.await` | `await` | `fuirich` | 3.10+ | | |
-| `keywords.break` | `break` | `bris` | 3.10+ | | |
-| `keywords.case` | `case` | `càs` | 3.10+ | | |
-| `keywords.class` | `class` | `clas` | 3.10+ | | |
-| `keywords.continue` | `continue` | `lean` | 3.10+ | | |
-| `keywords.def` | `def` | `mìnich` | 3.10+ | | |
-| `keywords.del` | `del` | `sguab` | 3.10+ | | |
-| `keywords.elif` | `elif` | `noeirma` | 3.10+ | | |
-| `keywords.else` | `else` | `noeo` | 3.10+ | | |
-| `keywords.except` | `except` | `achgidheadh` | 3.10+ | | |
-| `keywords.except*` | `except*` | `achgidheadh*` | 3.11+ | | |
-| `keywords.False` | `False` | `Breugach` | 3.10+ | | |
-| `keywords.finally` | `finally` | `mu_dheireadh` | 3.10+ | | |
-| `keywords.for` | `for` | `airson` | 3.10+ | | |
-| `keywords.from` | `from` | `bho` | 3.10+ | | |
-| `keywords.global` | `global` | `cruinneach` | 3.10+ | | |
-| `keywords.if` | `if` | `ma` | 3.10+ | | |
-| `keywords.import` | `import` | `ion_phortaich` | 3.10+ | | |
-| `keywords.in` | `in` | `ann` | 3.10+ | | |
-| `keywords.is` | `is` | `ise` | 3.10+ | | |
-| `keywords.lambda` | `lambda` | `lambda_gd` | 3.10+ | | |
-| `keywords.lazy` | `lazy` | `dàilichte` | 3.15+ | | |
-| `keywords.match` | `match` | `freagair` | 3.10+ | | |
-| `keywords.None` | `None` | `Neoní` | 3.10+ | | |
-| `keywords.nonlocal` | `nonlocal` | `neo_ionadail` | 3.10+ | | |
-| `keywords.not` | `not` | `chan` | 3.10+ | | |
-| `keywords.or` | `or` | `neo` | 3.10+ | | |
-| `keywords.pass` | `pass` | `gabh_seachad` | 3.10+ | | |
-| `keywords.raise` | `raise` | `tog` | 3.10+ | | |
-| `keywords.return` | `return` | `till` | 3.10+ | | |
-| `keywords.True` | `True` | `Fìor` | 3.10+ | | |
-| `keywords.try` | `try` | `feuch` | 3.10+ | | |
-| `keywords.type` | `type` | `seòrsa_ainmich` | 3.12+ | | |
-| `keywords.while` | `while` | `fhad` | 3.10+ | | |
-| `keywords.with` | `with` | `le` | 3.10+ | | |
-| `keywords.yield` | `yield` | `thoir` | 3.10+ | | |
+| Key | English | Scottish Gaelic · 0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ------------------------------------- | ---------- | -------- | --------- | -------- |
+| `keywords.and` | `and` | `agus` | 3.10+ | ⬜ | | |
+| `keywords.as` | `as` | `mar` | 3.10+ | ⬜ | | |
+| `keywords.assert` | `assert` | `dearbh` | 3.10+ | ⬜ | | |
+| `keywords.async` | `async` | `neo_shioncronach` | 3.10+ | ⬜ | | |
+| `keywords.await` | `await` | `fuirich` | 3.10+ | ⬜ | | |
+| `keywords.break` | `break` | `bris` | 3.10+ | ⬜ | | |
+| `keywords.case` | `case` | `càs` | 3.10+ | ⬜ | | |
+| `keywords.class` | `class` | `clas` | 3.10+ | ⬜ | | |
+| `keywords.continue` | `continue` | `lean` | 3.10+ | ⬜ | | |
+| `keywords.def` | `def` | `mìnich` | 3.10+ | ⬜ | | |
+| `keywords.del` | `del` | `sguab` | 3.10+ | ⬜ | | |
+| `keywords.elif` | `elif` | `noeirma` | 3.10+ | ⬜ | | |
+| `keywords.else` | `else` | `noeo` | 3.10+ | ⬜ | | |
+| `keywords.except` | `except` | `achgidheadh` | 3.10+ | ⬜ | | |
+| `keywords.except*` | `except*` | `achgidheadh*` | 3.11+ | ⬜ | | |
+| `keywords.False` | `False` | `Breugach` | 3.10+ | ⬜ | | |
+| `keywords.finally` | `finally` | `mu_dheireadh` | 3.10+ | ⬜ | | |
+| `keywords.for` | `for` | `airson` | 3.10+ | ⬜ | | |
+| `keywords.from` | `from` | `bho` | 3.10+ | ⬜ | | |
+| `keywords.global` | `global` | `cruinneach` | 3.10+ | ⬜ | | |
+| `keywords.if` | `if` | `ma` | 3.10+ | ⬜ | | |
+| `keywords.import` | `import` | `ion_phortaich` | 3.10+ | ⬜ | | |
+| `keywords.in` | `in` | `ann` | 3.10+ | ⬜ | | |
+| `keywords.is` | `is` | `ise` | 3.10+ | ⬜ | | |
+| `keywords.lambda` | `lambda` | `lambda_gd` | 3.10+ | ⬜ | | |
+| `keywords.lazy` | `lazy` | `dàilichte` | 3.15+ | ⬜ | | |
+| `keywords.match` | `match` | `freagair` | 3.10+ | ⬜ | | |
+| `keywords.None` | `None` | `Neoní` | 3.10+ | ⬜ | | |
+| `keywords.nonlocal` | `nonlocal` | `neo_ionadail` | 3.10+ | ⬜ | | |
+| `keywords.not` | `not` | `chan` | 3.10+ | ⬜ | | |
+| `keywords.or` | `or` | `neo` | 3.10+ | ⬜ | | |
+| `keywords.pass` | `pass` | `gabh_seachad` | 3.10+ | ⬜ | | |
+| `keywords.raise` | `raise` | `tog` | 3.10+ | ⬜ | | |
+| `keywords.return` | `return` | `till` | 3.10+ | ⬜ | | |
+| `keywords.True` | `True` | `Fìor` | 3.10+ | ⬜ | | |
+| `keywords.try` | `try` | `feuch` | 3.10+ | ⬜ | | |
+| `keywords.type` | `type` | `seòrsa_ainmich` | 3.12+ | ⬜ | | |
+| `keywords.while` | `while` | `fhad` | 3.10+ | ⬜ | | |
+| `keywords.with` | `with` | `le` | 3.10+ | ⬜ | | |
+| `keywords.yield` | `yield` | `thoir` | 3.10+ | ⬜ | | |
 
 ## Built-in Functions
 
 Python's built-in functions and types in Scottish Gaelic (76 terms).
 
-| Key | English | Scottish Gaelic · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ------------------------------------- | ---------- | --------- | -------- |
-| `builtins.__import__` | `__import__` | `__ionphortaich__` | 3.10+ | | |
-| `builtins.__lazy_import__` | `__lazy_import__` | `__ionphortaich_dàilichte__` | 3.15+ | | |
-| `builtins.abs` | `abs` | `dearbhluach` | 3.10+ | | |
-| `builtins.aiter` | `aiter` | `neo_shioncathraiche` | 3.10+ | | |
-| `builtins.all` | `all` | `uile` | 3.10+ | | |
-| `builtins.anext` | `anext` | `neo_shionc_ath` | 3.10+ | | |
-| `builtins.any` | `any` | `gin` | 3.10+ | | |
-| `builtins.ascii` | `ascii` | `ascii_gd` | 3.10+ | | |
-| `builtins.bin` | `bin` | `dà_àireamh` | 3.10+ | | |
-| `builtins.bool` | `bool` | `buileach` | 3.10+ | | |
-| `builtins.breakpoint` | `breakpoint` | `stad_puing` | 3.10+ | | |
-| `builtins.bytearray` | `bytearray` | `baidht_raon` | 3.10+ | | |
-| `builtins.bytes` | `bytes` | `baidhtean` | 3.10+ | | |
-| `builtins.callable` | `callable` | `so_ghairm` | 3.10+ | | |
-| `builtins.chr` | `chr` | `caractar` | 3.10+ | | |
-| `builtins.classmethod` | `classmethod` | `dòigh_clais` | 3.10+ | | |
-| `builtins.compile` | `compile` | `co_chruinnich` | 3.10+ | | |
-| `builtins.complex` | `complex` | `iom_fhillte` | 3.10+ | | |
-| `builtins.delattr` | `delattr` | `sguab_buaidh` | 3.10+ | | |
-| `builtins.dict` | `dict` | `faclair` | 3.10+ | | |
-| `builtins.dir` | `dir` | `clàr_innse` | 3.10+ | | |
-| `builtins.divmod` | `divmod` | `roinn_corr` | 3.10+ | | |
-| `builtins.ellipsis` | `ellipsis` | `trì_dotagan` | 3.10+ | | |
-| `builtins.enumerate` | `enumerate` | `àireamhaich` | 3.10+ | | |
-| `builtins.eval` | `eval` | `luachaich` | 3.10+ | | |
-| `builtins.exec` | `exec` | `cuir_an_gnìomh` | 3.10+ | | |
-| `builtins.filter` | `filter` | `sìolaidh` | 3.10+ | | |
-| `builtins.float` | `float` | `fleòdrach` | 3.10+ | | |
-| `builtins.format` | `format` | `cruth` | 3.10+ | | |
-| `builtins.frozendict` | `frozendict` | `faclair_reòthte` | 3.15+ | | |
-| `builtins.frozenset` | `frozenset` | `seata_reòthte` | 3.10+ | | |
-| `builtins.getattr` | `getattr` | `faigh_buaidh` | 3.10+ | | |
-| `builtins.globals` | `globals` | `cruinnich_iomlan` | 3.10+ | | |
-| `builtins.hasattr` | `hasattr` | `tha_buaidh` | 3.10+ | | |
-| `builtins.hash` | `hash` | `hais` | 3.10+ | | |
-| `builtins.help` | `help` | `cobhair` | 3.10+ | | |
-| `builtins.hex` | `hex` | `sia_deug` | 3.10+ | | |
-| `builtins.id` | `id` | `aithnich` | 3.10+ | | |
-| `builtins.input` | `input` | `ion_chur` | 3.10+ | | |
-| `builtins.int` | `int` | `slàn_àireamh` | 3.10+ | | |
-| `builtins.isinstance` | `isinstance` | `is_sampall` | 3.10+ | | |
-| `builtins.issubclass` | `issubclass` | `is_fo_chlas` | 3.10+ | | |
-| `builtins.iter` | `iter` | `ath_ghairm` | 3.10+ | | |
-| `builtins.len` | `len` | `fad` | 3.10+ | | |
-| `builtins.list` | `list` | `liosta` | 3.10+ | | |
-| `builtins.locals` | `locals` | `ionadail_iomlan` | 3.10+ | | |
-| `builtins.map` | `map` | `mapaich` | 3.10+ | | |
-| `builtins.max` | `max` | `as_motha` | 3.10+ | | |
-| `builtins.memoryview` | `memoryview` | `sealladh_cuimhne` | 3.10+ | | |
-| `builtins.min` | `min` | `as_lugha` | 3.10+ | | |
-| `builtins.next` | `next` | `ath_rud` | 3.10+ | | |
-| `builtins.notimplemented` | `notimplemented` | `gun_bhuileachadh` | 3.10+ | | |
-| `builtins.object` | `object` | `nì` | 3.10+ | | |
-| `builtins.oct` | `oct` | `ochd_deug` | 3.10+ | | |
-| `builtins.open` | `open` | `fosgail` | 3.10+ | | |
-| `builtins.ord` | `ord` | `òrd_luach` | 3.10+ | | |
-| `builtins.pow` | `pow` | `cumhachd` | 3.10+ | | |
-| `builtins.print` | `print` | `clò_bhuail` | 3.10+ | | |
-| `builtins.property` | `property` | `buadh` | 3.10+ | | |
-| `builtins.range` | `range` | `raon` | 3.10+ | | |
-| `builtins.repr` | `repr` | `riochdachadh` | 3.10+ | | |
-| `builtins.reversed` | `reversed` | `air_ais` | 3.10+ | | |
-| `builtins.round` | `round` | `cruinn` | 3.10+ | | |
-| `builtins.sentinel` | `sentinel` | `comharra` | 3.15+ | | |
-| `builtins.set` | `set` | `seata` | 3.10+ | | |
-| `builtins.setattr` | `setattr` | `suidhich_buaidh` | 3.10+ | | |
-| `builtins.slice` | `slice` | `sliseag` | 3.10+ | | |
-| `builtins.sorted` | `sorted` | `air_òrdugh` | 3.10+ | | |
-| `builtins.staticmethod` | `staticmethod` | `dòigh_stàite` | 3.10+ | | |
-| `builtins.str` | `str` | `sreang` | 3.10+ | | |
-| `builtins.sum` | `sum` | `suim` | 3.10+ | | |
-| `builtins.super` | `super` | `àrd_chlas` | 3.10+ | | |
-| `builtins.tuple` | `tuple` | `dualag` | 3.10+ | | |
-| `builtins.type` | `type` | `seòrsa` | 3.10+ | | |
-| `builtins.vars` | `vars` | `caochladairean` | 3.10+ | | |
-| `builtins.zip` | `zip` | `dlùthaich` | 3.10+ | | |
+| Key | English | Scottish Gaelic · 0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ------------------------------------- | ---------- | -------- | --------- | -------- |
+| `builtins.__import__` | `__import__` | `__ionphortaich__` | 3.10+ | ⬜ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__ionphortaich_dàilichte__` | 3.15+ | ⬜ | | |
+| `builtins.abs` | `abs` | `dearbhluach` | 3.10+ | ⬜ | | |
+| `builtins.aiter` | `aiter` | `neo_shioncathraiche` | 3.10+ | ⬜ | | |
+| `builtins.all` | `all` | `uile` | 3.10+ | ⬜ | | |
+| `builtins.anext` | `anext` | `neo_shionc_ath` | 3.10+ | ⬜ | | |
+| `builtins.any` | `any` | `gin` | 3.10+ | ⬜ | | |
+| `builtins.ascii` | `ascii` | `ascii_gd` | 3.10+ | ⬜ | | |
+| `builtins.bin` | `bin` | `dà_àireamh` | 3.10+ | ⬜ | | |
+| `builtins.bool` | `bool` | `buileach` | 3.10+ | ⬜ | | |
+| `builtins.breakpoint` | `breakpoint` | `stad_puing` | 3.10+ | ⬜ | | |
+| `builtins.bytearray` | `bytearray` | `baidht_raon` | 3.10+ | ⬜ | | |
+| `builtins.bytes` | `bytes` | `baidhtean` | 3.10+ | ⬜ | | |
+| `builtins.callable` | `callable` | `so_ghairm` | 3.10+ | ⬜ | | |
+| `builtins.chr` | `chr` | `caractar` | 3.10+ | ⬜ | | |
+| `builtins.classmethod` | `classmethod` | `dòigh_clais` | 3.10+ | ⬜ | | |
+| `builtins.compile` | `compile` | `co_chruinnich` | 3.10+ | ⬜ | | |
+| `builtins.complex` | `complex` | `iom_fhillte` | 3.10+ | ⬜ | | |
+| `builtins.delattr` | `delattr` | `sguab_buaidh` | 3.10+ | ⬜ | | |
+| `builtins.dict` | `dict` | `faclair` | 3.10+ | ⬜ | | |
+| `builtins.dir` | `dir` | `clàr_innse` | 3.10+ | ⬜ | | |
+| `builtins.divmod` | `divmod` | `roinn_corr` | 3.10+ | ⬜ | | |
+| `builtins.ellipsis` | `ellipsis` | `trì_dotagan` | 3.10+ | ⬜ | | |
+| `builtins.enumerate` | `enumerate` | `àireamhaich` | 3.10+ | ⬜ | | |
+| `builtins.eval` | `eval` | `luachaich` | 3.10+ | ⬜ | | |
+| `builtins.exec` | `exec` | `cuir_an_gnìomh` | 3.10+ | ⬜ | | |
+| `builtins.filter` | `filter` | `sìolaidh` | 3.10+ | ⬜ | | |
+| `builtins.float` | `float` | `fleòdrach` | 3.10+ | ⬜ | | |
+| `builtins.format` | `format` | `cruth` | 3.10+ | ⬜ | | |
+| `builtins.frozendict` | `frozendict` | `faclair_reòthte` | 3.15+ | ⬜ | | |
+| `builtins.frozenset` | `frozenset` | `seata_reòthte` | 3.10+ | ⬜ | | |
+| `builtins.getattr` | `getattr` | `faigh_buaidh` | 3.10+ | ⬜ | | |
+| `builtins.globals` | `globals` | `cruinnich_iomlan` | 3.10+ | ⬜ | | |
+| `builtins.hasattr` | `hasattr` | `tha_buaidh` | 3.10+ | ⬜ | | |
+| `builtins.hash` | `hash` | `hais` | 3.10+ | ⬜ | | |
+| `builtins.help` | `help` | `cobhair` | 3.10+ | ⬜ | | |
+| `builtins.hex` | `hex` | `sia_deug` | 3.10+ | ⬜ | | |
+| `builtins.id` | `id` | `aithnich` | 3.10+ | ⬜ | | |
+| `builtins.input` | `input` | `ion_chur` | 3.10+ | ⬜ | | |
+| `builtins.int` | `int` | `slàn_àireamh` | 3.10+ | ⬜ | | |
+| `builtins.isinstance` | `isinstance` | `is_sampall` | 3.10+ | ⬜ | | |
+| `builtins.issubclass` | `issubclass` | `is_fo_chlas` | 3.10+ | ⬜ | | |
+| `builtins.iter` | `iter` | `ath_ghairm` | 3.10+ | ⬜ | | |
+| `builtins.len` | `len` | `fad` | 3.10+ | ⬜ | | |
+| `builtins.list` | `list` | `liosta` | 3.10+ | ⬜ | | |
+| `builtins.locals` | `locals` | `ionadail_iomlan` | 3.10+ | ⬜ | | |
+| `builtins.map` | `map` | `mapaich` | 3.10+ | ⬜ | | |
+| `builtins.max` | `max` | `as_motha` | 3.10+ | ⬜ | | |
+| `builtins.memoryview` | `memoryview` | `sealladh_cuimhne` | 3.10+ | ⬜ | | |
+| `builtins.min` | `min` | `as_lugha` | 3.10+ | ⬜ | | |
+| `builtins.next` | `next` | `ath_rud` | 3.10+ | ⬜ | | |
+| `builtins.notimplemented` | `notimplemented` | `gun_bhuileachadh` | 3.10+ | ⬜ | | |
+| `builtins.object` | `object` | `nì` | 3.10+ | ⬜ | | |
+| `builtins.oct` | `oct` | `ochd_deug` | 3.10+ | ⬜ | | |
+| `builtins.open` | `open` | `fosgail` | 3.10+ | ⬜ | | |
+| `builtins.ord` | `ord` | `òrd_luach` | 3.10+ | ⬜ | | |
+| `builtins.pow` | `pow` | `cumhachd` | 3.10+ | ⬜ | | |
+| `builtins.print` | `print` | `clò_bhuail` | 3.10+ | ⬜ | | |
+| `builtins.property` | `property` | `buadh` | 3.10+ | ⬜ | | |
+| `builtins.range` | `range` | `raon` | 3.10+ | ⬜ | | |
+| `builtins.repr` | `repr` | `riochdachadh` | 3.10+ | ⬜ | | |
+| `builtins.reversed` | `reversed` | `air_ais` | 3.10+ | ⬜ | | |
+| `builtins.round` | `round` | `cruinn` | 3.10+ | ⬜ | | |
+| `builtins.sentinel` | `sentinel` | `comharra` | 3.15+ | ⬜ | | |
+| `builtins.set` | `set` | `seata` | 3.10+ | ⬜ | | |
+| `builtins.setattr` | `setattr` | `suidhich_buaidh` | 3.10+ | ⬜ | | |
+| `builtins.slice` | `slice` | `sliseag` | 3.10+ | ⬜ | | |
+| `builtins.sorted` | `sorted` | `air_òrdugh` | 3.10+ | ⬜ | | |
+| `builtins.staticmethod` | `staticmethod` | `dòigh_stàite` | 3.10+ | ⬜ | | |
+| `builtins.str` | `str` | `sreang` | 3.10+ | ⬜ | | |
+| `builtins.sum` | `sum` | `suim` | 3.10+ | ⬜ | | |
+| `builtins.super` | `super` | `àrd_chlas` | 3.10+ | ⬜ | | |
+| `builtins.tuple` | `tuple` | `dualag` | 3.10+ | ⬜ | | |
+| `builtins.type` | `type` | `seòrsa` | 3.10+ | ⬜ | | |
+| `builtins.vars` | `vars` | `caochladairean` | 3.10+ | ⬜ | | |
+| `builtins.zip` | `zip` | `dlùthaich` | 3.10+ | ⬜ | | |
 
 ## Exceptions
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Scottish Gaelic · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ------------------------------------- | ---------- | --------- | -------- |
-| `exceptions.arithmeticerror` | `arithmeticerror` | `mearachd_àireamhachd` | 3.10+ | | |
-| `exceptions.assertionerror` | `assertionerror` | `mearachd_dearbhaidh` | 3.10+ | | |
-| `exceptions.attributeerror` | `attributeerror` | `mearachd_buaidhe` | 3.10+ | | |
-| `exceptions.baseexception` | `baseexception` | `bun_eisgeachd` | 3.10+ | | |
-| `exceptions.baseexceptiongroup` | `baseexceptiongroup` | `bun_buidheann_eisgeachd` | 3.11+ | | |
-| `exceptions.blockingioerror` | `blockingioerror` | `mearachd_bacaidh_io` | 3.10+ | | |
-| `exceptions.brokenpipeerror` | `brokenpipeerror` | `mearachd_pìoba_briste` | 3.10+ | | |
-| `exceptions.buffererror` | `buffererror` | `mearachd_bufair` | 3.10+ | | |
-| `exceptions.byteswarning` | `byteswarning` | `rabhadh_baidht` | 3.10+ | | |
-| `exceptions.childprocesserror` | `childprocesserror` | `mearachd_pròiseas_cloinne` | 3.10+ | | |
-| `exceptions.connectionabortederror` | `connectionabortederror` | `mearachd_ceangal_sgurte` | 3.10+ | | |
-| `exceptions.connectionerror` | `connectionerror` | `mearachd_ceangail` | 3.10+ | | |
-| `exceptions.connectionrefusederror` | `connectionrefusederror` | `mearachd_ceangal_dhiùltadh` | 3.10+ | | |
-| `exceptions.connectionreseterror` | `connectionreseterror` | `mearachd_ceangal_ath_shuidhichte` | 3.10+ | | |
-| `exceptions.deprecationwarning` | `deprecationwarning` | `rabhadh_dì_mholaidh` | 3.10+ | | |
-| `exceptions.encodingwarning` | `encodingwarning` | `rabhadh_còdachaidh` | 3.10+ | | |
-| `exceptions.environmenterror` | `environmenterror` | `mearachd_àrainneachd` | 3.10+ | | |
-| `exceptions.eoferror` | `eoferror` | `mearachd_crìoch_fhaidhle` | 3.10+ | | |
-| `exceptions.exception` | `exception` | `eisgeachd` | 3.10+ | | |
-| `exceptions.exceptiongroup` | `exceptiongroup` | `buidheann_eisgeachd` | 3.11+ | | |
-| `exceptions.fileexistserror` | `fileexistserror` | `mearachd_faidhle_làithreach` | 3.10+ | | |
-| `exceptions.filenotfounderror` | `filenotfounderror` | `mearachd_faidhle_gun_lorg` | 3.10+ | | |
-| `exceptions.floatingpointerror` | `floatingpointerror` | `mearachd_puing_fleòdrach` | 3.10+ | | |
-| `exceptions.futurewarning` | `futurewarning` | `rabhadh_àm_ri_teachd` | 3.10+ | | |
-| `exceptions.generatorexit` | `generatorexit` | `gineadair_fàgail` | 3.10+ | | |
-| `exceptions.importcycleerror` | `importcycleerror` | `mearachd_cearcall_ion_phortaidh` | 3.15+ | | |
-| `exceptions.importerror` | `importerror` | `mearachd_ion_phortaidh` | 3.10+ | | |
-| `exceptions.importwarning` | `importwarning` | `rabhadh_ion_phortaidh` | 3.10+ | | |
-| `exceptions.indentationerror` | `indentationerror` | `mearachd_eagaidh` | 3.10+ | | |
-| `exceptions.indexerror` | `indexerror` | `mearachd_clàr_amais` | 3.10+ | | |
-| `exceptions.interruptederror` | `interruptederror` | `mearachd_briste_a_steach` | 3.10+ | | |
-| `exceptions.ioerror` | `ioerror` | `mearachd_io` | 3.10+ | | |
-| `exceptions.isadirectoryerror` | `isadirectoryerror` | `mearachd_is_pasgan` | 3.10+ | | |
-| `exceptions.keyboardinterrupt` | `keyboardinterrupt` | `briseadh_meur_chlàir` | 3.10+ | | |
-| `exceptions.keyerror` | `keyerror` | `mearachd_iuchrach` | 3.10+ | | |
-| `exceptions.lookuperror` | `lookuperror` | `mearachd_lorg` | 3.10+ | | |
-| `exceptions.memoryerror` | `memoryerror` | `mearachd_cuimhne` | 3.10+ | | |
-| `exceptions.modulenotfounderror` | `modulenotfounderror` | `mearachd_mòideal_gun_lorg` | 3.10+ | | |
-| `exceptions.nameerror` | `nameerror` | `mearachd_ainme` | 3.10+ | | |
-| `exceptions.notadirectoryerror` | `notadirectoryerror` | `mearachd_chan_e_pasgan` | 3.10+ | | |
-| `exceptions.notimplementederror` | `notimplementederror` | `mearachd_gun_bhuileachadh` | 3.10+ | | |
-| `exceptions.oserror` | `oserror` | `mearachd_siostam_obrachaidh` | 3.10+ | | |
-| `exceptions.overflowerror` | `overflowerror` | `mearachd_cur_thairis` | 3.10+ | | |
-| `exceptions.pendingdeprecationwarning` | `pendingdeprecationwarning` | `rabhadh_dì_mholaidh_ri_thighinn` | 3.10+ | | |
-| `exceptions.permissionerror` | `permissionerror` | `mearachd_ceadachd` | 3.10+ | | |
-| `exceptions.processlookuperror` | `processlookuperror` | `mearachd_lorg_pròiseas` | 3.10+ | | |
-| `exceptions.pythonfinalizationerror` | `pythonfinalizationerror` | `mearachd_crìochnachadh_python` | 3.13+ | | |
-| `exceptions.recursionerror` | `recursionerror` | `mearachd_ath_chùrsachd` | 3.10+ | | |
-| `exceptions.referenceerror` | `referenceerror` | `mearachd_iomraidh` | 3.10+ | | |
-| `exceptions.resourcewarning` | `resourcewarning` | `rabhadh_goireis` | 3.10+ | | |
-| `exceptions.runtimeerror` | `runtimeerror` | `mearachd_ùine_ruith` | 3.10+ | | |
-| `exceptions.runtimewarning` | `runtimewarning` | `rabhadh_ùine_ruith` | 3.10+ | | |
-| `exceptions.stopasynciteration` | `stopasynciteration` | `stad_neo_shioncathrachadh` | 3.10+ | | |
-| `exceptions.stopiteration` | `stopiteration` | `stad_athrachadh` | 3.10+ | | |
-| `exceptions.syntaxerror` | `syntaxerror` | `mearachd_co_chàraidh` | 3.10+ | | |
-| `exceptions.syntaxwarning` | `syntaxwarning` | `rabhadh_co_chàraidh` | 3.10+ | | |
-| `exceptions.systemerror` | `systemerror` | `mearachd_siostam` | 3.10+ | | |
-| `exceptions.systemexit` | `systemexit` | `siostam_fàgail` | 3.10+ | | |
-| `exceptions.taberror` | `taberror` | `mearachd_taba` | 3.10+ | | |
-| `exceptions.timeouterror` | `timeouterror` | `mearachd_ùine_seachad` | 3.10+ | | |
-| `exceptions.typeerror` | `typeerror` | `mearachd_seòrsa` | 3.10+ | | |
-| `exceptions.unboundlocalerror` | `unboundlocalerror` | `mearachd_neo_cheangailte_ionadail` | 3.10+ | | |
-| `exceptions.unicodedecodeerror` | `unicodedecodeerror` | `mearachd_unicode_dì_chòdadh` | 3.10+ | | |
-| `exceptions.unicodeencodeerror` | `unicodeencodeerror` | `mearachd_unicode_còdadh` | 3.10+ | | |
-| `exceptions.unicodeerror` | `unicodeerror` | `mearachd_unicode` | 3.10+ | | |
-| `exceptions.unicodetranslateerror` | `unicodetranslateerror` | `mearachd_unicode_eadar_theangachadh` | 3.10+ | | |
-| `exceptions.unicodewarning` | `unicodewarning` | `rabhadh_unicode` | 3.10+ | | |
-| `exceptions.userwarning` | `userwarning` | `rabhadh_cleachdaiche` | 3.10+ | | |
-| `exceptions.valueerror` | `valueerror` | `mearachd_luach` | 3.10+ | | |
-| `exceptions.warning` | `warning` | `rabhadh` | 3.10+ | | |
-| `exceptions.zerodivisionerror` | `zerodivisionerror` | `mearachd_roinneadh_le_neoni` | 3.10+ | | |
+| Key | English | Scottish Gaelic · 0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ------------------------------------- | ---------- | -------- | --------- | -------- |
+| `exceptions.arithmeticerror` | `arithmeticerror` | `mearachd_àireamhachd` | 3.10+ | ⬜ | | |
+| `exceptions.assertionerror` | `assertionerror` | `mearachd_dearbhaidh` | 3.10+ | ⬜ | | |
+| `exceptions.attributeerror` | `attributeerror` | `mearachd_buaidhe` | 3.10+ | ⬜ | | |
+| `exceptions.baseexception` | `baseexception` | `bun_eisgeachd` | 3.10+ | ⬜ | | |
+| `exceptions.baseexceptiongroup` | `baseexceptiongroup` | `bun_buidheann_eisgeachd` | 3.11+ | ⬜ | | |
+| `exceptions.blockingioerror` | `blockingioerror` | `mearachd_bacaidh_io` | 3.10+ | ⬜ | | |
+| `exceptions.brokenpipeerror` | `brokenpipeerror` | `mearachd_pìoba_briste` | 3.10+ | ⬜ | | |
+| `exceptions.buffererror` | `buffererror` | `mearachd_bufair` | 3.10+ | ⬜ | | |
+| `exceptions.byteswarning` | `byteswarning` | `rabhadh_baidht` | 3.10+ | ⬜ | | |
+| `exceptions.childprocesserror` | `childprocesserror` | `mearachd_pròiseas_cloinne` | 3.10+ | ⬜ | | |
+| `exceptions.connectionabortederror` | `connectionabortederror` | `mearachd_ceangal_sgurte` | 3.10+ | ⬜ | | |
+| `exceptions.connectionerror` | `connectionerror` | `mearachd_ceangail` | 3.10+ | ⬜ | | |
+| `exceptions.connectionrefusederror` | `connectionrefusederror` | `mearachd_ceangal_dhiùltadh` | 3.10+ | ⬜ | | |
+| `exceptions.connectionreseterror` | `connectionreseterror` | `mearachd_ceangal_ath_shuidhichte` | 3.10+ | ⬜ | | |
+| `exceptions.deprecationwarning` | `deprecationwarning` | `rabhadh_dì_mholaidh` | 3.10+ | ⬜ | | |
+| `exceptions.encodingwarning` | `encodingwarning` | `rabhadh_còdachaidh` | 3.10+ | ⬜ | | |
+| `exceptions.environmenterror` | `environmenterror` | `mearachd_àrainneachd` | 3.10+ | ⬜ | | |
+| `exceptions.eoferror` | `eoferror` | `mearachd_crìoch_fhaidhle` | 3.10+ | ⬜ | | |
+| `exceptions.exception` | `exception` | `eisgeachd` | 3.10+ | ⬜ | | |
+| `exceptions.exceptiongroup` | `exceptiongroup` | `buidheann_eisgeachd` | 3.11+ | ⬜ | | |
+| `exceptions.fileexistserror` | `fileexistserror` | `mearachd_faidhle_làithreach` | 3.10+ | ⬜ | | |
+| `exceptions.filenotfounderror` | `filenotfounderror` | `mearachd_faidhle_gun_lorg` | 3.10+ | ⬜ | | |
+| `exceptions.floatingpointerror` | `floatingpointerror` | `mearachd_puing_fleòdrach` | 3.10+ | ⬜ | | |
+| `exceptions.futurewarning` | `futurewarning` | `rabhadh_àm_ri_teachd` | 3.10+ | ⬜ | | |
+| `exceptions.generatorexit` | `generatorexit` | `gineadair_fàgail` | 3.10+ | ⬜ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `mearachd_cearcall_ion_phortaidh` | 3.15+ | ⬜ | | |
+| `exceptions.importerror` | `importerror` | `mearachd_ion_phortaidh` | 3.10+ | ⬜ | | |
+| `exceptions.importwarning` | `importwarning` | `rabhadh_ion_phortaidh` | 3.10+ | ⬜ | | |
+| `exceptions.indentationerror` | `indentationerror` | `mearachd_eagaidh` | 3.10+ | ⬜ | | |
+| `exceptions.indexerror` | `indexerror` | `mearachd_clàr_amais` | 3.10+ | ⬜ | | |
+| `exceptions.interruptederror` | `interruptederror` | `mearachd_briste_a_steach` | 3.10+ | ⬜ | | |
+| `exceptions.ioerror` | `ioerror` | `mearachd_io` | 3.10+ | ⬜ | | |
+| `exceptions.isadirectoryerror` | `isadirectoryerror` | `mearachd_is_pasgan` | 3.10+ | ⬜ | | |
+| `exceptions.keyboardinterrupt` | `keyboardinterrupt` | `briseadh_meur_chlàir` | 3.10+ | ⬜ | | |
+| `exceptions.keyerror` | `keyerror` | `mearachd_iuchrach` | 3.10+ | ⬜ | | |
+| `exceptions.lookuperror` | `lookuperror` | `mearachd_lorg` | 3.10+ | ⬜ | | |
+| `exceptions.memoryerror` | `memoryerror` | `mearachd_cuimhne` | 3.10+ | ⬜ | | |
+| `exceptions.modulenotfounderror` | `modulenotfounderror` | `mearachd_mòideal_gun_lorg` | 3.10+ | ⬜ | | |
+| `exceptions.nameerror` | `nameerror` | `mearachd_ainme` | 3.10+ | ⬜ | | |
+| `exceptions.notadirectoryerror` | `notadirectoryerror` | `mearachd_chan_e_pasgan` | 3.10+ | ⬜ | | |
+| `exceptions.notimplementederror` | `notimplementederror` | `mearachd_gun_bhuileachadh` | 3.10+ | ⬜ | | |
+| `exceptions.oserror` | `oserror` | `mearachd_siostam_obrachaidh` | 3.10+ | ⬜ | | |
+| `exceptions.overflowerror` | `overflowerror` | `mearachd_cur_thairis` | 3.10+ | ⬜ | | |
+| `exceptions.pendingdeprecationwarning` | `pendingdeprecationwarning` | `rabhadh_dì_mholaidh_ri_thighinn` | 3.10+ | ⬜ | | |
+| `exceptions.permissionerror` | `permissionerror` | `mearachd_ceadachd` | 3.10+ | ⬜ | | |
+| `exceptions.processlookuperror` | `processlookuperror` | `mearachd_lorg_pròiseas` | 3.10+ | ⬜ | | |
+| `exceptions.pythonfinalizationerror` | `pythonfinalizationerror` | `mearachd_crìochnachadh_python` | 3.13+ | ⬜ | | |
+| `exceptions.recursionerror` | `recursionerror` | `mearachd_ath_chùrsachd` | 3.10+ | ⬜ | | |
+| `exceptions.referenceerror` | `referenceerror` | `mearachd_iomraidh` | 3.10+ | ⬜ | | |
+| `exceptions.resourcewarning` | `resourcewarning` | `rabhadh_goireis` | 3.10+ | ⬜ | | |
+| `exceptions.runtimeerror` | `runtimeerror` | `mearachd_ùine_ruith` | 3.10+ | ⬜ | | |
+| `exceptions.runtimewarning` | `runtimewarning` | `rabhadh_ùine_ruith` | 3.10+ | ⬜ | | |
+| `exceptions.stopasynciteration` | `stopasynciteration` | `stad_neo_shioncathrachadh` | 3.10+ | ⬜ | | |
+| `exceptions.stopiteration` | `stopiteration` | `stad_athrachadh` | 3.10+ | ⬜ | | |
+| `exceptions.syntaxerror` | `syntaxerror` | `mearachd_co_chàraidh` | 3.10+ | ⬜ | | |
+| `exceptions.syntaxwarning` | `syntaxwarning` | `rabhadh_co_chàraidh` | 3.10+ | ⬜ | | |
+| `exceptions.systemerror` | `systemerror` | `mearachd_siostam` | 3.10+ | ⬜ | | |
+| `exceptions.systemexit` | `systemexit` | `siostam_fàgail` | 3.10+ | ⬜ | | |
+| `exceptions.taberror` | `taberror` | `mearachd_taba` | 3.10+ | ⬜ | | |
+| `exceptions.timeouterror` | `timeouterror` | `mearachd_ùine_seachad` | 3.10+ | ⬜ | | |
+| `exceptions.typeerror` | `typeerror` | `mearachd_seòrsa` | 3.10+ | ⬜ | | |
+| `exceptions.unboundlocalerror` | `unboundlocalerror` | `mearachd_neo_cheangailte_ionadail` | 3.10+ | ⬜ | | |
+| `exceptions.unicodedecodeerror` | `unicodedecodeerror` | `mearachd_unicode_dì_chòdadh` | 3.10+ | ⬜ | | |
+| `exceptions.unicodeencodeerror` | `unicodeencodeerror` | `mearachd_unicode_còdadh` | 3.10+ | ⬜ | | |
+| `exceptions.unicodeerror` | `unicodeerror` | `mearachd_unicode` | 3.10+ | ⬜ | | |
+| `exceptions.unicodetranslateerror` | `unicodetranslateerror` | `mearachd_unicode_eadar_theangachadh` | 3.10+ | ⬜ | | |
+| `exceptions.unicodewarning` | `unicodewarning` | `rabhadh_unicode` | 3.10+ | ⬜ | | |
+| `exceptions.userwarning` | `userwarning` | `rabhadh_cleachdaiche` | 3.10+ | ⬜ | | |
+| `exceptions.valueerror` | `valueerror` | `mearachd_luach` | 3.10+ | ⬜ | | |
+| `exceptions.warning` | `warning` | `rabhadh` | 3.10+ | ⬜ | | |
+| `exceptions.zerodivisionerror` | `zerodivisionerror` | `mearachd_roinneadh_le_neoni` | 3.10+ | ⬜ | | |
 
 ## Reserved Words
 
@@ -273,10 +299,10 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Scottish Gaelic · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ------------------------------------- | ---------- | --------- | -------- |
-| `implicit_params.cls` | `cls` | `fèin_chlas` | 3.10+ | | |
-| `implicit_params.self` | `self` | `fèin` | 3.10+ | | |
+| Key | English | Scottish Gaelic · 0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ------------------------------------- | ---------- | -------- | --------- | -------- |
+| `implicit_params.cls` | `cls` | `fèin_chlas` | 3.10+ | ⬜ | | |
+| `implicit_params.self` | `self` | `fèin` | 3.10+ | ⬜ | | |
 
 ## Example Code
 
@@ -345,11 +371,9 @@ review; they often matter more than any single word.
 1. Copy this file to `reviews/gd/gd-<your-github-username>.md` in the
    [in-your-language repository](https://github.com/legesher/in-your-language). The username in the name must be the
    account that opens the pull request.
-2. For each term you have an opinion on: `✓` in Comments endorses the current word; `Keep` plus a
-   note endorses it with a recorded limitation; a word in Suggested plus your reasoning in Comments
-   offers another word, which adds an option and never replaces the current one. Leave the other
-   rows untouched, and leave the first line of the file and the Key, English, current-word and
-   Applies to columns as they are: the importer reads them.
+2. Give every row one tag in its Response column (the tags are listed at the top of this file), fill
+   in Suggested and Comments where the tag asks for them, and leave the first line of the file and
+   the Key, English, current-word and Applies to columns as they are: the importer reads them.
 3. Fill in "About you", tick the Required boxes under "Before you submit", and open a pull request
    with one language per pull request. Sign your commits off (`git commit -s`).
 4. A second review of the same pack version updates your existing file. After a pack version bump,
