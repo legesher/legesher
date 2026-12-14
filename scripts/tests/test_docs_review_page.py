@@ -13,11 +13,19 @@ read committed files under ``docs/generated/`` that ``docs/scripts/review_page.p
 * ``pack-stages.json``: the library's review stages, in order.
 
 How each docs language names the stages is held by ``test_docs_pack_status_words.py``.
+
+The page also lists the hashtags a reviewer can put in ``Comments``, one table row each. Every
+docs language lists the same hashtags in the same order, and they are the ones the review
+importer records (``DESCRIPTORS`` in ``legesher_i18n.intake.review_parser``). That module
+gains ``DESCRIPTORS`` with CORE-3137, so until this branch is rebased onto it the second check
+is a strict expected failure on ``ImportError`` alone: any other failure, and a pass, fail
+the run.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -42,6 +50,9 @@ LABELS = json.loads(
     (ROOT / "docs" / "src" / "review" / "labels.json").read_text(encoding="utf-8")
 )
 PAGES = [DOCS / ("" if locale == "en" else locale) / PAGE for locale in sorted(LABELS)]
+ENGLISH_PAGE = DOCS / PAGE
+# A row of the hashtag table: its first cell is one hashtag in code.
+HASHTAG_ROW = re.compile(r"^[ \t]*\|[ \t]*`#([A-Za-z]+)`[ \t]*\|", re.M)
 
 
 def _committed(name: str) -> object:
@@ -136,4 +147,38 @@ def test_page_draws_the_table_and_ladder_from_the_components(page: Path) -> None
     typed = [entry["template"] for entry in TEMPLATES if entry["template"] in text]
     assert not typed, (
         f"{page.relative_to(ROOT)} types template paths {typed}; the table lists them"
+    )
+
+
+def _page_hashtags(page: Path) -> list[str]:
+    """The hashtags in the page's hashtag table, in order, without the ``#``."""
+    return HASHTAG_ROW.findall(page.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize(
+    "page", PAGES, ids=[str(path.relative_to(DOCS)) for path in PAGES]
+)
+def test_page_lists_the_same_hashtags_as_the_english_page(page: Path) -> None:
+    english = _page_hashtags(ENGLISH_PAGE)
+    assert english, f"{ENGLISH_PAGE.relative_to(ROOT)} has no hashtag table"
+    assert len(set(english)) == len(english), f"a hashtag is listed twice: {english}"
+    found = _page_hashtags(page)
+    assert found == english, (
+        f"{page.relative_to(ROOT)} lists {found}, the English page lists {english}"
+    )
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=ImportError,
+    reason="CORE-3137: review_parser.DESCRIPTORS is not on main yet; remove this mark "
+    "once the branch is rebased onto it",
+)
+def test_page_hashtags_are_the_importers_descriptors() -> None:
+    from legesher_i18n.intake.review_parser import DESCRIPTORS
+
+    found = _page_hashtags(ENGLISH_PAGE)
+    assert found == list(DESCRIPTORS), (
+        f"{ENGLISH_PAGE.relative_to(ROOT)} lists {found}; the importer reads "
+        f"{list(DESCRIPTORS)}"
     )
