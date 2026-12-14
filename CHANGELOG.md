@@ -20,6 +20,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   code is written in, as `pack_versions` in `.legesher/config.yml`, written
   by `legesher init`. **legesher-i18n**: a loaded pack carries that release as
   `metadata.pack_version`, read from the pack's own `__init__.py`.
+- **docs**: every Markdown document says who it is for, in one line under its
+  title: users, contributors or maintainers. `CONTRIBUTING.md` ("Who each
+  document is for") gives the three lines and the files that carry none, and
+  `scripts/tests/test_doc_audience.py` fails on a document whose line is
+  missing, misplaced or not one of the three.
 
 ## [0.29.1] - 2026-12-13
 

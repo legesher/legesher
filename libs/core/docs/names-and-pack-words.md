@@ -1,5 +1,7 @@
 # Names spelled like a language pack's words
 
+> **Audience:** Users, who install and use Legesher.
+
 **Status**: the rule, and where the engine does not yet follow it · **Tickets**: CORE-2151, CORE-2548
 
 A language pack gives each Python keyword, builtin and exception a word in another language. A name in
