@@ -9,6 +9,20 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `term_definitions.get_soft_keywords_for_version(version)` lists the soft
+  keywords of a Python version (`match`, `case`, `type`, `lazy`), and
+  `KEYWORD_FORMS_NOT_SOFT` names the added keyword forms that are not soft
+  (`except*`). The list is compared with the running interpreter's in the
+  tests, and code that keeps a fixed soft-keyword set compares it with this
+  list. [CORE-2931]
+
+### Changed
+
+- The data contract's fixed soft-keyword set holds `lazy`, and a test
+  compares it with the term inventory. [CORE-2931]
+
 ## [0.31.0] - 2026-12-14
 
 ### Added

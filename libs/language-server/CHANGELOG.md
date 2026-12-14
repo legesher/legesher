@@ -9,6 +9,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- The enhanced-intelligence proxy reads a lazy import whose `lazy` is typed
+  in English (`lazy importar entrada`, `lazy desde entrada importar x`) as an
+  import, as the engine does, so its module name is kept as written in the
+  English it sends to the type checker. The proxy loads the Python 3.10 pack
+  tier, which has no word for `lazy`, so a lazy import written with the pack's
+  own word is still not read as an import; the tier the proxy loads is
+  CORE-2345. (CORE-2931)
+
 ## [0.3.1] - 2026-11-24
 
 ### Changed

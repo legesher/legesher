@@ -9,6 +9,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- **legesher-core**: a lazy import (Python 3.15) is read as an import. In
+  `lazy import input` the module name was translated as the builtin it is
+  spelled like; it is now kept as written, as in a plain `import`, in both
+  directions. Outside that statement `lazy` is treated as the other soft
+  keywords are, and it is a plain name on a target older than 3.15.
+  **legesher-language-server**: the editor's type-checker proxy reads a lazy
+  import the same way when `lazy` is typed in English. It loads the Python
+  3.10 pack tier, which has no word for `lazy`, so a lazy import written with
+  the pack's own word is not read as an import there (the tier the editor
+  loads is CORE-2345). [CORE-2931]
+
 ## [0.31.0] - 2026-12-14
 
 ### Added
