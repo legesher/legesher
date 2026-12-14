@@ -57,6 +57,11 @@ except ModuleNotFoundError:  # pragma: no cover - Python 3.10
 from legesher_core.language_interface import create_translator_from_language_pack
 from legesher_i18n.intake.review_template import parse_metadata_line
 from legesher_i18n.script_policy import nfkc_delta_class
+from legesher_i18n.term_definitions import (
+    NEWEST_REGISTERED_VERSION,
+    TERM_TYPE_YAML_SECTIONS,
+    VERSION_ADDITIONS,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKS_DIR = ROOT / "libs" / "i18n" / "language-packs" / "python"
@@ -77,6 +82,22 @@ INDEX_LISTS = {
 
 def _version_key(version: str) -> tuple[int, ...]:
     return tuple(int(part) for part in version.split("."))
+
+
+NO_WORD = "(no word in this pack)"
+
+
+def _inventory_after(release: str) -> dict[str, str]:
+    """``key -> release`` for each term the term inventory registers after *release*."""
+    keys: dict[str, str] = {}
+    for version, by_category in VERSION_ADDITIONS.items():
+        if _version_key(version) <= _version_key(release):
+            continue
+        for category, terms in by_category.items():
+            section = TERM_TYPE_YAML_SECTIONS.get(category)
+            if section in SECTIONS:
+                keys.update({f"{section}.{term}": version for term in terms})
+    return keys
 
 
 PY_VERSIONS = sorted(VERSION_INDEX, key=_version_key)
@@ -124,6 +145,22 @@ def _merged(
             for term, word in (data.get(section) or {}).items():
                 words[f"{section}.{term}"] = str(word)
     return words
+
+
+def _newest_shown(code: str, packs_root: Path = PACKS_DIR) -> str:
+    """The Python a template shows: the newest registered release, or a newer pack file."""
+    newest_file = _version_files(code, packs_root)[-1].stem
+    return max(NEWEST_REGISTERED_VERSION, newest_file, key=_version_key)
+
+
+def _unshipped(code: str) -> dict[str, str]:
+    """Rows the template lists with no word: terms of a release no English file carries yet."""
+    english_newest = _version_files("en")[-1].stem
+    return {
+        key: release
+        for key, release in _inventory_after(english_newest).items()
+        if key not in _merged(code)
+    }
 
 
 def _pyproject(code: str, packs_root: Path = PACKS_DIR) -> dict:
@@ -176,7 +213,7 @@ def test_view_takes_every_version_from_its_single_source(views, code: str) -> No
     project = _pyproject(code)
     assert view.pack_name == project["name"]
     assert view.pack_version == project["version"]
-    assert view.python == _version_files(code)[-1].stem == NEWEST
+    assert view.python == _newest_shown(code)
     assert view.python_versions == tuple(path.stem for path in _version_files(code))
     assert view.code == code
     assert view.bcp47 == REGISTRY[code]["bcp47"]
@@ -195,13 +232,15 @@ def test_hidden_line_heading_and_column_agree(templates, views, code: str) -> No
         view.bcp47,
     )
     name, native = REGISTRY[code]["name"], REGISTRY[code]["native"]
-    heading = f"# {name} ({native}) · {view.pack_name} {view.pack_version} · Python {view.python}"
+    heading = f"# {name} ({native}) Language Pack | `{view.pack_name} v{view.pack_version}`"
     assert text.splitlines()[1] == heading
-    column = f"| {name} · {view.pack_version} · Python {view.python} |"
+    column = f"| {name} · v{view.pack_version} · Python {view.python} |"
     assert text.count(column) == len(SECTIONS)
-    # One source: the only x.y.z in the file is the pack version, and the only
-    # Python version literal outside the tables is the view's.
-    assert set(re.findall(r"\b\d+\.\d+\.\d+\b", text)) == {view.pack_version}
+    # One source: the only x.y.z in the file is the pack version, written
+    # `v0.0.3` wherever a person reads it; the hidden line keeps the bare value.
+    assert f" pack_version={view.pack_version} " in text.splitlines()[0]
+    found = re.findall(r"(?<![\w.])(v?)(\d+\.\d+\.\d+)(?![\w.])", text.split("\n", 1)[1])
+    assert found and set(found) == {("v", view.pack_version)}, set(found)
     usage = text.split("## Usage", 1)[1].split("## ", 1)[0]
     assert f'"{view.python}"' in usage
 
@@ -347,15 +386,15 @@ def test_key_set_equals_english_for_the_same_view(
     keys = [row.key for row in views[code].rows]
     assert keys == [row.key for row in english_view.rows]
     assert all(key.split(".", 1)[0] in SECTIONS for key in keys)
-    assert views[code].lacking == ()
-    assert set(keys) == set(_merged(code))
+    assert set(views[code].lacking) == set(_unshipped(code))
+    assert set(keys) == set(_merged(code)) | set(_unshipped(code))
 
 
 @pytest.mark.parametrize("code", CODES)
 def test_values_are_byte_identical_to_the_pack(templates, code: str) -> None:
     cells = _rows(templates[code])
     expected = _merged(code)
-    assert set(cells) == set(expected)
+    assert set(cells) == set(expected) | set(_unshipped(code))
     for key, word in expected.items():
         assert cells[key][2] == f"`{word}`"
         assert unicodedata.normalize("NFC", word) == word
@@ -397,6 +436,8 @@ def test_rtl_term_cells_are_single_right_to_left_runs(templates, code: str) -> N
     # A single strong-RTL run with neutrals only at the edges renders in the
     # same visual order inside a table cell as on a Python source line.
     for key, cells in _rows(templates[code]).items():
+        if cells[2] == NO_WORD:
+            continue
         words = [cells[2].strip("`")] + re.findall(r"`([^`]+)`", cells[3])
         for word in words:
             word = word.strip("_*")
@@ -418,7 +459,7 @@ def test_a_lacking_term_is_listed_not_filled_with_english(
         yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8"
     )
     view = G.load_pack_view("si", packs_root=packs_root)
-    assert view.lacking == ("keywords.while",)
+    assert set(view.lacking) == {"keywords.while"} | set(_unshipped("si"))
     row = view.rows_by_key["keywords.while"]
     assert row.word is None
     cells = _rows(G.render_template(view, english_view))["keywords.while"]
@@ -472,7 +513,9 @@ def test_a_dialect_pack_marks_the_rows_it_inherits(tmp_path: Path) -> None:
         **REGISTRY,
         "es-MX": {**REGISTRY["es"], "name": "Spanish (Mexico)", "bcp47": "es-MX"},
     }
-    view = G.load_pack_view("es-MX", packs_root=packs_root, registry=registry)
+    view = G.load_pack_view(
+        "es-MX", packs_root=packs_root, registry=registry, python_version="3.10"
+    )
     assert view.base == "es"
     assert view.pack_version == "0.0.1"
     assert view.python == "3.10"
@@ -548,12 +591,14 @@ def test_footer_points_at_in_your_language_not_the_yaml(templates, code: str) ->
     assert "https://github.com/legesher/in-your-language/blob/main/REVIEWING.md" in text
     bcp47 = REGISTRY[code]["bcp47"]
     assert f"`reviews/{bcp47}/{bcp47}-<your-github-username>.md`" in text
-    assert "leave the first line of the file and" in text
+    # Phrases are matched across line breaks: the generator wraps its prose.
+    flat = " ".join(text.split())
+    assert "leave the first line of the file and" in flat
     # The footer says what the reviewing guide says: a suggestion adds an option,
     # and only the Required boxes must be ticked.
-    assert "adds an option and never replaces the current one" in text
-    assert "proposes a replacement" not in text
-    assert "tick the Required boxes" in text
+    assert "adds an option and never replaces the current one" in flat
+    assert "proposes a replacement" not in flat
+    assert "tick the Required boxes" in flat
     assert "—" not in text
 
 
@@ -839,6 +884,7 @@ HOOK_PATHS = [
     "libs/i18n/legesher_i18n/languages.json",
     "libs/i18n/legesher_i18n/intake/review_template.py",
     "libs/i18n/legesher_i18n/intake/review_parser.py",
+    "libs/i18n/legesher_i18n/term_definitions.py",
     "scripts/generate_reference_docs.py",
 ]
 
@@ -862,6 +908,7 @@ def test_regenerate_hook_fires_on_every_template_input(path: str) -> None:
 
 from legesher_i18n.db.schema_v2 import apply_schema_v2  # noqa: E402
 from legesher_i18n.intake.review_parser import (  # noqa: E402
+    DESCRIPTORS,
     RESPONSES,
     UNANSWERED,
     PullRequest,
@@ -908,8 +955,10 @@ def _badges(text: str) -> list[tuple[str, str, str]]:
 
 
 def _python_range(code: str, packs_root: Path = PACKS_DIR) -> str:
-    stems = [path.stem for path in _version_files(code, packs_root)]
-    return stems[0] if len(stems) == 1 else f"{stems[0]} to {stems[-1]}"
+    """The pack's oldest version file to the Python the template shows, hyphenated."""
+    first = _version_files(code, packs_root)[0].stem
+    last = _newest_shown(code, packs_root)
+    return first if first == last else f"{first}-{last}"
 
 
 @pytest.mark.parametrize("code", CODES)
@@ -919,27 +968,33 @@ def test_badges_carry_the_pack_its_python_range_script_and_status(
     project = _pyproject(code)
     python = _python_range(code)
     status = REGISTRY[code].get("status", "experimental").capitalize()
+    version = f"v{project['version']}"
     assert _badges(templates[code]) == [
-        (f"{project['name']} {project['version']}", project["name"], project["version"]),
+        (f"{project['name']} {version}", project["name"], version),
         (f"Python {python}", "Python", python),
         (f"Script: {G.LANGUAGE_SCRIPTS[code]}", "Script", G.LANGUAGE_SCRIPTS[code]),
         (f"Status: {status}", "Status", status),
     ]
+    # The newest registered release ends the range even with no file for it.
+    assert python.endswith(f"-{NEWEST_REGISTERED_VERSION}") or _version_key(
+        _version_files(code)[-1].stem
+    ) > _version_key(NEWEST_REGISTERED_VERSION)
 
 
 def test_the_python_badge_follows_a_new_version_file(
     tmp_path: Path, english_view
 ) -> None:
-    """A pack that gains a version file shows it with no generator change.
+    """A pack that gains a version file past the inventory shows it with no generator change.
 
-    The newest file is copied under the next minor version, so nothing names
-    a release by hand: the range must end wherever the files end.
+    The newest file is copied under the minor after both the pack's newest
+    file and the newest registered release, so nothing names a release by
+    hand: the range must end wherever the files end.
     """
     packs_root = tmp_path / "packs"
     shutil.copytree(PACKS_DIR / "ml", packs_root / "ml")
     shutil.copytree(PACKS_DIR / "en", packs_root / "en")
     newest = _version_files("ml", packs_root)[-1]
-    major, minor = newest.stem.split(".")
+    major, minor = _newest_shown("ml", packs_root).split(".")
     following = f"{major}.{int(minor) + 1}"
     (newest.parent / f"{following}.yml").write_text(
         f"language: ml\ntarget: python\nversion: '{following}'\nextends: {newest.name}\n",
@@ -948,7 +1003,7 @@ def test_the_python_badge_follows_a_new_version_file(
     view = G.load_pack_view("ml", packs_root=packs_root)
     text = G.render_template(view, english_view)
     first = _version_files("ml", packs_root)[0].stem
-    assert (f"Python {first} to {following}", "Python", f"{first} to {following}") in (
+    assert (f"Python {first}-{following}", "Python", f"{first}-{following}") in (
         _badges(text)
     )
 
@@ -959,6 +1014,7 @@ def test_the_python_badge_follows_a_new_version_file(
         ("legesher-i18n-python-es-mx", "legesher--i18n--python--es--mx"),
         ("snake_case word", "snake__case_word"),
         ("Japanese (Kanji, Hiragana)", "Japanese_%28Kanji%2C_Hiragana%29"),
+        ("3.10-3.15", "3.10--3.15"),
     ],
 )
 def test_badge_text_is_escaped_the_way_shields_reads_it(text: str, label: str) -> None:
@@ -983,8 +1039,14 @@ def test_the_checklist_opens_the_file_and_links_every_step(
     # then the list itself.
     prose = [line for line in header if line and not _BADGE_RE.match(line)]
     lead = prose[: prose.index(boxes[0])]
-    assert lead[0].startswith(f"Write Python code in {REGISTRY[code]['name']}. ")
-    assert "review template" in " ".join(lead) and len(lead) <= 4
+    name, project = REGISTRY[code]["name"], _pyproject(code)
+    assert " ".join(lead) == (
+        f"Write Python code in {name}. This file lists the {name} words Legesher "
+        "understands for Python's programming language (keywords, built-in "
+        "functions, exceptions and reserved words). To review the terminology "
+        f"shipped in the latest release `{project['name']} v{project['version']}`, "
+        "please continue."
+    )
     assert header.index(lead[-1]) + 2 == header.index(boxes[0])
     anchors = {
         _anchor(line[3:]) for line in text.splitlines() if line.startswith("## ")
@@ -1031,11 +1093,33 @@ def test_every_row_ships_unanswered_and_the_legend_lists_the_parsers_tags(
         if line.startswith("| Key |"):
             assert line.endswith("| Applies to | Response | Suggested | Comments |")
     legend = [
-        line.split(" | ")[0][2:] for line in _header(text) if line.startswith("| ")
-    ][2:]
-    assert legend == [f"{sign} {tag}" for tag, sign in RESPONSES.items()] + [UNANSWERED]
-    intro = " ".join(_header(text))
-    assert "Every row needs one tag" in intro
+        [cell.strip() for cell in line.strip("|").split("|")]
+        for line in _header(text)
+        if line.startswith("| ")
+    ]
+    assert legend[0] == ["Tag", "Name", "It means", "Also fill in"]
+    assert [(row[0], row[1]) for row in legend[2:]] == [
+        (sign, tag) for tag, sign in RESPONSES.items()
+    ] + [(UNANSWERED, "not answered")]
+    intro = " ".join(" ".join(_header(text)).split())
+    assert "Type the sign only. Every row needs one" in intro
+    assert "word alone" not in intro and "sign alone" not in intro
+    hashtags = ", ".join(f"`#{name}`" for name in DESCRIPTORS)
+    assert f"Describe a word with hashtags in `Comments`: {hashtags}." in intro
+    assert (
+        "A hashtag describes the word in `Suggested` when the row has one, and otherwise "
+        "the word already in the pack." in intro
+    )
+    assert "#register" not in text
+    assert (
+        "Comments and suggestions are welcome on every row, whatever the tag. They help "
+        "us bring each term into the language pack." in intro
+    )
+    name = REGISTRY[code]["name"]
+    assert (
+        f"Leave the `Key`, `English`, `{name}` and `Applies to` columns as they are. They "
+        "show which version of the language pack you are comparing against." in intro
+    )
     assert "adds an option and never replaces the current one" in intro
     assert "shortest word" in intro and "`elif`" in intro
     assert "—" not in text and not re.search(r"\b\d+ days?\b", text)
@@ -1058,7 +1142,8 @@ SECTION_CATEGORY = {
 
 
 def _tag(name: str) -> str:
-    return f"{RESPONSES[name]} {name}"
+    """A Response answer as a reviewer types it: the sign alone."""
+    return RESPONSES[name]
 
 
 def _filled(
@@ -1135,7 +1220,9 @@ def _dialect_template(tmp_path: Path) -> str:
         encoding="utf-8",
     )
     registry = {**REGISTRY, "es-MX": {**REGISTRY["es"], "name": "Spanish (Mexico)", "bcp47": "es-MX"}}
-    view = G.load_pack_view("es-MX", packs_root=packs_root, registry=registry)
+    view = G.load_pack_view(
+        "es-MX", packs_root=packs_root, registry=registry, python_version="3.10"
+    )
     english = G.load_pack_view("en", packs_root=packs_root, python_version="3.10")
     return G.render_template(view, english)
 
@@ -1212,9 +1299,111 @@ def test_the_lacking_note_says_how_to_answer_a_row_with_no_word(
     tmp_path: Path, english_view
 ) -> None:
     template = _lacking_template(tmp_path, english_view)
-    note = next(line for line in template.splitlines() if line.startswith("Terms this pack has no word"))
+    note = " ".join(
+        template.split("Terms this pack has no word", 1)[1].split("\n\n", 1)[0].split()
+    )
     assert "`keywords.while`" in note
-    assert _tag("prefer another") in note and _tag("unsure") in note
+    assert f"{RESPONSES['prefer another']} (prefer another)" in note
+    assert f"{RESPONSES['unsure']} (unsure)" in note
+
+
+# --- the newest registered release (CORE-3137) ----------------------------------------
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_terms_of_a_release_no_file_carries_are_rows_with_no_word(
+    templates, views, code: str
+) -> None:
+    unshipped = _unshipped(code)
+    cells = _rows(templates[code])
+    for key, release in unshipped.items():
+        assert cells[key][2] == NO_WORD, key
+        assert cells[key][3] == f"{release}+", key
+        assert cells[key][1] == f"`{key.split('.', 1)[1]}`", key
+    newest_file = _version_files(code)[-1].stem
+    paragraph = " ".join(templates[code].split("The words shown are", 1)[1].split("\n\n")[0].split())
+    if views[code].python != newest_file:
+        assert unshipped, "a view past the pack's files must list the terms it adds"
+        assert (
+            f"what Python {views[code].python} reads from this pack: the words of its "
+            f"newest version file, Python {newest_file}. The pack has no file for "
+            f"Python {views[code].python} yet." in paragraph
+        )
+    else:
+        assert f"from its {newest_file} version file" in paragraph
+
+
+def test_a_pack_with_a_file_for_the_newest_release_shows_its_words(
+    tmp_path: Path,
+) -> None:
+    """Devanagari vowel signs, so the word is a combining-mark word."""
+    packs_root = tmp_path / "packs"
+    shutil.copytree(PACKS_DIR / "hi", packs_root / "hi")
+    shutil.copytree(PACKS_DIR / "en", packs_root / "en")
+    newest = _version_files("hi", packs_root)[-1]
+    release = NEWEST_REGISTERED_VERSION
+    key = next(iter(_unshipped("hi")), None)
+    if key is None:
+        pytest.skip("the hi pack already carries every registered release's terms")
+    section, term = key.split(".", 1)
+    word = "\u0906\u0932\u0938\u0940"  # a Devanagari word with two vowel signs
+    (newest.parent / f"{release}.yml").write_text(
+        f"language: hi\ntarget: python\nversion: '{release}'\nextends: {newest.name}\n"
+        f"{section}:\n  {term}: {word}\n",
+        encoding="utf-8",
+    )
+    view = G.load_pack_view("hi", packs_root=packs_root)
+    english = G.load_pack_view("en", packs_root=packs_root)
+    text = G.render_template(view, english)
+    cells = _rows(text)
+    assert cells[key][2] == f"`{word}`"
+    assert cells[key][3] == f"{release}+"
+    assert key not in view.lacking
+    assert f"Python {release} yet" not in text
+    assert f"from its {release} version file" in " ".join(text.split())
+
+
+def test_an_older_python_view_still_names_every_file_and_the_full_range() -> None:
+    view = G.load_pack_view("hi", python_version=PY_VERSIONS[1])
+    text = G.render_template(view, G.load_pack_view("en", python_version=PY_VERSIONS[1]))
+    files = [path.stem for path in _version_files("hi")]
+    paragraph = " ".join(text.split("The words shown are", 1)[1].split("\n\n")[0].split())
+    others = [v for v in files if v != PY_VERSIONS[1]]
+    assert f"It also covers Python {others[0]} to {others[-1]}." in paragraph
+    assert (f"Python {files[0]}-{files[-1]}", "Python", f"{files[0]}-{files[-1]}") in (
+        _badges(text)
+    )
+
+
+def test_a_dialect_at_the_default_view_marks_inherited_and_unshipped_rows(
+    tmp_path: Path,
+) -> None:
+    packs_root = tmp_path / "packs"
+    shutil.copytree(PACKS_DIR / "es", packs_root / "es")
+    shutil.copytree(PACKS_DIR / "en", packs_root / "en")
+    dialect = packs_root / "es-MX" / "legesher_i18n_python_es_mx" / "packs"
+    dialect.mkdir(parents=True)
+    (packs_root / "es-MX" / "pyproject.toml").write_text(
+        '[project]\nname = "legesher-i18n-python-es-mx"\nversion = "0.0.1"\n',
+        encoding="utf-8",
+    )
+    (dialect / "3.10.yml").write_text(
+        "language: es-MX\ntarget: python\nversion: '3.10'\nkeywords:\n  if: si_mx\n",
+        encoding="utf-8",
+    )
+    registry = {
+        **REGISTRY,
+        "es-MX": {**REGISTRY["es"], "name": "Spanish (Mexico)", "bcp47": "es-MX"},
+    }
+    view = G.load_pack_view("es-MX", packs_root=packs_root, registry=registry)
+    assert view.python == _newest_shown("es")
+    text = G.render_template(view, G.load_pack_view("en", packs_root=packs_root))
+    cells = _rows(text)
+    assert cells["keywords.if"][2] == "`si_mx`"
+    assert cells["keywords.while"][3].endswith(" · inherited from es")
+    for key, release in _unshipped("es").items():
+        assert cells[key][2] == NO_WORD and cells[key][3] == f"{release}+"
+    assert parse_metadata_line(text).python == view.python
 
 
 @pytest.mark.parametrize("response", ["endorse", "endorse + note", "flag"])

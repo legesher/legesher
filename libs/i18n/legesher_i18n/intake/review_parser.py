@@ -35,24 +35,35 @@ pack, and every row needs one:
   corpus has not met for the dialect), the flag is recorded as commentary
   starting ``flag:``, and a parse note says so: minting an option from a
   report would credit the reporter as its author.
-* ``⚪ unsure``: a pass. Comments (the reason) are required and recorded as
+* ``🟣 unsure``: a pass. Comments (the reason) are required and recorded as
   commentary starting ``unsure:``.
 * ``⬜`` or an empty cell: not answered yet. The file is refused, naming every
   such row by key and line. A deleted row is refused the same way.
 
-The tag is read case-insensitively, with any run of spaces, an optional U+FE0F
-(or U+FE0E) after the sign, format characters such as a bidi mark dropped, and
-either half alone (``endorse``, ``🟢``). A sign that contradicts its word
-(``🟢 flag``) is refused as ambiguous, as is any other text in the cell. A
+The answer is the sign alone (``🟢``). An optional U+FE0F (or U+FE0E) may
+follow it, and so may the tag's own name (``🟢 endorse``, case and spacing
+aside); format characters such as a bidi mark are dropped. A name without its
+sign (``endorse``) is refused with the sign to write, a sign followed by
+another tag's name (``🟢 flag``) is refused as ambiguous, and so is any other
+text in the cell. A
 Comments cell that shows nothing (spaces, U+200B, an HTML comment, ``&nbsp;``)
 counts as empty. Suggested is independent of the response: a word there on
 any row is also an endorsement of that word, so ``🟢 endorse`` with a word in
 Suggested endorses both. A Suggested that repeats the current word (compared
 NFKC plus casefold, spaces inside the code span aside) is refused on ``prefer
 another`` and ``flag`` (it contradicts them) and dropped with a note on the
-other responses. Descriptor hashtags in Comments (``#loanword`` and the rest)
-stay free text inside the comment. Tables in the other format's shape are one
-problem, said once.
+other responses. Tables in the other format's shape are one problem, said
+once.
+
+Descriptor hashtags in Comments become ``option_annotations`` rows through the
+bundle's endorsement ``annotations`` (:data:`DESCRIPTORS`: ``#established``,
+``#loanword``, ``#coinage``, ``#transliteration``, ``#region``, ``#formal``,
+``#informal``). A hashtag describes the word in Suggested when the row has
+one, otherwise the current word, and rides on that word's endorsement: on a
+flag or unsure row with no word in Suggested it stays in the comment and a
+note says so. Hashtags stay in the comment text; an unknown one is only text,
+and the retired ``#register`` gets a note. Format 1 files are not read for
+hashtags.
 
 Format 1 (the template before CORE-3137): no Response column, and the verdict
 is read from the two cells a reviewer fills:
@@ -80,7 +91,7 @@ Two row kinds need a decision, recorded here and tested:
 * A ``(no word in this pack)`` row has no word to endorse or flag. In format 1
   a tick or a ``Keep`` there is refused by key; a suggestion proposes the
   first word for the term; a comment is commentary. In format 2 the answer
-  must be ``🔵 prefer another`` with the first word in Suggested, or ``⚪
+  must be ``🔵 prefer another`` with the first word in Suggested, or ``🟣
   unsure`` with the reason in Comments; ``endorse``, ``endorse + note`` and
   ``flag`` are refused by key.
 
@@ -122,6 +133,7 @@ __all__ = [
     "ReviewFile",
     "ReviewFileRefused",
     "ReviewRow",
+    "DESCRIPTORS",
     "RESPONSES",
     "UNANSWERED",
     "check_submitter",
@@ -163,14 +175,17 @@ RESPONSES: dict[str, str] = {
     "endorse + note": "\U0001f7e1",
     "prefer another": "\U0001f535",
     "flag": "\U0001f534",
-    "unsure": "\u26aa",
+    #: Purple, not white: a white circle reads too close to ⬜ on screen.
+    "unsure": "\U0001f7e3",
 }
 #: The sign every format 2 row ships with: not answered yet.
 UNANSWERED = "\u2b1c"
+#: The legend's name for :data:`UNANSWERED`; after its sign it reads as the sign.
+_UNANSWERED_NAME = "not answered"
 _SIGNS = {sign: tag for tag, sign in RESPONSES.items()} | {UNANSWERED: None}
 #: The tag's words, spaces folded and ``+`` closed up: ``Endorse  + note``.
 _WORDS = {tag.replace(" + ", "+"): tag for tag in RESPONSES}
-_TAG_LIST = ", ".join(f"{sign} {tag}" for tag, sign in RESPONSES.items())
+_TAG_LIST = ", ".join(f"{sign} ({tag})" for tag, sign in RESPONSES.items())
 #: The ``ReviewRow.verdict`` each format 2 tag records. ``endorse + note``
 #: is format 1's ``keep``: an endorsement whose comment is its limit.
 _RESPONSE_VERDICTS = {
@@ -180,6 +195,22 @@ _RESPONSE_VERDICTS = {
     "flag": "flag",
     "unsure": "unsure",
 }
+#: Format 2 descriptor hashtags in Comments (``#loanword``), each recorded as
+#: an ``option_annotations`` kind on the word the row describes. In template
+#: order; the generator lists them from here.
+DESCRIPTORS: dict[str, str] = {
+    "established": "established_term",
+    "loanword": "cognate_loanword",
+    "coinage": "coined_neologism",
+    "transliteration": "transliteration",
+    "region": "regional",
+    "formal": "register_formal",
+    "informal": "register_informal",
+}
+#: Hashtags no longer read, with what replaced them.
+_RETIRED_HASHTAGS = {"register": "#formal or #informal"}
+_HASHTAG_RE = re.compile(r"(?<![\w#])#([A-Za-z]+)(?![\w-])")
+
 #: Every option a flag reports gets this reason: the tag covers a wrong
 #: meaning, a harmful word and a wrong register, and Comments says which.
 _FLAG_REASON = "wrong_meaning"
@@ -271,6 +302,7 @@ class ReviewRow:
     verdict: str
     comment: str | None
     response: str | None = None
+    descriptors: tuple[str, ...] = ()
 
 
 @dataclass
@@ -444,6 +476,25 @@ def _verdict(suggested: str, comments: str) -> tuple[str, str | None]:
     return "comment", comments
 
 
+def _hashtags(comments: str) -> tuple[tuple[str, ...], list[str]]:
+    """``(annotation kinds, retired hashtags)`` named in a Comments cell, in order, once each.
+
+    Case aside, and NFKC first, so a full-width ``＃`` reads as ``#``. A
+    hashtag inside a longer word (``#regional``, ``#loanword-ish``) or an HTML
+    comment is not one. Unknown hashtags are left as comment text.
+    """
+    kinds: list[str] = []
+    retired: list[str] = []
+    text = unicodedata.normalize("NFKC", _HTML_COMMENT_RE.sub("", comments))
+    for match in _HASHTAG_RE.finditer(text):
+        name = match.group(1).casefold()
+        if name in DESCRIPTORS and DESCRIPTORS[name] not in kinds:
+            kinds.append(DESCRIPTORS[name])
+        elif name in _RETIRED_HASHTAGS and name not in retired:
+            retired.append(name)
+    return tuple(kinds), retired
+
+
 def _starts_with_tag(comments: str) -> bool:
     """Whether a format 1 Comments cell opens with a format 2 sign or tag (``🔴 flag: rude``)."""
     text = comments.strip()
@@ -451,6 +502,49 @@ def _starts_with_tag(comments: str) -> bool:
         return True
     head = re.split(r"[:,.\-]", text, maxsplit=1)[0]
     return bool(head.strip()) and _response(head)[0] is not None
+
+
+def _descriptors_for(
+    key: str,
+    response: str,
+    verdict: str,
+    current: str | None,
+    suggested: str,
+    comments: str,
+    notes: list[str],
+) -> tuple[str, ...]:
+    """The annotation kinds a format 2 row records, with a note for any it cannot.
+
+    A hashtag describes the word in Suggested when the row has one, otherwise
+    the word already in the pack. A descriptor rides on an endorsement of the
+    word it describes, so on a flag or unsure row with no word in Suggested
+    it stays in the comment and a note says so.
+    """
+    kinds, retired = _hashtags(comments)
+    for name in retired:
+        notes.append(
+            f"`{key}`: #{name} is no longer read; use {_RETIRED_HASHTAGS[name]}. "
+            "It stays in the comment"
+        )
+    if {"register_formal", "register_informal"} <= set(kinds):
+        notes.append(
+            f"`{key}`: both #formal and #informal describe the same word; both are "
+            "recorded, so ask which the reviewer meant"
+        )
+    if kinds and not suggested and current is None:
+        notes.append(
+            f"`{key}`: the hashtags describe no word (the pack has none for this term "
+            "and `Suggested` is empty), so they stay in the comment"
+        )
+        return ()
+    if kinds and not suggested and verdict not in ("endorse", "keep"):
+        notes.append(
+            f"`{key}`: the hashtags describe the word already in the pack, which a "
+            f"{RESPONSES[response]} ({response}) row does not endorse, so they stay "
+            "in the comment and are not recorded as descriptors"
+        )
+        return ()
+    return kinds
 
 
 def _same_word(suggested: str, current: str) -> bool:
@@ -469,6 +563,17 @@ def _same_word(suggested: str, current: str) -> bool:
 
 _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 _INVISIBLE_CATEGORIES = frozenset({"Cc", "Cf", "Zs", "Zl", "Zp"})
+#: Letters that draw nothing: the Hangul fillers and the blank Braille cell.
+_FILLERS = frozenset("\u115f\u1160\u3164\uffa0\u2800")
+
+
+def _hidden(char: str) -> bool:
+    """Whether *char* draws nothing a reader can see (spaces aside)."""
+    return (
+        unicodedata.category(char) in _INVISIBLE_CATEGORIES - {"Zs"}
+        or 0xFE00 <= ord(char) <= 0xFE0F
+        or char in _FILLERS
+    )
 
 
 def _visible(text: str) -> bool:
@@ -480,9 +585,7 @@ def _visible(text: str) -> bool:
     """
     rendered = html.unescape(_HTML_COMMENT_RE.sub("", text))
     return any(
-        not char.isspace()
-        and unicodedata.category(char) not in _INVISIBLE_CATEGORIES
-        and not 0xFE00 <= ord(char) <= 0xFE0F
+        not char.isspace() and unicodedata.category(char) != "Zs" and not _hidden(char)
         for char in rendered
     )
 
@@ -493,14 +596,7 @@ _ECHO_LIMIT = 60
 def _echo(cell: str) -> str:
     """*cell* as an inert code span a report can carry, long cells cut, hidden characters named."""
     shown = cell if len(cell) <= _ECHO_LIMIT else cell[:_ECHO_LIMIT] + "..."
-    hidden = sorted(
-        {
-            char
-            for char in cell
-            if unicodedata.category(char) in _INVISIBLE_CATEGORIES - {"Zs"}
-            or 0xFE00 <= ord(char) <= 0xFE0F
-        }
-    )
+    hidden = sorted({char for char in cell if _hidden(char)})
     named = ", ".join(
         f"U+{ord(char):04X} {unicodedata.name(char, 'an unnamed character')}"
         for char in hidden
@@ -528,33 +624,38 @@ def _format_2_problems(
         problems.append(
             f"this pack has no word for this term yet, so there is nothing to "
             f"{'flag' if response == 'flag' else 'endorse'}. Answer "
-            f"{RESPONSES['prefer another']} prefer another with a first word in "
-            f"Suggested, or {RESPONSES['unsure']} unsure with your reason in Comments"
+            f"{RESPONSES['prefer another']} (prefer another) with a first word in "
+            f"Suggested, or {RESPONSES['unsure']} (unsure) with your reason in Comments"
         )
         return problems
     if response == "endorse + note" and comment is None:
         problems.append(
-            f"{sign} endorse + note needs the limit in Comments; write it there, or "
-            f"answer {RESPONSES['endorse']} endorse"
+            f"{sign} (endorse + note) needs the limit in Comments; write it there, or "
+            f"answer {RESPONSES['endorse']} (endorse)"
+        )
+    if suggested.startswith("#"):
+        problems.append(
+            f"`Suggested` holds {code_span(suggested)}, a hashtag; hashtags go in "
+            "`Comments`, and `Suggested` holds a word you would teach"
         )
     if response == "prefer another" and not suggested:
         problems.append(
-            f"{sign} prefer another needs the word you would teach in Suggested"
+            f"{sign} (prefer another) needs the word you would teach in Suggested"
         )
     if response == "flag" and comment is None:
         problems.append(
-            f"{sign} flag needs the reason in Comments: what is wrong with the word"
+            f"{sign} (flag) needs the reason in Comments: what is wrong with the word"
         )
     if response == "unsure" and comment is None:
         problems.append(
-            f"{sign} unsure needs the reason in Comments: what you would need to "
+            f"{sign} (unsure) needs the reason in Comments: what you would need to "
             "know to answer"
         )
     if suggested and current is not None and _same_word(suggested, current):
         if response in ("prefer another", "flag"):
             problems.append(
                 f"Suggested repeats the word already in the pack, which contradicts "
-                f"{sign} {response}; put another word in Suggested"
+                f"{sign} ({response}); put another word in Suggested"
                 + (", or leave it empty" if response == "flag" else "")
             )
         else:
@@ -576,13 +677,14 @@ def _unwrap(cell: str) -> str:
 def _response(cell: str) -> tuple[str | None, str | None]:
     """A format 2 Response cell: ``(tag, None)``, ``(None, None)`` when not answered yet, or ``(None, why)``.
 
-    The sign comes first, an optional U+FE0F (or U+FE0E) after it, then the
-    words, case and spacing aside (NFKC first, so a full-width letter or plus
-    reads as its ASCII form). Either half alone is enough; together they must
-    agree.
+    The answer is a sign (``🟢``). An optional U+FE0F (or U+FE0E) may follow
+    it, and so may the tag's own name (``🟢 endorse``), case and spacing aside
+    (NFKC first, so a full-width letter or plus reads as its ASCII form). A
+    name that is not the sign's is ambiguous, and a name without its sign is
+    refused with the sign to write.
     """
     # Format characters (a bidi mark from a right-to-left keyboard, U+200B)
-    # carry nothing in a cell of fixed words and signs, so they are dropped.
+    # carry nothing in a cell of fixed signs and names, so they are dropped.
     text = "".join(
         char
         for char in unicodedata.normalize("NFKC", _unwrap(cell.strip()))
@@ -591,28 +693,39 @@ def _response(cell: str) -> tuple[str | None, str | None]:
     if not text:
         return None, None
     sign: str | None = None
-    signed = text[0] in _SIGNS
-    if signed:
+    if text[0] in _SIGNS:
         sign, text = text[0], text[1:].lstrip("\ufe0e\ufe0f")
     words = re.sub(r"\s*\+\s*", "+", " ".join(text.split())).casefold()
-    if not words:
+    if not words or (sign == UNANSWERED and words == _UNANSWERED_NAME):
         return _SIGNS[sign] if sign is not None else None, None
     tag = _WORDS.get(words)
-    if tag is None:
+    if tag is None and any(char in _SIGNS for char in text):
         return None, (
-            f"reads {_echo(cell)}, which is not a Response tag. Write one of "
-            f"{_TAG_LIST} (the word alone works too); a word you would teach goes in "
+            f"reads {_echo(cell)}: type the sign only, first in the cell (for example "
+            f"{RESPONSES['endorse']} for endorse); a word you would teach goes in "
             "Suggested and anything else in Comments"
         )
-    if sign is not None and _SIGNS[sign] != tag:
+    if tag is None:
+        return None, (
+            f"reads {_echo(cell)}, which is not a Response tag. Write one sign: "
+            f"{_TAG_LIST}. A word you would teach goes in Suggested and anything else "
+            "in Comments"
+        )
+    if sign is None:
+        return None, (
+            f"reads {_echo(cell)}: write the sign, not the name. Use {RESPONSES[tag]} "
+            f"for {tag}"
+        )
+    if _SIGNS[sign] != tag:
         if _SIGNS[sign] is None:
             return None, (
                 f"reads {_echo(cell)}: the sign {sign} means not answered yet, but the "
-                f"words say {tag}. Delete {sign} and keep {RESPONSES[tag]} {tag}"
+                f"words say {tag}. Replace the cell with {RESPONSES[tag]}"
             )
         return None, (
             f"reads {_echo(cell)}: the sign {sign} means {_SIGNS[sign]} but the words "
-            f"say {tag}. Keep one tag: {RESPONSES[tag]} {tag} or {sign} {_SIGNS[sign]}"
+            f"say {tag}. Keep one sign: {RESPONSES[tag]} for {tag} or {sign} for "
+            f"{_SIGNS[sign]}"
         )
     return tag, None
 
@@ -857,6 +970,7 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
             suggested = _unwrap(cells[4])
             comments = cells[5]
             response = None
+            descriptors = ()  # format 1 files are not read for hashtags
             verdict, comment = _verdict(suggested, comments)
             if current is None and verdict in ("endorse", "keep"):
                 problems.append(
@@ -887,6 +1001,7 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
                 problems.append(f"`{key}` (line {number}): the Response cell {problem}")
                 continue
             comment = comments if _visible(comments) else None
+            descriptors = ()
             if response is None:
                 unanswered.append(f"`{key}` (line {number})")
                 verdict = "unanswered"
@@ -900,6 +1015,9 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
                     continue
                 if suggested and current is not None and _same_word(suggested, current):
                     suggested = ""
+                descriptors = _descriptors_for(
+                    key, response, verdict, current, suggested, comments, notes
+                )
         if inherited is not None and verdict not in ("untouched", "unanswered"):
             notes.append(
                 f"`{key}` is inherited from {inherited.group('base')}: the verdict is "
@@ -917,6 +1035,7 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
                 verdict=verdict,
                 comment=comment,
                 response=response,
+                descriptors=descriptors,
             )
         )
     absent = [cell.strip("`") for cell in template_rows if cell.strip("`") not in seen]
@@ -927,8 +1046,8 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
     if unanswered:
         problems.append(
             f"{len(unanswered)} row(s) have no answer yet: the Response cell still reads "
-            f"{UNANSWERED} or is empty. Every term needs one tag ({_TAG_LIST}); "
-            "replace it in " + ", ".join(unanswered)
+            f"{UNANSWERED} or is empty. Every term needs one sign, one of {_TAG_LIST}. "
+            "Put one in " + ", ".join(unanswered)
         )
     if form != 1 and absent:
         lines_of = {
@@ -1044,9 +1163,11 @@ def _concept(conn: sqlite3.Connection, key: str) -> list[str]:
     ]
 
 
-def _endorse(response: dict, surface: str, comment: str | None) -> None:
+def _endorse(
+    response: dict, surface: str, comment: str | None, annotations: tuple[str, ...] = ()
+) -> None:
     response["endorsements"].append(
-        {"surface_form": surface, "annotations": [], "comment": comment}
+        {"surface_form": surface, "annotations": list(annotations), "comment": comment}
     )
 
 
@@ -1064,10 +1185,13 @@ def _record(
     current word and, independently, an endorsement of the word in Suggested.
     """
     slug = response["concept"]
+    # Format 2 descriptors describe the word in Suggested, else the current word.
+    on_current = () if row.suggested else row.descriptors
+    on_suggested = row.descriptors if row.suggested else ()
     if row.verdict in ("endorse", "keep"):
-        _endorse(response, row.current, row.comment)  # type: ignore[arg-type]
+        _endorse(response, row.current, row.comment, on_current)  # type: ignore[arg-type]
     elif row.verdict in ("suggest", "prefer"):
-        _endorse(response, row.suggested, row.comment)
+        _endorse(response, row.suggested, row.comment, on_suggested)
     elif row.verdict == "flag":
         surface = normalize_surface_form(row.current)  # type: ignore[arg-type]
         known = conn.execute(
@@ -1097,7 +1221,7 @@ def _record(
     else:
         response["commentary"].append({"topic": "general", "body": row.comment})
     if row.response is not None and row.verdict != "prefer" and row.suggested:
-        _endorse(response, row.suggested, None)
+        _endorse(response, row.suggested, None, on_suggested)
 
 
 def parse_review_file(
@@ -1137,6 +1261,12 @@ def parse_review_file(
                 f"{len(slugs) or 'no'} concept(s) in this database"
                 f"{' (' + ', '.join(slugs) + ')' if slugs else ''}; the database "
                 "is older or newer than the template"
+                + (
+                    f". The term applies from Python {row.applies_to.split('+', 1)[0]}: "
+                    "add its concept to the database, then import this file again"
+                    if not slugs and row.response is not None
+                    else ""
+                )
             )
             continue
         response = responses.setdefault(

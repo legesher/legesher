@@ -14,8 +14,11 @@ opens with the reviewer's checklist (each item links to its section; the term
 sections carry their row counts), the tag legend and the word-length
 guidance, so the instructions sit above the tables. The checklist is the
 reviewer's own: the parser reads consent only from the boxes under "Before you
-submit". The badges carry the pack's name and version, the Python range of its
-version files, its script and its status.
+submit". A reviewer answers a row with a sign alone (``🟢``); the legend names
+each sign. The badges carry the pack's name and version (``v0.0.3``, as every
+human-readable pack version in the file is written), the Python range from its
+oldest version file to the newest release the term inventory registers, its
+script and its status.
 
 By default the files are written in place, next to each pack. ``--out DIR``
 writes ``DIR/<code>/REFERENCE.md`` instead, which is how
@@ -30,15 +33,21 @@ enforces every line):
 Versions
   * Every version string in a template comes from one source: the pack version
     from that pack's ``pyproject.toml``, the Python versions from the pack's
-    version files, the version a term arrives in from ``version-index.yml``.
-    No literal anywhere.
+    version files, the newest Python and the terms a release added after the
+    version index's newest entry from the term inventory
+    (``legesher_i18n.term_definitions``), the version any other term arrives
+    in from ``version-index.yml``. No literal anywhere.
   * The hidden first line, the heading and the language column header agree.
     A version bump without regeneration fails ``make check-generated``.
-  * The template shows the newest Python view of the pack (its highest version
-    file, merged along the ``extends:`` chain). Every row states the versions
-    its word applies to, and where an earlier Python version uses a different
-    word (Sinhala ZWJ forms on 3.13+), the row shows that word and its range.
-    ``--python-version`` renders any other view the same way.
+  * The template shows the Python view of the newest release the term
+    inventory registers (or the pack's newest version file, if that is newer),
+    merged along the ``extends:`` chain. A pack with no file for that release
+    shows its newest file's words, which is what that release's interpreter
+    reads, and lists the terms the release added as rows with no word. Every
+    row states the versions its word applies to, and where an earlier Python
+    version uses a different word (Sinhala ZWJ forms on 3.13+), the row shows
+    that word and its range. ``--python-version`` renders any other view the
+    same way.
   * The review pin a file carries is checked by
     ``legesher_i18n.intake.review_template.check_review_pin``.
 
@@ -69,8 +78,11 @@ Dialects and locale identity
     its base language (``TermRow.inherited_from``); its own rows are unmarked.
 
 Regeneration is per pack: a template's bytes depend only on its own pack's
-inputs and ``FORMAT_VERSION``. Nothing repo-wide (no commit SHA, no date, no
-language count) goes in, so changing one pack rewrites one template.
+inputs, the English pack, the term inventory and ``FORMAT_VERSION``. Nothing
+else repo-wide (no commit SHA, no date, no language count) goes in, so
+changing one pack rewrites one template. A release added to the term
+inventory, or a version file added to the packs for it, rewrites every
+template: run the generator after either.
 """
 
 from __future__ import annotations
@@ -79,6 +91,7 @@ import argparse
 import hashlib
 import json
 import re
+import textwrap
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -91,7 +104,12 @@ except ModuleNotFoundError:  # pragma: no cover - Python 3.10
 
 from urllib.parse import quote
 
-from legesher_i18n.intake.review_parser import RESPONSES, UNANSWERED
+from legesher_i18n.intake.review_parser import DESCRIPTORS, RESPONSES, UNANSWERED
+from legesher_i18n.term_definitions import (
+    NEWEST_REGISTERED_VERSION,
+    TERM_TYPE_YAML_SECTIONS,
+    VERSION_ADDITIONS,
+)
 from legesher_i18n.intake.review_template import (
     FORMAT_VERSION,
     TemplateMetadata,
@@ -1222,7 +1240,12 @@ def pack_distribution_name(pack_root: Path) -> str:
 
 
 def _term_arrivals(index_path: Path = VERSION_INDEX) -> tuple[str, dict[str, str]]:
-    """The base Python version and ``key -> version`` for every term the index adds later."""
+    """The base Python version and ``key -> version`` for every term added after it.
+
+    The version index answers for the releases it lists. A release the term
+    inventory registers after the index's newest entry (whose pack files have
+    not shipped yet) answers from the inventory.
+    """
     index = load_yaml(index_path)["python_versions"]
     versions = sorted(index, key=_version_key)
     arrivals: dict[str, str] = {}
@@ -1230,7 +1253,34 @@ def _term_arrivals(index_path: Path = VERSION_INDEX) -> tuple[str, dict[str, str
         for section, list_name in INDEX_LISTS.items():
             for term in index[version].get(list_name) or []:
                 arrivals[f"{section}.{term}"] = version
+    for key, release in inventory_additions(after=versions[-1]).items():
+        arrivals.setdefault(key, release)
     return versions[0], arrivals
+
+
+def inventory_additions(*, after: str, upto: str | None = None) -> dict[str, str]:
+    """``key -> release`` for every term the inventory registers in a release after *after*.
+
+    Releases up to *upto* (the newest registered one when ``None``), keys in
+    the template's ``<section>.<term>`` form.
+    """
+    additions: dict[str, str] = {}
+    for release, by_category in VERSION_ADDITIONS.items():
+        if _version_key(release) <= _version_key(after):
+            continue
+        if upto is not None and _version_key(release) > _version_key(upto):
+            continue
+        for category, terms in by_category.items():
+            section = TERM_TYPE_YAML_SECTIONS.get(category)
+            if section in SECTIONS:
+                for term in terms:
+                    additions[f"{section}.{term}"] = release
+    return additions
+
+
+def newest_python(versions: list[str]) -> str:
+    """The Python a template shows: the newest registered release, or a newer pack file."""
+    return max(NEWEST_REGISTERED_VERSION, versions[-1], key=_version_key)
 
 
 @dataclass(frozen=True)
@@ -1371,7 +1421,9 @@ def load_pack_view(
 ) -> PackView:
     """Build the view of one pack at one Python version.
 
-    *python_version* defaults to the pack's newest version file. The key set is
+    *python_version* defaults to :func:`newest_python`: the newest release the
+    term inventory registers, or the pack's newest version file if that is
+    newer. A release past the pack's files shows its newest file's words. The key set is
     English's at the same version; a key the pack lacks becomes a row with no
     word and an entry in ``lacking``. A dialect pack takes the rows it does not
     define from its base language, marked ``inherited_from``.
@@ -1382,10 +1434,15 @@ def load_pack_view(
     packs_dir = find_packs_dir(code, packs_root)
     layers = version_layers(packs_dir)
     versions = [version for version, _ in layers]
-    python = python_version if python_version is not None else versions[-1]
-    if python not in versions:
+    python = python_version if python_version is not None else newest_python(versions)
+    served = python in versions or (
+        python in VERSION_ADDITIONS
+        and _version_key(python) > _version_key(versions[-1])
+    )
+    if not served:
         raise ValueError(
-            f"{code} has no {python}.yml version file (has {', '.join(versions)})"
+            f"{code} has no {python}.yml version file (has {', '.join(versions)}), "
+            "and the term inventory registers no newer release by that name"
         )
     index_path = packs_root / "version-index.yml"
     base_version, arrivals = _term_arrivals(
@@ -1397,6 +1454,12 @@ def load_pack_view(
     ]
     english_layers = version_layers(find_packs_dir(canonical, packs_root))
     english = _word_histories(english_layers, python)
+    # Terms of a release the English pack has no file for yet come from the
+    # term inventory; their English word is the term itself.
+    for key, release in inventory_additions(
+        after=english_layers[-1][0], upto=python
+    ).items():
+        english.setdefault(key, [(release, key.split(".", 1)[1])])
     own = _word_histories(layers, python)
 
     base = _base_code(info["bcp47"], languages)
@@ -1545,7 +1608,7 @@ def _applies_to(row: TermRow) -> str:
 
 
 def _term_table(view: PackView, section: str) -> str:
-    column = f"{view.name} · {view.pack_version} · Python {view.python}"
+    column = f"{view.name} · v{view.pack_version} · Python {view.python}"
     lines = [
         f"| Key | English | {column} | Applies to | Response | Suggested | Comments |",
         f"| --- | ------- | {'-' * len(column)} | ---------- | -------- | --------- | -------- |",
@@ -1560,11 +1623,11 @@ def _term_table(view: PackView, section: str) -> str:
 
 #: What each Response tag means and what else the row needs, in the legend.
 TAG_LEGEND = {
-    "endorse": ("I would teach this word as it is.", "Comments: optional"),
-    "endorse + note": ("I would teach it, with a limit.", "Comments: the limit"),
-    "prefer another": ("I would teach a different word.", "Suggested: that word"),
-    "flag": ("Wrong meaning, harmful or wrong register.", "Comments: why"),
-    "unsure": ("I don't know this one well enough.", "Comments: why"),
+    "endorse": ("I would teach this word as it is.", "`Comments`: optional"),
+    "endorse + note": ("I would teach it, with a limit.", "`Comments`: the limit"),
+    "prefer another": ("I would teach a different word.", "`Suggested`: that word"),
+    "flag": ("Wrong meaning, harmful or wrong register.", "`Comments`: why"),
+    "unsure": ("I don't know this one well enough.", "`Comments`: why"),
 }
 
 
@@ -1574,12 +1637,15 @@ def _tag_legend() -> str:
         raise ValueError(
             f"the legend's tags {list(TAG_LEGEND)} differ from the parser's {list(RESPONSES)}"
         )
-    lines = ["| Tag | It means | Also fill in |", "| --- | -------- | ------------ |"]
+    lines = [
+        "| Tag | Name | It means | Also fill in |",
+        "| --- | ---- | -------- | ------------ |",
+    ]
     for tag, (meaning, also) in TAG_LEGEND.items():
-        lines.append(f"| {RESPONSES[tag]} {tag} | {meaning} | {also} |")
+        lines.append(f"| {RESPONSES[tag]} | {tag} | {meaning} | {also} |")
     lines.append(
-        f"| {UNANSWERED} | Not answered yet. Every row starts this way. "
-        "| Replace it with one tag |"
+        f"| {UNANSWERED} | not answered | Not answered yet. Every row starts this way. "
+        "| Replace it with one sign |"
     )
     return "\n".join(lines)
 
@@ -1603,7 +1669,7 @@ def _checklist(view: PackView, folder: str, first_file: str) -> str:
             for section in SECTIONS
         ),
         "Tick the Required boxes in [Before you submit](#before-you-submit).",
-        'Choose one answer on the "Credit me as" line in '
+        "Choose one answer on the `Credit me as` line in "
         "[Before you submit](#before-you-submit).",
         "Open a pull request for this one language, with signed-off commits "
         "(`git commit -s`).",
@@ -1633,9 +1699,14 @@ def _badge(
 
 
 def python_range(view: PackView) -> str:
-    """The Python versions the pack's version files cover: ``3.10 to 3.14``."""
-    first, last = view.python_versions[0], view.python_versions[-1]
-    return first if first == last else f"{first} to {last}"
+    """The Python versions the pack serves: ``3.10-3.15``.
+
+    From its oldest version file to the later of its newest file and the
+    Python the view shows (the newest registered release by default).
+    """
+    first = view.python_versions[0]
+    last = max(view.python_versions[-1], view.python, key=_version_key)
+    return first if first == last else f"{first}-{last}"
 
 
 def _badges(view: PackView, script: str) -> str:
@@ -1645,9 +1716,9 @@ def _badges(view: PackView, script: str) -> str:
     return "\n".join(
         [
             _badge(
-                f"{view.pack_name} {view.pack_version}",
+                f"{view.pack_name} v{view.pack_version}",
                 view.pack_name,
-                view.pack_version,
+                f"v{view.pack_version}",
                 "blue",
             ),
             _badge(f"Python {python}", "Python", python, "blue", logo="python"),
@@ -1715,16 +1786,7 @@ def render_template(view: PackView, english_view: PackView) -> str:
             "them."
         )
 
-    older = [v for v in view.python_versions if v != view.python]
-    if older:
-        coverage = (
-            f"The pack also covers Python {older[0]}"
-            + (f" to {older[-1]}" if len(older) > 1 else "")
-            + ". Where an earlier Python version uses a different word, the\n"
-            '"Applies to" column shows that word and its versions.'
-        )
-    else:
-        coverage = f"Python {view.python} is the only version this pack covers so far."
+    coverage = _coverage(view)
 
     base_note = ""
     if view.base is not None:
@@ -1736,12 +1798,16 @@ def render_template(view: PackView, english_view: PackView) -> str:
 
     lacking_note = ""
     if view.lacking:
-        lacking_note = (
-            "\n\nTerms this pack has no word for yet (listed so the row still exists): "
+        lacking_note = "\n\n" + textwrap.fill(
+            "Terms this pack has no word for yet (listed so the row still exists): "
             + ", ".join(f"`{key}`" for key in view.lacking)
-            + f". On those rows there is no word to endorse or flag: answer "
-            f"{RESPONSES['prefer another']} prefer another with a first word in "
-            f"Suggested, or {RESPONSES['unsure']} unsure with your reason in Comments."
+            + ". On those rows there is no word to endorse or flag: answer "
+            f"{RESPONSES['prefer another']} (prefer another) with a first word in "
+            f"`Suggested`, or {RESPONSES['unsure']} (unsure) with your reason in "
+            "`Comments`.",
+            width=100,
+            break_long_words=False,
+            break_on_hyphens=False,
         )
 
     sections = "\n\n".join(
@@ -1750,32 +1816,24 @@ def render_template(view: PackView, english_view: PackView) -> str:
     )
 
     return f"""{render_metadata_line(view.metadata)}
-# {name} ({native}) · {view.pack_name} {view.pack_version} · Python {view.python}
+# {name} ({native}) Language Pack | `{view.pack_name} v{view.pack_version}`
 
 {badges}
 
 Write Python code in {name}. This file lists the {name} words Legesher understands for Python's
-keywords, built-in functions, exceptions and reserved words, as shipped in `{view.pack_name}`
-{view.pack_version}. It is also the review template for that pack: to review it, work down this list
-and tick each box as you go.
+programming language (keywords, built-in functions, exceptions and reserved words). To review the
+terminology shipped in the latest release `{view.pack_name} v{view.pack_version}`, please continue.
 
 {_checklist(view, folder, first_file)}
 
-To answer a row, replace the {UNANSWERED} in its Response column with one tag about the word already in
-the pack. Every row needs one tag, and the review check fails while any row still shows {UNANSWERED}.
+To answer a row, replace the {UNANSWERED} in its `Response` column with the sign of one tag below,
+about the word already in the pack. Type the sign only. Every row needs one, and the review check
+fails while any row still shows {UNANSWERED}.
 
 {_tag_legend()}
 
-The word alone works too (`endorse`, `prefer another`), and so does the sign alone. Suggested is open
-on every row, so you can endorse the current word and still offer another one there.
-A word in Suggested adds an option and never replaces the current one. Prefer the shortest word that
-still reads naturally, because people type it often. When an idea needs a phrase, put the short word
-in Suggested and the full phrase in Comments, the way Python shortens "else if" to `elif`. Comments
-can also carry hashtags such as `#established`, `#loanword`, `#transliteration`, `#coinage`,
-`#region` or `#register`. The full guide is
-[REVIEWING.md]({IN_YOUR_LANGUAGE_URL}/blob/main/REVIEWING.md).
+{_guidance(view)}
 
-The words shown are the Python {view.python} view of this pack, its newest version file.
 {coverage}{rtl_note}{base_note}{lacking_note}
 
 ## About you
@@ -1810,7 +1868,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | {name} |
 | **Native Name** | {native} |
 | **Script** | {script} |
-| **Pack** | `{view.pack_name}` {view.pack_version} |
+| **Pack** | `{view.pack_name}` v{view.pack_version} |
 | **Python view** | {view.python} (version files: {", ".join(view.python_versions)}) |
 | **ISO 639-2** | `{iso639_2}` |
 | **BCP 47 Tag** | `{view.bcp47}` |
@@ -1849,17 +1907,82 @@ review; they often matter more than any single word.
 1. Copy this file to `reviews/{folder}/{first_file}` in the
    [in-your-language repository]({IN_YOUR_LANGUAGE_URL}). The username in the name must be the
    account that opens the pull request.
-2. Give every row one tag in its Response column (the tags are listed at the top of this file), fill
-   in Suggested and Comments where the tag asks for them, and leave the first line of the file and
-   the Key, English, current-word and Applies to columns as they are: the importer reads them.
+2. Give every row one sign in its `Response` column (the tags are listed at the top of this
+   file), fill in `Suggested` and `Comments` where the tag asks for them, and
+   leave the first line of the file and the `Key`, `English`, `{name}` and `Applies to` columns
+   as they are: the importer reads them.
 3. Fill in "About you", tick the Required boxes under "Before you submit", and open a pull request
    with one language per pull request. Sign your commits off (`git commit -s`).
 4. A second review of the same pack version updates your existing file. After a pack version bump,
    start a new file named `{bumped_file}` from the regenerated template.
 
-The guide is [REVIEWING.md]({IN_YOUR_LANGUAGE_URL}/blob/main/REVIEWING.md); the folder rules are
-in [reviews/README.md]({IN_YOUR_LANGUAGE_URL}/blob/main/reviews/README.md).
+The guide is [`REVIEWING.md`]({IN_YOUR_LANGUAGE_URL}/blob/main/REVIEWING.md); the folder rules are
+in [`reviews/README.md`]({IN_YOUR_LANGUAGE_URL}/blob/main/reviews/README.md).
 """
+
+
+def _coverage(view: PackView) -> str:
+    """Which version file the words come from, true whether or not the pack has one for the view."""
+    files = view.python_versions
+    shown = max(
+        (v for v in files if _version_key(v) <= _version_key(view.python)),
+        key=_version_key,
+    )
+    if shown == view.python:
+        text = (
+            f"The words shown are this pack's words for Python {view.python}, from its "
+            f"{shown} version file."
+        )
+    else:
+        text = (
+            f"The words shown are what Python {view.python} reads from this pack: the "
+            f"words of its newest version file, Python {shown}. The pack has no file "
+            f"for Python {view.python} yet."
+        )
+    others = [v for v in files if v != shown]
+    if others:
+        text += (
+            f" It also covers Python {others[0]}"
+            + (f" to {others[-1]}" if len(others) > 1 else "")
+            + ". Where an earlier Python version uses a different word, the "
+            "`Applies to` column shows that word and its versions."
+        )
+    else:
+        text += f" Python {shown} is the only version file it has so far."
+    return textwrap.fill(
+        text, width=100, break_long_words=False, break_on_hyphens=False
+    )
+
+
+def _wrap(text: str) -> str:
+    return textwrap.fill(
+        text, width=100, break_long_words=False, break_on_hyphens=False
+    )
+
+
+def _guidance(view: PackView) -> str:
+    """What to put in `Suggested` and `Comments`, the hashtags, and the columns to leave."""
+    hashtags = ", ".join(f"`#{name}`" for name in DESCRIPTORS)
+    words = _wrap(
+        "`Suggested` is open on every row, so you can endorse the current word and still "
+        "offer another one there. A word in `Suggested` adds an option and never replaces "
+        "the current one. Comments and suggestions are welcome on every row, whatever the "
+        "tag. They help us bring each term into the language pack. Prefer the shortest word "
+        "that still reads naturally, because people type it often. When an idea needs a "
+        "phrase, put the short word in `Suggested` and the full phrase in `Comments`, the "
+        'way Python shortens "else if" to `elif`.'
+    )
+    tags = _wrap(
+        f"Describe a word with hashtags in `Comments`: {hashtags}. A hashtag describes "
+        "the word in `Suggested` when the row has one, and otherwise the word already in "
+        "the pack."
+    )
+    columns = _wrap(
+        f"Leave the `Key`, `English`, `{view.name}` and `Applies to` columns as they are. "
+        "They show which version of the language pack you are comparing against. The full "
+        f"guide is [`REVIEWING.md`]({IN_YOUR_LANGUAGE_URL}/blob/main/REVIEWING.md)."
+    )
+    return f"{words}\n\n{tags}\n\n{columns}"
 
 
 def _section_intro(section: str, name: str, view: PackView) -> str:

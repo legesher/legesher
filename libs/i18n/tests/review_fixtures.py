@@ -71,20 +71,40 @@ def reference_text(code: str) -> str:
     return (PACKS_DIR / code / "REFERENCE.md").read_text(encoding="utf-8")
 
 
+def _version(text: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in text.split("."))
+
+
+def newest_pack_file(code: str) -> str:
+    """The newest Python a pack has a version file for."""
+    (packs,) = (PACKS_DIR / code).glob("legesher_i18n_python_*/packs")
+    return max((path.stem for path in packs.glob("3.*.yml")), key=_version)
+
+
 def as_format_1(text: str) -> str:
     """*text*, a format 2 template, in the format 1 shape it replaced.
 
-    The parser reads structure, never prose, so dropping the Response column,
-    the checklist above the first section and the ``format=2`` stamp is the
-    whole difference it sees. Every term row must convert, or this raises.
+    The parser reads structure, never prose, so this is the whole difference it
+    sees: no Response column, no checklist above the first section,
+    ``format=1``, and the pin and rows of the pack's newest version file, as
+    format 1 templates were rendered (no rows for a release the pack has no
+    file for). Every term row must convert, or this raises.
     """
     lines = text.split("\n")
     assert " format=2 " in lines[0], lines[0]
     lines[0] = lines[0].replace(" format=2 ", " format=1 ", 1)
+    code = re.search(r" code=(\S+) ", lines[0]).group(1)  # type: ignore[union-attr]
+    pinned = re.search(r" python=(\S+) ", lines[0]).group(1)  # type: ignore[union-attr]
+    newest = newest_pack_file(code)
+    lines[0] = lines[0].replace(f" python={pinned} ", f" python={newest} ", 1)
+    later = re.compile(rf"\| {re.escape(NO_WORD)} \| (?P<since>\d+\.\d+)\+ \|")
     first_section = next(i for i, line in enumerate(lines) if line.startswith("## "))
     converted: list[str] = []
     for index, line in enumerate(lines):
         if index < first_section and line.startswith("- [ ] "):
+            continue
+        match = later.search(line) if line.startswith("| `") else None
+        if match and _version(match["since"]) > _version(newest):
             continue
         if line.startswith("| Key |"):
             assert " | Response | Suggested |" in line, line
@@ -200,9 +220,9 @@ def fill(
     return text
 
 
-#: What :func:`answer` puts on a row it is not told about.
-ENDORSE = ("\U0001f7e2 endorse", "", "")
-UNSURE_NO_WORD = ("\u26aa unsure", "", "no word to judge yet")
+#: What :func:`answer` puts on a row it is not told about: the sign alone.
+ENDORSE = ("\U0001f7e2", "", "")
+UNSURE_NO_WORD = ("\U0001f7e3", "", "no word to judge yet")
 _ROW_KEY_RE = re.compile(r"^\| `([^`]+)` \|")
 
 
@@ -267,7 +287,9 @@ def pull_request(
     }
 
 
-def review_db(path: Path, codes: Iterable[str]) -> Path:
+def review_db(
+    path: Path, codes: Iterable[str], keys: Iterable[str] | None = None
+) -> Path:
     """A v2 database holding Python, the *codes*' locales and every template key's concept."""
     conn = sqlite3.connect(path)
     apply_schema_v2(conn)
@@ -292,7 +314,9 @@ def review_db(path: Path, codes: Iterable[str]) -> Path:
     # One primary term per name, as the migration mints them: `type` is a
     # keyword and a builtin, two concepts, and the second term is secondary.
     named: set[str] = set()
-    for key in row_cells(template_text("en")):
+    # Every key the current template has, the release the packs have no file
+    # for yet included (``review_db(..., keys=...)`` narrows it).
+    for key in keys if keys is not None else row_cells(reference_text("en")):
         section, term = key.split(".", 1)
         category = SECTION_CATEGORIES[section]
         slug = f"{section}-{term}".lower()

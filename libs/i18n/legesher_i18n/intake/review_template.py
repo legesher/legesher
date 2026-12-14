@@ -41,6 +41,8 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from legesher_i18n.term_definitions import VERSION_ADDITIONS
+
 try:
     import tomllib
 except ModuleNotFoundError:  # pragma: no cover - Python 3.10
@@ -163,6 +165,29 @@ def parse_metadata_line(text: str) -> TemplateMetadata:
         bcp47=values["bcp47"],
         digest=values["digest"],
     )
+
+
+def known_python_versions(pack_root: Path) -> set[str]:
+    """The Python versions a review of this pack may pin.
+
+    Each version file the pack has, plus every release the term inventory
+    registers after the newest file: the loader serves that release the
+    newest file, and the template is rendered at the newest registered
+    release whether or not the pack has a file for it yet.
+    """
+    files = {
+        path.stem for path in pack_root.glob("legesher_i18n_python_*/packs/3.*.yml")
+    }
+    if not files:
+        return files
+    newest = max(files, key=_minor)
+    return files | {
+        release for release in VERSION_ADDITIONS if _minor(release) > _minor(newest)
+    }
+
+
+def _minor(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split(".")[:2])
 
 
 _PYPROJECT_VERSION_RE = re.compile(
@@ -344,7 +369,8 @@ def check_review_pin(
     Args:
         meta: the parsed metadata line of the review file.
         known_versions: every pack version that has existed for ``meta.pack``.
-        python_versions: the Python versions the pack has a version file for.
+        python_versions: the Python versions the pack's template may pin
+            (:func:`known_python_versions`, or the pins its history carries).
         registry_entry: the registry entry for ``meta.code``, or ``None`` when
             the registry has no such language.
     """
@@ -356,8 +382,9 @@ def check_review_pin(
         )
     if meta.python not in python_versions:
         problems.append(
-            f"{code_span(meta.pack)} has no Python {code_span(meta.python)} version file "
-            f"(has: {', '.join(sorted(python_versions)) or 'none'})"
+            f"{code_span(meta.pack)} has no review template for Python "
+            f"{code_span(meta.python)} (its templates pin: "
+            f"{', '.join(sorted(python_versions)) or 'none'})"
         )
     if registry_entry is None:
         problems.append(f"code {code_span(meta.code)} is not in the language registry")

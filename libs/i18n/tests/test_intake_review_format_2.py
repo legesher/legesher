@@ -28,6 +28,7 @@ from legesher_i18n.db.schema_v2 import option_uid
 from legesher_i18n.intake.pipeline import BundleImporter
 from legesher_i18n.intake.review_gate import gate_review_file
 from legesher_i18n.intake.review_parser import (
+    DESCRIPTORS,
     NO_WORD,
     RESPONSES,
     REVIEW_LANE,
@@ -38,7 +39,10 @@ from legesher_i18n.intake.review_parser import (
     read_review,
     read_review_file,
 )
-from legesher_i18n.intake.review_template import known_pack_versions
+from legesher_i18n.intake.review_template import (
+    known_pack_versions,
+    known_python_versions,
+)
 from legesher_i18n.surface_validation import allowed_scripts_for
 from tests.review_fixtures import (
     CODES,
@@ -56,6 +60,7 @@ from tests.review_fixtures import (
     review_db,
     review_path,
     row_cells,
+    template_text,
 )
 
 SALT = "review-format-2-test-salt"
@@ -75,7 +80,8 @@ MARK_CODES = sorted(
 
 
 def tag(name: str) -> str:
-    return f"{RESPONSES[name]} {name}"
+    """The documented answer: the sign alone."""
+    return RESPONSES[name]
 
 
 def marked_word(code: str) -> str:
@@ -159,12 +165,7 @@ def gate(text: str, code: str = "ml", template: str | None = None):
         path=review_path(code),
         author=PR_AUTHOR,
         known_versions=known_pack_versions(PACKS_DIR / code, use_git=False),
-        python_versions={
-            path.stem
-            for path in next(
-                (PACKS_DIR / code).glob("legesher_i18n_python_*/packs")
-            ).glob("3.*.yml")
-        },
+        python_versions=known_python_versions(PACKS_DIR / code),
         registry_entry=REGISTRY[code],
     )
 
@@ -200,16 +201,19 @@ def test_every_template_answered_throughout_reads_and_passes_the_gate(
     assert {r.verdict for r in review.rows} <= {"endorse", "unsure"}
     report = gate(answer(template), code)
     assert report.passed, report.to_markdown()
-    assert f"Read: {len(review.rows)} endorsements" in report.to_markdown()
+    endorsed = sum(r.verdict == "endorse" for r in review.rows)
+    assert f"Read: {endorsed} endorsements" in report.to_markdown()
 
 
 # --- the Response cell: every tag, every spelling --------------------------------------
 
 SPELLINGS = [
-    ("sign and word", lambda name: f"{RESPONSES[name]} {name}"),
-    ("word alone", lambda name: name),
     ("sign alone", lambda name: RESPONSES[name]),
-    ("upper case", lambda name: name.upper()),
+    ("sign and its own name", lambda name: f"{RESPONSES[name]} {name}"),
+    (
+        "sign and its name in upper case",
+        lambda name: f"{RESPONSES[name]} {name.upper()}",
+    ),
     ("U+FE0F after the sign", lambda name: f"{RESPONSES[name]}\ufe0f {name}"),
     ("U+FE0F and no space", lambda name: f"{RESPONSES[name]}\ufe0f{name}"),
     ("extra spaces", lambda name: f"  {RESPONSES[name]}   {'  '.join(name.split())}  "),
@@ -220,7 +224,7 @@ SPELLINGS = [
     ("a code span", lambda name: f"`{RESPONSES[name]} {name}`"),
     ("U+FE0E after the sign", lambda name: f"{RESPONSES[name]}\ufe0e {name}"),
     ("a left-to-right mark first", lambda name: f"\u200e{RESPONSES[name]} {name}"),
-    ("a right-to-left mark last", lambda name: f"{name}\u200f"),
+    ("a right-to-left mark last", lambda name: f"{RESPONSES[name]}\u200f"),
     ("a zero-width space inside", lambda name: f"{RESPONSES[name]} {name}\u200b"),
 ]
 COMPLETE = {
@@ -250,12 +254,30 @@ def test_every_tag_reads_in_every_spelling(name: str, spelling) -> None:
     assert (found.response, found.verdict) == (name, VERDICTS[name])
 
 
+@pytest.mark.parametrize("name", TAGS)
+def test_a_name_without_its_sign_is_refused_with_the_sign_to_write(name: str) -> None:
+    suggested, comments = COMPLETE[name]
+    for cell in (
+        name,
+        name.upper(),
+        f"  {name}  ",
+        f"\u200b{name}",
+        f"\u200e{name}\u200f",
+        f"`{name}`",
+    ):
+        found = problems(answer(ML, {"keywords.if": (cell, suggested, comments)}))
+        assert "`keywords.if` (line" in found
+        assert (
+            f"write the sign, not the name. Use {RESPONSES[name]} for {name}" in found
+        )
+
+
 def test_endorse_plus_note_closes_up_around_the_plus() -> None:
     for cell in (
-        "endorse+note",
-        "Endorse  +  Note",
+        "\U0001f7e1 endorse+note",
+        "\U0001f7e1 Endorse  +  Note",
         "\U0001f7e1endorse +note",
-        "endorse ＋ note",
+        "\U0001f7e1 endorse \uff0b note",
     ):
         text = answer(ML, {"keywords.if": (cell, "", "formal only")})
         assert row(text, "keywords.if").response == "endorse + note", cell
@@ -292,12 +314,13 @@ def test_the_unanswered_sign_with_a_word_is_refused_as_ambiguous() -> None:
         "Keep",
         "yes",
         "endorse, it reads well",
-        "endorse 🟢",
-        "🟢🟢",
         "\ufe0f",
         "🟠 endorse",
         "prefer",
         "endorse note",
+        "\u26aa",
+        "\u26aa unsure",
+        "\U0001f7e2\u3164",
     ],
 )
 def test_anything_but_one_tag_is_refused_by_key(cell: str) -> None:
@@ -306,7 +329,10 @@ def test_anything_but_one_tag_is_refused_by_key(cell: str) -> None:
     assert "`keywords.if` (line" in found and "not a Response tag" in found
 
 
-@pytest.mark.parametrize("cell", [UNANSWERED, f"{UNANSWERED}\ufe0f", "", "   "])
+@pytest.mark.parametrize(
+    "cell",
+    [UNANSWERED, f"{UNANSWERED}\ufe0f", f"{UNANSWERED} not answered", "", "   "],
+)
 def test_an_unanswered_row_fails_and_is_named_by_key_and_line(cell: str) -> None:
     text = answer(ML, {"keywords.while": (cell, "", "")})
     number = (
@@ -342,9 +368,13 @@ def test_a_refused_cell_is_cut_short_and_its_hidden_characters_named() -> None:
     assert len(found) < 1_000 and "x" * 60 + "..." in found
     found = problems(answer(ML, {"keywords.if": ("endorse\ufe0e!", "", "")}))
     assert "U+FE0E VARIATION SELECTOR-15" in found
+    found = problems(answer(ML, {"keywords.if": ("\U0001f7e2\u3164", "", "")}))
+    assert "U+3164 HANGUL FILLER" in found
 
 
-@pytest.mark.parametrize("comments", ["\u200b", "<!-- -->", "&nbsp;", " \u200e "])
+@pytest.mark.parametrize(
+    "comments", ["\u200b", "<!-- -->", "&nbsp;", " \u200e ", "\u3164", "\u2800"]
+)
 @pytest.mark.parametrize("name", ["endorse + note", "flag", "unsure"])
 def test_comments_that_show_nothing_do_not_count(name: str, comments: str) -> None:
     text = answer(ML, {"keywords.if": (tag(name), "", comments)})
@@ -598,7 +628,7 @@ def test_unsure_is_a_pass_with_its_reason_as_commentary(
     assert response["commentary"] == [{"topic": "general", "body": f"unsure: {reason}"}]
     assert importer(db).import_bundle(parsed.bundle).status == "accepted"
     (body,) = conn.execute(
-        "SELECT body FROM concept_commentary WHERE body LIKE 'unsure: %'"
+        "SELECT body FROM concept_commentary WHERE body = ?", (f"unsure: {reason}",)
     ).fetchone()
     assert body == f"unsure: {reason}" and marks(body) == marks(reason)
 
@@ -648,6 +678,371 @@ def test_a_no_word_row_takes_prefer_another_or_unsure_only(
     ]
     text = answer(template, {key: (tag("unsure"), "", "no word fits yet")})
     assert row(text, key, template).verdict == "unsure"
+
+
+# --- the newest registered release: rows the packs have no word for yet ---------------
+
+#: "Lazy" in each combining-mark script, none of them a word of its pack.
+FIRST_WORDS = {
+    "Malayalam": "\u0d05\u0d32\u0d38\u0d2e\u0d3e\u0d2f",  # അലസമായ
+    "Arabic": "\u0643\u064e\u0633\u064f\u0648\u0644",  # كَسُول
+    "Devanagari": "\u0906\u0932\u0938\u0940",  # आलसी
+}
+
+
+def newest_rows(template: str) -> list[str]:
+    """Keys of the rows for terms no version file of the pack carries yet."""
+    return [key for key, cells in row_cells(template).items() if cells[2] == NO_WORD]
+
+
+def first_word(code: str) -> str:
+    (script,) = (allowed_scripts_for(code) or set()) & set(FIRST_WORDS)
+    return FIRST_WORDS[script]
+
+
+@pytest.mark.parametrize("code", MARK_CODES)
+def test_answers_on_the_newest_release_rows_pass_the_check_and_import(
+    code: str, db: Path, conn: sqlite3.Connection
+) -> None:
+    template = reference_text(code)
+    rows = newest_rows(template)
+    assert rows, "the template lists no row for the newest registered release"
+    target = rows[0]
+    word = first_word(code)
+    assert marks(word) >= 1 and word not in {
+        cells[2].strip("`") for cells in row_cells(template).values()
+    }
+    answers = {key: (tag("unsure"), "", "not used in teaching yet") for key in rows}
+    answers[target] = (tag("prefer another"), f"`{word}`", "the usual word")
+    text = answer(template, answers)
+    report = gate(text, code)
+    assert report.passed, report.to_markdown()
+    parsed = parse(text, code, conn)
+    assert response_for(parsed.bundle, target)["endorsements"] == [
+        {"surface_form": word, "annotations": [], "comment": "the usual word"}
+    ]
+    result = importer(db).import_bundle(parsed.bundle, parse_notes=parsed.notes)
+    assert result.status == "accepted", result.report
+    (stored,) = conn.execute(
+        "SELECT o.surface_form FROM endorsements e JOIN options o ON o.uid = e.option_uid"
+        " JOIN concepts c ON c.id = o.concept_id WHERE c.slug = ?",
+        (concept_slug(target),),
+    ).fetchone()
+    assert stored == word and stored.encode("utf-8") == word.encode("utf-8")
+
+
+def test_a_database_without_the_newest_terms_refuses_the_import_and_says_why(
+    tmp_path: Path,
+) -> None:
+    # A database built from the terms the pack files carry: no 3.15 concepts.
+    older = review_db(tmp_path / "older.db", CODES, keys=row_cells(template_text("en")))
+    connection = sqlite3.connect(older)
+    try:
+        text = answer(ML)
+        rows = newest_rows(ML)
+        with pytest.raises(ReviewFileRefused) as caught:
+            parse(text, "ml", connection)
+    finally:
+        connection.close()
+    found = "\n".join(caught.value.problems)
+    lines = text.split("\n")
+    for key in rows:
+        number = next(
+            i for i, line in enumerate(lines) if line.startswith(f"| `{key}` |")
+        )
+        since = row_cells(ML)[key][3].rstrip("+")
+        assert (
+            f"`{key}` (line {number + 1}): resolves to no concept(s) in this database"
+            in found
+        )
+        assert f"The term applies from Python {since}: add its concept" in found
+
+
+def test_a_sign_with_words_before_it_says_type_the_sign_only() -> None:
+    for cell in (
+        "endorse \U0001f7e2",
+        "flag \U0001f534",
+        "ok \U0001f7e3",
+        "\U0001f7e2\U0001f7e2",
+    ):
+        found = problems(answer(ML, {"keywords.if": (cell, "", "a reason")}))
+        assert "type the sign only, first in the cell" in found, cell
+
+
+@pytest.mark.parametrize("code", ["si", "ml"])
+def test_the_commands_accept_a_pin_at_the_newest_registered_release(
+    code: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``--packs-root`` knows the release the template pins past the pack's files."""
+    template = reference_text(code)
+    pinned = template.split("python=", 1)[1].split()[0]
+    assert pinned not in {
+        path.stem
+        for path in next((PACKS_DIR / code).glob("legesher_i18n_python_*/packs")).glob(
+            "3.*.yml"
+        )
+    }, "the pack has a file for the pinned release; this test needs one it lacks"
+    monkeypatch.setenv("LEGESHER_CONTRIBUTOR_SALT", "review-format-2-cli-salt")
+    root = tmp_path / "in-your-language"
+    (root / "reference").mkdir(parents=True)
+    git(root, "init", "-q", "-b", "main")
+    (root / "reference" / f"{bcp47(code)}.md").write_text(template, encoding="utf-8")
+    git(root, "add", "reference")
+    git(root, "commit", "-q", "-m", "templates")
+    base = git(root, "rev-parse", "HEAD")
+    review = root / review_path(code)
+    review.parent.mkdir(parents=True)
+    review.write_text(answer(template), encoding="utf-8")
+    git(root, "add", review_path(code))
+    git(root, "commit", "-q", "-m", "merge")
+    merged = git(root, "rev-parse", "HEAD")
+    runner = CliRunner()
+    packs = ["--packs-root", str(PACKS_DIR)]
+    checked = runner.invoke(
+        cli,
+        [
+            "check-review-files",
+            str(review),
+            "--author",
+            PR_AUTHOR,
+            "--base-ref",
+            base,
+            *packs,
+        ],
+    )
+    assert checked.exit_code == 0, checked.output
+    payload = tmp_path / "pr.json"
+    payload.write_text(
+        json.dumps(
+            {
+                "number": 400,
+                "url": PR_URL,
+                "author": {"login": PR_AUTHOR},
+                "createdAt": "2026-12-14T09:00:00Z",
+                "state": "MERGED",
+                "mergedAt": "2026-12-14T10:00:00Z",
+                "mergeCommit": {"oid": merged},
+                "baseRefOid": base,
+                "headRefOid": merged,
+                "files": [{"path": review_path(code)}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    database = review_db(tmp_path / "review.db", CODES)
+    imported = runner.invoke(
+        cli,
+        [
+            "import-review-file",
+            str(review),
+            "--pull-request",
+            str(payload),
+            *packs,
+            "--db",
+            str(database),
+        ],
+    )
+    assert imported.exit_code == 0, imported.output
+    assert "accepted" in imported.output.lower(), imported.output
+
+
+# --- descriptor hashtags become option_annotations ------------------------------------
+
+
+def endorsements(text: str, key: str, conn: sqlite3.Connection, code: str = "ml"):
+    return {
+        e["surface_form"]: e
+        for e in response_for(parse(text, code, conn).bundle, key)["endorsements"]
+    }
+
+
+@pytest.mark.parametrize(("hashtag", "kind"), list(DESCRIPTORS.items()))
+def test_each_hashtag_describes_the_suggested_word_when_there_is_one(
+    hashtag: str, kind: str, conn: sqlite3.Connection
+) -> None:
+    word = FIRST_WORDS["Malayalam"]
+    comment = f"used in schools #{hashtag}"
+    text = answer(ML, {"keywords.if": (tag("endorse"), f"`{word}`", comment)})
+    found = endorsements(text, "keywords.if", conn)
+    assert found[word]["annotations"] == [kind]
+    assert found[current_word(ML, "keywords.if")]["annotations"] == []
+    assert found[current_word(ML, "keywords.if")]["comment"] == comment
+
+
+@pytest.mark.parametrize(
+    ("response", "comments", "kinds"),
+    [
+        ("endorse", "#loanword #region", ["cognate_loanword", "regional"]),
+        ("endorse + note", "#formal only in letters", ["register_formal"]),
+        ("endorse", "#LoanWord, #loanword again", ["cognate_loanword"]),
+    ],
+)
+def test_without_a_suggestion_hashtags_describe_the_current_word(
+    response: str, comments: str, kinds: list[str], conn: sqlite3.Connection
+) -> None:
+    text = answer(ML, {"keywords.if": (tag(response), "", comments)})
+    (only,) = endorsements(text, "keywords.if", conn).values()
+    assert only["surface_form"] == current_word(ML, "keywords.if")
+    assert only["annotations"] == kinds and only["comment"] == comments
+
+
+def test_prefer_another_describes_the_word_it_prefers(conn: sqlite3.Connection) -> None:
+    word = FIRST_WORDS["Malayalam"]
+    text = answer(
+        ML, {"keywords.if": (tag("prefer another"), f"`{word}`", "#coinage #informal")}
+    )
+    (only,) = endorsements(text, "keywords.if", conn).values()
+    assert (only["surface_form"], only["annotations"]) == (
+        word,
+        ["coined_neologism", "register_informal"],
+    )
+
+
+@pytest.mark.parametrize("response", ["flag", "unsure"])
+def test_hashtags_on_a_word_the_row_does_not_endorse_stay_in_the_comment(
+    response: str, conn: sqlite3.Connection
+) -> None:
+    text = answer(
+        ML, {"keywords.if": (tag(response), "", "a #transliteration of English")}
+    )
+    parsed = parse(text, "ml", conn)
+    response_ = response_for(parsed.bundle, "keywords.if")
+    assert response_["endorsements"] == []
+    assert any(
+        "`keywords.if`: the hashtags describe the word" in n for n in parsed.notes
+    )
+    word = FIRST_WORDS["Malayalam"]
+    text = answer(ML, {"keywords.if": (tag(response), f"`{word}`", "#transliteration")})
+    (only,) = endorsements(text, "keywords.if", conn).values()
+    assert (only["surface_form"], only["annotations"]) == (word, ["transliteration"])
+
+
+@pytest.mark.parametrize(
+    "comments",
+    [
+        "#regional",
+        "#slang",
+        "a word#loanword",
+        "<!-- #loanword -->",
+        "#loanwords",
+        "#loanword-ish",
+    ],
+)
+def test_an_unknown_hashtag_is_only_text(
+    comments: str, conn: sqlite3.Connection
+) -> None:
+    text = answer(ML, {"keywords.if": (tag("endorse"), "", comments)})
+    parsed = parse(text, "ml", conn)
+    (only,) = response_for(parsed.bundle, "keywords.if")["endorsements"]
+    assert only["annotations"] == []
+    # An HTML comment shows nothing, so the comment itself is empty.
+    assert only["comment"] == (None if comments.startswith("<!--") else comments)
+    assert not any("`keywords.if`" in n for n in parsed.notes)
+
+
+def test_a_full_width_hash_sign_reads_as_a_hashtag(conn: sqlite3.Connection) -> None:
+    text = answer(ML, {"keywords.if": (tag("endorse"), "", "\uff03loanword")})
+    (only,) = endorsements(text, "keywords.if", conn).values()
+    assert only["annotations"] == ["cognate_loanword"]
+
+
+def test_formal_and_informal_together_are_both_recorded_with_a_note(
+    conn: sqlite3.Connection,
+) -> None:
+    text = answer(ML, {"keywords.if": (tag("endorse"), "", "#formal #informal")})
+    parsed = parse(text, "ml", conn)
+    (only,) = response_for(parsed.bundle, "keywords.if")["endorsements"]
+    assert only["annotations"] == ["register_formal", "register_informal"]
+    assert any("both #formal and #informal" in n for n in parsed.notes)
+
+
+def test_hashtags_on_a_row_with_no_word_anywhere_say_so(
+    conn: sqlite3.Connection,
+) -> None:
+    key = newest_rows(ML)[0]
+    text = answer(ML, {key: (tag("unsure"), "", "#coinage needed")})
+    parsed = parse(text, "ml", conn)
+    assert any(f"`{key}`: the hashtags describe no word" in n for n in parsed.notes)
+
+
+def test_a_hashtag_in_suggested_is_refused_and_pointed_to_comments() -> None:
+    text = answer(ML, {"keywords.if": (tag("endorse"), "`#loanword`", "")})
+    found = problems(text)
+    assert "`keywords.if` (line" in found and "hashtags go in `Comments`" in found
+
+
+def test_the_retired_register_hashtag_gets_a_note_and_no_descriptor(
+    conn: sqlite3.Connection,
+) -> None:
+    text = answer(ML, {"keywords.if": (tag("endorse"), "", "#register is formal")})
+    parsed = parse(text, "ml", conn)
+    (only,) = response_for(parsed.bundle, "keywords.if")["endorsements"]
+    assert only["annotations"] == [] and only["comment"] == "#register is formal"
+    assert any(
+        "#register is no longer read; use #formal or #informal" in n
+        for n in parsed.notes
+    )
+
+
+@pytest.mark.parametrize("code", MARK_CODES)
+def test_descriptors_reach_option_annotations_once_per_option_contributor_and_kind(
+    code: str, db: Path, conn: sqlite3.Connection
+) -> None:
+    template = reference_text(code)
+    word = first_word(code)
+    rows = {
+        "keywords.if": (tag("prefer another"), f"`{word}`", "#coinage #formal"),
+        "keywords.or": (tag("endorse"), "", "#established"),
+    }
+    first = parse(answer(template, rows), code, conn)
+    assert importer(db).import_bundle(first.bundle).status == "accepted"
+    expected = {
+        (word, "coined_neologism"),
+        (word, "register_formal"),
+        (
+            unicodedata.normalize("NFC", current_word(template, "keywords.or")),
+            "established_term",
+        ),
+    }
+
+    def annotations() -> list[tuple[str, str]]:
+        return conn.execute(
+            "SELECT o.surface_form, a.kind FROM option_annotations a"
+            " JOIN options o ON o.uid = a.option_uid"
+        ).fetchall()
+
+    assert set(annotations()) == expected and len(annotations()) == 3
+    # The same descriptors from the same reviewer in another pull request add none.
+    other = parse_review_file(
+        answer(template, rows, notes="second pass"),
+        template_text=template,
+        path=review_path(code),
+        pull_request=pr(url="https://github.com/legesher/in-your-language/pull/401"),
+        conn=conn,
+    )
+    assert importer(db).import_bundle(other.bundle).status == "accepted"
+    assert len(annotations()) == 3
+
+
+def test_a_format_1_file_is_not_read_for_hashtags(conn: sqlite3.Connection) -> None:
+    template = format_1_snapshot("si")
+    text = fill(
+        template,
+        {
+            "keywords.if": ("", "\u2713 #loanword"),
+            "keywords.or": ("`\u0dc4\u0ddc\u0dad\u0dca`", "#coinage"),
+        },
+    )
+    bundle = parse(text, "si", conn, template).bundle
+    for key in ("keywords.if", "keywords.or"):
+        (only,) = response_for(bundle, key)["endorsements"]
+        assert only["annotations"] == []
+
+
+def test_descriptors_stay_out_of_the_published_corpus() -> None:
+    from scripts.export_corpus import NEVER_EXPORT
+
+    assert "option_annotations" in NEVER_EXPORT
 
 
 # --- the checklist at the top is never consent ----------------------------------------
@@ -700,19 +1095,22 @@ def test_the_gate_counts_each_answer_kind_in_format_2() -> None:
     )
     report = gate(text)
     assert report.passed, report.to_markdown()
-    total = len(row_cells(ML))
+    cells = row_cells(ML)
+    total = len(cells)
+    no_word = sum(row[2] == NO_WORD for row in cells.values())  # answered unsure
     assert report.counts == {
         "row": total,
-        "endorsement": total - 3,
+        "endorsement": total - 3 - no_word,
         "suggestion": 1,
         "preference": 1,
         "flag": 1,
-        "unsure": 1,
+        "unsure": 1 + no_word,
         "unanswered": 0,
     }
     assert (
-        f"Read: {total - 3} endorsements, 1 preference for another word, 1 flag, "
-        f"1 unsure answer, 1 suggestion, 0 unanswered rows over {total} rows."
+        f"Read: {total - 3 - no_word} endorsements, 1 preference for another word, "
+        f"1 flag, {1 + no_word} unsure answers, 1 suggestion, 0 unanswered rows over "
+        f"{total} rows."
     ) in report.to_markdown()
 
 

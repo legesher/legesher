@@ -57,6 +57,7 @@ from legesher_i18n.intake.review_template import (
     check_review_pin,
     known_pack_versions,
     known_pins_from_template,
+    known_python_versions,
     parse_metadata_line,
     templates_at,
 )
@@ -597,8 +598,7 @@ def _pack_pins(packs_root: Path | None, code: str) -> tuple[set[str], set[str]] 
     if packs_root is None or not (packs_root / code).is_dir():
         return None
     pack = packs_root / code
-    pythons = {p.stem for p in pack.glob("legesher_i18n_python_*/packs/3.*.yml")}
-    return known_pack_versions(pack), pythons
+    return known_pack_versions(pack), known_python_versions(pack)
 
 
 def _check_review_markdown(

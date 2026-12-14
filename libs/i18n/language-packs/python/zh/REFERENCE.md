@@ -1,15 +1,14 @@
 <!-- legesher-review-template format=2 pack=legesher-i18n-python-zh pack_version=0.0.7 python=3.15 code=zh bcp47=zh-Hans digest=615b0e8231da -->
-# Chinese (中文) · legesher-i18n-python-zh 0.0.7 · Python 3.15
+# Chinese (中文) Language Pack | `legesher-i18n-python-zh v0.0.7`
 
-![legesher-i18n-python-zh 0.0.7](https://img.shields.io/badge/legesher--i18n--python--zh-0.0.7-blue?style=for-the-badge)
-![Python 3.10 to 3.15](https://img.shields.io/badge/Python-3.10_to_3.15-blue?style=for-the-badge&logo=python&logoColor=white)
+![legesher-i18n-python-zh v0.0.7](https://img.shields.io/badge/legesher--i18n--python--zh-v0.0.7-blue?style=for-the-badge)
+![Python 3.10-3.15](https://img.shields.io/badge/Python-3.10--3.15-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script: Simplified Chinese (Han)](https://img.shields.io/badge/Script-Simplified_Chinese_%28Han%29-green?style=for-the-badge)
 ![Status: Experimental](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
 
 Write Python code in Chinese. This file lists the Chinese words Legesher understands for Python's
-keywords, built-in functions, exceptions and reserved words, as shipped in `legesher-i18n-python-zh`
-0.0.7. It is also the review template for that pack: to review it, work down this list
-and tick each box as you go.
+programming language (keywords, built-in functions, exceptions and reserved words). To review the
+terminology shipped in the latest release `legesher-i18n-python-zh v0.0.7`, please continue.
 
 - [ ] Copy this file to `reviews/zh-Hans/zh-Hans-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
 - [ ] Fill in [About you](#about-you).
@@ -18,33 +17,40 @@ and tick each box as you go.
 - [ ] Answer every row of [Exceptions](#exceptions) (71 rows).
 - [ ] Answer every row of [Reserved Words](#reserved-words) (2 rows).
 - [ ] Tick the Required boxes in [Before you submit](#before-you-submit).
-- [ ] Choose one answer on the "Credit me as" line in [Before you submit](#before-you-submit).
+- [ ] Choose one answer on the `Credit me as` line in [Before you submit](#before-you-submit).
 - [ ] Open a pull request for this one language, with signed-off commits (`git commit -s`).
 
-To answer a row, replace the ⬜ in its Response column with one tag about the word already in
-the pack. Every row needs one tag, and the review check fails while any row still shows ⬜.
+To answer a row, replace the ⬜ in its `Response` column with the sign of one tag below,
+about the word already in the pack. Type the sign only. Every row needs one, and the review check
+fails while any row still shows ⬜.
 
-| Tag | It means | Also fill in |
-| --- | -------- | ------------ |
-| 🟢 endorse | I would teach this word as it is. | Comments: optional |
-| 🟡 endorse + note | I would teach it, with a limit. | Comments: the limit |
-| 🔵 prefer another | I would teach a different word. | Suggested: that word |
-| 🔴 flag | Wrong meaning, harmful or wrong register. | Comments: why |
-| ⚪ unsure | I don't know this one well enough. | Comments: why |
-| ⬜ | Not answered yet. Every row starts this way. | Replace it with one tag |
+| Tag | Name | It means | Also fill in |
+| --- | ---- | -------- | ------------ |
+| 🟢 | endorse | I would teach this word as it is. | `Comments`: optional |
+| 🟡 | endorse + note | I would teach it, with a limit. | `Comments`: the limit |
+| 🔵 | prefer another | I would teach a different word. | `Suggested`: that word |
+| 🔴 | flag | Wrong meaning, harmful or wrong register. | `Comments`: why |
+| 🟣 | unsure | I don't know this one well enough. | `Comments`: why |
+| ⬜ | not answered | Not answered yet. Every row starts this way. | Replace it with one sign |
 
-The word alone works too (`endorse`, `prefer another`), and so does the sign alone. Suggested is open
-on every row, so you can endorse the current word and still offer another one there.
-A word in Suggested adds an option and never replaces the current one. Prefer the shortest word that
-still reads naturally, because people type it often. When an idea needs a phrase, put the short word
-in Suggested and the full phrase in Comments, the way Python shortens "else if" to `elif`. Comments
-can also carry hashtags such as `#established`, `#loanword`, `#transliteration`, `#coinage`,
-`#region` or `#register`. The full guide is
-[REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
+`Suggested` is open on every row, so you can endorse the current word and still offer another one
+there. A word in `Suggested` adds an option and never replaces the current one. Comments and
+suggestions are welcome on every row, whatever the tag. They help us bring each term into the
+language pack. Prefer the shortest word that still reads naturally, because people type it often.
+When an idea needs a phrase, put the short word in `Suggested` and the full phrase in `Comments`,
+the way Python shortens "else if" to `elif`.
 
-The words shown are the Python 3.15 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
-"Applies to" column shows that word and its versions.
+Describe a word with hashtags in `Comments`: `#established`, `#loanword`, `#coinage`,
+`#transliteration`, `#region`, `#formal`, `#informal`. A hashtag describes the word in `Suggested`
+when the row has one, and otherwise the word already in the pack.
+
+Leave the `Key`, `English`, `Chinese` and `Applies to` columns as they are. They show which version
+of the language pack you are comparing against. The full guide is
+[`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
+
+The words shown are this pack's words for Python 3.15, from its 3.15 version file. It also covers
+Python 3.10 to 3.14. Where an earlier Python version uses a different word, the `Applies to` column
+shows that word and its versions.
 
 ## About you
 
@@ -78,7 +84,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Chinese |
 | **Native Name** | 中文 |
 | **Script** | Simplified Chinese (Han) |
-| **Pack** | `legesher-i18n-python-zh` 0.0.7 |
+| **Pack** | `legesher-i18n-python-zh` v0.0.7 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `zho` |
 | **BCP 47 Tag** | `zh-Hans` |
@@ -89,8 +95,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Chinese (40 terms).
 
-| Key | English | Chinese · 0.0.7 · Python 3.15 | Applies to | Response | Suggested | Comments |
-| --- | ------- | ----------------------------- | ---------- | -------- | --------- | -------- |
+| Key | English | Chinese · v0.0.7 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ------------------------------ | ---------- | -------- | --------- | -------- |
 | `keywords.and` | `and` | `和` | 3.10+ | ⬜ | | |
 | `keywords.as` | `as` | `作为` | 3.10+ | ⬜ | | |
 | `keywords.assert` | `assert` | `断言` | 3.10+ | ⬜ | | |
@@ -136,8 +142,8 @@ These are Python's reserved words translated to Chinese (40 terms).
 
 Python's built-in functions and types in Chinese (76 terms).
 
-| Key | English | Chinese · 0.0.7 · Python 3.15 | Applies to | Response | Suggested | Comments |
-| --- | ------- | ----------------------------- | ---------- | -------- | --------- | -------- |
+| Key | English | Chinese · v0.0.7 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ------------------------------ | ---------- | -------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__导入__` | 3.10+ | ⬜ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__惰性导入__` | 3.15+ | ⬜ | | |
 | `builtins.abs` | `abs` | `绝对值` | 3.10+ | ⬜ | | |
@@ -219,8 +225,8 @@ Python's built-in functions and types in Chinese (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Chinese · 0.0.7 · Python 3.15 | Applies to | Response | Suggested | Comments |
-| --- | ------- | ----------------------------- | ---------- | -------- | --------- | -------- |
+| Key | English | Chinese · v0.0.7 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ------------------------------ | ---------- | -------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `算术错误` | 3.10+ | ⬜ | | |
 | `exceptions.assertionerror` | `assertionerror` | `断言错误` | 3.10+ | ⬜ | | |
 | `exceptions.attributeerror` | `attributeerror` | `属性错误` | 3.10+ | ⬜ | | |
@@ -299,8 +305,8 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Chinese · 0.0.7 · Python 3.15 | Applies to | Response | Suggested | Comments |
-| --- | ------- | ----------------------------- | ---------- | -------- | --------- | -------- |
+| Key | English | Chinese · v0.0.7 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ------------------------------ | ---------- | -------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `类自身` | 3.10+ | ⬜ | | |
 | `implicit_params.self` | `self` | `自身` | 3.10+ | ⬜ | | |
 
@@ -371,13 +377,14 @@ review; they often matter more than any single word.
 1. Copy this file to `reviews/zh-Hans/zh-Hans-<your-github-username>.md` in the
    [in-your-language repository](https://github.com/legesher/in-your-language). The username in the name must be the
    account that opens the pull request.
-2. Give every row one tag in its Response column (the tags are listed at the top of this file), fill
-   in Suggested and Comments where the tag asks for them, and leave the first line of the file and
-   the Key, English, current-word and Applies to columns as they are: the importer reads them.
+2. Give every row one sign in its `Response` column (the tags are listed at the top of this
+   file), fill in `Suggested` and `Comments` where the tag asks for them, and
+   leave the first line of the file and the `Key`, `English`, `Chinese` and `Applies to` columns
+   as they are: the importer reads them.
 3. Fill in "About you", tick the Required boxes under "Before you submit", and open a pull request
    with one language per pull request. Sign your commits off (`git commit -s`).
 4. A second review of the same pack version updates your existing file. After a pack version bump,
    start a new file named `zh-Hans-<your-github-username>-<pack-version>.md` from the regenerated template.
 
-The guide is [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md); the folder rules are
-in [reviews/README.md](https://github.com/legesher/in-your-language/blob/main/reviews/README.md).
+The guide is [`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md); the folder rules are
+in [`reviews/README.md`](https://github.com/legesher/in-your-language/blob/main/reviews/README.md).

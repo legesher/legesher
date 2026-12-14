@@ -13,26 +13,46 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Review file format 2. Every pack's `REFERENCE.md` review template has a
   Response column between Applies to and Suggested, and every row ships as
-  `⬜`. The reviewer answers each row about the word already in the pack with
-  one tag: `🟢 endorse`, `🟡 endorse + note` (the limit in Comments),
-  `🔵 prefer another` (the word in Suggested), `🔴 flag` (why in Comments) or
-  `⚪ unsure` (why in Comments); the word or the sign alone also reads.
+  `⬜`. The reviewer answers each row about the word already in the pack by
+  typing one sign: 🟢 endorse, 🟡 endorse + note (the limit in Comments),
+  🔵 prefer another (the word in Suggested), 🔴 flag (why in Comments) or
+  🟣 unsure (why in Comments). The sign may be followed by its own name; a
+  name without its sign is refused with the sign to write.
   `check-review-files` and `import-review-file` fail a format 2 file while any
   row is unanswered or missing, naming each row by key and line, and name a
-  tag that is unknown, contradicts its sign, or lacks what it asks for.
-  Suggested is read on every row: `🟢 endorse` with a word there endorses both
-  words. A flag on a word the database holds reaches `option_flags` (reason
-  `wrong_meaning`, the comment as its note); `unsure` is recorded as
+  sign that is unknown, contradicts its name, or lacks what it asks for.
+  Suggested is read on every row: 🟢 with a word there endorses both words. A
+  flag on a word the database holds reaches `option_flags` (reason
+  `wrong_meaning`, the comment as its note); unsure is recorded as
   commentary. A format 2 session's kit version names its format
   (`reference-md/format-2/...`). [CORE-3137]
-- The template opens with the reviewer's checklist, each step linked to its
-  section and each term section with its row count, then the tag legend and
-  a note on word length: prefer the shortest word that still reads naturally,
-  and put a phrase in Comments with its short form in Suggested. Only the
-  boxes under "Before you submit" are consent. The badges show the pack and
-  its version, the Python range of its version files, its script and its
-  status; the direction badge is gone, and a right-to-left pack still says
-  so in a note above its tables and in Language Details. [CORE-3137]
+- Descriptor hashtags in a format 2 row's Comments are recorded:
+  `#established`, `#loanword`, `#coinage`, `#transliteration`, `#region`,
+  `#formal` and `#informal` each become an `option_annotations` row (one per
+  option, contributor and kind) on the word in Suggested, or on the current
+  word when Suggested is empty. A descriptor rides on that word's
+  endorsement, so on a flag or unsure row with no word in Suggested it stays in
+  the comment and a parse note says so. Hashtags stay in the comment text; an
+  unknown one is only text; `#register` is retired and gets a note. Format 1
+  files are not read for hashtags, and the published corpus still leaves
+  annotations out. [CORE-3137]
+- The template shows the newest Python release the term inventory registers
+  (3.15 today), whether or not a pack has a file for it yet. Without one, the
+  words shown are those the release reads from the pack's newest file, and the
+  terms it added are rows with no word, so a reviewer can offer the first word
+  or answer unsure. A review that answers those rows imports once the database
+  holds their concepts; until then the import refuses and names each row and
+  its release. [CORE-3137]
+- The template opens with its title (`<Language> Language Pack | <package>
+  v<version>`), the reviewer's checklist (each step linked to its
+  section, each term section with its row count), the sign legend and a note
+  on word length: prefer the shortest word that still reads naturally, and put
+  a phrase in Comments with its short form in Suggested. Only the boxes under
+  "Before you submit" are consent. Every pack version a reader sees carries a
+  `v`; the hidden first line keeps the bare number. The badges show the pack
+  and its version, the Python range (`3.10-3.15`), its script and its status;
+  the direction badge is gone, and a right-to-left pack still says so in a
+  note above its tables and in Language Details. [CORE-3137]
 
 ### Changed
 
