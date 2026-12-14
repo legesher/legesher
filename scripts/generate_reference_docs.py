@@ -1975,7 +1975,9 @@ def _guidance(view: PackView) -> str:
     tags = _wrap(
         f"Describe a word with hashtags in `Comments`: {hashtags}. A hashtag describes "
         "the word in `Suggested` when the row has one, and otherwise the word already in "
-        "the pack."
+        f"the pack. On a {RESPONSES['flag']} row they also give the flag its reason: "
+        "`#formal` or `#informal` for the wrong register, `#transliteration` for a "
+        "transliteration."
     )
     columns = _wrap(
         f"Leave the `Key`, `English`, `{view.name}` and `Applies to` columns as they are. "

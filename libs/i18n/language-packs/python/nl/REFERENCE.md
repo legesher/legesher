@@ -42,7 +42,9 @@ the way Python shortens "else if" to `elif`.
 
 Describe a word with hashtags in `Comments`: `#established`, `#loanword`, `#coinage`,
 `#transliteration`, `#region`, `#formal`, `#informal`. A hashtag describes the word in `Suggested`
-when the row has one, and otherwise the word already in the pack.
+when the row has one, and otherwise the word already in the pack. On a 🔴 row they also give the flag
+its reason: `#formal` or `#informal` for the wrong register, `#transliteration` for a
+transliteration.
 
 Leave the `Key`, `English`, `Dutch` and `Applies to` columns as they are. They show which version of
 the language pack you are comparing against. The full guide is

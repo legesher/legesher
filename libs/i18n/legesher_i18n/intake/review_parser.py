@@ -28,8 +28,8 @@ pack, and every row needs one:
 * ``🔵 prefer another``: an endorsement of the word in Suggested (a new option
   when the corpus has not met it), with Comments as its comment. Suggested is
   required and must not repeat the current word.
-* ``🔴 flag``: a flag on the current word (``option_flags``, reason
-  ``wrong_meaning``, Comments as its note), the moderation path that
+* ``🔴 flag``: a flag on the current word (``option_flags``, Comments as its
+  note), the moderation path that
   ``rescreen-flagged`` holds an option behind. Comments are required. When the
   current word is not an option in the target database (a dialect row the
   corpus has not met for the dialect), the flag is recorded as commentary
@@ -64,6 +64,13 @@ flag or unsure row with no word in Suggested it stays in the comment and a
 note says so. Hashtags stay in the comment text; an unknown one is only text,
 and the retired ``#register`` gets a note. Format 1 files are not read for
 hashtags.
+
+On a 🔴 row the hashtags in Comments also give the flag its reason:
+``#formal`` or ``#informal`` records ``register_mismatch``,
+``#transliteration`` records ``transliteration``, and with neither the reason
+is ``wrong_meaning``. When Comments name both reasons, the first in reading
+order is recorded and a note says so. This holds whether or not the row has a
+word in Suggested (which still takes the descriptors, as above).
 
 Format 1 (the template before CORE-3137): no Response column, and the verdict
 is read from the two cells a reviewer fills:
@@ -211,9 +218,15 @@ DESCRIPTORS: dict[str, str] = {
 _RETIRED_HASHTAGS = {"register": "#formal or #informal"}
 _HASHTAG_RE = re.compile(r"(?<![\w#])#([A-Za-z]+)(?![\w-])")
 
-#: Every option a flag reports gets this reason: the tag covers a wrong
+#: A flag's reason when its Comments name none: the tag covers a wrong
 #: meaning, a harmful word and a wrong register, and Comments says which.
 _FLAG_REASON = "wrong_meaning"
+#: Descriptor kinds that name a flag's reason (``option_flags.reason``).
+_FLAG_REASONS = {
+    "register_formal": "register_mismatch",
+    "register_informal": "register_mismatch",
+    "transliteration": "transliteration",
+}
 
 #: The columns a reviewer must leave as they are, by position.
 _FIXED_COLUMNS = ("Key", "English", "current word", "Applies to")
@@ -303,6 +316,7 @@ class ReviewRow:
     comment: str | None
     response: str | None = None
     descriptors: tuple[str, ...] = ()
+    flag_reason: str | None = None
 
 
 @dataclass
@@ -537,14 +551,36 @@ def _descriptors_for(
             "and `Suggested` is empty), so they stay in the comment"
         )
         return ()
+    unrecorded = [
+        kind for kind in kinds if not (verdict == "flag" and kind in _FLAG_REASONS)
+    ]
     if kinds and not suggested and verdict not in ("endorse", "keep"):
-        notes.append(
-            f"`{key}`: the hashtags describe the word already in the pack, which a "
-            f"{RESPONSES[response]} ({response}) row does not endorse, so they stay "
-            "in the comment and are not recorded as descriptors"
-        )
+        if unrecorded:
+            notes.append(
+                f"`{key}`: the hashtags describe the word already in the pack, which a "
+                f"{RESPONSES[response]} ({response}) row does not endorse, so they stay "
+                "in the comment and are not recorded as descriptors"
+            )
         return ()
     return kinds
+
+
+def _flag_reason(key: str, comments: str, notes: list[str]) -> str:
+    """The reason a 🔴 row's flag records, from the hashtags in its Comments.
+
+    ``#formal`` or ``#informal`` names the wrong register, ``#transliteration``
+    a transliteration; none of them leaves :data:`_FLAG_REASON`. When the
+    Comments name both reasons, the first in reading order wins and a note
+    says so.
+    """
+    kinds, _ = _hashtags(comments)
+    reasons = list(dict.fromkeys(_FLAG_REASONS[k] for k in kinds if k in _FLAG_REASONS))
+    if len(reasons) > 1:
+        notes.append(
+            f"`{key}`: the flag names more than one reason ({', '.join(reasons)}); "
+            f"recorded as {reasons[0]}, the first in `Comments`"
+        )
+    return reasons[0] if reasons else _FLAG_REASON
 
 
 def _same_word(suggested: str, current: str) -> bool:
@@ -971,6 +1007,7 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
             comments = cells[5]
             response = None
             descriptors = ()  # format 1 files are not read for hashtags
+            flag_reason = None
             verdict, comment = _verdict(suggested, comments)
             if current is None and verdict in ("endorse", "keep"):
                 problems.append(
@@ -1002,6 +1039,7 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
                 continue
             comment = comments if _visible(comments) else None
             descriptors = ()
+            flag_reason = None
             if response is None:
                 unanswered.append(f"`{key}` (line {number})")
                 verdict = "unanswered"
@@ -1018,6 +1056,8 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
                 descriptors = _descriptors_for(
                     key, response, verdict, current, suggested, comments, notes
                 )
+                if response == "flag":
+                    flag_reason = _flag_reason(key, comments, notes)
         if inherited is not None and verdict not in ("untouched", "unanswered"):
             notes.append(
                 f"`{key}` is inherited from {inherited.group('base')}: the verdict is "
@@ -1036,6 +1076,7 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
                 comment=comment,
                 response=response,
                 descriptors=descriptors,
+                flag_reason=flag_reason,
             )
         )
     absent = [cell.strip("`") for cell in template_rows if cell.strip("`") not in seen]
@@ -1202,7 +1243,7 @@ def _record(
             response["flags"].append(
                 {
                     "surface_form": row.current,
-                    "reason": _FLAG_REASON,
+                    "reason": row.flag_reason or _FLAG_REASON,
                     "comment": row.comment,
                 }
             )

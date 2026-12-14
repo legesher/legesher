@@ -230,9 +230,9 @@ class ImportResult:
                 "",
                 "**What happens next:** every community submission is screened",
                 "before it becomes visible in rankings or the published corpus",
-                "(see CONTRIBUTOR_PRIVACY.md and REVIEWING.md). The queue is",
-                "walked at least weekly; once your options clear the screen",
-                "they compete for the pack like every other candidate.",
+                "(see CONTRIBUTOR_PRIVACY.md and REVIEWING.md). A maintainer",
+                "screens your options; once they clear the screen they compete",
+                "for the pack like every other candidate.",
             ]
         return "\n".join(lines)
 

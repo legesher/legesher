@@ -35,7 +35,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the comment and a parse note says so. Hashtags stay in the comment text; an
   unknown one is only text; `#register` is retired and gets a note. Format 1
   files are not read for hashtags, and the published corpus still leaves
-  annotations out. [CORE-3137]
+  annotations out. On a 🔴 row, `#formal` or `#informal` records the flag's
+  reason as `register_mismatch` and `#transliteration` as `transliteration`
+  (the first in `Comments` when both appear, with a note); otherwise the
+  reason is `wrong_meaning`. [CORE-3137]
 - The template shows the newest Python release the term inventory registers
   (3.15 today), whether or not a pack has a file for it yet. Without one, the
   words shown are those the release reads from the pack's newest file, and the
@@ -56,6 +59,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The import reply no longer states how often the screening queue is read:
+  it says a maintainer screens the options before they compete for the
+  pack. [CORE-3141]
 - Format 1 review files still parse, check and import exactly as before,
   each against the format 1 template it was copied from, and keep their kit
   version. The template metadata reads `format=1` and `format=2`.

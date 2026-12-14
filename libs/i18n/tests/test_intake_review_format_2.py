@@ -15,6 +15,7 @@ vocalised Arabic and Devanagari words.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import subprocess
 import unicodedata
@@ -902,9 +903,7 @@ def test_prefer_another_describes_the_word_it_prefers(conn: sqlite3.Connection) 
 def test_hashtags_on_a_word_the_row_does_not_endorse_stay_in_the_comment(
     response: str, conn: sqlite3.Connection
 ) -> None:
-    text = answer(
-        ML, {"keywords.if": (tag(response), "", "a #transliteration of English")}
-    )
+    text = answer(ML, {"keywords.if": (tag(response), "", "an old #loanword")})
     parsed = parse(text, "ml", conn)
     response_ = response_for(parsed.bundle, "keywords.if")
     assert response_["endorsements"] == []
@@ -1043,6 +1042,75 @@ def test_descriptors_stay_out_of_the_published_corpus() -> None:
     from scripts.export_corpus import NEVER_EXPORT
 
     assert "option_annotations" in NEVER_EXPORT
+
+
+# --- a flag's reason comes from its hashtags --------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("comments", "reason", "noted"),
+    [
+        ("too casual for class #informal", "register_mismatch", False),
+        ("#formal: only in legal texts", "register_mismatch", False),
+        ("#formal #informal both wrong", "register_mismatch", False),
+        ("a #transliteration of the English word", "transliteration", False),
+        ("the wrong meaning in speech", "wrong_meaning", False),
+        ("an old #loanword, wrong here", "wrong_meaning", False),
+        ("#transliteration and #informal", "transliteration", True),
+        ("#informal and a #transliteration", "register_mismatch", True),
+    ],
+)
+def test_a_flag_takes_its_reason_from_the_hashtags(
+    comments: str, reason: str, noted: bool, conn: sqlite3.Connection
+) -> None:
+    add_option(conn, "ml", "keywords.if")
+    text = answer(ML, {"keywords.if": (tag("flag"), "", comments)})
+    parsed = parse(text, "ml", conn)
+    (flag,) = response_for(parsed.bundle, "keywords.if")["flags"]
+    assert (flag["reason"], flag["comment"]) == (reason, comments)
+    assert noted == any(
+        "the flag names more than one reason" in n for n in parsed.notes
+    )
+
+
+@pytest.mark.parametrize("code", MARK_CODES)
+def test_a_flag_reason_from_a_hashtag_reaches_option_flags(
+    code: str, db: Path, conn: sqlite3.Connection
+) -> None:
+    add_option(conn, code, "keywords.if")
+    word = first_word(code)
+    text = answer(
+        reference_text(code),
+        {"keywords.if": (tag("flag"), f"`{word}`", "a #transliteration, not a word")},
+    )
+    parsed = parse(text, code, conn)
+    result = importer(db).import_bundle(parsed.bundle, parse_notes=parsed.notes)
+    assert result.status == "accepted", result.report
+    flagged = conn.execute(
+        "SELECT o.surface_form, f.reason FROM option_flags f"
+        " JOIN options o ON o.uid = f.option_uid"
+    ).fetchall()
+    current = unicodedata.normalize(
+        "NFC", current_word(reference_text(code), "keywords.if")
+    )
+    assert flagged == [(current, "transliteration")]
+    # The rule for Suggested still holds: the hashtag also describes that word.
+    assert conn.execute(
+        "SELECT o.surface_form, a.kind FROM option_annotations a"
+        " JOIN options o ON o.uid = a.option_uid"
+    ).fetchall() == [(word, "transliteration")]
+
+
+def test_the_import_reply_promises_no_time(db: Path, conn: sqlite3.Connection) -> None:
+    word = FIRST_WORDS["Malayalam"]
+    text = answer(ML, {"keywords.if": (tag("prefer another"), f"`{word}`", "shorter")})
+    reply = importer(db).import_bundle(parse(text, "ml", conn).bundle).reply_text()
+    assert "A maintainer screens your options" in " ".join(reply.split())
+    assert not re.search(
+        r"\b(day|days|daily|week|weeks|weekly|hour|hours|month|months|monthly)\b",
+        reply,
+        re.IGNORECASE,
+    ), reply
 
 
 # --- the checklist at the top is never consent ----------------------------------------
