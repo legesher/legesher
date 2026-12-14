@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-zh pack_version=0.0.6 python=3.14 code=zh bcp47=zh-Hans digest=90b7a2458376 -->
-# Chinese (中文) · legesher-i18n-python-zh 0.0.6 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-zh pack_version=0.0.7 python=3.15 code=zh bcp47=zh-Hans digest=615b0e8231da -->
+# Chinese (中文) · legesher-i18n-python-zh 0.0.7 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-zh-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Simplified%20Chinese%20%28Han%29-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Chinese. This guide shows the Chinese words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-zh` 0.0.6.
+> reserved words, as shipped in `legesher-i18n-python-zh` 0.0.7.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/zh-Hans/zh-Hans-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Chinese |
 | **Native Name** | 中文 |
 | **Script** | Simplified Chinese (Han) |
-| **Pack** | `legesher-i18n-python-zh` 0.0.6 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-zh` 0.0.7 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `zho` |
 | **BCP 47 Tag** | `zh-Hans` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Chinese (39 terms).
+These are Python's reserved words translated to Chinese (40 terms).
 
-| Key | English | Chinese · 0.0.6 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Chinese · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `和` | 3.10+ | | |
 | `keywords.as` | `as` | `作为` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Chinese (39 terms).
 | `keywords.in` | `in` | `在` | 3.10+ | | |
 | `keywords.is` | `is` | `是` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `拉姆达` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `惰性` | 3.15+ | | |
 | `keywords.match` | `match` | `匹配` | 3.10+ | | |
 | `keywords.None` | `None` | `无` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `非本地` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Chinese (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Chinese (73 terms).
+Python's built-in functions and types in Chinese (76 terms).
 
-| Key | English | Chinese · 0.0.6 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Chinese · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__导入__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__惰性导入__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `绝对值` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `异步迭代器` | 3.10+ | | |
 | `builtins.all` | `all` | `全` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Chinese (73 terms).
 | `builtins.filter` | `filter` | `过滤` | 3.10+ | | |
 | `builtins.float` | `float` | `浮点数` | 3.10+ | | |
 | `builtins.format` | `format` | `格式化` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `冻结字典` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `冻结集` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `获取属性` | 3.10+ | | |
 | `builtins.globals` | `globals` | `全局变量` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Chinese (73 terms).
 | `builtins.repr` | `repr` | `表示` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `反转` | 3.10+ | | |
 | `builtins.round` | `round` | `四舍五入` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `哨兵` | 3.15+ | | |
 | `builtins.set` | `set` | `集合` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `设置属性` | 3.10+ | | |
 | `builtins.slice` | `slice` | `切片` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Chinese (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Chinese · 0.0.6 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Chinese · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `算术错误` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `断言错误` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `浮点数错误` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `未来警告` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `生成器退出` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `循环导入错误` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `导入错误` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `导入警告` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `缩进错误` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Chinese · 0.0.6 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Chinese · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `类自身` | 3.10+ | | |
 | `implicit_params.self` | `self` | `自身` | 3.10+ | | |
@@ -321,9 +326,9 @@ Here's an example showing Chinese Python code with Legesher:
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Chinese pack for Python 3.14
+# Load the Chinese pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("zh", "python", "3.14")
+pack = loader.load("zh", "python", "3.15")
 
 # Translate code
 from legesher import translate

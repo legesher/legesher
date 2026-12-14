@@ -13,6 +13,8 @@ Python code in English with full Legesher support.
 - Python 3.11
 - Python 3.12
 - Python 3.13
+- Python 3.14
+- Python 3.15
 
 ## Installation
 
@@ -73,6 +75,9 @@ Language packs use inheritance to minimize duplication:
 - `3.11.yml` - Extends 3.10, adds new keywords (e.g., `except*`)
 - `3.12.yml` - Extends 3.11, adds `type` keyword
 - `3.13.yml` - Extends 3.12 (no new keywords)
+- `3.14.yml` - Extends 3.13 (no new terms)
+- `3.15.yml` - Extends 3.14, adds `lazy`, `frozendict`, `sentinel`, `__lazy_import__` and
+  `ImportCycleError`
 
 ## Contributing
 

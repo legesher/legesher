@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-es pack_version=0.0.7 python=3.14 code=es bcp47=es digest=65f086fbcca7 -->
-# Spanish (Español) · legesher-i18n-python-es 0.0.7 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-es pack_version=0.0.8 python=3.15 code=es bcp47=es digest=829d9f865221 -->
+# Spanish (Español) · legesher-i18n-python-es 0.0.8 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-es-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Spanish. This guide shows the Spanish words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-es` 0.0.7.
+> reserved words, as shipped in `legesher-i18n-python-es` 0.0.8.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/es/es-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Spanish |
 | **Native Name** | Español |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-es` 0.0.7 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-es` 0.0.8 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `spa` |
 | **BCP 47 Tag** | `es` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Spanish (39 terms).
+These are Python's reserved words translated to Spanish (40 terms).
 
-| Key | English | Spanish · 0.0.7 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Spanish · 0.0.8 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `y` | 3.10+ | | |
 | `keywords.as` | `as` | `como` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Spanish (39 terms).
 | `keywords.in` | `in` | `en` | 3.10+ | | |
 | `keywords.is` | `is` | `ser` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `funcion_anonima` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `diferido` | 3.15+ | | |
 | `keywords.match` | `match` | `coincidir` | 3.10+ | | |
 | `keywords.None` | `None` | `nulo` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `nolocal` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Spanish (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Spanish (73 terms).
+Python's built-in functions and types in Spanish (76 terms).
 
-| Key | English | Spanish · 0.0.7 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Spanish · 0.0.8 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__importar__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__importardiferido__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `valorabsoluto` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `iterador_asincrónico` | 3.10+ | | |
 | `builtins.all` | `all` | `todo` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Spanish (73 terms).
 | `builtins.filter` | `filter` | `filtrar` | 3.10+ | | |
 | `builtins.float` | `float` | `flotante` | 3.10+ | | |
 | `builtins.format` | `format` | `formatear` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `diccionariocongelado` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `conjuntocongelado` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `obtenerelatributo` | 3.10+ | | |
 | `builtins.globals` | `globals` | `globales` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Spanish (73 terms).
 | `builtins.repr` | `repr` | `representación` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `revesado` | 3.10+ | | |
 | `builtins.round` | `round` | `redondear` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `centinela` | 3.15+ | | |
 | `builtins.set` | `set` | `conjunto` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `asignar` | 3.10+ | | |
 | `builtins.slice` | `slice` | `rebanada` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Spanish (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Spanish · 0.0.7 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Spanish · 0.0.8 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `erroraritmético` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `errordeaserción` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `errordepunteroflotante` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `advertenciafutura` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `salidadegenerador` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `errordeimportacióncircular` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `errordeimportación` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `advertenciadeimportación` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `errordesangría` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Spanish · 0.0.7 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Spanish · 0.0.8 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `misma_clase` | 3.10+ | | |
 | `implicit_params.self` | `self` | `mismo` | 3.10+ | | |
@@ -321,9 +326,9 @@ si __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Spanish pack for Python 3.14
+# Load the Spanish pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("es", "python", "3.14")
+pack = loader.load("es", "python", "3.15")
 
 # Translate code
 from legesher import translate

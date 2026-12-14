@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-fr pack_version=0.0.4 python=3.14 code=fr bcp47=fr digest=1994af3736a5 -->
-# French (Français) · legesher-i18n-python-fr 0.0.4 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-fr pack_version=0.0.5 python=3.15 code=fr bcp47=fr digest=2f8a0c09d508 -->
+# French (Français) · legesher-i18n-python-fr 0.0.5 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-fr-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in French. This guide shows the French words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-fr` 0.0.4.
+> reserved words, as shipped in `legesher-i18n-python-fr` 0.0.5.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/fr/fr-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | French |
 | **Native Name** | Français |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-fr` 0.0.4 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-fr` 0.0.5 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `fra` |
 | **BCP 47 Tag** | `fr` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to French (39 terms).
+These are Python's reserved words translated to French (40 terms).
 
-| Key | English | French · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | French · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `et` | 3.10+ | | |
 | `keywords.as` | `as` | `comme` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to French (39 terms).
 | `keywords.in` | `in` | `dans` | 3.10+ | | |
 | `keywords.is` | `is` | `est` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `fonction_lambda` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `différé` | 3.15+ | | |
 | `keywords.match` | `match` | `correspondere` | 3.10+ | | |
 | `keywords.None` | `None` | `rien` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `nonlocale` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to French (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in French (73 terms).
+Python's built-in functions and types in French (76 terms).
 
-| Key | English | French · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | French · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__importer__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__importerdifféré__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `labsolu` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `iterer` | 3.10+ | | |
 | `builtins.all` | `all` | `tout` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in French (73 terms).
 | `builtins.filter` | `filter` | `filtre` | 3.10+ | | |
 | `builtins.float` | `float` | `flottant` | 3.10+ | | |
 | `builtins.format` | `format` | `formatage` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `dictionnairegelé` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `ensemblegelé` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `obtenirlattribut` | 3.10+ | | |
 | `builtins.globals` | `globals` | `lesglobaux` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in French (73 terms).
 | `builtins.repr` | `repr` | `représenter` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `réverser` | 3.10+ | | |
 | `builtins.round` | `round` | `arrondir` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `sentinelle` | 3.15+ | | |
 | `builtins.set` | `set` | `ensemble` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `setattrter` | 3.10+ | | |
 | `builtins.slice` | `slice` | `tranche` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in French (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | French · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | French · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `erreurarithmétique` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `erreurdassertion` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `erreurdepointeauflottant` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `avertissementfutur` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `générateurdexit` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `erreurdimportationcirculaire` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `importationerreur` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `avertissementdimportation` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `erreurdindentation` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | French · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | French · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `soiclasse` | 3.10+ | | |
 | `implicit_params.self` | `self` | `soi` | 3.10+ | | |
@@ -321,9 +326,9 @@ si __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the French pack for Python 3.14
+# Load the French pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("fr", "python", "3.14")
+pack = loader.load("fr", "python", "3.15")
 
 # Translate code
 from legesher import translate

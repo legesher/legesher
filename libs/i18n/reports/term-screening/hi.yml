@@ -2,11 +2,18 @@ language: hi
 target: python
 screener: claude-fable-5 (linguist framing, CORE-1305/CORE-401)
 screened_at: "2026-08-04"
-coverage_digest: cfc9d1bb687f580d9c46f70c4d3bbb5e882a2ff4d85e4ef3229a221805b24654
-terms_screened: 184
+coverage_digest: 5d1f345490e422bd1316fc02336f6fd44552eeac224d8492692e0862462f5a04
+terms_screened: 189
 flags:
 - term: अपराधिक*
   english: except*
   partition: keywords
   category: unfortunate_connotation
   note: Reads as "criminal/penal" (aparadhik, from aparadh = crime); an exception-handling keyword that literally labels the code criminal, which a Hindi speaker would flinch at in a classroom.
+incremental_screens:
+- screened_at: "2026-12-14"
+  screener: "claude-fable-5-2 (linguist framing, CORE-1305/CORE-401)"
+  terms_screened: 5
+  scope: "the five terms Python 3.15 added (CORE-2833)"
+  basis: "every other term is the surface the full screen covered, matched term for term to the pack at commit 81f5e978a5"
+  flags: []

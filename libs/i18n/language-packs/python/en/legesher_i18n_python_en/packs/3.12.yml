@@ -12,7 +12,7 @@ keywords:
 
 metadata:
   python_version_min: '3.12'
-  python_version_max: '3.14'
+  python_version_max: '3.15'
   compatibility_tested:
   - '3.12'
   - '3.13'

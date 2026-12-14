@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -50,6 +51,12 @@ from scripts.translate.yaml_exporter import (
 
 I18N_ROOT = Path(legesher_i18n.__file__).parents[1]
 PACKS_DIR = I18N_ROOT / "language-packs" / "python"
+
+#: The release after the newest pack file: a wording that entered there has no
+#: file to go in. Derived, so it stays one past the newest when a file is added.
+NO_PACK_FILE_YET = "{}.{}".format(
+    *(lambda major, minor: (major, int(minor) + 1))(*_PACK_VERSIONS[-1].split("."))
+)
 SEED = json.loads(
     (
         Path(legesher_i18n.__file__).parent / "db" / "seeds" / "cpython_messages.json"
@@ -272,12 +279,13 @@ class TestBuild:
     def test_a_wording_with_no_pack_file_is_refused(self, seeded, tmp_path):
         connection = seeded._get_connection()
         connection.execute(
-            "UPDATE message_templates SET version_added = '3.15' "
-            "WHERE key = 'NameError.forgot_import'"
+            "UPDATE message_templates SET version_added = ? "
+            "WHERE key = 'NameError.forgot_import'",
+            (NO_PACK_FILE_YET,),
         )
         connection.commit()
         exporter = YAMLExporter(seeded, output_dir=tmp_path / "out")
-        with pytest.raises(UnplaceableMessageError, match="3.15"):
+        with pytest.raises(UnplaceableMessageError, match=re.escape(NO_PACK_FILE_YET)):
             exporter._build_message_sections("es")
 
     def test_the_section_is_registered_with_the_writer(self) -> None:
@@ -364,8 +372,9 @@ class TestBuild:
             _populate_full_language(db, "es")
             connection = sqlite3.connect(db.db_path)
             connection.execute(
-                "UPDATE message_templates SET version_added = '3.15' "
-                "WHERE key = 'NameError.forgot_import'"
+                "UPDATE message_templates SET version_added = ? "
+                "WHERE key = 'NameError.forgot_import'",
+                (NO_PACK_FILE_YET,),
             )
             connection.commit()
             connection.close()

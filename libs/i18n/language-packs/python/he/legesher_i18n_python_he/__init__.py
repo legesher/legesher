@@ -1,10 +1,10 @@
 """Hebrew language pack for Python in Legesher.
 
 This package provides Hebrew translations for Python keywords and built-ins,
-supporting Python versions 3.10 through 3.14.
+supporting Python versions 3.10 through 3.15.
 """
 
-__version__ = "0.0.5"
+__version__ = "0.0.6"
 
 from pathlib import Path
 

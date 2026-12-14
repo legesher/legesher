@@ -42,9 +42,9 @@ CORE-1400 contract — pack regeneration is safe because:
 - An existing pack file that cannot be parsed, or does not parse to a
   mapping, is never rewritten (:class:`UnparseablePackError`). Because
   the rewrite is authoritative, treating an unreadable file as empty
-  would silently reset the curated metadata block — license,
-  ``python_version_min`` (the interpreter floor itself),
-  ``community_reviewed`` — to generated defaults. All five version files
+  would silently reset the curated metadata block (license,
+  ``python_version_min``, which is the interpreter floor itself, and
+  ``community_reviewed``) to generated defaults. All six version files
   are read BEFORE any of them is written, so one bad file can never
   leave a half-rewritten pack directory behind.
 - Interpreter-floor tiering (CORE-1521) never fabricates a collision:
@@ -105,13 +105,17 @@ from legesher_i18n.schema_validator import (
 from legesher_i18n.selection import is_valid_pack_value, vocabulary_value_error
 from legesher_i18n.term_definitions import (
     BUILTIN_FUNCTIONS,
+    BUILTIN_FUNCTIONS_3_15,
     BUILTIN_TYPES,
+    BUILTIN_TYPES_3_15,
     EXCEPTIONS,
     EXCEPTIONS_3_11,
     EXCEPTIONS_3_13,
+    EXCEPTIONS_3_15,
     KEYWORDS_3_10,
     KEYWORDS_3_11,
     KEYWORDS_3_12,
+    KEYWORDS_3_15,
     KEYWORDS_BASE,
     IMPLICIT_PARAMS,
     SPECIAL_CONSTANTS,
@@ -225,7 +229,7 @@ _PACK_SECTIONS = (
 )
 
 #: The pack files the exporter writes, oldest first.
-_PACK_VERSIONS = ("3.10", "3.11", "3.12", "3.13", "3.14")
+_PACK_VERSIONS = ("3.10", "3.11", "3.12", "3.13", "3.14", "3.15")
 
 
 class _QuotedStr(str):
@@ -517,7 +521,9 @@ class YAMLExporter:
         per version are load-bearing: ``_write_yaml_pack`` emits an empty
         ``keywords``/``exceptions`` stub for a new file but never
         introduces ``builtins``/``implicit_params`` stubs, so 3.11/3.12/3.14
-        deliberately carry only the two sections they can contain.
+        deliberately carry only the two sections they can contain. 3.15
+        added a keyword, three builtins and an exception, so its file
+        carries those three sections.
 
         Every slot is resolved BEFORE anything is written: a partial pack
         must never reach disk (the pre-CORE-1400 "3-term rewrite" bug
@@ -558,6 +564,13 @@ class YAMLExporter:
         kw_312 = self._resolve_section_slots(slots, "keywords", KEYWORDS_3_12, missing)
         exceptions_313 = self._resolve_section_slots(
             slots, "exceptions", EXCEPTIONS_3_13, missing
+        )
+        kw_315 = self._resolve_section_slots(slots, "keywords", KEYWORDS_3_15, missing)
+        builtins_315 = self._resolve_section_slots(
+            slots, "builtins", BUILTIN_FUNCTIONS_3_15 + BUILTIN_TYPES_3_15, missing
+        )
+        exceptions_315 = self._resolve_section_slots(
+            slots, "exceptions", EXCEPTIONS_3_15, missing
         )
 
         if missing:
@@ -612,7 +625,32 @@ class YAMLExporter:
                 "implicit_params": overlay_313["implicit_params"],
             },
             "3.14": {"keywords": {}, "exceptions": {}},
+            # Written as selected: a 3.15 interpreter reads every character
+            # the 3.13 boundary tiers, and a value needing a character a
+            # later release added is refused where the selections load.
+            "3.15": {
+                "keywords": kw_315,
+                "builtins": builtins_315,
+                "exceptions": exceptions_315,
+            },
         }
+
+        # A value written only from 3.13 on never passes through ``tier``.
+        # A file stored on an older Python carries the stripped words, and
+        # the newer pack reads it too. Registered as written, so a 3.15 word
+        # spelled like another term's stripped pre-3.13 form is refused: read
+        # on 3.15, that stored word would become a different term.
+        for section, values in (
+            ("exceptions", exceptions_313),
+            ("keywords", kw_315),
+            ("builtins", builtins_315),
+            ("exceptions", exceptions_315),
+        ):
+            for name, value in values.items():
+                stripped_index.setdefault(value, {})[f"{section}.{name}"] = (
+                    name,
+                    value,
+                )
 
         # Checked on what will be written, file by file, so no slot can be
         # left out of it: the 3.13 file's own additions never pass through
@@ -911,9 +949,9 @@ class YAMLExporter:
         raise InterpreterFloorCollisionError(
             f"Interpreter-floor stripping (CORE-1521) would collapse two "
             f"DIFFERENT terms for '{language_code}' onto one token in the "
-            f"pre-3.13 packs: {detail}. Give those terms spellings that stay "
-            f"distinct once ZWJ/ZWNJ is removed — a stripped pack must stay "
-            f"reversible on 3.10-3.12."
+            f"packs: {detail}. Give those terms spellings that stay "
+            f"distinct once ZWJ/ZWNJ is removed: a file stored with the "
+            f"stripped words must read as the same terms on every Python."
         )
 
     # ------------------------------------------------------------------
@@ -939,6 +977,8 @@ class YAMLExporter:
                 3.12.yml  (extends 3.11: type soft keyword)
                 3.13.yml  (extends 3.12: PythonFinalizationError)
                 3.14.yml  (extends 3.13)
+                3.15.yml  (extends 3.14: lazy, frozendict, sentinel,
+                           __lazy_import__, ImportCycleError)
 
         Args:
             language_code: Language code (e.g., 'es', 'ar')
@@ -957,7 +997,7 @@ class YAMLExporter:
         Returns:
             Path to the language pack directory, or None if skipped.
 
-        Nothing is written until every slot is resolved AND all five
+        Nothing is written until every slot is resolved AND all six
         existing version files are parsed, so each failure below happens
         with the pack directory untouched — a bad ``3.12.yml`` can never
         leave ``3.10.yml`` and ``3.11.yml`` rewritten and re-dated.
@@ -1058,6 +1098,14 @@ class YAMLExporter:
                 "3.13.yml",
                 f"# {lang_name} Language Pack for Python 3.14+\n"
                 f"# Extends 3.13 pack (Python 3.14 in development)\n\n",
+            ),
+            (
+                packs_dir / "3.15.yml",
+                "3.15",
+                "3.14.yml",
+                f"# {lang_name} Language Pack for Python 3.15+\n"
+                f"# Extends 3.14 pack and adds lazy, frozendict, sentinel,"
+                f" __lazy_import__ and ImportCycleError\n\n",
             ),
         ]
         # Same rule as slot resolution: resolve everything before writing
@@ -1245,7 +1293,9 @@ class YAMLExporter:
         today = datetime.now().strftime("%Y-%m-%d")
         yaml_data["metadata"] = {
             "python_version_min": existing_metadata.get("python_version_min", version),
-            "python_version_max": existing_metadata.get("python_version_max", "3.14"),
+            "python_version_max": existing_metadata.get(
+                "python_version_max", _PACK_VERSIONS[-1]
+            ),
             "compatibility_tested": existing_metadata.get(
                 "compatibility_tested", [version]
             ),
@@ -1327,7 +1377,7 @@ class YAMLExporter:
         init_content = f'''"""{lang_name} language pack for Python in Legesher.
 
 This package provides {lang_name} translations for Python keywords and built-ins,
-supporting Python versions 3.10 through 3.14.
+supporting Python versions 3.10 through 3.15.
 """
 
 __version__ = "0.0.1"
@@ -1391,6 +1441,8 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Software Development :: Internationalization",
     "Topic :: Software Development :: Localization",
     "Natural Language :: {lang_name}",
@@ -1482,6 +1534,7 @@ Python code in {lang_name}.
 - Python 3.12
 - Python 3.13
 - Python 3.14
+- Python 3.15
 
 ## Installation
 
@@ -1530,7 +1583,8 @@ Language packs use inheritance to minimize duplication:
 - `3.11.yml` - Extends 3.10, adds new keywords (e.g., `except*`)
 - `3.12.yml` - Extends 3.11, adds `type` keyword
 - `3.13.yml` - Extends 3.12 (no new keywords)
-- `3.14.yml` - Extends 3.13 (Python 3.14 in development)
+- `3.14.yml` - Extends 3.13 (no new terms)
+- `3.15.yml` - Extends 3.14, adds `lazy`, `frozendict`, `sentinel`, `__lazy_import__` and `ImportCycleError`
 
 ## Contributing
 
@@ -1581,7 +1635,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Added
 
 - {lang_name} ({native_name}) language pack: keywords, builtins, exceptions
-  and implicit parameters for Python 3.10 through 3.14, with version-aware
+  and implicit parameters for Python 3.10 through 3.15, with version-aware
   inheritance (3.10 base, each later version extending the one before).
   Experimental: generated, not yet reviewed by a native speaker.
 """

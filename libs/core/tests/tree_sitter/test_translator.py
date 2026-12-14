@@ -917,7 +917,7 @@ class TestVersionedKeywordParity:
     # ---- real shipped packs ------------------------------------------------
 
     @pytest.mark.parametrize("language", ["es", "ar"])
-    @pytest.mark.parametrize("python_version", ["3.12", "3.13", "3.14"])
+    @pytest.mark.parametrize("python_version", ["3.12", "3.13", "3.14", "3.15"])
     def test_shipped_pack_parity(self, language, python_version):
         """Parity on the real packs, across the versions that define both.
 

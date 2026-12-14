@@ -34,12 +34,16 @@ from tests.review_fixtures import (
     fill,
     review_path,
     row_cells,
+    pinned,
     template_text,
 )
 
 SI = template_text("si")
+#: The release and the Python file the Sinhala template is pinned to today.
+SI_VERSION = pinned("si", "pack_version")
+SI_PYTHON = pinned("si", "python")
 
-#: A Sinhala suggestion with U+200D on a row pinned at Python 3.14 that also
+#: A Sinhala suggestion with U+200D on a row pinned at the newest Python that also
 #: ships for 3.10 to 3.12. Only Unicode 15.1 tables (CPython 3.13+) can judge
 #: the joiner; older tables make the gate report instead of guess, so the
 #: joiner-word tests below assert one branch each.
@@ -152,21 +156,21 @@ def test_a_joiner_word_on_older_tables_is_reported_not_judged() -> None:
 
 
 def test_a_joiner_word_is_an_invalid_identifier_at_a_python_3_12_pin() -> None:
-    template = SI.replace("python=3.14", "python=3.12", 1)
+    template = SI.replace(f"python={SI_PYTHON}", "python=3.12", 1)
     text = fill(template, {"keywords.is": ("`අනන්\u200dයවේ`", "")})
     report = gate(text, template_text=template)
     assert "keywords.is" in failing(report, "identifier")
 
 
 def test_an_unknown_pin_fails_and_names_the_version() -> None:
-    text = fill(SI).replace("pack_version=0.0.3", "pack_version=9.9.9", 1)
+    text = fill(SI).replace(f"pack_version={SI_VERSION}", "pack_version=9.9.9", 1)
     report = gate(text)
     assert not report.passed
     assert "9.9.9" in report.to_markdown()
 
 
 def test_a_template_and_review_that_agree_on_an_unknown_pin_still_fail() -> None:
-    template = SI.replace("pack_version=0.0.3", "pack_version=9.9.9", 1)
+    template = SI.replace(f"pack_version={SI_VERSION}", "pack_version=9.9.9", 1)
     report = gate(fill(template), template_text=template)
     pins = [f.detail for f in report.findings if f.check == "pin"]
     assert pins and "9.9.9" in pins[0]

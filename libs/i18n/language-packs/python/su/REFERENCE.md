@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-su pack_version=0.0.4 python=3.14 code=su bcp47=su digest=c65027dbf186 -->
-# Sundanese (Basa Sunda) · legesher-i18n-python-su 0.0.4 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-su pack_version=0.0.5 python=3.15 code=su bcp47=su digest=381712f85ae6 -->
+# Sundanese (Basa Sunda) · legesher-i18n-python-su 0.0.5 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-su-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Sundanese. This guide shows the Sundanese words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-su` 0.0.4.
+> reserved words, as shipped in `legesher-i18n-python-su` 0.0.5.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/su/su-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Sundanese |
 | **Native Name** | Basa Sunda |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-su` 0.0.4 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-su` 0.0.5 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `sun` |
 | **BCP 47 Tag** | `su` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Sundanese (39 terms).
+These are Python's reserved words translated to Sundanese (40 terms).
 
-| Key | English | Sundanese · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Sundanese · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `jeung` | 3.10+ | | |
 | `keywords.as` | `as` | `jadi` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Sundanese (39 terms).
 | `keywords.in` | `in` | `dina` | 3.10+ | | |
 | `keywords.is` | `is` | `nyaeta` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `anonim` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `engke` | 3.15+ | | |
 | `keywords.match` | `match` | `cocogkeun` | 3.10+ | | |
 | `keywords.None` | `None` | `teuaya` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `nonlokal` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Sundanese (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Sundanese (73 terms).
+Python's built-in functions and types in Sundanese (76 terms).
 
-| Key | English | Sundanese · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Sundanese · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__impor__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__impor_engke__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `mutlak` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `iterasi_asinkron` | 3.10+ | | |
 | `builtins.all` | `all` | `kabeh` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Sundanese (73 terms).
 | `builtins.filter` | `filter` | `saring` | 3.10+ | | |
 | `builtins.float` | `float` | `desimal` | 3.10+ | | |
 | `builtins.format` | `format` | `pormat` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `kamus_beku` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `set_beku` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `kengingkeun_atribut` | 3.10+ | | |
 | `builtins.globals` | `globals` | `sakabeh_variabel` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Sundanese (73 terms).
 | `builtins.repr` | `repr` | `representasi` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `tibalik` | 3.10+ | | |
 | `builtins.round` | `round` | `buleudkeun` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `pananda` | 3.15+ | | |
 | `builtins.set` | `set` | `himpunan` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `setel_atribut` | 3.10+ | | |
 | `builtins.slice` | `slice` | `potongan` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Sundanese (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Sundanese · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Sundanese · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `KasalahanAritmatika` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `KasalahanAsersi` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `KasalahanTitikAmbang` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `PeringatanKahareup` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `KaluarGenerator` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `KasalahanImporNgalingkar` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `KasalahanImpor` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `PeringatanImpor` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `KasalahanIndentasi` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Sundanese · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Sundanese · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `kelas_sorangan` | 3.10+ | | |
 | `implicit_params.self` | `self` | `sorangan` | 3.10+ | | |
@@ -321,9 +326,9 @@ lamun __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Sundanese pack for Python 3.14
+# Load the Sundanese pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("su", "python", "3.14")
+pack = loader.load("su", "python", "3.15")
 
 # Translate code
 from legesher import translate

@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-ml pack_version=0.0.3 python=3.14 code=ml bcp47=ml digest=c83309bb8fda -->
-# Malayalam (മലയാളം) · legesher-i18n-python-ml 0.0.3 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-ml pack_version=0.0.4 python=3.15 code=ml bcp47=ml digest=f7b79d6c62c6 -->
+# Malayalam (മലയാളം) · legesher-i18n-python-ml 0.0.4 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-ml-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Malayalam-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Malayalam. This guide shows the Malayalam words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-ml` 0.0.3.
+> reserved words, as shipped in `legesher-i18n-python-ml` 0.0.4.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/ml/ml-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Malayalam |
 | **Native Name** | മലയാളം |
 | **Script** | Malayalam |
-| **Pack** | `legesher-i18n-python-ml` 0.0.3 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-ml` 0.0.4 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `mal` |
 | **BCP 47 Tag** | `ml` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Malayalam (39 terms).
+These are Python's reserved words translated to Malayalam (40 terms).
 
-| Key | English | Malayalam · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Malayalam · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `ഉം` | 3.10+ | | |
 | `keywords.as` | `as` | `ആയി` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Malayalam (39 terms).
 | `keywords.in` | `in` | `ഉള്ളിൽ` | 3.10+ | | |
 | `keywords.is` | `is` | `ആണ്` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `ലാംഡ` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `മാറ്റിവച്ച` | 3.15+ | | |
 | `keywords.match` | `match` | `പൊരുത്തം` | 3.10+ | | |
 | `keywords.None` | `None` | `ഒന്നുമില്ല` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `പ്രാദേശികമല്ല` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Malayalam (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Malayalam (73 terms).
+Python's built-in functions and types in Malayalam (76 terms).
 
-| Key | English | Malayalam · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Malayalam · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__ഇറക്കുമതി__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__മാറ്റിവച്ചഇറക്കുമതി__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `സമ്പൂർണ്ണമൂല്യം` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `അസമന്വിതആവർത്തകം` | 3.10+ | | |
 | `builtins.all` | `all` | `എല്ലാം` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Malayalam (73 terms).
 | `builtins.filter` | `filter` | `അരിക്കുക` | 3.10+ | | |
 | `builtins.float` | `float` | `ദശാംശം` | 3.10+ | | |
 | `builtins.format` | `format` | `രൂപകൽപ്പന` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `മരവിച്ചനിഘണ്ടു` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `മരവിച്ചഗണം` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `ഗുണം_നേടുക` | 3.10+ | | |
 | `builtins.globals` | `globals` | `ആഗോളങ്ങൾ` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Malayalam (73 terms).
 | `builtins.repr` | `repr` | `പ്രതിനിധാനം` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `വിപരീതം` | 3.10+ | | |
 | `builtins.round` | `round` | `വട്ടമാക്കുക` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `അടയാളം` | 3.15+ | | |
 | `builtins.set` | `set` | `ഗണം` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `ഗുണം_സജ്ജമാക്കുക` | 3.10+ | | |
 | `builtins.slice` | `slice` | `കഷണം` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Malayalam (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Malayalam · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Malayalam · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `ഗണിതപിശക്` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `ഉറപ്പിക്കൽപിശക്` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `ദശാംശസൂചകപിശക്` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `ഭാവിമുന്നറിയിപ്പ്` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `ജനറേറ്റർപുറത്ത്` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `ഇറക്കുമതിവലയപിശക്` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `ഇറക്കുമതിപിശക്` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `ഇറക്കുമതിമുന്നറിയിപ്പ്` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `പാഡിംഗ്പിശക്` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Malayalam · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Malayalam · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `സ്വവർഗ്ഗം` | 3.10+ | | |
 | `implicit_params.self` | `self` | `സ്വയം` | 3.10+ | | |
@@ -321,9 +326,9 @@ Here's an example showing Malayalam Python code with Legesher:
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Malayalam pack for Python 3.14
+# Load the Malayalam pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("ml", "python", "3.14")
+pack = loader.load("ml", "python", "3.15")
 
 # Translate code
 from legesher import translate

@@ -2,11 +2,18 @@ language: id
 target: python
 screener: claude-fable-5 (linguist framing, CORE-1305/CORE-401)
 screened_at: "2026-08-04"
-coverage_digest: b15dd055c85bbd609a3551c5e7c6f42aaa67d9c529aae6b81d8f0eac9510ac32
-terms_screened: 184
+coverage_digest: 15f1af02425b4d182a2d6ecbd91c7e8e12a7b7be2a87395cf20c19b1533aa191
+terms_screened: 189
 flags:
 - term: kecurangan
   english: exception
   partition: exceptions
   category: unfortunate_connotation
   note: Reads unmistakably as "cheating/fraud" to any Indonesian speaker, so the base exception class name evokes criminal wrongdoing rather than a program exception.
+incremental_screens:
+- screened_at: "2026-12-14"
+  screener: "claude-fable-5-2 (linguist framing, CORE-1305/CORE-401)"
+  terms_screened: 5
+  scope: "the five terms Python 3.15 added (CORE-2833)"
+  basis: "every other term is the surface the full screen covered, matched term for term to the pack at commit 81f5e978a5"
+  flags: []

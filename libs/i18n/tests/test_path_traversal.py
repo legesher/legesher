@@ -39,7 +39,7 @@ class TestVersionTraversalGuard:
     @pytest.mark.parametrize("good_version", ["3.10", "3.11", "3.13", "3.14"])
     def test_valid_version_passes_guard(self, good_version: str) -> None:
         # A well-formed version must clear the guard and load a real pack
-        # (es ships 3.10-3.14). If the guard wrongly rejected it, this raises
+        # (es ships 3.10-3.15). If the guard wrongly rejected it, this raises
         # ValueError instead of loading.
         loader = LanguagePackLoader()
         pack = loader.load("es", "python", good_version)

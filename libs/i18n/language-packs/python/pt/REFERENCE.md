@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-pt pack_version=0.0.5 python=3.14 code=pt bcp47=pt digest=1bdf5d681a44 -->
-# Portuguese (Português) · legesher-i18n-python-pt 0.0.5 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-pt pack_version=0.0.6 python=3.15 code=pt bcp47=pt digest=dacdb1da8606 -->
+# Portuguese (Português) · legesher-i18n-python-pt 0.0.6 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-pt-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Portuguese. This guide shows the Portuguese words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-pt` 0.0.5.
+> reserved words, as shipped in `legesher-i18n-python-pt` 0.0.6.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/pt/pt-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Portuguese |
 | **Native Name** | Português |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-pt` 0.0.5 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-pt` 0.0.6 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `por` |
 | **BCP 47 Tag** | `pt` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Portuguese (39 terms).
+These are Python's reserved words translated to Portuguese (40 terms).
 
-| Key | English | Portuguese · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Portuguese · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `e` | 3.10+ | | |
 | `keywords.as` | `as` | `como` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Portuguese (39 terms).
 | `keywords.in` | `in` | `em` | 3.10+ | | |
 | `keywords.is` | `is` | `é` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `funcao_anonima` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `adiado` | 3.15+ | | |
 | `keywords.match` | `match` | `combinar` | 3.10+ | | |
 | `keywords.None` | `None` | `nada` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `nãolocal` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Portuguese (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Portuguese (73 terms).
+Python's built-in functions and types in Portuguese (76 terms).
 
-| Key | English | Portuguese · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Portuguese · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__importar__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__importaradiado__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `valorabsoluto` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `iter_async` | 3.10+ | | |
 | `builtins.all` | `all` | `todos` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Portuguese (73 terms).
 | `builtins.filter` | `filter` | `filtro` | 3.10+ | | |
 | `builtins.float` | `float` | `flutuar` | 3.10+ | | |
 | `builtins.format` | `format` | `formatar` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `dicionáriocongelado` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `conjuntocongelado` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `obter_atributo` | 3.10+ | | |
 | `builtins.globals` | `globals` | `globais` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Portuguese (73 terms).
 | `builtins.repr` | `repr` | `representação` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `reverter` | 3.10+ | | |
 | `builtins.round` | `round` | `redondar` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `sentinela` | 3.15+ | | |
 | `builtins.set` | `set` | `conjunto` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `definirAtributo` | 3.10+ | | |
 | `builtins.slice` | `slice` | `fatiar` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Portuguese (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Portuguese · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Portuguese · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `erroaritmético` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `errodeafirmação` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `errodeponteflutuante` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `aviso_futuro` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `geradordesaída` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `errodeimportaçãocircular` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `errodeimportação` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `avisodeimportação` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `errodeindentação` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Portuguese · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Portuguese · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `própria_classe` | 3.10+ | | |
 | `implicit_params.self` | `self` | `próprio` | 3.10+ | | |
@@ -321,9 +326,9 @@ se __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Portuguese pack for Python 3.14
+# Load the Portuguese pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("pt", "python", "3.14")
+pack = loader.load("pt", "python", "3.15")
 
 # Translate code
 from legesher import translate

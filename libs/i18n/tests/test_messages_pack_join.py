@@ -111,7 +111,7 @@ def no_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 #: The versions a shipped pack has a file for.
-PACK_VERSIONS = ("3.10", "3.11", "3.12", "3.13", "3.14")
+PACK_VERSIONS = ("3.10", "3.11", "3.12", "3.13", "3.14", "3.15")
 
 
 @pytest.fixture

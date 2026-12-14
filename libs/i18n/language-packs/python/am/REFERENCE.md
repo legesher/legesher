@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-am pack_version=0.0.3 python=3.14 code=am bcp47=am digest=dfcf251fece0 -->
-# Amharic (አማርኛ) · legesher-i18n-python-am 0.0.3 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-am pack_version=0.0.4 python=3.15 code=am bcp47=am digest=29cf2d66523e -->
+# Amharic (አማርኛ) · legesher-i18n-python-am 0.0.4 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-am-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Ge'ez-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Amharic. This guide shows the Amharic words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-am` 0.0.3.
+> reserved words, as shipped in `legesher-i18n-python-am` 0.0.4.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/am/am-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Amharic |
 | **Native Name** | አማርኛ |
 | **Script** | Ge'ez |
-| **Pack** | `legesher-i18n-python-am` 0.0.3 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-am` 0.0.4 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `amh` |
 | **BCP 47 Tag** | `am` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Amharic (39 terms).
+These are Python's reserved words translated to Amharic (40 terms).
 
-| Key | English | Amharic · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Amharic · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `እና` | 3.10+ | | |
 | `keywords.as` | `as` | `እንደ` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Amharic (39 terms).
 | `keywords.in` | `in` | `ውስጥ` | 3.10+ | | |
 | `keywords.is` | `is` | `ነው` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `ላምዳ` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `ሲያስፈልግ` | 3.15+ | | |
 | `keywords.match` | `match` | `አዛምድ` | 3.10+ | | |
 | `keywords.None` | `None` | `ምንም` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `ያልተገደበ` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Amharic (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Amharic (73 terms).
+Python's built-in functions and types in Amharic (76 terms).
 
-| Key | English | Amharic · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Amharic · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__አስገባ__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__ሲያስፈልግአስገባ__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `ፍጹም` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `ያልተመሳሰለድጋሚ` | 3.10+ | | |
 | `builtins.all` | `all` | `ሁሉም` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Amharic (73 terms).
 | `builtins.filter` | `filter` | `አጣራ` | 3.10+ | | |
 | `builtins.float` | `float` | `ተንሳፋፊ` | 3.10+ | | |
 | `builtins.format` | `format` | `ቅርጸት` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `የቀዘቀዘመዝገበቃላት` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `የቀዘቀዘስብስብ` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `ባህሪአግኝ` | 3.10+ | | |
 | `builtins.globals` | `globals` | `ዓለማቀፎች` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Amharic (73 terms).
 | `builtins.repr` | `repr` | `ውክልና` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `የተገለበጠ` | 3.10+ | | |
 | `builtins.round` | `round` | `አድብብ` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `ምልክት` | 3.15+ | | |
 | `builtins.set` | `set` | `ስብስብ` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `ባህሪአዘጋጅ` | 3.10+ | | |
 | `builtins.slice` | `slice` | `ቁራጭ` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Amharic (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Amharic · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Amharic · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `የሂሳብስህተት` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `የማረጋገጫስህተት` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `የተንሳፋፊነጥብስህተት` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `የወደፊትማስጠንቀቂያ` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `አመንጪመውጫ` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `የማስመጣዑደትስህተት` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `የማስመጣስህተት` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `የማስመጣማስጠንቀቂያ` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `የገባነትስህተት` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Amharic · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Amharic · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `ክፍልራስ` | 3.10+ | | |
 | `implicit_params.self` | `self` | `ራስ` | 3.10+ | | |
@@ -321,9 +326,9 @@ Here's an example showing Amharic Python code with Legesher:
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Amharic pack for Python 3.14
+# Load the Amharic pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("am", "python", "3.14")
+pack = loader.load("am", "python", "3.15")
 
 # Translate code
 from legesher import translate

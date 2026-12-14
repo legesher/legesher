@@ -8,7 +8,7 @@ sidebar:
 ---
 
 Legesher es actualmente compatible con **56 idiomas** para el desarrollo en Python. Cada paquete de idioma incluye
-las 39 palabras clave, las 73 funciones integradas y las 70 excepciones de Python en el idioma de destino, lo que te
+las 40 palabras clave, las 76 funciones integradas y las 71 excepciones de Python en el idioma de destino, lo que te
 permite escribir código Python plenamente funcional en tu idioma nativo.
 
 <!-- VISUAL: [Demo 4] Grid showing the same code snippet in 6+ visually distinct languages (Arabic, Japanese, Chinese, Spanish, French, Hindi) -->
@@ -78,7 +78,7 @@ Todos los paquetes de idioma tienen actualmente el estado **experimental**. Los 
 
 ## Compatibilidad con versiones de Python
 
-Todos los paquetes de idioma son compatibles con Python **3.10 a 3.14** mediante un sistema de herencia de versiones. Las traducciones base viven en el paquete 3.10, y cada versión posterior de Python hereda esas traducciones e incorpora las palabras clave nuevas introducidas en esa versión.
+Todos los paquetes de idioma son compatibles con Python **3.10 a 3.15** mediante un sistema de herencia de versiones. Las traducciones base viven en el paquete 3.10, y cada versión posterior de Python hereda esas traducciones e incorpora las palabras clave nuevas introducidas en esa versión.
 
 ## Compatibilidad con escritura de derecha a izquierda (RTL)
 

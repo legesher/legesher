@@ -72,3 +72,24 @@ flags:            # empty list when nothing is flagged
 
 The digest must be copied from the input, never recomputed by hand — the
 gate uses it to prove the report covers the current pack surface.
+
+## Incremental screens
+
+When a pack gains or changes a few words, screening only those words is
+enough, on one condition: every other term on the pack's current surface is
+shown, term for term, to be on the surface the last full screen covered (the
+pack files at the commit that report was written on, read with the section
+names of that time). Then update `coverage_digest` and `terms_screened` to
+the current surface and add an entry under `incremental_screens`:
+
+```yaml
+incremental_screens:
+- screened_at: "YYYY-MM-DD"
+  screener: <model id> (linguist framing, CORE-1305/CORE-401)
+  terms_screened: <count of new and changed words screened>
+  scope: <what was screened and why>
+  basis: <the commit whose surface the full screen covered>
+  flags: []        # new flags also go in the report's top-level `flags`
+```
+
+Where that condition cannot be shown, run the full screen.

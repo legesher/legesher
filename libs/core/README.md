@@ -4,12 +4,12 @@
 
 Production-ready translation engine for multilingual Python with two complete translator backends.
 
-**Status**: Pre-Beta | **Python**: 3.10-3.14 | **Version**: see `pyproject.toml`
+**Status**: Pre-Beta | **Python**: 3.10-3.15 | **Version**: see `pyproject.toml`
 
 ## Features
 
 - **Two Translator Backends**: Choose between token-based or tree-sitter AST-based translation
-- **Complete Keyword Translation**: All 39 Python keywords across 3.10-3.14
+- **Complete Keyword Translation**: All 40 Python keywords across 3.10-3.15
 - **56 Languages Supported**: Via independent language pack system
 - **Perfect Formatting**: Preserves indentation, comments, docstrings
 - **Round-Trip**: On Python 3.12 and later, English → another language → English is byte-identical unless a

@@ -10,5 +10,6 @@
   "pattern_matching.py": "3.10",
   "vocabulary.py": "3.10",
   "exception_groups.py": "3.11",
-  "type_params.py": "3.12"
+  "type_params.py": "3.12",
+  "lazy_imports.py": "3.15"
 }

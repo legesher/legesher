@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-de pack_version=0.0.4 python=3.14 code=de bcp47=de digest=71667e4adf34 -->
-# German (Deutsch) · legesher-i18n-python-de 0.0.4 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-de pack_version=0.0.5 python=3.15 code=de bcp47=de digest=a955693e95dd -->
+# German (Deutsch) · legesher-i18n-python-de 0.0.5 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-de-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in German. This guide shows the German words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-de` 0.0.4.
+> reserved words, as shipped in `legesher-i18n-python-de` 0.0.5.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/de/de-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | German |
 | **Native Name** | Deutsch |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-de` 0.0.4 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-de` 0.0.5 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `deu` |
 | **BCP 47 Tag** | `de` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to German (39 terms).
+These are Python's reserved words translated to German (40 terms).
 
-| Key | English | German · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | German · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `und` | 3.10+ | | |
 | `keywords.as` | `as` | `als` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to German (39 terms).
 | `keywords.in` | `in` | `enthält` | 3.10+ | | |
 | `keywords.is` | `is` | `ist` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `Lambda` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `verzögert` | 3.15+ | | |
 | `keywords.match` | `match` | `abgleichen` | 3.10+ | | |
 | `keywords.None` | `None` | `Nichts` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `nichtlokal` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to German (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in German (73 terms).
+Python's built-in functions and types in German (76 terms).
 
-| Key | English | German · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | German · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__importieren__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__verzögert_importieren__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `absoluter_Wert` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `asynchrone_itor` | 3.10+ | | |
 | `builtins.all` | `all` | `alle` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in German (73 terms).
 | `builtins.filter` | `filter` | `filtern` | 3.10+ | | |
 | `builtins.float` | `float` | `Float` | 3.10+ | | |
 | `builtins.format` | `format` | `formatieren` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `gefrorenes_Wörterbuch` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `gefrorener_Satz` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `attributabrufen` | 3.10+ | | |
 | `builtins.globals` | `globals` | `dieglobalenVariablen` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in German (73 terms).
 | `builtins.repr` | `repr` | `repräsentation` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `umgekehrt` | 3.10+ | | |
 | `builtins.round` | `round` | `runden` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `Wächter` | 3.15+ | | |
 | `builtins.set` | `set` | `Satz` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `setAttribut` | 3.10+ | | |
 | `builtins.slice` | `slice` | `Schnitt` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in German (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | German · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | German · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `arithmetischerFehler` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `Assertionfehler` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `FloatPunktFehler` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `Futurewarnung` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `generator_exit` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `Importzyklusfehler` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `Importfehler` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `Importwarnung` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `Indentationfehler` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | German · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | German · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `Klasse_selbst` | 3.10+ | | |
 | `implicit_params.self` | `self` | `sich` | 3.10+ | | |
@@ -321,9 +326,9 @@ wenn __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the German pack for Python 3.14
+# Load the German pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("de", "python", "3.14")
+pack = loader.load("de", "python", "3.15")
 
 # Translate code
 from legesher import translate

@@ -13,7 +13,7 @@
 - [ ] Pack validation passes: `legesher-i18n validate path/to/3.10.yml`
 - [ ] All YAML files valid: `uv run pre-commit run validate-language-pack-yaml --all-files`
 - [ ] Tests pass: `uv run pytest libs/i18n/`
-- [ ] Version inheritance chain intact (3.10 to 3.11 to 3.12 to 3.13 to 3.14)
+- [ ] Version inheritance chain intact (3.10 to 3.11 to 3.12 to 3.13 to 3.14 to 3.15)
 
 ## Translation Changes (if any)
 

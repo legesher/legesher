@@ -9,6 +9,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **Language packs**: Python 3.15's five new terms have a word in all 56
+  packs, in a new `3.15.yml`: the soft keyword `lazy`, the built-ins
+  `frozendict`, `sentinel` and `__lazy_import__`, and the exception
+  `ImportCycleError`. On Python 3.15, `lazy import` and the other four now
+  translate in both directions. The supported range is Python 3.10 to 3.15.
+  The new words are experimental and waiting for native review; no existing
+  word changed. [CORE-2833]
+
 ## [0.30.1] - 2026-12-14
 
 ## [0.30.0] - 2026-12-14

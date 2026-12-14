@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-ur pack_version=0.0.4 python=3.14 code=ur bcp47=ur digest=72f39a4d826b -->
-# Urdu (اردو) · legesher-i18n-python-ur 0.0.4 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-ur pack_version=0.0.5 python=3.15 code=ur bcp47=ur digest=07eee3419dba -->
+# Urdu (اردو) · legesher-i18n-python-ur 0.0.5 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-ur-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Arabic-green?style=for-the-badge)
@@ -8,7 +8,7 @@
 
 > Write Python code in Urdu. This guide shows the Urdu words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-ur` 0.0.4.
+> reserved words, as shipped in `legesher-i18n-python-ur` 0.0.5.
 >
 > **Note:** This is a right-to-left (RTL) language. RTL support is a work in
 > progress; the words below render in the same order a Python source line shows
@@ -21,8 +21,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -57,8 +57,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Urdu |
 | **Native Name** | اردو |
 | **Script** | Arabic |
-| **Pack** | `legesher-i18n-python-ur` 0.0.4 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-ur` 0.0.5 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `urd` |
 | **BCP 47 Tag** | `ur` |
 | **Text Direction** | Right-to-Left (RTL) |
@@ -66,9 +66,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Urdu (39 terms).
+These are Python's reserved words translated to Urdu (40 terms).
 
-| Key | English | Urdu · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Urdu · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `اور` | 3.10+ | | |
 | `keywords.as` | `as` | `بطور` | 3.10+ | | |
@@ -95,6 +95,7 @@ These are Python's reserved words translated to Urdu (39 terms).
 | `keywords.in` | `in` | `میں` | 3.10+ | | |
 | `keywords.is` | `is` | `ہے` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `لیمڈا` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `مؤخر` | 3.15+ | | |
 | `keywords.match` | `match` | `مماثلت` | 3.10+ | | |
 | `keywords.None` | `None` | `کچھنہیں` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `غیرمقامی` | 3.10+ | | |
@@ -112,11 +113,12 @@ These are Python's reserved words translated to Urdu (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Urdu (73 terms).
+Python's built-in functions and types in Urdu (76 terms).
 
-| Key | English | Urdu · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Urdu · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__درآمد__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__مؤخردرآمد__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `مطلق` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `غیرہمزمانتکرارکنندہ` | 3.10+ | | |
 | `builtins.all` | `all` | `تمام` | 3.10+ | | |
@@ -144,6 +146,7 @@ Python's built-in functions and types in Urdu (73 terms).
 | `builtins.filter` | `filter` | `چھاننا` | 3.10+ | | |
 | `builtins.float` | `float` | `اعشاری` | 3.10+ | | |
 | `builtins.format` | `format` | `شکل` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `منجمدلغت` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `منجمدمجموعہ` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `خاصیت_لاؤ` | 3.10+ | | |
 | `builtins.globals` | `globals` | `عالمیمتغیرات` | 3.10+ | | |
@@ -177,6 +180,7 @@ Python's built-in functions and types in Urdu (73 terms).
 | `builtins.repr` | `repr` | `نمائندگی` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `الٹا` | 3.10+ | | |
 | `builtins.round` | `round` | `گول` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `نشان` | 3.15+ | | |
 | `builtins.set` | `set` | `مجموعہ` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `خاصیت_مقرر` | 3.10+ | | |
 | `builtins.slice` | `slice` | `ٹکڑا` | 3.10+ | | |
@@ -192,9 +196,9 @@ Python's built-in functions and types in Urdu (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Urdu · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Urdu · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `حسابیغلطی` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `تصدیقغلطی` | 3.10+ | | |
@@ -221,6 +225,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `اعشاریاشارہغلطی` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `مستقبلانتباہ` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `جنریٹرخروج` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `درآمدچکرغلطی` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `درآمدغلطی` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `درآمدانتباہ` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `حاشیہغلطی` | 3.10+ | | |
@@ -273,7 +278,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Urdu · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Urdu · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `جماعتخود` | 3.10+ | | |
 | `implicit_params.self` | `self` | `خود` | 3.10+ | | |
@@ -326,9 +331,9 @@ Here's an example showing Urdu Python code with Legesher:
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Urdu pack for Python 3.14
+# Load the Urdu pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("ur", "python", "3.14")
+pack = loader.load("ur", "python", "3.15")
 
 # Translate code
 from legesher import translate

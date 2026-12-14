@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-ko pack_version=0.0.5 python=3.14 code=ko bcp47=ko digest=d5f07e36d3eb -->
-# Korean (한국어) · legesher-i18n-python-ko 0.0.5 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-ko pack_version=0.0.6 python=3.15 code=ko bcp47=ko digest=75dfa704639a -->
+# Korean (한국어) · legesher-i18n-python-ko 0.0.6 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-ko-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Hangul-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Korean. This guide shows the Korean words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-ko` 0.0.5.
+> reserved words, as shipped in `legesher-i18n-python-ko` 0.0.6.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/ko/ko-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Korean |
 | **Native Name** | 한국어 |
 | **Script** | Hangul |
-| **Pack** | `legesher-i18n-python-ko` 0.0.5 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-ko` 0.0.6 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `kor` |
 | **BCP 47 Tag** | `ko` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Korean (39 terms).
+These are Python's reserved words translated to Korean (40 terms).
 
-| Key | English | Korean · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Korean · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `그리고` | 3.10+ | | |
 | `keywords.as` | `as` | `알려주기` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Korean (39 terms).
 | `keywords.in` | `in` | `인` | 3.10+ | | |
 | `keywords.is` | `is` | `이다` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `람다` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `지연` | 3.15+ | | |
 | `keywords.match` | `match` | `매치` | 3.10+ | | |
 | `keywords.None` | `None` | `없음` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `비로컬` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Korean (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Korean (73 terms).
+Python's built-in functions and types in Korean (76 terms).
 
-| Key | English | Korean · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Korean · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__가져오기__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__지연가져오기__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `절댓값` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `아이트리` | 3.10+ | | |
 | `builtins.all` | `all` | `모두` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Korean (73 terms).
 | `builtins.filter` | `filter` | `필터링` | 3.10+ | | |
 | `builtins.float` | `float` | `부동소수점` | 3.10+ | | |
 | `builtins.format` | `format` | `포맷` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `불변사전` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `불변집합` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `속성가져오기` | 3.10+ | | |
 | `builtins.globals` | `globals` | `글로벌변수` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Korean (73 terms).
 | `builtins.repr` | `repr` | `표현` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `역순` | 3.10+ | | |
 | `builtins.round` | `round` | `반올림` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `표지` | 3.15+ | | |
 | `builtins.set` | `set` | `집합` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `속성설정` | 3.10+ | | |
 | `builtins.slice` | `slice` | `슬라이스` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Korean (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Korean · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Korean · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `산술오류` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `명확한오류` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `부동소수점오류` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `미래경고` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `제네레이터종료` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `순환가져오기오류` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `수입오류` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `가져오기경고` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `인덴트오류` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Korean · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Korean · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `자기클래스` | 3.10+ | | |
 | `implicit_params.self` | `self` | `자신` | 3.10+ | | |
@@ -321,9 +326,9 @@ Here's an example showing Korean Python code with Legesher:
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Korean pack for Python 3.14
+# Load the Korean pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("ko", "python", "3.14")
+pack = loader.load("ko", "python", "3.15")
 
 # Translate code
 from legesher import translate

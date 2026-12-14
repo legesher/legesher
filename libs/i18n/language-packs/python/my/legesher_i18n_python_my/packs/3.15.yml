@@ -1,0 +1,24 @@
+# Burmese Language Pack for Python 3.15+
+# Extends 3.14 pack and adds lazy, frozendict, sentinel, __lazy_import__ and ImportCycleError
+
+language: my
+target: python
+version: '3.15'
+extends: 3.14.yml
+keywords:
+  lazy: လိုအပ်မှ
+builtins:
+  __lazy_import__: __လိုအပ်မှတင်သွင်း__
+  frozendict: အေးခဲအဘိဓာန်
+  sentinel: အမှတ်အသား
+exceptions:
+  importcycleerror: သွင်းယူစက်ဝန်းအမှား
+metadata:
+  python_version_min: '3.15'
+  python_version_max: '3.15'
+  compatibility_tested:
+  - '3.15'
+  last_updated: '2026-12-14'
+  community_reviewed: false
+  author: Legesher Team (Claude AI Model)
+  license: Apache-2.0

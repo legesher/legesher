@@ -28,10 +28,14 @@ from tests.review_fixtures import (
     pull_request,
     review_db,
     review_path,
+    pinned,
     template_text,
 )
 
 SI = template_text("si")
+#: The release and the Python file the Sinhala template is pinned to today.
+SI_VERSION = pinned("si", "pack_version")
+SI_PYTHON = pinned("si", "python")
 GOOD = {"keywords.and": ("", "✓"), "keywords.if": ("`හොත්`", "නම් also means names")}
 
 
@@ -273,7 +277,7 @@ def test_the_gate_reads_the_template_from_the_base_not_the_pull_request(
     runner: CliRunner, repo: Path, tmp_path: Path
 ) -> None:
     git(repo, "checkout", "-q", "-b", "pr")
-    forged = SI.replace("pack_version=0.0.3", "pack_version=9.9.9", 1)
+    forged = SI.replace(f"pack_version={SI_VERSION}", "pack_version=9.9.9", 1)
     commit(repo, {"reference/si.md": forged, review_path("si"): fill(forged)}, "forged")
     result = gate(runner, repo / review_path("si"))
     assert result.exit_code == 1
@@ -286,9 +290,9 @@ def test_the_gate_reads_a_review_pinned_before_a_version_bump(
     root = tmp_path / "bumped"
     root.mkdir()
     git(root, "init", "-q", "-b", "main")
-    older = SI.replace("pack_version=0.0.3", "pack_version=0.0.2", 1)
+    older = SI.replace(f"pack_version={SI_VERSION}", "pack_version=0.0.2", 1)
     commit(root, {"reference/si.md": older}, "0.0.2 template")
-    commit(root, {"reference/si.md": SI}, "0.0.3 template")
+    commit(root, {"reference/si.md": SI}, "current template")
     review = root / "reviews" / "si" / "si-native-reviewer-0.0.2.md"
     review.parent.mkdir(parents=True)
     review.write_text(fill(older, GOOD), encoding="utf-8")
@@ -426,7 +430,7 @@ def test_an_older_same_pin_template_of_another_shape_is_skipped_not_fatal(
     unticked = root / "reviews" / "si" / "si-native-reviewer.md"
     unticked.parent.mkdir(parents=True)
     unticked.write_text(fill(SI, GOOD, ticked=range(4)), encoding="utf-8")
-    clean = root / "reviews" / "si" / "si-native-reviewer-0.0.3.md"
+    clean = root / "reviews" / "si" / f"si-native-reviewer-{SI_VERSION}.md"
     clean.write_text(fill(SI, GOOD), encoding="utf-8")
     report = tmp_path / "gate.md"
     result = gate(runner, unticked, str(clean), "--report", str(report))

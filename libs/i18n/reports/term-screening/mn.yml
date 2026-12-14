@@ -2,6 +2,13 @@ language: mn
 target: python
 screener: claude-fable-5 (linguist framing, CORE-1305/CORE-401)
 screened_at: "2026-08-04"
-coverage_digest: afa18aacd53f77414a9325fb7b8a59d3d4fc5af2ce122cbff95289d289e0740f
-terms_screened: 184
+coverage_digest: 4b8b56734f832881cc64b872847c4460d363fa91db1e608c9646ca3b599c557d
+terms_screened: 189
 flags: []
+incremental_screens:
+- screened_at: "2026-12-14"
+  screener: "claude-fable-5-2 (linguist framing, CORE-1305/CORE-401)"
+  terms_screened: 5
+  scope: "the five terms Python 3.15 added (CORE-2833)"
+  basis: "every other term is the surface the full screen covered, matched term for term to the pack at commit 81f5e978a5"
+  flags: []

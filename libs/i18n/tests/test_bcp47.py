@@ -737,6 +737,6 @@ class TestBackfillApplied:
                 f"{ref}: says {match.group(1)!r}, DB says {db[code]!r}"
             )
             checked += 1
-        # 55, not 56: en is the canonical source language and ships no
-        # REFERENCE.md (there is nothing to translate back to).
-        assert checked == 55
+        # Every pack has one, English included.
+        assert checked == sum(1 for path in PACK_ROOT.iterdir() if path.is_dir())
+        assert checked >= 56

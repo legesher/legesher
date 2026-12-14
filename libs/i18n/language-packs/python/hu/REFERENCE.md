@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-hu pack_version=0.0.5 python=3.14 code=hu bcp47=hu digest=54b5212fc3a2 -->
-# Hungarian (Magyar) · legesher-i18n-python-hu 0.0.5 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-hu pack_version=0.0.6 python=3.15 code=hu bcp47=hu digest=8f752e91528b -->
+# Hungarian (Magyar) · legesher-i18n-python-hu 0.0.6 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-hu-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Hungarian. This guide shows the Hungarian words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-hu` 0.0.5.
+> reserved words, as shipped in `legesher-i18n-python-hu` 0.0.6.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/hu/hu-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Hungarian |
 | **Native Name** | Magyar |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-hu` 0.0.5 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-hu` 0.0.6 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `hun` |
 | **BCP 47 Tag** | `hu` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Hungarian (39 terms).
+These are Python's reserved words translated to Hungarian (40 terms).
 
-| Key | English | Hungarian · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Hungarian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `és` | 3.10+ | | |
 | `keywords.as` | `as` | `mint` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Hungarian (39 terms).
 | `keywords.in` | `in` | `benne` | 3.10+ | | |
 | `keywords.is` | `is` | `azonos` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `lambda_függvény` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `lustán` | 3.15+ | | |
 | `keywords.match` | `match` | `egyeztetés` | 3.10+ | | |
 | `keywords.None` | `None` | `nincs` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `nem_hatálos` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Hungarian (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Hungarian (73 terms).
+Python's built-in functions and types in Hungarian (76 terms).
 
-| Key | English | Hungarian · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Hungarian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__importál__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__lustán_importál__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `absz` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `asynchronos_iterator` | 3.10+ | | |
 | `builtins.all` | `all` | `az_összes_elemet` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Hungarian (73 terms).
 | `builtins.filter` | `filter` | `filtrozálás` | 3.10+ | | |
 | `builtins.float` | `float` | `tizedesegyenes` | 3.10+ | | |
 | `builtins.format` | `format` | `formátolni` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `befagyasztott_szótár` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `frozensethalmaz` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `attributet` | 3.10+ | | |
 | `builtins.globals` | `globals` | `globálisak` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Hungarian (73 terms).
 | `builtins.repr` | `repr` | `reprezentáció` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `fordításra` | 3.10+ | | |
 | `builtins.round` | `round` | `körül` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `őrszem` | 3.15+ | | |
 | `builtins.set` | `set` | `készlet` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `beállítás` | 3.10+ | | |
 | `builtins.slice` | `slice` | `osztatás` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Hungarian (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Hungarian · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Hungarian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `aritmetikai_hiba` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `az_ellenőrzési_hiba` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `floatos_hivatázás_hiány` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `nearhatékonyságátElőreAdás` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `generátor_kimenet` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `körkörös_importálási_hiba` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `importálatból_származó_hibák` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `importáció_rendszere` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `indentační_hata` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Hungarian · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Hungarian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `osztálymaga` | 3.10+ | | |
 | `implicit_params.self` | `self` | `maga` | 3.10+ | | |
@@ -321,9 +326,9 @@ ha __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Hungarian pack for Python 3.14
+# Load the Hungarian pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("hu", "python", "3.14")
+pack = loader.load("hu", "python", "3.15")
 
 # Translate code
 from legesher import translate

@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-te pack_version=0.0.3 python=3.14 code=te bcp47=te digest=83a518712029 -->
-# Telugu (తెలుగు) · legesher-i18n-python-te 0.0.3 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-te pack_version=0.0.4 python=3.15 code=te bcp47=te digest=99c056a8408c -->
+# Telugu (తెలుగు) · legesher-i18n-python-te 0.0.4 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-te-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Telugu-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Telugu. This guide shows the Telugu words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-te` 0.0.3.
+> reserved words, as shipped in `legesher-i18n-python-te` 0.0.4.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/te/te-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Telugu |
 | **Native Name** | తెలుగు |
 | **Script** | Telugu |
-| **Pack** | `legesher-i18n-python-te` 0.0.3 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-te` 0.0.4 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `tel` |
 | **BCP 47 Tag** | `te` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Telugu (39 terms).
+These are Python's reserved words translated to Telugu (40 terms).
 
-| Key | English | Telugu · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Telugu · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `మరియు` | 3.10+ | | |
 | `keywords.as` | `as` | `గా` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Telugu (39 terms).
 | `keywords.in` | `in` | `లో` | 3.10+ | | |
 | `keywords.is` | `is` | `ఉంది` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `అనామక` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `వాయిదా` | 3.15+ | | |
 | `keywords.match` | `match` | `సరిపోల్చు` | 3.10+ | | |
 | `keywords.None` | `None` | `ఏమీలేదు` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `స్థానికేతర` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Telugu (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Telugu (73 terms).
+Python's built-in functions and types in Telugu (76 terms).
 
-| Key | English | Telugu · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Telugu · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__దిగుమతి__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__వాయిదాదిగుమతి__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `సంపూర్ణమానం` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `అసమకాలికపునరావృత్తి` | 3.10+ | | |
 | `builtins.all` | `all` | `అన్నీ` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Telugu (73 terms).
 | `builtins.filter` | `filter` | `వడపోత` | 3.10+ | | |
 | `builtins.float` | `float` | `దశాంశం` | 3.10+ | | |
 | `builtins.format` | `format` | `రూపకల్పన` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `స్థిరనిఘంటువు` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `స్థిరసమితి` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `గుణంపొందు` | 3.10+ | | |
 | `builtins.globals` | `globals` | `సార్వత్రికాలు` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Telugu (73 terms).
 | `builtins.repr` | `repr` | `ప్రాతినిధ్యం` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `తిరగేసిన` | 3.10+ | | |
 | `builtins.round` | `round` | `సవరించు` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `గుర్తు` | 3.15+ | | |
 | `builtins.set` | `set` | `సమితి` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `గుణంనిర్ణయించు` | 3.10+ | | |
 | `builtins.slice` | `slice` | `ముక్క` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Telugu (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Telugu · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Telugu · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `అంకగణితదోషం` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `నిర్ధారణదోషం` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `దశాంశబిందుదోషం` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `భవిష్యత్హెచ్చరిక` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `జనకనిష్క్రమణ` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `దిగుమతివలయదోషం` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `దిగుమతిదోషం` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `దిగుమతిహెచ్చరిక` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `అంతరికదోషం` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Telugu · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Telugu · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `తరగతిస్వయం` | 3.10+ | | |
 | `implicit_params.self` | `self` | `స్వయం` | 3.10+ | | |
@@ -321,9 +326,9 @@ Here's an example showing Telugu Python code with Legesher:
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Telugu pack for Python 3.14
+# Load the Telugu pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("te", "python", "3.14")
+pack = loader.load("te", "python", "3.15")
 
 # Translate code
 from legesher import translate

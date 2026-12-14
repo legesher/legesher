@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-no pack_version=0.0.5 python=3.14 code=no bcp47=nb digest=b1e1b80d3e8b -->
-# Norwegian (Norsk) · legesher-i18n-python-no 0.0.5 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-no pack_version=0.0.6 python=3.15 code=no bcp47=nb digest=bb27789385c9 -->
+# Norwegian (Norsk) · legesher-i18n-python-no 0.0.6 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-no-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Norwegian. This guide shows the Norwegian words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-no` 0.0.5.
+> reserved words, as shipped in `legesher-i18n-python-no` 0.0.6.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/nb/nb-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Norwegian |
 | **Native Name** | Norsk |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-no` 0.0.5 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-no` 0.0.6 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `nor` |
 | **BCP 47 Tag** | `nb` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Norwegian (39 terms).
+These are Python's reserved words translated to Norwegian (40 terms).
 
-| Key | English | Norwegian · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Norwegian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `og` | 3.10+ | | |
 | `keywords.as` | `as` | `som` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Norwegian (39 terms).
 | `keywords.in` | `in` | `i` | 3.10+ | | |
 | `keywords.is` | `is` | `er` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `lambdafunksjon` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `utsatt` | 3.15+ | | |
 | `keywords.match` | `match` | `matching` | 3.10+ | | |
 | `keywords.None` | `None` | `ingen` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `ikkelokalt` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Norwegian (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Norwegian (73 terms).
+Python's built-in functions and types in Norwegian (76 terms).
 
-| Key | English | Norwegian · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Norwegian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__importer__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__utsattimporter__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `absoluttvurdere` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `iterer` | 3.10+ | | |
 | `builtins.all` | `all` | `alle` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Norwegian (73 terms).
 | `builtins.filter` | `filter` | `filtere` | 3.10+ | | |
 | `builtins.float` | `float` | `flyttall` | 3.10+ | | |
 | `builtins.format` | `format` | `formatere_verdi` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `frystordningsset` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `frozensatt` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `hentattribut` | 3.10+ | | |
 | `builtins.globals` | `globals` | `globale` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Norwegian (73 terms).
 | `builtins.repr` | `repr` | `representasjon` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `omvendt` | 3.10+ | | |
 | `builtins.round` | `round` | `runde` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `vaktpost` | 3.15+ | | |
 | `builtins.set` | `set` | `sett` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `settAttributt` | 3.10+ | | |
 | `builtins.slice` | `slice` | `slices` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Norwegian (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Norwegian · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Norwegian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `aritmetiskfeil` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `assertionsfeil` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `floatingpointerr` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `tidendepåvarning` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `genererutgang` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `importsirkelfeil` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `importfeil` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `importavering` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `indentationfeil` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Norwegian · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Norwegian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `egenklasse` | 3.10+ | | |
 | `implicit_params.self` | `self` | `seg` | 3.10+ | | |
@@ -321,9 +326,9 @@ om __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Norwegian pack for Python 3.14
+# Load the Norwegian pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("no", "python", "3.14")
+pack = loader.load("no", "python", "3.15")
 
 # Translate code
 from legesher import translate

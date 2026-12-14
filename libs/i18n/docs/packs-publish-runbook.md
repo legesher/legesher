@@ -48,7 +48,7 @@ when they were written.
    uv run python scripts/verify_pack_regen.py --db legesher_i18n/db/translations.db
    ```
 
-   Expect `PASS: regeneration reproduces all 280 shipped pack file(s)`.
+   Expect `PASS: regeneration reproduces all 336 shipped pack file(s)`.
    Informational findings (`comment_lost`, `not_byte_identical`) do not block.
 
 2. **The working tree is clean and carries the release tag.** The manifest

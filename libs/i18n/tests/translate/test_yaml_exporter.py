@@ -10,7 +10,7 @@ The exporter's safety contract:
   (the pre-CORE-1400 partial-rewrite bug class)
 - refuses to rewrite an existing pack file it cannot parse back, because
   the rewrite is authoritative and would reset curated metadata — and
-  parses ALL five version files before writing the first
+  parses ALL six version files before writing the first
 - tiers 3.13-only XID characters (CORE-1521) without ever fabricating a
   collision in the stripped pre-3.13 packs, grouping by term NAME the
   way the DB-side guard does
@@ -34,13 +34,17 @@ from legesher_i18n.db import TranslationDatabase
 from tests.interpreter_gaps import NEEDS_UNICODE_15_1, NEWER_IDENTIFIER_SAMPLES
 from legesher_i18n.term_definitions import (
     BUILTIN_FUNCTIONS,
+    BUILTIN_FUNCTIONS_3_15,
     BUILTIN_TYPES,
+    BUILTIN_TYPES_3_15,
     EXCEPTIONS,
     EXCEPTIONS_3_11,
     EXCEPTIONS_3_13,
+    EXCEPTIONS_3_15,
     KEYWORDS_3_10,
     KEYWORDS_3_11,
     KEYWORDS_3_12,
+    KEYWORDS_3_15,
     KEYWORDS_BASE,
     IMPLICIT_PARAMS,
     SPECIAL_CONSTANTS,
@@ -86,13 +90,18 @@ NEEDS_TELUGU_NUKTA = pytest.mark.xfail(
 
 _CATEGORY_TERMS = [
     (
-        KEYWORDS_BASE + SPECIAL_VALUES + KEYWORDS_3_10 + KEYWORDS_3_11 + KEYWORDS_3_12,
+        KEYWORDS_BASE
+        + SPECIAL_VALUES
+        + KEYWORDS_3_10
+        + KEYWORDS_3_11
+        + KEYWORDS_3_12
+        + KEYWORDS_3_15,
         "keyword",
     ),
-    (BUILTIN_FUNCTIONS, "builtin_func"),
-    (BUILTIN_TYPES, "builtin_type"),
+    (BUILTIN_FUNCTIONS + BUILTIN_FUNCTIONS_3_15, "builtin_func"),
+    (BUILTIN_TYPES + BUILTIN_TYPES_3_15, "builtin_type"),
     (SPECIAL_CONSTANTS, "special_constant"),
-    (EXCEPTIONS + EXCEPTIONS_3_11 + EXCEPTIONS_3_13, "exception"),
+    (EXCEPTIONS + EXCEPTIONS_3_11 + EXCEPTIONS_3_13 + EXCEPTIONS_3_15, "exception"),
     (IMPLICIT_PARAMS, "implicit_param"),
 ]
 
@@ -301,6 +310,43 @@ class TestAuthoritativeRewrite:
         assert d314["keywords"] == {} and d314["exceptions"] == {}
         assert d311["extends"] == "3.10.yml"
         assert d314["extends"] == "3.13.yml"
+
+    def test_the_315_file_holds_what_315_added_and_nothing_older_does(
+        self, exporter, temp_db, temp_output_dir
+    ):
+        """The five terms Python 3.15 added are written to ``3.15.yml`` only.
+
+        A lower file that carried one of them would hand a 3.14 reader a word
+        its interpreter has no builtin for.
+        """
+        _populate_full_language(temp_db, "es")
+        exporter.export_language("es", overwrite=True)
+
+        d315 = _load(_pack_file(temp_output_dir, "es", "3.15"))
+        assert d315["version"] == "3.15"
+        assert d315["extends"] == "3.14.yml"
+        assert d315["keywords"] == {"lazy": "t_lazy"}
+        assert d315["builtins"] == {
+            "__lazy_import__": "t___lazy_import__",
+            "frozendict": "t_frozendict",
+            "sentinel": "t_sentinel",
+        }
+        assert d315["exceptions"] == {"importcycleerror": "t_importcycleerror"}
+        assert "implicit_params" not in d315
+        assert d315["metadata"]["python_version_min"] == "3.15"
+        assert d315["metadata"]["python_version_max"] == "3.15"
+
+        added = set(
+            KEYWORDS_3_15
+            + BUILTIN_FUNCTIONS_3_15
+            + BUILTIN_TYPES_3_15
+            + EXCEPTIONS_3_15
+        )
+        assert len(added) == 5
+        for version in ("3.10", "3.11", "3.12", "3.13", "3.14"):
+            older = _load(_pack_file(temp_output_dir, "es", version))
+            for section in ("keywords", "builtins", "exceptions"):
+                assert not added & set(older.get(section) or {}), (version, section)
 
     def test_dual_slot_type_exports_both_values(
         self, exporter, temp_db, temp_output_dir
@@ -622,7 +668,7 @@ class TestUnreadableExistingPack:
         """Give a pack the curated metadata a shipped pack carries."""
         text = pack.read_text(encoding="utf-8")
         text = text.replace("python_version_min: '3.10'", "python_version_min: '3.13'")
-        text = text.replace("python_version_max: '3.14'", "python_version_max: '3.13'")
+        text = text.replace("python_version_max: '3.15'", "python_version_max: '3.13'")
         text = text.replace("license: Apache-2.0", "license: MIT")
         pack.write_text(text, encoding="utf-8")
         return text
@@ -727,7 +773,7 @@ class TestUnreadableExistingPack:
         ids = _populate_full_language(temp_db, "es")
         exporter.export_language("es", overwrite=True)
         packs = sorted((temp_output_dir / "es").rglob("*.yml"))
-        assert len(packs) == 5
+        assert len(packs) == 6
 
         broken = _pack_file(temp_output_dir, "es", "3.12")
         broken.write_text(
@@ -825,6 +871,48 @@ class TestInterpreterFloorTiering:
         assert set(d313["keywords"]) == {"while", "except*"}
         assert set(d313["builtins"]) == {"print"}
         assert set(d313["implicit_params"]) == {"self"}
+
+    @NEEDS_UNICODE_15_1
+    def test_a_315_term_keeps_its_conjunct_and_reaches_no_older_file(
+        self, exporter, temp_db, temp_output_dir
+    ):
+        """A term 3.15 added is written as selected, in ``3.15.yml`` alone.
+
+        Every interpreter that reads that file accepts the joiner, so there
+        is nothing to strip, and the 3.13 file gets no overlay for a term it
+        does not have.
+        """
+        ids = _populate_full_language(temp_db, "si")
+        _reselect(temp_db, ids, "si", "keyword", "lazy", f"t_la{ZWJ}zy")
+        _reselect(temp_db, ids, "si", "builtin_type", "frozendict", f"t_fro{ZWJ}zen")
+        _reselect(temp_db, ids, "si", "exception", "importcycleerror", f"t_cy{ZWJ}cle")
+        exporter.export_language("si", overwrite=True)
+
+        d315 = _load(_pack_file(temp_output_dir, "si", "3.15"))
+        assert d315["keywords"]["lazy"] == f"t_la{ZWJ}zy"
+        assert d315["builtins"]["frozendict"] == f"t_fro{ZWJ}zen"
+        assert d315["exceptions"]["importcycleerror"] == f"t_cy{ZWJ}cle"
+        for version in ("3.10", "3.11", "3.12", "3.13", "3.14"):
+            text = _pack_file(temp_output_dir, "si", version).read_text(
+                encoding="utf-8"
+            )
+            assert ZWJ not in text, version
+
+    @NEEDS_UNICODE_15_1
+    def test_a_315_word_spelled_like_a_stripped_older_word_is_refused(
+        self, exporter, temp_db
+    ):
+        """A file stored on Python 3.12 carries the stripped words, and a
+        3.15 pack reads it too, so a 3.15 word may not equal one of them.
+        Compared as selected, the two differ by the joiner and no other
+        guard sees it."""
+        ids = _populate_full_language(temp_db, "si")
+        _reselect(temp_db, ids, "si", "builtin_func", "print", f"t_a{ZWJ}b")
+        _reselect(temp_db, ids, "si", "keyword", "lazy", "t_ab")
+        with pytest.raises(InterpreterFloorCollisionError) as refusal:
+            exporter.export_language("si", overwrite=True)
+        assert "builtins.print" in str(refusal.value)
+        assert "keywords.lazy" in str(refusal.value)
 
     @NEEDS_UNICODE_15_1
     def test_311_keyword_is_tiered_in_its_own_file(

@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-tl pack_version=0.0.1 python=3.14 code=tl bcp47=fil digest=7901f304eea9 -->
-# Filipino (Filipino) · legesher-i18n-python-tl 0.0.1 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-tl pack_version=0.0.2 python=3.15 code=tl bcp47=fil digest=97c1f9156b39 -->
+# Filipino (Filipino) · legesher-i18n-python-tl 0.0.2 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-tl-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Filipino. This guide shows the Filipino words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-tl` 0.0.1.
+> reserved words, as shipped in `legesher-i18n-python-tl` 0.0.2.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/fil/fil-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Filipino |
 | **Native Name** | Filipino |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-tl` 0.0.1 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-tl` 0.0.2 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `fil` |
 | **BCP 47 Tag** | `fil` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Filipino (39 terms).
+These are Python's reserved words translated to Filipino (40 terms).
 
-| Key | English | Filipino · 0.0.1 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Filipino · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `at` | 3.10+ | | |
 | `keywords.as` | `as` | `bilang` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Filipino (39 terms).
 | `keywords.in` | `in` | `sa` | 3.10+ | | |
 | `keywords.is` | `is` | `ay` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `lambda` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `mamaya` | 3.15+ | | |
 | `keywords.match` | `match` | `itugma` | 3.10+ | | |
 | `keywords.None` | `None` | `wala` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `panlabas` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Filipino (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Filipino (73 terms).
+Python's built-in functions and types in Filipino (76 terms).
 
-| Key | English | Filipino · 0.0.1 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Filipino · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__angkatin__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__angkatinmamaya__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `ganapnahalaga` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `kasabaynatagaulit` | 3.10+ | | |
 | `builtins.all` | `all` | `lahat` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Filipino (73 terms).
 | `builtins.filter` | `filter` | `salain` | 3.10+ | | |
 | `builtins.float` | `float` | `desimalnabilang` | 3.10+ | | |
 | `builtins.format` | `format` | `hubugin` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `nakapirmingdiksiyonaryo` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `nakapirmingpangkat` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `kuninangkatangian` | 3.10+ | | |
 | `builtins.globals` | `globals` | `mgapangkalahatangbaryabol` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Filipino (73 terms).
 | `builtins.repr` | `repr` | `representasyon` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `baligtad` | 3.10+ | | |
 | `builtins.round` | `round` | `bilugan` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `pananda` | 3.15+ | | |
 | `builtins.set` | `set` | `pangkat` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `itakdaangkatangian` | 3.10+ | | |
 | `builtins.slice` | `slice` | `hiwa` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Filipino (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Filipino · 0.0.1 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Filipino · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `pagkakamalisaaritmetika` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `pagkakamalisapagtiyak` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `pagkakamalisadesimalnabilang` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `babalasahinaharap` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `paglabasngtagalikha` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `pagkakamalisapaikotnapagangkat` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `pagkakamalisapagangkat` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `babalasapagangkat` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `pagkakamalisaindentasyon` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Filipino · 0.0.1 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Filipino · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `sarilingklase` | 3.10+ | | |
 | `implicit_params.self` | `self` | `sarili` | 3.10+ | | |
@@ -321,9 +326,9 @@ kung __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Filipino pack for Python 3.14
+# Load the Filipino pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("tl", "python", "3.14")
+pack = loader.load("tl", "python", "3.15")
 
 # Translate code
 from legesher import translate

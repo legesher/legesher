@@ -18,7 +18,7 @@ Closes #
 - [ ] Keywords (37 terms)
 - [ ] Builtins (72 terms)
 - [ ] Exceptions (66 terms)
-- [ ] Python version files created (3.10-3.14 with inheritance)
+- [ ] Python version files created (3.10-3.15 with inheritance)
 
 ## Checklist
 

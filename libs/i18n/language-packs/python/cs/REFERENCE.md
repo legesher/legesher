@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-cs pack_version=0.0.3 python=3.14 code=cs bcp47=cs digest=a181a9471f6c -->
-# Czech (Čeština) · legesher-i18n-python-cs 0.0.3 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-cs pack_version=0.0.4 python=3.15 code=cs bcp47=cs digest=6e0744ea5f19 -->
+# Czech (Čeština) · legesher-i18n-python-cs 0.0.4 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-cs-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Czech. This guide shows the Czech words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-cs` 0.0.3.
+> reserved words, as shipped in `legesher-i18n-python-cs` 0.0.4.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/cs/cs-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Czech |
 | **Native Name** | Čeština |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-cs` 0.0.3 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-cs` 0.0.4 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `ces` |
 | **BCP 47 Tag** | `cs` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Czech (39 terms).
+These are Python's reserved words translated to Czech (40 terms).
 
-| Key | English | Czech · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Czech · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `a` | 3.10+ | | |
 | `keywords.as` | `as` | `jako` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Czech (39 terms).
 | `keywords.in` | `in` | `v` | 3.10+ | | |
 | `keywords.is` | `is` | `je` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `lambda` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `líně` | 3.15+ | | |
 | `keywords.match` | `match` | `porovnej` | 3.10+ | | |
 | `keywords.None` | `None` | `Nic` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `nelokální` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Czech (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Czech (73 terms).
+Python's built-in functions and types in Czech (76 terms).
 
-| Key | English | Czech · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Czech · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__importovat__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__líněimportovat__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `absolutní` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `aitérátor` | 3.10+ | | |
 | `builtins.all` | `all` | `vše` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Czech (73 terms).
 | `builtins.filter` | `filter` | `filtruj` | 3.10+ | | |
 | `builtins.float` | `float` | `plovoucí` | 3.10+ | | |
 | `builtins.format` | `format` | `formátuj` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `zmraženýslovník` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `zmraženámnožina` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `získejatribut` | 3.10+ | | |
 | `builtins.globals` | `globals` | `globální_proměnné` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Czech (73 terms).
 | `builtins.repr` | `repr` | `reprezentace` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `obrácený` | 3.10+ | | |
 | `builtins.round` | `round` | `zaokrouhli` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `značka` | 3.15+ | | |
 | `builtins.set` | `set` | `množina` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `nastavatribut` | 3.10+ | | |
 | `builtins.slice` | `slice` | `řez` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Czech (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Czech · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Czech · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `aritmetickáchyba` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `chybaověření` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `chybaplovoucíčárky` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `varováníbudoucnosti` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `ukončenígenerátoru` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `chybacyklickéhoimportu` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `chybaimportu` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `varováníimportu` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `chybaodsazení` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Czech · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Czech · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `třídasama` | 3.10+ | | |
 | `implicit_params.self` | `self` | `sebe` | 3.10+ | | |
@@ -321,9 +326,9 @@ když __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Czech pack for Python 3.14
+# Load the Czech pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("cs", "python", "3.14")
+pack = loader.load("cs", "python", "3.15")
 
 # Translate code
 from legesher import translate

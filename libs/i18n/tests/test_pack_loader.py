@@ -763,14 +763,16 @@ class TestSinhalaInterpreterTiers:
     @NEEDS_UNICODE_15_1
     def test_313_plus_restores_the_conjuncts(self):
         loader = LanguagePackLoader()
-        for version in ("3.13", "3.14"):
+        # The 3.15 file adds one conjunct word of its own (the import cycle
+        # error), which no older file has a stripped form of.
+        for version, conjunct_words in (("3.13", 17), ("3.14", 17), ("3.15", 18)):
             values = self._values(loader.load("si", "python", version))
             # 'True' -> 'satya' with the ත්‍ය conjunct (virama+ZWJ+ya).
             assert values["True"] == "සත්‍ය"
             assert self.ZWJ in values["True"]
             # All 17 re-tiered values must regain their conjunct in the overlay
             # (guards against a conjunct dropped from or missing in 3.13.yml).
-            assert sum(self.ZWJ in v for v in values.values()) == 17
+            assert sum(self.ZWJ in v for v in values.values()) == conjunct_words
 
     @NEEDS_UNICODE_15_1
     def test_tiers_are_the_same_word_minus_the_joiner(self):
@@ -811,7 +813,7 @@ class TestJapaneseInterpreterTiers:
     @NEEDS_UNICODE_15_1
     def test_313_plus_restores_the_canonical_spelling(self):
         loader = LanguagePackLoader()
-        for version in ("3.13", "3.14"):
+        for version in ("3.13", "3.14", "3.15"):
             pack = loader.load("ja", "python", version)
             assert pack.builtins["divmod"] == self.DOTTED
 

@@ -11,12 +11,36 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Every language pack has a `3.15.yml` with words for the five terms Python
+  3.15 added: the soft keyword `lazy`, the built-ins `frozendict`, `sentinel`
+  and `__lazy_import__`, and the exception `ImportCycleError`. On Python 3.15
+  the loader now serves a 3.15 file where it served the 3.14 one, so these
+  five translate. Each word was chosen with the pack's own words in view
+  (`frozendict` from the pack's `frozenset` and `dict`, `ImportCycleError`
+  from its import errors, `__lazy_import__` from `lazy` and `__import__`).
+  All are experimental and waiting for native review. No existing word
+  changed. [CORE-2833]
+- `version-index.yml` lists Python 3.15. `scripts/translate/backfill_core2833.py`
+  and its seed file record every word with its rationale; the pack exporter,
+  the regeneration gate and the dataset export write and expect six files per
+  pack. [CORE-2833]
 - Context briefs for the five terms Python 3.15 added: `lazy`, `frozendict`,
   `sentinel`, `__lazy_import__` and `ImportCycleError`
   (`context/python/`, 187 briefs). The three compound names say which existing
   words of a pack they are built from, and every code example runs on Python
   3.15.
   [CORE-2833]
+
+### Changed
+
+- Every pack file's `python_version_max` is `3.15`, the newest file a pack
+  ships. Twenty-five packs still said `3.13` in their base file. [CORE-2833]
+- A default run of the generation pipeline translates the term list of Python
+  3.15 (`DEFAULT_RUN_PYTHON_VERSION`). [CORE-2833]
+- The term screening reports cover the current pack words again. Fifty had
+  gone stale when a pack section was renamed; in five of them one or two
+  words had also changed. Each report now records the screen of the new and
+  changed words as an incremental screen on top of the full one. [CORE-2833]
 
 ## [0.30.1] - 2026-12-14
 

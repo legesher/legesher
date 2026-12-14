@@ -2,11 +2,18 @@ language: th
 target: python
 screener: claude-fable-5 (linguist framing, CORE-1305/CORE-401)
 screened_at: "2026-08-04"
-coverage_digest: f108c3590501c32b7be085a8df0103d3d3369b9361a1f8042245561f19496b18
-terms_screened: 184
+coverage_digest: ece218ad7ab7777bef842742fcec3ff451e43325fce6dbe4bfbd788e10e8d2a1
+terms_screened: 189
 flags:
 - term: เทคนร์ของตับ
   english: taberror
   partition: exceptions
   category: embarrassing_collision
   note: The "tab" syllable landed as ตับ ("liver"), so the surface reads "…of the liver" — organ humor a Thai classroom would giggle at, with the crude slang เอาตับ adjacent; genuinely torn, flagging per the conservative bar.
+incremental_screens:
+- screened_at: "2026-12-14"
+  screener: "claude-fable-5-2 (linguist framing, CORE-1305/CORE-401)"
+  terms_screened: 7
+  scope: "the five terms Python 3.15 added and 2 words changed since the full screen (CORE-2833)"
+  basis: "every other term is the surface the full screen covered, matched term for term to the pack at commit 94910faf3e"
+  flags: []

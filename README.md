@@ -7,7 +7,7 @@
 [![All Contributors](https://img.shields.io/github/all-contributors/legesher/legesher?color=ee8449&style=flat-square)](#contributors)
 [![CI](https://github.com/legesher/legesher/actions/workflows/ci.yml/badge.svg)](https://github.com/legesher/legesher/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/legesher/legesher/branch/main/graph/badge.svg)](https://codecov.io/gh/legesher/legesher)
-[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue.svg)](https://www.python.org/downloads/)
+[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13%20%7C%203.14%20%7C%203.15-blue.svg)](https://www.python.org/downloads/)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-green.svg)](LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/legesher.svg)](https://pypi.org/project/legesher/)
 
@@ -43,7 +43,7 @@ population who don't speak English as their first language. Developers must lear
   other LSP-capable editors can drive the same server, though we ship no integration for them yet.
 - **Local-First:** Keyword translation happens locally - no cloud required, no data collection. Only the opt-in
   `--full` LLM translation calls a model, and it can point at one you host yourself.
-- **Version-Aware:** Language packs adapt automatically to Python 3.10, 3.11, 3.12, 3.13, and 3.14.
+- **Version-Aware:** Language packs adapt automatically to Python 3.10, 3.11, 3.12, 3.13, 3.14, and 3.15.
 
 ### Current Status
 
@@ -57,7 +57,7 @@ population who don't speak English as their first language. Developers must lear
     Kannada, Korean, Latvian, Macedonian, Malay, Malayalam, Mongolian, Nepali, Norwegian, Persian, Polish, Portuguese,
     Romanian, Russian, Scottish Gaelic, Serbian, Sinhala, Spanish, Sundanese, Swahili, Swedish, Telugu, Thai, Turkish,
     Ukrainian, Urdu, Uzbek, Vietnamese, Welsh, Xhosa
-- **Target:** Python 3.10-3.14
+- **Target:** Python 3.10-3.15
 - **Translation:** Two backends - a pure-stdlib token translator and a Tree-sitter AST translator behind the
   optional `treesitter` extra. Both produce identical output
 - **Git:** A clean filter that stores each file in its author's language, and a pre-commit guard
@@ -187,10 +187,10 @@ See [libs/vs-code/README.md](libs/vs-code/README.md) for full documentation.
 
 ### Core Translation Engine
 
-- **39 Python Keywords:** Complete coverage of Python 3.10-3.14 keywords, including `match`/`case`, `except*`,
-  and `type`
-- **73 Built-ins:** Built-in functions, types, and constants
-- **70 Exception Classes:** Translated exception hierarchy
+- **40 Python Keywords:** Complete coverage of Python 3.10-3.15 keywords, including `match`/`case`, `except*`,
+  `type` and `lazy`
+- **76 Built-ins:** Built-in functions, types, and constants
+- **71 Exception Classes:** Translated exception hierarchy
 - **Two Translation Backends:** Token-based (pure stdlib, the default) and Tree-sitter (AST-based, behind the
   optional `treesitter` extra)
 - **Round-Trip:** On Python 3.12 and later, English → another language → English is byte-identical unless a
@@ -207,7 +207,7 @@ See [legesher-core](libs/core/README.md) for details.
 ### Language Pack System
 
 - **56 Languages:** Every language listed under Current Status, all at experimental status
-- **Version-Aware:** Automatically adapts to Python 3.10, 3.11, 3.12, 3.13, 3.14
+- **Version-Aware:** Automatically adapts to Python 3.10, 3.11, 3.12, 3.13, 3.14, 3.15
 - **Pack Inheritance:** Version files inherit from previous versions, minimizing duplication
 - **Translation API:** Optional multi-provider translation (Anthropic, Cohere Aya, DeepL, Google, LibreTranslate,
   and any OpenAI-compatible endpoint)
@@ -311,7 +311,7 @@ This lets the apps iterate without waiting on the foundation.
 - Supported: am, ar, bn, bs, ca, cs, cy, da, de, el, en, es, fa, fi, fr, ga, gd, gl, gu, he, hi, hr, hu, id, it, ja, kn,
   ko, lv, mk, ml, mn, ms, my, ne, nl, no, pl, pt, ro, ru, si, sr, su, sv, sw, te, th, tl, tr, uk, ur, uz, vi, xh, zh
 
-Each pack supports Python 3.10-3.14 with version-aware inheritance. All packs currently have **experimental** status,
+Each pack supports Python 3.10-3.15 with version-aware inheritance. All packs currently have **experimental** status,
 awaiting community review before moving up to **reviewed** and **official**.
 
 **For release documentation**, see [.github/RELEASE_CHECKLIST.md](.github/RELEASE_CHECKLIST.md).

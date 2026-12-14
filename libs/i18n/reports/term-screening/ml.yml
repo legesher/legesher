@@ -2,11 +2,18 @@ language: ml
 target: python
 screener: claude-fable-5 (linguist framing, CORE-1305/CORE-401)
 screened_at: "2026-08-04"
-coverage_digest: 5d2ef0070939bf58bb18aa7e179465ec7037a15cf58f263ca56312167a4dd14d
-terms_screened: 184
+coverage_digest: d5be630cbc4605dfa6c9abee935005564f76b7fb97235a03ff6afd0b3defcf41
+terms_screened: 189
 flags:
 - term: സ്വവർഗ്ഗം
   english: cls
   partition: implicit_params
   category: embarrassing_collision
   note: Literally "own class/kind", but in contemporary Malayalam the compound സ്വവർഗ്ഗ- is dominantly heard in സ്വവർഗ്ഗാനുരാഗം/സ്വവർഗ്ഗവിവാഹം (same-sex attraction/marriage), so a classroom would read the bare word as "same-sex" and snicker.
+incremental_screens:
+- screened_at: "2026-12-14"
+  screener: "claude-fable-5-2 (linguist framing, CORE-1305/CORE-401)"
+  terms_screened: 5
+  scope: "the five terms Python 3.15 added (CORE-2833)"
+  basis: "every other term is the surface the full screen covered, matched term for term to the pack at commit 81f5e978a5"
+  flags: []

@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-ga pack_version=0.0.3 python=3.14 code=ga bcp47=ga digest=2ea32efb731b -->
-# Irish (Gaeilge) · legesher-i18n-python-ga 0.0.3 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-ga pack_version=0.0.4 python=3.15 code=ga bcp47=ga digest=0e301addd1c0 -->
+# Irish (Gaeilge) · legesher-i18n-python-ga 0.0.4 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-ga-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Irish. This guide shows the Irish words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-ga` 0.0.3.
+> reserved words, as shipped in `legesher-i18n-python-ga` 0.0.4.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/ga/ga-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Irish |
 | **Native Name** | Gaeilge |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-ga` 0.0.3 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-ga` 0.0.4 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `gle` |
 | **BCP 47 Tag** | `ga` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Irish (39 terms).
+These are Python's reserved words translated to Irish (40 terms).
 
-| Key | English | Irish · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Irish · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `agus` | 3.10+ | | |
 | `keywords.as` | `as` | `mar` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Irish (39 terms).
 | `keywords.in` | `in` | `i` | 3.10+ | | |
 | `keywords.is` | `is` | `is_ea` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `lambda` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `iarchurtha` | 3.15+ | | |
 | `keywords.match` | `match` | `meaitseáil` | 3.10+ | | |
 | `keywords.None` | `None` | `Faic` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `neamháitiúil` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Irish (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Irish (73 terms).
+Python's built-in functions and types in Irish (76 terms).
 
-| Key | English | Irish · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Irish · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__iompórtáil__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__iompórtáiliarchurtha__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `dearbhluach` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `neamhshathaire` | 3.10+ | | |
 | `builtins.all` | `all` | `gach` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Irish (73 terms).
 | `builtins.filter` | `filter` | `scagaire` | 3.10+ | | |
 | `builtins.float` | `float` | `snámhphointe` | 3.10+ | | |
 | `builtins.format` | `format` | `formáidigh` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `foclóirreoite` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `tacarreoite` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `faightréith` | 3.10+ | | |
 | `builtins.globals` | `globals` | `domhandaigh` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Irish (73 terms).
 | `builtins.repr` | `repr` | `ionadaíocht` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `aisiompaithe` | 3.10+ | | |
 | `builtins.round` | `round` | `cruinniú` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `fairtheoir` | 3.15+ | | |
 | `builtins.set` | `set` | `tacar` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `socraitréith` | 3.10+ | | |
 | `builtins.slice` | `slice` | `slisne` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Irish (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Irish · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Irish · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `EarráidUimhríochta` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `EarráidDearbhaithe` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `EarráidSnámhphointe` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `RabhadhTodhchaí` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `GineadóirScoir` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `EarráidIompórtálaCiorclaí` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `EarráidIompórtála` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `RabhadhIompórtála` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `EarráidEangaithe` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Irish · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Irish · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `féinaicme` | 3.10+ | | |
 | `implicit_params.self` | `self` | `féin` | 3.10+ | | |
@@ -321,9 +326,9 @@ má __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Irish pack for Python 3.14
+# Load the Irish pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("ga", "python", "3.14")
+pack = loader.load("ga", "python", "3.15")
 
 # Translate code
 from legesher import translate

@@ -17,6 +17,7 @@ Python code in Malay.
 - Python 3.12
 - Python 3.13
 - Python 3.14
+- Python 3.15
 
 ## Installation
 
@@ -49,9 +50,9 @@ print(pack.keywords["return"])
 
 This pack provides translations for:
 
-- **Keywords**: 39 Python keywords
-- **Built-ins**: 73 built-in functions and types
-- **Exceptions**: 70 exception classes
+- **Keywords**: 40 Python keywords
+- **Built-ins**: 76 built-in functions and types
+- **Exceptions**: 71 exception classes
 
 ## Version Inheritance
 
@@ -61,7 +62,9 @@ Language packs use inheritance to minimize duplication:
 - `3.11.yml` - Extends 3.10, adds new keywords (e.g., `except*`)
 - `3.12.yml` - Extends 3.11, adds `type` keyword
 - `3.13.yml` - Extends 3.12 (no new keywords)
-- `3.14.yml` - Extends 3.13 (Python 3.14 in development)
+- `3.14.yml` - Extends 3.13 (no new terms)
+- `3.15.yml` - Extends 3.14, adds `lazy`, `frozendict`, `sentinel`, `__lazy_import__` and
+  `ImportCycleError`
 
 ## Contributing
 

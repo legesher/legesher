@@ -9,7 +9,7 @@ exceptions:
   baseexceptiongroup: asosiy_istisno_guruhi
 metadata:
   python_version_min: '3.11'
-  python_version_max: '3.14'
+  python_version_max: '3.15'
   compatibility_tested:
   - '3.11'
   last_updated: '2026-03-15'

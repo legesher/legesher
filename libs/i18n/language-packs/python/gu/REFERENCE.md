@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-gu pack_version=0.0.3 python=3.14 code=gu bcp47=gu digest=f0b444cf6bff -->
-# Gujarati (ગુજરાતી) · legesher-i18n-python-gu 0.0.3 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-gu pack_version=0.0.4 python=3.15 code=gu bcp47=gu digest=7ba432b3640f -->
+# Gujarati (ગુજરાતી) · legesher-i18n-python-gu 0.0.4 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-gu-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Gujarati-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Gujarati. This guide shows the Gujarati words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-gu` 0.0.3.
+> reserved words, as shipped in `legesher-i18n-python-gu` 0.0.4.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/gu/gu-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Gujarati |
 | **Native Name** | ગુજરાતી |
 | **Script** | Gujarati |
-| **Pack** | `legesher-i18n-python-gu` 0.0.3 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-gu` 0.0.4 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `guj` |
 | **BCP 47 Tag** | `gu` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Gujarati (39 terms).
+These are Python's reserved words translated to Gujarati (40 terms).
 
-| Key | English | Gujarati · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Gujarati · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `અને` | 3.10+ | | |
 | `keywords.as` | `as` | `તરીકે` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Gujarati (39 terms).
 | `keywords.in` | `in` | `માં` | 3.10+ | | |
 | `keywords.is` | `is` | `છે` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `લેમ્બડા` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `મુલતવી` | 3.15+ | | |
 | `keywords.match` | `match` | `મેળ` | 3.10+ | | |
 | `keywords.None` | `None` | `કંઈનહીં` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `બિનસ્થાનિક` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Gujarati (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Gujarati (73 terms).
+Python's built-in functions and types in Gujarati (76 terms).
 
-| Key | English | Gujarati · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Gujarati · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__આયાત__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__મુલતવીઆયાત__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `નિરપેક્ષ` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `અસમપુનરાવર્તક` | 3.10+ | | |
 | `builtins.all` | `all` | `બધા` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Gujarati (73 terms).
 | `builtins.filter` | `filter` | `ગાળણ` | 3.10+ | | |
 | `builtins.float` | `float` | `દશાંશ` | 3.10+ | | |
 | `builtins.format` | `format` | `ફોર્મેટ` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `સ્થિરશબ્દકોશ` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `સ્થિરસમૂહ` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `લક્ષણમેળવો` | 3.10+ | | |
 | `builtins.globals` | `globals` | `વૈશ્વિકચલો` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Gujarati (73 terms).
 | `builtins.repr` | `repr` | `પ્રતિનિધિ` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `ઉલ્ટું` | 3.10+ | | |
 | `builtins.round` | `round` | `ગોળ` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `નિશાની` | 3.15+ | | |
 | `builtins.set` | `set` | `સમૂહ` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `લક્ષણસેટકરો` | 3.10+ | | |
 | `builtins.slice` | `slice` | `કાપ` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Gujarati (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Gujarati · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Gujarati · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `ગણિતભૂલ` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `ખાતરીભૂલ` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `દશાંશબિંદુભૂલ` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `ભવિષ્યસચેતવણી` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `જનરેટરબહાર` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `આયાતચક્રભૂલ` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `આયાતભૂલ` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `આયાતસચેતવણી` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `ઇન્ડેન્ટેશનભૂલ` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Gujarati · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Gujarati · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `સ્વવર્ગ` | 3.10+ | | |
 | `implicit_params.self` | `self` | `પોતે` | 3.10+ | | |
@@ -321,9 +326,9 @@ Here's an example showing Gujarati Python code with Legesher:
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Gujarati pack for Python 3.14
+# Load the Gujarati pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("gu", "python", "3.14")
+pack = loader.load("gu", "python", "3.15")
 
 # Translate code
 from legesher import translate

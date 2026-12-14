@@ -337,7 +337,7 @@ PACKS_COLUMNS: tuple[str, ...] = (
 #: Interpreter versions each locale ships a pack for. Mirrors
 #: ``verify_pack_regen.EXPECTED_VERSIONS``; the two must agree or the dataset
 #: would claim a matrix the regen gate does not certify.
-VERSIONS = ("3.10", "3.11", "3.12", "3.13", "3.14")
+VERSIONS = ("3.10", "3.11", "3.12", "3.13", "3.14", "3.15")
 
 #: Pack sections, in the order a reader meets them. ``members`` is deliberately
 #: absent: it is the MLCP partition for member-bearing targets such as

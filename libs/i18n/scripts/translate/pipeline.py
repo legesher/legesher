@@ -208,10 +208,10 @@ class PipelineStats:
 #:
 #: It decides WHAT a default run translates, and so what it costs. It moves
 #: only in the change that ships the next pack file, never as a side effect of
-#: registering a release in the term inventory. Python 3.14 added no term, so
-#: the list at 3.13 is also the list of the newest file the packs ship. It is
-#: not the release a term is classified at (``python_term_category``).
-DEFAULT_RUN_PYTHON_VERSION = "3.13"
+#: registering a release in the term inventory. It is the release of the
+#: newest file the packs ship, and not the release a term is classified at
+#: (``python_term_category``).
+DEFAULT_RUN_PYTHON_VERSION = "3.15"
 
 
 def python_term_category(term: str) -> str:

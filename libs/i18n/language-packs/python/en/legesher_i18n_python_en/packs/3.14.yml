@@ -10,7 +10,7 @@ keywords: {}  # No new keywords in Python 3.14
 
 metadata:
   python_version_min: '3.14'
-  python_version_max: '3.14'
+  python_version_max: '3.15'
   compatibility_tested:
   - '3.14'
   last_updated: '2025-11-23'

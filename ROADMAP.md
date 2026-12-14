@@ -21,7 +21,7 @@ Shipped and working now:
 - **Two translation engines.** A token-based translator and a tree-sitter, grammar-aware
   translator, with bidirectional translation between a pack language and Python's own vocabulary,
   and source mapping.
-- **56 Python language packs**, covering Python 3.10 through 3.14. All 56 are available today,
+- **56 Python language packs**, covering Python 3.10 through 3.15. All 56 are available today,
   with community validation in progress.
 - **A concept-centric translations database.** Every translation offered for every term is
   collected as an option with provenance (who or what proposed it, how, when); packs are exports

@@ -2,11 +2,18 @@ language: fi
 target: python
 screener: claude-fable-5 (linguist framing, CORE-1305/CORE-401)
 screened_at: "2026-08-10"
-coverage_digest: fe572df002c7b41434ff37706c452c79662e3295f2907f3cedcf8e9a09bb0b9d
-terms_screened: 184
+coverage_digest: e7b83ec3314a5d0047b3d9c165a0159045fa739f10876699468803391b6e16c6
+terms_screened: 189
 flags:
 - term: pärinnaita
   english: format
   partition: builtins
   category: profanity
   note: "\"pärinnaita\" ends in a form readable as the vulgar verb \"naida\"; the coinage is gibberish, so the crude parse is the one a Finnish speaker reaches for — torn, flagging for native review."
+incremental_screens:
+- screened_at: "2026-12-14"
+  screener: "claude-fable-5-2 (linguist framing, CORE-1305/CORE-401)"
+  terms_screened: 5
+  scope: "the five terms Python 3.15 added (CORE-2833)"
+  basis: "every other term is the surface the full screen covered, matched term for term to the pack at commit 81f5e978a5"
+  flags: []

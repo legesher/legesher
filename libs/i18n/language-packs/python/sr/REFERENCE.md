@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-sr pack_version=0.0.3 python=3.14 code=sr bcp47=sr-Cyrl digest=52fab6e4eaa4 -->
-# Serbian (Српски) · legesher-i18n-python-sr 0.0.3 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-sr pack_version=0.0.4 python=3.15 code=sr bcp47=sr-Cyrl digest=1198e3d565f1 -->
+# Serbian (Српски) · legesher-i18n-python-sr 0.0.4 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-sr-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Cyrillic-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Serbian. This guide shows the Serbian words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-sr` 0.0.3.
+> reserved words, as shipped in `legesher-i18n-python-sr` 0.0.4.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/sr-Cyrl/sr-Cyrl-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Serbian |
 | **Native Name** | Српски |
 | **Script** | Cyrillic |
-| **Pack** | `legesher-i18n-python-sr` 0.0.3 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-sr` 0.0.4 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `srp` |
 | **BCP 47 Tag** | `sr-Cyrl` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Serbian (39 terms).
+These are Python's reserved words translated to Serbian (40 terms).
 
-| Key | English | Serbian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Serbian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `и` | 3.10+ | | |
 | `keywords.as` | `as` | `као` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Serbian (39 terms).
 | `keywords.in` | `in` | `у` | 3.10+ | | |
 | `keywords.is` | `is` | `јесте` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `ламбда` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `лењо` | 3.15+ | | |
 | `keywords.match` | `match` | `поклапање` | 3.10+ | | |
 | `keywords.None` | `None` | `Ништа` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `нелокално` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Serbian (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Serbian (73 terms).
+Python's built-in functions and types in Serbian (76 terms).
 
-| Key | English | Serbian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Serbian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__увоз__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__лењиУвоз__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `апсолутно` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `аитератор` | 3.10+ | | |
 | `builtins.all` | `all` | `све` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Serbian (73 terms).
 | `builtins.filter` | `filter` | `филтрирај` | 3.10+ | | |
 | `builtins.float` | `float` | `децимални` | 3.10+ | | |
 | `builtins.format` | `format` | `форматирај` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `замрзнутРечник` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `замрзнутСкуп` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `узмиАтрибут` | 3.10+ | | |
 | `builtins.globals` | `globals` | `глобалне` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Serbian (73 terms).
 | `builtins.repr` | `repr` | `репрезентација` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `обрнуто` | 3.10+ | | |
 | `builtins.round` | `round` | `заокружи` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `граничник` | 3.15+ | | |
 | `builtins.set` | `set` | `скуп` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `поставиАтрибут` | 3.10+ | | |
 | `builtins.slice` | `slice` | `исечак` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Serbian (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Serbian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Serbian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `АритметичкаГрешка` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `ГрешкаТврђења` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `ГрешкаПокретногЗареза` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `УпозорењеБудућности` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `ИзлазГенератора` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `ГрешкаКружногУвоза` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `ГрешкаУвоза` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `УпозорењеУвоза` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `ГрешкаУвлачења` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Serbian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Serbian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `самакласа` | 3.10+ | | |
 | `implicit_params.self` | `self` | `себе` | 3.10+ | | |
@@ -321,9 +326,9 @@ Here's an example showing Serbian Python code with Legesher:
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Serbian pack for Python 3.14
+# Load the Serbian pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("sr", "python", "3.14")
+pack = loader.load("sr", "python", "3.15")
 
 # Translate code
 from legesher import translate

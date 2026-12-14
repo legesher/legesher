@@ -2,6 +2,13 @@ language: hu
 target: python
 screener: claude-fable-5 (linguist framing, CORE-1305/CORE-401)
 screened_at: "2026-08-04"
-coverage_digest: 4a08596f2603c733b0e306583b2a69211094cfa5898652b5e2d6be6e671792db
-terms_screened: 184
+coverage_digest: 602bd2976abb29d12304d75c2fbc837eb8abbf0849fcef6cf72268366ed86de2
+terms_screened: 189
 flags: []
+incremental_screens:
+- screened_at: "2026-12-14"
+  screener: "claude-fable-5-2 (linguist framing, CORE-1305/CORE-401)"
+  terms_screened: 6
+  scope: "the five terms Python 3.15 added and 1 word changed since the full screen (CORE-2833)"
+  basis: "every other term is the surface the full screen covered, matched term for term to the pack at commit 94910faf3e"
+  flags: []
