@@ -63,6 +63,27 @@ OUT_OF_SCOPE: tuple[tuple[str, str], ...] = (
     (r"\.github/SECURITY\.md", "a community or policy page, for everyone"),
 )
 
+#: Each section whose reader differs from its document's: ``(document, heading):
+#: audience``. A section line found in a document but not listed here fails, and
+#: so does an entry whose section no longer carries that line, so no edit drops a
+#: section's line without saying so.
+SECTION_LINES: dict[tuple[str, str], str] = {
+    ("install/README.md", "Changing a pinned version"): "Maintainers",
+    ("libs/core/README.md", "Testing"): "Contributors",
+    ("libs/core/docs/repo-attribution.md", "For client authors"): "Contributors",
+    ("libs/i18n/README.md", "Development"): "Contributors",
+    ("libs/i18n/context/python/README.md", "Contributing"): "Contributors",
+    ("libs/i18n/docs/README.md", "For contributors"): "Contributors",
+    ("libs/i18n/docs/pack-maturity-ladder.md", "Open: what promotes a pack"): "Maintainers",
+    ("libs/i18n/docs/pack-maturity-ladder.md", "A naming inconsistency to resolve"): "Maintainers",
+    ("libs/language-server/README.md", "Development"): "Contributors",
+    ("libs/legesher/README.md", "Development"): "Contributors",
+    ("libs/mcp/README.md", "Development"): "Contributors",
+    ("libs/mcp/README.md", "Listings"): "Maintainers",
+    ("libs/packs/README.md", "Building"): "Contributors",
+    ("libs/packs/README.md", "Releasing"): "Maintainers",
+}
+
 TITLE = re.compile(r" {0,3}#[ \t]+\S")
 HEADING = re.compile(r" {0,3}#{1,6}(?:[ \t]|$)")
 FENCE = re.compile(r"([ \t]*)(`{3,}|~{3,})")
@@ -206,6 +227,22 @@ def audience_problems(text: str, lines: frozenset[str]) -> list[str]:
         if line.strip():
             previous = line
     return problems
+
+
+def section_lines(text: str) -> dict[str, str]:
+    """``{heading: line}`` for each section, not the title, whose first line states an audience."""
+    content = content_lines(text)
+    title = next((i for i, (_, line) in enumerate(content) if TITLE.match(line)), None)
+    found: dict[str, str] = {}
+    previous = None
+    for index, (_, line) in enumerate(content):
+        if LABEL_LIKE.match(line) and previous is not None and previous != title:
+            heading = content[previous][1]
+            if HEADING.match(heading):
+                found[heading.strip().lstrip("#").strip()] = line.rstrip()
+        if line.strip():
+            previous = index
+    return found
 
 
 def parse_vocabulary(text: str) -> dict[str, str]:
@@ -396,6 +433,14 @@ def test_a_title_after_a_tab_or_an_indent_is_found(title: str) -> None:
     assert audience_problems(doc, LINES) == []
 
 
+def test_section_lines_names_each_section_line_and_not_the_title() -> None:
+    doc = (
+        "# Title\n\n> **Audience:** Readers, who read.\n\n## Use\n\nText.\n\n"
+        "## Build\n\n> **Audience:** Writers, who write.\n\n```\n## Fenced\n\n> **Audience:** x\n```\n"
+    )
+    assert section_lines(doc) == {"Build": "> **Audience:** Writers, who write."}
+
+
 TABLE = "| Audience | The line |\n| --- | --- |\n"
 
 
@@ -455,4 +500,32 @@ def test_document_names_its_audience(doc: str) -> None:
         + "\n  ".join(problems)
         + f"\n  The lines are in {VOCABULARY_FILE}, '{VOCABULARY_HEADING}'."
         + ("\n  If this is a translation brief, list it in the folder's index.json instead." if beside_index else "")
+    )
+
+
+@pytest.mark.parametrize(("doc", "heading"), sorted(SECTION_LINES), ids=[f"{d}#{h}" for d, h in sorted(SECTION_LINES)])
+def test_each_listed_section_keeps_its_line(doc: str, heading: str) -> None:
+    audience = SECTION_LINES[(doc, heading)]
+    assert doc in IN_SCOPE, f"SECTION_LINES lists {doc}, which is not a tracked document in scope"
+    expected = vocabulary()[audience]
+    found = section_lines((REPO / doc).read_text(encoding="utf-8")).get(heading)
+    assert found == expected, (
+        f"{doc}: the section '{heading}' should open with the {audience} line"
+        f" ({'it has ' + repr(found) if found else 'it has none, or the heading changed'})."
+        " If the section's reader changed on purpose, change its SECTION_LINES entry in this file."
+    )
+
+
+def test_every_section_line_is_listed() -> None:
+    audiences = {line: audience for audience, line in vocabulary().items()}
+    unlisted = [
+        f"{doc}: '{heading}' ({audiences.get(line, line)})"
+        for doc in IN_SCOPE
+        if (REPO / doc).is_file()
+        for heading, line in section_lines((REPO / doc).read_text(encoding="utf-8")).items()
+        if SECTION_LINES.get((doc, heading)) != audiences.get(line)
+    ]
+    assert not unlisted, (
+        "section audience lines missing from SECTION_LINES in this file (add each with its audience):\n  "
+        + "\n  ".join(unlisted)
     )

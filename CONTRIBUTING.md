@@ -232,8 +232,9 @@ three audiences, and each has one fixed line:
 | Maintainers | `> **Audience:** Maintainers, who run releases, regenerate packs and write to the translations database.` |
 
 A document takes the line of its main reader. A section written for a different reader takes that reader's line,
-directly under the section's heading, as the Development section of a package README does. Leave a blank line after
-the line, or a bare `>` line if the quote goes on. Pages for contributors and maintainers may cite work-tracker ids
+directly under the section's heading, as the Development section of a package README does, and is listed in
+`SECTION_LINES` in `scripts/tests/test_doc_audience.py`. Leave a blank line after the line, or a bare `>` line if the
+quote goes on. Pages for contributors and maintainers may cite work-tracker ids
 that a reader outside the team cannot look up.
 
 Some files carry no line: files written for coding agents (`CLAUDE.md`, the agents in `.claude/agents/`, the MCP
