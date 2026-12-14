@@ -146,7 +146,7 @@ def test_payload_reports_runs_only_for_current_languages():
     every = {lang: {"3.12": "match", "3.13": "match"} for lang in variants}
     record = _record_for(variants, {**every, "si": {"3.12": "match", "3.13": "error"}})
     assert runs_on(record, "si") == ["3.12"] and runs_on(record, "xx") == []
-    payload = story_payload(story, variants, record)["reproduction"]
+    payload = story_payload(story, variants, record, record["python"])["reproduction"]
     assert payload["legesher"] == "0.25.1" and payload["checked"] == "2026-11-17"
     assert payload["current"] is True and payload["unchecked"] == []
     assert payload["runs_on"]["si"] == ["3.12"]
@@ -168,7 +168,39 @@ def test_a_changed_language_is_unchecked_and_the_rest_stay_current():
     )
     record["digests"]["ar"] = "0" * 64
     del record["digests"]["si"], record["results"]["si"]  # a language added since
-    payload = story_payload(story, variants, record)["reproduction"]
+    payload = story_payload(story, variants, record, record["python"])["reproduction"]
     assert payload["current"] is False and payload["unchecked"] == ["ar", "si"]
     assert "ar" not in payload["runs_on"] and "si" not in payload["runs_on"]
     assert payload["runs_on"]["es"] == ["3.12", "3.13"]
+
+
+def test_payload_lists_only_pythons_that_were_run_and_are_still_supported():
+    """A Python tier added since the run has no result to show, and one dropped
+    since is no longer supported: the page claims neither, and the record is not
+    current until the next run."""
+    from generate_snippets import load_packs
+    from stories import load_story, runs_on, story_payload, story_variants
+
+    story = load_story(FIXTURES / "ok-playground")
+    variants = story_variants(story, load_packs())
+    every = {lang: {"3.12": "match", "3.13": "match"} for lang in variants}
+    record = _record_for(variants, {**every, "si": {"3.12": "match", "3.13": "error"}})
+
+    added = story_payload(story, variants, record, ["3.12", "3.13", "3.15"])
+    added = added["reproduction"]
+    assert added["current"] is False and added["unchecked"] == []
+    assert added["runs_on"]["ar"] == ["3.12", "3.13"]
+    assert not [lang for lang, on in added["runs_on"].items() if "3.15" in on]
+
+    dropped = story_payload(story, variants, record, ["3.13"])["reproduction"]
+    assert dropped["current"] is False and dropped["unchecked"] == []
+    assert dropped["runs_on"]["ar"] == ["3.13"] and dropped["runs_on"]["si"] == []
+    assert not [lang for lang, on in dropped["runs_on"].items() if "3.12" in on]
+
+    # The record's order is kept, whatever order the supported list is in, and a
+    # record of the same Pythons in another order is still current.
+    record["python"] = ["3.13", "3.12"]
+    assert runs_on(record, "ar", ["3.12", "3.13", "3.15"]) == ["3.13", "3.12"]
+    assert runs_on(record, "ar") == ["3.13", "3.12"]
+    reordered = story_payload(story, variants, record, ["3.12", "3.13"])
+    assert reordered["reproduction"]["current"] is True

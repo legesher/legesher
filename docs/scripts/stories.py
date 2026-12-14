@@ -425,12 +425,43 @@ def language_digests(variants: dict[str, Variant]) -> dict[str, str]:
 
 
 RECORD_FILE = "reproduced.json"
+EN_PACKS = (
+    REPO_ROOT / "libs/i18n/language-packs/python/en/legesher_i18n_python_en/packs"
+)
 
 
-def runs_on(record: dict, lang: str) -> list[str]:
-    """The Python versions on which lang's copied code printed its expected output."""
+def supported_pythons(repo_root: Path = REPO_ROOT) -> list[str]:
+    """The Python versions Legesher's packs cover: the tiers of the English pack."""
+    packs = repo_root / EN_PACKS.relative_to(REPO_ROOT)
+    return sorted(
+        (p.stem for p in packs.glob("*.yml")),
+        key=lambda v: tuple(int(x) for x in v.split(".")),
+    )
+
+
+def runs_on(record: dict, lang: str, supported: list[str] | None = None) -> list[str]:
+    """The Python versions on which lang's copied code printed its expected output,
+    in the record's order; given supported, only those among them."""
     results = record["results"].get(lang, {})
-    return [python for python in record["python"] if results.get(python) == "match"]
+    return [
+        python
+        for python in record["python"]
+        if results.get(python) == "match" and (supported is None or python in supported)
+    ]
+
+
+def _release(python: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in python.split("."))
+
+
+def unchecked_pythons(record: dict, supported: list[str]) -> list[str]:
+    """Supported Pythons newer than every Python the record was run on: pack tiers
+    added since the run. An older Python missing from the record is a gap in the
+    run, not a new tier, and is not listed; a record run on no Python lists none."""
+    if not record["python"]:
+        return []
+    newest = max(_release(python) for python in record["python"])
+    return [python for python in supported if _release(python) > newest]
 
 
 def unchecked_languages(record: dict, variants: dict[str, Variant]) -> list[str]:
@@ -452,21 +483,29 @@ def read_record(story: Story) -> dict | None:
 
 
 def story_payload(
-    story: Story, variants: dict[str, Variant], record: dict | None
+    story: Story,
+    variants: dict[str, Variant],
+    record: dict | None,
+    supported: list[str] | None = None,
 ) -> dict:
-    """The JSON the What's New page reads for one story."""
+    """The JSON the What's New page reads for one story. supported is the Pythons
+    Legesher supports now; by default, supported_pythons()."""
     reproduction = None
     if record is not None:
+        if supported is None:
+            supported = supported_pythons()
         unchecked = unchecked_languages(record, variants)
         reproduction = {
             "legesher": record["legesher"],
             "checked": record["checked"],
-            "current": not unchecked,
+            # Current while the run saw every language's text and exactly the
+            # supported Pythons.
+            "current": not unchecked and set(record["python"]) == set(supported),
             "unchecked": unchecked,
-            # Only languages whose current copy text was run: the page claims
-            # nothing for the rest.
+            # Only languages whose current copy text was run, on Pythons that were
+            # run and are still supported: the page claims nothing for the rest.
             "runs_on": {
-                lang: runs_on(record, lang)
+                lang: runs_on(record, lang, supported)
                 for lang in record["results"]
                 if lang in variants and lang not in unchecked
             },
