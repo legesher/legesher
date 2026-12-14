@@ -55,6 +55,7 @@ from tests.review_fixtures import (
     PR_AUTHOR,
     PR_URL,
     REGISTRY,
+    ROOT,
     answer,
     bcp47,
     concept_slug,
@@ -1186,6 +1187,169 @@ def test_a_flag_reason_from_a_hashtag_reaches_option_flags(
         "SELECT o.surface_form, a.kind FROM option_annotations a"
         " JOIN options o ON o.uid = a.option_uid"
     ).fetchall() == [(current, "transliteration")]
+
+
+# --- #harmful: a flag reason only, on a flag row only -------------------------------------
+
+
+def test_harmful_gives_a_reason_the_schema_and_the_bundle_accept() -> None:
+    """``#harmful`` is a flag reason, never a descriptor, with a meaning for the template."""
+    from legesher_i18n.intake.review_parser import (
+        FLAG_HASHTAG_MEANINGS,
+        FLAG_HASHTAGS,
+    )
+
+    assert FLAG_HASHTAGS["harmful"] == "offensive"
+    assert set(FLAG_HASHTAGS).isdisjoint(DESCRIPTORS)
+    assert list(FLAG_HASHTAG_MEANINGS) == list(FLAG_HASHTAGS)
+    assert all(meaning.strip() for meaning in FLAG_HASHTAG_MEANINGS.values())
+    schema = json.loads(
+        (ROOT / "libs/i18n/legesher_i18n/intake/bundle_schema.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    reasons = json.dumps(schema)
+    sql = (ROOT / "libs/i18n/legesher_i18n/db/schema_v2.sql").read_text(
+        encoding="utf-8"
+    )
+    for reason in FLAG_HASHTAGS.values():
+        assert f'"{reason}"' in reasons and f"'{reason}'" in sql
+
+
+@pytest.mark.parametrize("code", MARK_CODES)
+def test_harmful_alone_flags_the_word_as_offensive_and_describes_nothing(
+    code: str, db: Path, conn: sqlite3.Connection
+) -> None:
+    add_option(conn, code, "keywords.if")
+    template = reference_text(code)
+    current = unicodedata.normalize("NFC", current_word(template, "keywords.if"))
+    comments = f"#harmful: {current} is a slur in one region"
+    parsed = parse(
+        answer(template, {"keywords.if": (tag("flag"), "", comments)}), code, conn
+    )
+    (flag,) = response_for(parsed.bundle, "keywords.if")["flags"]
+    assert (flag["reason"], flag["comment"]) == ("offensive", comments)
+    assert flag.get("annotations", []) == []
+    assert not any("#harmful" in note for note in parsed.notes)
+    result = importer(db).import_bundle(parsed.bundle, parse_notes=parsed.notes)
+    assert result.status == "accepted", result.report
+    assert conn.execute(
+        "SELECT o.surface_form, f.reason FROM option_flags f"
+        " JOIN options o ON o.uid = f.option_uid"
+    ).fetchall() == [(current, "offensive")]
+    assert conn.execute("SELECT COUNT(*) FROM option_annotations").fetchone() == (0,)
+
+
+@pytest.mark.parametrize(
+    ("other", "dropped", "kind"),
+    [
+        ("#formal", "register_mismatch", "register_formal"),
+        ("#informal", "register_mismatch", "register_informal"),
+        ("#transliteration", "transliteration", "transliteration"),
+    ],
+)
+@pytest.mark.parametrize(
+    "harmful_first", [True, False], ids=["harmful-first", "harmful-last"]
+)
+def test_harmful_wins_over_another_reason_whatever_the_order(
+    other: str, dropped: str, kind: str, harmful_first: bool, conn: sqlite3.Connection
+) -> None:
+    add_option(conn, "ml", "keywords.if")
+    comments = f"#harmful and {other}" if harmful_first else f"{other} and #harmful"
+    parsed = parse(answer(ML, {"keywords.if": (tag("flag"), "", comments)}), "ml", conn)
+    (flag,) = response_for(parsed.bundle, "keywords.if")["flags"]
+    assert flag["reason"] == "offensive"
+    # The other hashtag still describes the flagged word.
+    assert flag["annotations"] == [kind]
+    (note,) = [n for n in parsed.notes if n.startswith("`keywords.if`: #harmful")]
+    assert "offensive" in note and dropped in note
+    assert not any("the flag names more than one reason" in n for n in parsed.notes)
+
+
+def test_harmful_names_every_reason_it_outranks(conn: sqlite3.Connection) -> None:
+    add_option(conn, "ml", "keywords.if")
+    comments = "#transliteration, #informal, and #harmful"
+    parsed = parse(answer(ML, {"keywords.if": (tag("flag"), "", comments)}), "ml", conn)
+    (flag,) = response_for(parsed.bundle, "keywords.if")["flags"]
+    assert flag["reason"] == "offensive"
+    (note,) = [n for n in parsed.notes if n.startswith("`keywords.if`: #harmful")]
+    assert "transliteration" in note and "register_mismatch" in note
+
+
+@pytest.mark.parametrize("code", MARK_CODES)
+def test_harmful_with_a_suggested_word_flags_the_current_word_only(
+    code: str, db: Path, conn: sqlite3.Connection
+) -> None:
+    add_option(conn, code, "keywords.if")
+    template = reference_text(code)
+    word = first_word(code)
+    parsed = parse(
+        answer(
+            template, {"keywords.if": (tag("flag"), f"`{word}`", "#harmful #loanword")}
+        ),
+        code,
+        conn,
+    )
+    response = response_for(parsed.bundle, "keywords.if")
+    (flag,) = response["flags"]
+    assert (flag["reason"], flag["annotations"]) == ("offensive", ["cognate_loanword"])
+    (endorsed,) = response["endorsements"]
+    assert (endorsed["surface_form"], endorsed["annotations"]) == (word, [])
+    assert importer(db).import_bundle(parsed.bundle).status == "accepted"
+    current = unicodedata.normalize("NFC", current_word(template, "keywords.if"))
+    assert conn.execute(
+        "SELECT o.surface_form, f.reason FROM option_flags f"
+        " JOIN options o ON o.uid = f.option_uid"
+    ).fetchall() == [(current, "offensive")]
+    assert conn.execute(
+        "SELECT o.surface_form, a.kind FROM option_annotations a"
+        " JOIN options o ON o.uid = a.option_uid"
+    ).fetchall() == [(current, "cognate_loanword")]
+
+
+HARMFUL_ELSEWHERE = {
+    "endorse": ("", "fine #harmful"),
+    "endorse + note": ("", "#harmful in one region"),
+    "prefer another": (f"`{FIRST_WORDS['Malayalam']}`", "the pack word is #harmful"),
+    "unsure": ("", "#harmful? I am not sure"),
+}
+
+
+@pytest.mark.parametrize("response", sorted(HARMFUL_ELSEWHERE))
+def test_harmful_on_any_other_row_fails_the_check_and_the_import(
+    response: str, conn: sqlite3.Connection
+) -> None:
+    add_option(conn, "ml", "keywords.if")
+    suggested, comments = HARMFUL_ELSEWHERE[response]
+    text = answer(ML, {"keywords.if": (tag(response), suggested, comments)})
+    said = problems(text)
+    assert "`keywords.if` (line" in said
+    assert "#harmful" in said and f"answer {RESPONSES['flag']}" in said
+    report = gate(text)
+    assert not report.passed
+    assert any(
+        finding.key == "keywords.if" or "`keywords.if`" in finding.detail
+        for finding in report.findings
+    )
+    with pytest.raises(ReviewFileRefused) as refused:
+        parse(text, "ml", conn)
+    assert any("#harmful" in p for p in refused.value.problems)
+
+
+def test_harmful_in_a_format_1_file_is_only_text(conn: sqlite3.Connection) -> None:
+    add_option(conn, "ml", "keywords.if")
+    template = template_text("ml")
+    text = fill(template, {"keywords.if": ("", "#harmful word")})
+    parsed = parse(text, "ml", conn, template=template)
+    response = response_for(parsed.bundle, "keywords.if")
+    assert response.get("flags", []) == []
+    assert response["commentary"] == [{"topic": "general", "body": "#harmful word"}]
+
+
+def test_flags_stay_out_of_the_published_corpus() -> None:
+    from scripts.export_corpus import NEVER_EXPORT
+
+    assert "option_flags" in NEVER_EXPORT
 
 
 # --- on a flag row, hashtags describe the flagged word only -------------------------------

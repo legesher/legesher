@@ -51,11 +51,12 @@ Describe a word with hashtags in `Comments`:
 | `#region` | Used in one region or dialect, not everywhere the language is spoken. |
 | `#formal` | Formal register, the language of textbooks and official writing. |
 | `#informal` | Everyday, casual register. |
+| `#harmful` | Offensive or harmful. Use it with 🔴 only. |
 
 A hashtag describes the word in `Suggested` when the row has one, and otherwise the word already in
 the pack. On a 🔴 row, hashtags always describe the word already in the pack, even when `Suggested`
 has a word. They also give the flag its reason: `#formal` or `#informal` for the wrong register,
-`#transliteration` for a transliteration.
+`#transliteration` for a transliteration, `#harmful` for a harmful word.
 
 Leave the `Key`, `English`, `Finnish` and `Applies to` columns as they are. They show which version
 of the language pack you are comparing against. The full guide is

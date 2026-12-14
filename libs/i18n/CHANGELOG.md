@@ -40,6 +40,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   reason as `register_mismatch` and `#transliteration` as `transliteration`
   (the first in `Comments` when both appear, with a note); otherwise the
   reason is `wrong_meaning`. [CORE-3137]
+- `#harmful` in a 🔴 row's Comments records the flag's reason as `offensive`,
+  the first time a review produces that reason. It is a flag reason only,
+  never a descriptor: nothing reaches `option_annotations` for it. It
+  outranks `#formal`, `#informal` and `#transliteration` wherever it stands,
+  with a note naming the reason it outranked, so a harmful word in a shipped
+  pack can always be found; descriptor hashtags on the same row still
+  describe the flagged word. On any other row `#harmful` fails the check and
+  the import for that row, naming it and saying to answer 🔴. The template's
+  hashtag table lists it last (`FLAG_HASHTAG_MEANINGS`, beside
+  `DESCRIPTOR_MEANINGS`). [CORE-3137]
 - A format 2 review file is named
   `reviews/<tag>/<tag>-v<pack-version>-<github-username>.md`, the version
   being the template's `pack_version` pin (`REVIEW_FILE_VERSION_PREFIX` holds

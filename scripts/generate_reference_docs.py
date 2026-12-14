@@ -107,6 +107,8 @@ from urllib.parse import quote
 from legesher_i18n.intake.review_parser import (
     DESCRIPTOR_MEANINGS,
     DESCRIPTORS,
+    FLAG_HASHTAG_MEANINGS,
+    FLAG_HASHTAGS,
     RESPONSES,
     UNANSWERED,
 )
@@ -1973,6 +1975,8 @@ def _guidance(view: PackView) -> str:
             "| Hashtag | What it says about the word |",
             "| --- | --- |",
             *(f"| `#{name}` | {DESCRIPTOR_MEANINGS[name]} |" for name in DESCRIPTORS),
+            # Then the hashtags that only give a flag its reason (#harmful).
+            *(f"| `#{name}` | {FLAG_HASHTAG_MEANINGS[name]} |" for name in FLAG_HASHTAGS),
         ]
     )
     words = _wrap(
@@ -1994,7 +1998,7 @@ def _guidance(view: PackView) -> str:
             "hashtags always describe the word already in the pack, even when "
             "`Suggested` has a word. They also give the flag its reason: `#formal` or "
             "`#informal` for the wrong register, `#transliteration` for a "
-            "transliteration."
+            "transliteration, `#harmful` for a harmful word."
         )
     )
     columns = _wrap(

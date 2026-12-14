@@ -924,6 +924,7 @@ def test_regenerate_hook_fires_on_every_template_input(path: str) -> None:
 from legesher_i18n.db.schema_v2 import apply_schema_v2  # noqa: E402
 from legesher_i18n.intake.review_parser import (  # noqa: E402
     DESCRIPTOR_MEANINGS,
+    FLAG_HASHTAG_MEANINGS,
     DESCRIPTORS,
     RESPONSES,
     UNANSWERED,
@@ -1152,11 +1153,18 @@ def test_the_hashtag_table_lists_every_descriptor_with_its_meaning(
     lines = templates[code].splitlines()
     start = lines.index("| Hashtag | What it says about the word |")
     assert lines[start + 1] == "| --- | --- |"
-    rows = lines[start + 2 : start + 2 + len(DESCRIPTORS)]
-    assert rows == [
-        f"| `#{name}` | {DESCRIPTOR_MEANINGS[name]} |" for name in DESCRIPTORS
-    ]
-    assert not lines[start + 2 + len(DESCRIPTORS)].startswith("| ")
+    # The descriptors, then the hashtags that only give a flag its reason (#harmful).
+    meanings = {**DESCRIPTOR_MEANINGS, **FLAG_HASHTAG_MEANINGS}
+    rows = lines[start + 2 : start + 2 + len(meanings)]
+    assert rows == [f"| `#{name}` | {meaning} |" for name, meaning in meanings.items()]
+    assert rows[-1].startswith("| `#harmful` |")
+    assert not lines[start + 2 + len(meanings)].startswith("| ")
+    flat = " ".join(templates[code].split())
+    assert (
+        "They also give the flag its reason: `#formal` or `#informal` for the wrong "
+        "register, `#transliteration` for a transliteration, `#harmful` for a harmful "
+        "word." in flat
+    )
 
 
 # --- the template read back by the review parser (CORE-2508, CORE-3137) ----------------

@@ -69,10 +69,14 @@ in the comment text; an unknown one is only text, and the retired
 ``#register`` gets a note. Format 1 files are not read for hashtags.
 
 On a 🔴 row the hashtags in Comments also give the flag its reason:
-``#formal`` or ``#informal`` records ``register_mismatch``,
-``#transliteration`` records ``transliteration``, and with neither the reason
-is ``wrong_meaning``. When Comments name both reasons, the first in reading
-order is recorded and a note says so.
+``#harmful`` records ``offensive``, ``#formal`` or ``#informal`` records
+``register_mismatch``, ``#transliteration`` records ``transliteration``, and
+with none of them the reason is ``wrong_meaning``. ``#harmful`` always wins,
+wherever it stands, and a note names the reason it outranked; between the
+other two, the first in reading order is recorded and a note says so.
+``#harmful`` (:data:`FLAG_HASHTAGS`) is a flag reason only, never a
+descriptor: nothing reaches ``option_annotations`` for it, and on any row but
+🔴 it is refused by key, so a harmful report never passes as another answer.
 
 A 🟡 (endorse + note) row's endorsement carries ``limited`` (bundle 1.2), and
 the importer records it in ``endorsement_limits``, so endorsements given with
@@ -152,6 +156,8 @@ __all__ = [
     "ReviewRow",
     "DESCRIPTORS",
     "DESCRIPTOR_MEANINGS",
+    "FLAG_HASHTAGS",
+    "FLAG_HASHTAG_MEANINGS",
     "RESPONSES",
     "UNANSWERED",
     "check_submitter",
@@ -246,6 +252,16 @@ DESCRIPTOR_MEANINGS: dict[str, str] = {
     "region": "Used in one region or dialect, not everywhere the language is spoken.",
     "formal": "Formal register, the language of textbooks and official writing.",
     "informal": "Everyday, casual register.",
+}
+#: Format 2 hashtags that only give a 🔴 row's flag its reason
+#: (``option_flags.reason``), never a descriptor of a word: nothing reaches
+#: ``option_annotations`` for them, and on any other row they are refused. In
+#: template order, after :data:`DESCRIPTORS`.
+FLAG_HASHTAGS: dict[str, str] = {"harmful": "offensive"}
+#: What each flag-only hashtag says, for reviewers; the template's hashtag table
+#: lists these after :data:`DESCRIPTOR_MEANINGS`.
+FLAG_HASHTAG_MEANINGS: dict[str, str] = {
+    "harmful": f"Offensive or harmful. Use it with {RESPONSES['flag']} only.",
 }
 #: Hashtags no longer read, with what replaced them.
 _RETIRED_HASHTAGS = {"register": "#formal or #informal"}
@@ -523,15 +539,17 @@ def _verdict(suggested: str, comments: str) -> tuple[str, str | None]:
     return "comment", comments
 
 
-def _hashtags(comments: str) -> tuple[tuple[str, ...], list[str]]:
-    """``(annotation kinds, retired hashtags)`` named in a Comments cell, in order, once each.
+def _hashtags(comments: str) -> tuple[tuple[str, ...], list[str], list[str]]:
+    """``(annotation kinds, retired hashtags, flag-only hashtags)`` in a Comments cell.
 
-    Case aside, and NFKC first, so a full-width ``＃`` reads as ``#``. A
-    hashtag inside a longer word (``#regional``, ``#loanword-ish``) or an HTML
-    comment is not one. Unknown hashtags are left as comment text.
+    Each in order, once each. Case aside, and NFKC first, so a full-width
+    ``＃`` reads as ``#``. A hashtag inside a longer word (``#regional``,
+    ``#loanword-ish``) or an HTML comment is not one. Unknown hashtags are left
+    as comment text.
     """
     kinds: list[str] = []
     retired: list[str] = []
+    flag_only: list[str] = []
     text = unicodedata.normalize("NFKC", _HTML_COMMENT_RE.sub("", comments))
     for match in _HASHTAG_RE.finditer(text):
         name = match.group(1).casefold()
@@ -539,7 +557,9 @@ def _hashtags(comments: str) -> tuple[tuple[str, ...], list[str]]:
             kinds.append(DESCRIPTORS[name])
         elif name in _RETIRED_HASHTAGS and name not in retired:
             retired.append(name)
-    return tuple(kinds), retired
+        elif name in FLAG_HASHTAGS and name not in flag_only:
+            flag_only.append(name)
+    return tuple(kinds), retired, flag_only
 
 
 def _starts_with_tag(comments: str) -> bool:
@@ -568,7 +588,7 @@ def _descriptors_for(
     pack, and rides on that word's endorsement, so on an unsure row with no
     word in Suggested it stays in the comment and a note says so.
     """
-    kinds, retired = _hashtags(comments)
+    kinds, retired, _ = _hashtags(comments)
     for name in retired:
         notes.append(
             f"`{key}`: #{name} is no longer read; use {_RETIRED_HASHTAGS[name]}. "
@@ -600,13 +620,26 @@ def _descriptors_for(
 def _flag_reason(key: str, comments: str, notes: list[str]) -> str:
     """The reason a 🔴 row's flag records, from the hashtags in its Comments.
 
-    ``#formal`` or ``#informal`` names the wrong register, ``#transliteration``
-    a transliteration; none of them leaves :data:`_FLAG_REASON`. When the
-    Comments name both reasons, the first in reading order wins and a note
+    ``#harmful`` names an offensive word and wins wherever it stands, with a
+    note naming each reason it outranked: a harmful word in a shipped pack
+    must be findable, never filed under a register. Otherwise ``#formal`` or
+    ``#informal`` names the wrong register, ``#transliteration`` a
+    transliteration; none of them leaves :data:`_FLAG_REASON`. When the
+    Comments name both of those, the first in reading order wins and a note
     says so.
     """
-    kinds, _ = _hashtags(comments)
+    kinds, _, flag_only = _hashtags(comments)
     reasons = list(dict.fromkeys(_FLAG_REASONS[k] for k in kinds if k in _FLAG_REASONS))
+    if flag_only:
+        name = flag_only[0]
+        kept = FLAG_HASHTAGS[name]
+        outranked = [reason for reason in reasons if reason != kept]
+        if outranked:
+            notes.append(
+                f"`{key}`: #{name} records the flag as {kept}; "
+                f"{', '.join(outranked)} was not kept as its reason"
+            )
+        return kept
     if len(reasons) > 1:
         notes.append(
             f"`{key}`: the flag names more than one reason ({', '.join(reasons)}); "
@@ -719,6 +752,14 @@ def _format_2_problems(
             f"{sign} (unsure) needs the reason in Comments: what you would need to "
             "know to answer"
         )
+    if response != "flag" and comment is not None:
+        flag = RESPONSES["flag"]
+        problems += [
+            f"#{name} gives a flag its reason and goes on a {flag} (flag) row only; "
+            f"answer {flag} with the reason in Comments (a word in Suggested still "
+            f"counts on a {flag} row)"
+            for name in _hashtags(comment)[2]
+        ]
     if suggested and current is not None and _same_word(suggested, current):
         if response in ("prefer another", "flag"):
             problems.append(
