@@ -9,6 +9,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **legesher**: a project records the release of each language's pack its
+  code is written in, as `pack_versions` in `.legesher/config.yml`, written
+  by `legesher init`. **legesher-i18n**: a loaded pack carries that release as
+  `metadata.pack_version`, read from the pack's own `__init__.py`.
+
 ## [0.29.1] - 2026-12-13
 
 ### Changed

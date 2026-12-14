@@ -11,6 +11,10 @@ Commands:
     legesher config get <key>: Get a specific configuration value
     legesher config set <key> <value>: Set a configuration value
     legesher config set --global <key> <value>: Set a user-level value
+
+``pack_versions`` is per project: it names the release of each language's
+pack the project's code is written in (``pack_versions.sv = 0.0.5``), so it
+is read from the project config only and never set with --global.
 """
 
 import sys
@@ -20,10 +24,14 @@ import click
 import yaml
 
 from legesher.config import (
+    PROJECT_ONLY_SECTIONS,
     USER_ONLY_SECTIONS,
     dump_config,
     find_project_config,
+    is_user_config,
     merge_config_data,
+    pack_versions_section,
+    usable_pack_versions,
     read_config_file,
     user_config_path,
 )
@@ -133,6 +141,15 @@ def _usable(config_path: Path) -> dict:
             f"Cannot use {config_path}: {problem}. legesher run and the git "
             "filter leave this file out until it is fixed."
         )
+    if data and "pack_versions" in data and not is_user_config(config_path):
+        # Report the entries the runtime uses, and say which it does not. A
+        # user file's section is never read (``merge_config_data``).
+        entries, unused = usable_pack_versions(data["pack_versions"])
+        data = {**data, "pack_versions": entries}
+        if not entries:
+            data.pop("pack_versions")
+        if unused is not None:
+            click.echo(f"Note: {config_path}: pack_versions: {unused}", err=True)
     return data or {}
 
 
@@ -203,6 +220,31 @@ def _coerce_value(value: str):
         return int(value)
     except ValueError:
         pass
+    return value
+
+
+def _pack_version_entry(key: str, value: str) -> str:
+    """The release to set for a ``pack_versions.<code>`` key (CORE-1893).
+
+    Checked by ``pack_versions_section``, the rule every reader of the file
+    applies, so ``set`` never writes an entry that makes the file unusable.
+    A release number stays text through ``_coerce_value``; ``latest`` is not
+    one, since a project names the release it is written in.
+
+    Raises:
+        click.ClickException: For a key or value the config cannot hold.
+    """
+    parts = key.split(".")
+    if len(parts) != 2:
+        raise click.ClickException(
+            "Set one language's pack release at a time: "
+            "legesher config set pack_versions.<code> <release>, such as "
+            "legesher config set pack_versions.sv 0.0.5"
+        )
+    try:
+        pack_versions_section({parts[1]: value})
+    except ValueError as e:
+        raise click.ClickException(f"{e}.") from e
     return value
 
 
@@ -304,12 +346,37 @@ def config_set(key: str, value: str, use_global: bool):
             f"'{key}' is a per-user setting and is never read from a project "
             f"config. Use: legesher config set --global {key} {value}"
         )
+    if key.split(".", 1)[0] in PROJECT_ONLY_SECTIONS:
+        if use_global:
+            raise click.ClickException(
+                f"'{key}' names the release a project's code is written in and "
+                f"is never read from the user config. Set it in the project: "
+                f"legesher config set {key} {value}"
+            )
+        value = _pack_version_entry(key, value)
     if use_global:
         config_path = _user_config_path()
         data = _load_yaml_mapping(config_path) if config_path.exists() else {}
         config_path.parent.mkdir(exist_ok=True)
     else:
         data, config_path = _load_config()
+        # Writing the file back respells whatever YAML read as another type
+        # (an unquoted `no:` key becomes `false:`, a release `1.10` becomes
+        # `1.1`), losing what was meant. Only text survives as written, so
+        # refuse a section holding anything else, except the entry being
+        # set, which this command replaces.
+        section = data.get("pack_versions")
+        parts = key.split(".")
+        setting = parts[1] if len(parts) == 2 and parts[0] == "pack_versions" else None
+        if isinstance(section, dict) and any(
+            not isinstance(k, str) or (k != setting and not isinstance(v, str))
+            for k, v in section.items()
+        ):
+            unused = usable_pack_versions(section)[1]
+            raise click.ClickException(
+                f"pack_versions has entries that cannot be read: {unused}. "
+                "Fix them first, so none is rewritten."
+            )
     _set_nested(data, key, value)
     # LF on every platform, so the file is the same bytes everywhere.
     with open(config_path, "w", encoding="utf-8", newline="\n") as f:

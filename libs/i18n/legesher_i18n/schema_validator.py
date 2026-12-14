@@ -456,6 +456,12 @@ class LanguagePackMetadata(BaseModel):
             pack starts ``experimental``; native review promotes it to
             ``reviewed``; ratification promotes it to ``official``. Only
             ``official`` packs load without a warning in strict mode.
+        pack_version: The pack's release number (``0.0.5``), not the Python
+            grammar it targets (that is the pack's ``version``). Filled by
+            ``LanguagePackLoader.load`` from ``__version__`` in the pack's
+            own ``__init__.py``, in the directory its tables came from
+            (CORE-1893). A pack file never states it: one that does is
+            refused, so the release number has one source.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -468,6 +474,22 @@ class LanguagePackMetadata(BaseModel):
     author: str | None = None
     license: str | None = None
     review_status: Literal["experimental", "reviewed", "official"] = "experimental"
+    pack_version: str | None = None
+
+    @field_validator("pack_version", mode="before")
+    @classmethod
+    def _pack_version_is_not_stated(cls, value: object) -> object:
+        """Refuse a release number written into pack data (CORE-1893).
+
+        The loader sets the field on a loaded pack without validating it
+        again (``model_copy``), so this refuses only what pack data says.
+        Any value, ``null`` included, counts as stating it.
+        """
+        raise ValueError(
+            "metadata.pack_version must not be stated in a pack file: the "
+            "loader fills it from __version__ in the pack's __init__.py "
+            "(CORE-1893)"
+        )
 
     # CORE-1453: part of the "packs are data, not code" contract.
     @model_validator(mode="after")

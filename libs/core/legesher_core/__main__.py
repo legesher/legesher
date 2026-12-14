@@ -131,13 +131,12 @@ def _filter(
     except UnicodeDecodeError:
         return data
     try:
-        git_filter = GitFilter(
-            language=language or _get_language_from_config(),
-            python_version=python_version,
-        )
+        language = language or _get_language_from_config()
+        git_filter = GitFilter(language=language, python_version=python_version)
     except Exception as e:
         logger.error(f"Filter error: {e}")
         return data
+    _warn_on_pack_version_mismatch(language)
     if mode == "clean":
         result = git_filter.clean_text(text, path)
     else:
@@ -161,8 +160,9 @@ def _serve_process(
     reader = BatchStoredReader()
     git_filter = None
     try:
+        language = language or _get_language_from_config()
         git_filter = GitFilter(
-            language=language or _get_language_from_config(),
+            language=language,
             python_version=python_version,
             stored_reader=reader,
         )
@@ -170,6 +170,9 @@ def _serve_process(
         # The process still answers git, with an abort, so git keeps every
         # file unchanged instead of failing the command.
         logger.error(f"Filter error: {e}")
+    else:
+        # Once per process, so once per git command.
+        _warn_on_pack_version_mismatch(language)
     try:
         return FilterProcess(git_filter, smudge=keyword_smudge).serve(
             sys.stdin.buffer, sys.stdout.buffer, handshake=handshake
@@ -179,6 +182,30 @@ def _serve_process(
         return 1
     finally:
         reader.close()
+
+
+def _warn_on_pack_version_mismatch(language: str) -> None:
+    """Warn when the project names another release of the pack (CORE-1893).
+
+    The filter only warns, on stderr, and filters with the installed words:
+    a refusing filter would make ``git add`` fail inside git, and the
+    commands and the guard already refuse. Off until ``legesher migrate``
+    exists, and a no-op without the ``legesher`` package, which owns the
+    project config.
+    """
+    try:
+        from legesher import pack_version_check
+
+        found, config_path = pack_version_check.project_mismatches([language])
+        lines = pack_version_check.warning_lines(
+            found, config_path, prefix="legesher-filter: "
+        )
+    except Exception as e:
+        logger.debug(f"Could not compare pack versions: {e}")
+        return
+    for line in lines:
+        sys.stderr.write(line + "\n")
+    sys.stderr.flush()
 
 
 def _get_language_from_config() -> str:

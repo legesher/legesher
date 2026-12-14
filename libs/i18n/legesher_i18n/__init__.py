@@ -31,7 +31,12 @@ from .language_registry import (
     is_supported_language,
 )
 from .messages import MessageRule, load_catalog, match_message
-from .pack_loader import LanguagePack, LanguagePackLoader
+from .pack_loader import (
+    PACK_VERSION_PATTERN,
+    LanguagePack,
+    LanguagePackLoader,
+    read_pack_version,
+)
 from .schema_validator import (
     Finding,
     LanguagePackMetadata,
@@ -50,6 +55,9 @@ __all__ = [
     # Core pack loading
     "LanguagePack",
     "LanguagePackLoader",
+    # A pack's release number (CORE-1893)
+    "PACK_VERSION_PATTERN",
+    "read_pack_version",
     # Prompt building
     "PromptBuilder",
     "StyleGuideLoader",

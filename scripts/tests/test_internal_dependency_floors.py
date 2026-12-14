@@ -83,7 +83,11 @@ NOT_PUBLISHED = {"legesher-vs-code"}
 #: causes), then the ticket whose release carries the code. Once that release
 #: is on PyPI, raise the floor and remove the entries: the test fails on an
 #: entry no longer needed.
-AWAITING_RELEASE: dict[str, dict[str, str]] = {}
+AWAITING_RELEASE: dict[str, dict[str, str]] = {
+    "legesher": {
+        "legesher_i18n.pack_loader:PACK_VERSION_PATTERN": "CORE-1893",
+    },
+}
 
 PROBE = r'''
 import ast, importlib, importlib.metadata, json, pkgutil, sys

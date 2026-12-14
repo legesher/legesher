@@ -18,6 +18,7 @@ from collections.abc import Sequence
 
 import click
 import questionary
+import yaml
 
 try:
     import tomllib  # Python 3.11+
@@ -28,6 +29,7 @@ from legesher_core import AIContextGenerator
 from legesher_i18n import LanguagePackLoader, PackNotFoundError
 from legesher_i18n.language_registry import LANGUAGE_METADATA
 
+from legesher.pack_version_check import installed_pack_versions
 from legesher.config import (
     CONFIG_RELATIVE_PATH,
     LegesherConfig,
@@ -36,6 +38,7 @@ from legesher.config import (
     home_is_the_repository,
     is_user_config,
     project_root,
+    usable_pack_versions,
 )
 
 
@@ -43,6 +46,8 @@ from legesher.config import (
 CONFIG_HEADER = """\
 # Legesher configuration, written by `legesher init`.
 # `language` is the one in use; `languages` records every language chosen.
+# `pack_versions` records the release of each language's pack the code is
+# written in.
 # Documentation: https://docs.legesher.io
 
 """
@@ -151,6 +156,10 @@ def init(
         click.echo(f"   Config found at: {config_path}\n")
         click.echo("   Use --force to overwrite existing configuration.")
         sys.exit(1)
+
+    # A replaced file's recorded releases are kept (CORE-1893), so read them
+    # before anything is written; one that cannot be read stops here.
+    recorded = _recorded_pack_versions(config_path) if config_path.exists() else {}
 
     # Step 1: Detect Python version
     detected_version = _detect_python_version(root)
@@ -271,11 +280,27 @@ def init(
     # not whether it was asked for.
     git_configured = _setup_git_integration() if git_enabled else False
 
-    # Generate config.yml
+    # Generate config.yml. A release a replaced file already names is kept:
+    # it is what that language's code is written in, and only `legesher
+    # migrate` moves it (CORE-1893).
+    pack_versions = {
+        **installed_pack_versions(selected_languages),
+        **recorded,
+    }
     _generate_config(
-        config_path, working_language, selected_languages, py_version, git_configured
+        config_path,
+        working_language,
+        selected_languages,
+        py_version,
+        git_configured,
+        pack_versions,
     )
     click.echo(f"✓ Created {config_path}")
+    if pack_versions:
+        recorded = ", ".join(
+            f"{code} {release}" for code, release in pack_versions.items()
+        )
+        click.echo(f"   Language pack releases recorded: {recorded}")
     if root != here:
         click.echo("   (at the git repository's root, where the git filter reads it)")
 
@@ -444,17 +469,46 @@ def _select_working_language(languages: Sequence[str]) -> str | None:
     ).ask()
 
 
+def _recorded_pack_versions(config_path: Path) -> dict[str, str]:
+    """The ``pack_versions`` a config file being replaced names.
+
+    Read on its own, so a file left out for another reason still gives its
+    recorded releases. Nothing when the file cannot be read as YAML at all.
+
+    Raises:
+        click.ClickException: When the file names releases that cannot be
+            read; replacing them with the installed releases would hide a
+            project written with other words.
+    """
+    try:
+        raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, yaml.YAMLError, RecursionError):
+        return {}
+    if not isinstance(raw, dict) or raw.get("pack_versions") is None:
+        return {}
+    entries, problem = usable_pack_versions(raw["pack_versions"])
+    if problem is not None:
+        raise click.ClickException(
+            f"{config_path} names pack releases that cannot be read: {problem}. "
+            "Fix pack_versions there, or remove it to record the installed "
+            "releases, then run legesher init --force again."
+        )
+    return entries
+
+
 def _generate_config(
     config_path: Path,
     language: str,
     languages: Sequence[str],
     python_version: str,
     git_enabled: bool,
+    pack_versions: dict[str, str] | None = None,
 ) -> None:
     """Write .legesher/config.yml in the schema every command reads.
 
     The same keys ``legesher git setup`` writes (``LegesherConfig``), plus
-    ``languages``, the record of every language chosen here.
+    ``languages``, the record of every language chosen here, and
+    ``pack_versions``, the release of each one's pack the project starts on.
 
     Args:
         config_path: Path to config.yml
@@ -462,10 +516,12 @@ def _generate_config(
         languages: Every selected language code, ``language`` among them
         python_version: Python version string
         git_enabled: Whether the git filter was set up
+        pack_versions: The installed release of each language's pack
     """
     config = LegesherConfig(
         language=language,
         languages=list(languages),
+        pack_versions=pack_versions,
         python_version=python_version,
         git_canonical_language="en",
         git_filter_enabled=git_enabled,

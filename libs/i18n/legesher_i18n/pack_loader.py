@@ -122,6 +122,57 @@ def _report_newer_request(target: str, requested: str, served: str) -> None:
     )
 
 
+#: A pack's release number: three dot-separated numbers in ASCII digits with
+#: no leading zero (``0.0.5``, never ``0.0.05``), so one release has one
+#: spelling and two numbers compare as text. ``[0-9]``, not ``\d``, which also
+#: matches other scripts' digits, and ``\Z``, not ``$``, which also matches
+#: before a final newline.
+PACK_VERSION_PATTERN = re.compile(
+    r"^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\Z"
+)
+
+#: The ``__version__`` line, as ``scripts/require_pack_version_bump.py`` reads
+#: it. The loader is stricter than that hook: it refuses a file with more than
+#: one such line, where the hook takes the first.
+_VERSION_IN_INIT = re.compile(r'^__version__\s*=\s*"(?P<version>[^"]+)"', re.M)
+
+#: Bytes of a pack's ``__init__.py`` read for its version; the file is a few
+#: hundred bytes, so anything larger is not a pack's.
+_MAX_INIT_BYTES = 64 * 1024
+
+
+def read_pack_version(module_dir: Path) -> str | None:
+    """The release number a pack directory states, or ``None`` (CORE-1893).
+
+    ``module_dir`` is a pack's module directory, the one that holds
+    ``packs/``; the number is ``__version__`` in its ``__init__.py``. The
+    file is read as text and never imported or run, so a pack cannot run
+    code by being asked its version.
+
+    ``None`` when the file is missing or not a regular file, unreadable,
+    larger than a pack's ``__init__.py`` can be, names ``__version__`` on
+    more than one line, or names something that is not a release number
+    (``0.0.5``).
+    """
+    init = module_dir / "__init__.py"
+    try:
+        # A regular file only (a FIFO would block the read), and never more
+        # than the cap, whatever the file system reports as its size.
+        if not init.is_file():
+            return None
+        with open(init, "rb") as fh:
+            data = fh.read(_MAX_INIT_BYTES + 1)
+        if len(data) > _MAX_INIT_BYTES:
+            return None
+        text = data.decode("utf-8")
+    except (OSError, ValueError):
+        return None
+    found = [match.group("version") for match in _VERSION_IN_INIT.finditer(text)]
+    if len(found) != 1 or not PACK_VERSION_PATTERN.match(found[0]):
+        return None
+    return found[0]
+
+
 @dataclass(frozen=True)
 class LanguagePack:
     """Immutable representation of a loaded language pack.
@@ -155,7 +206,10 @@ class LanguagePack:
             ``src``. These are the pack's raw entries: an entry is used
             only after the message catalog has checked it against the
             English side. Empty when the pack carries no messages.
-        metadata: Optional metadata about the pack
+        metadata: Optional metadata about the pack. Its ``pack_version`` is
+            the pack's release number (``0.0.5``), which ``version`` is not:
+            the loader fills it from the pack's own ``__init__.py``
+            (CORE-1893), and it is ``None`` when that file states none.
         extends: Optional path to parent pack (for reference)
         inheritance_chain: List of pack paths in inheritance order
     """
@@ -532,6 +586,15 @@ class LanguagePackLoader:
         if enforce_min_interpreter and version is not None:
             self._enforce_min_interpreter(pack_schema, version, language)
 
+        # The release number comes from the directory the tables came from
+        # (``<module>/packs/<tier>.yml``), never from a distribution's
+        # metadata: the loader can serve one copy's tables while another
+        # copy is installed (CORE-1893). ``model_copy`` sets it without
+        # running the validator that refuses it in pack data.
+        metadata = (pack_schema.metadata or LanguagePackMetadata()).model_copy(
+            update={"pack_version": read_pack_version(pack_path.parent.parent)}
+        )
+
         # Create immutable LanguagePack
         pack = LanguagePack(
             language=pack_schema.language,
@@ -548,7 +611,7 @@ class LanguagePackLoader:
                 implementation: {key: dict(entry) for key, entry in entries.items()}
                 for implementation, entries in pack_schema.messages.items()
             },
-            metadata=pack_schema.metadata,
+            metadata=metadata,
             extends=pack_schema.extends,
             inheritance_chain=inheritance_chain,
         )
@@ -730,6 +793,23 @@ class LanguagePackLoader:
 
         if not current_data:
             current_data = {}
+
+        # The release number has one source, the pack's ``__init__.py``
+        # (CORE-1893). Checked for every file in the chain: ``metadata`` is
+        # replaced whole by a child's, so a parent's statement would never
+        # reach the schema check of the merged pack.
+        file_metadata = (
+            current_data.get("metadata") if isinstance(current_data, dict) else None
+        )
+        if isinstance(file_metadata, dict) and "pack_version" in file_metadata:
+            raise PackValidationError(
+                pack_path_str,
+                [
+                    "metadata.pack_version must not be stated in a pack file: "
+                    "the loader fills it from __version__ in the pack's "
+                    "__init__.py (CORE-1893)"
+                ],
+            )
 
         inheritance_chain = [pack_path_str]
 
@@ -946,6 +1026,24 @@ class LanguagePackLoader:
         :meth:`clear_cache` when pack *content* may have changed on disk.
         """
         self._discovered_packs = None
+
+    def pack_version(self, language: str, target: str = "python") -> str | None:
+        """The release number of the pack ``load`` would serve for ``language``.
+
+        Read from the directory discovery names for the language now, the one
+        ``load`` reads the tables from, without parsing any table, so a
+        command can compare it cheaply. A pack ``load`` returned earlier
+        keeps the release of the directory it came from, even after
+        ``refresh_discovery``. ``None`` when no pack is discovered for the
+        language or its ``__init__.py`` states no release number
+        (``read_pack_version``).
+        """
+        pack_dir = self._discover_packs().get(f"{target}-{language}")
+        return None if pack_dir is None else read_pack_version(pack_dir)
+
+    def has_pack(self, language: str, target: str = "python") -> bool:
+        """Whether a pack is discovered for ``language``, read or not."""
+        return f"{target}-{language}" in self._discover_packs()
 
     def list_available_versions(self, target: str = "python") -> list[str]:
         """List the ``X.Y`` versions any discovered pack provides for *target*.
