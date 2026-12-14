@@ -427,6 +427,44 @@ def ensure_format_char_net(conn: sqlite3.Connection) -> None:
         conn.commit()
 
 
+#: Intake tables added after the first operational databases were built.
+#: :func:`ensure_intake_screening` creates each one, with its indexes and
+#: triggers, on a database that predates it.
+LATER_INTAKE_TABLES = ("endorsement_limits",)
+
+
+def ensure_later_intake_tables(conn: sqlite3.Connection) -> None:
+    """Create :data:`LATER_INTAKE_TABLES` on a database that predates them.
+
+    The DDL is read from a fresh schema, like the screening objects. Tables,
+    indexes and triggers are created IF NOT EXISTS: these tables hold rows and
+    no view reads them, so nothing stale needs dropping. Idempotent.
+    """
+    scratch = sqlite3.connect(":memory:")
+    try:
+        apply_schema_v2(scratch)
+        marks = ",".join("?" for _ in LATER_INTAKE_TABLES)
+        statements = [
+            sql
+            for (sql,) in scratch.execute(
+                "SELECT sql FROM sqlite_master WHERE sql IS NOT NULL"
+                f" AND tbl_name IN ({marks}) ORDER BY rowid",  # nosec B608
+                LATER_INTAKE_TABLES,
+            )
+        ]
+    finally:
+        scratch.close()
+    for statement in statements:
+        conn.execute(
+            re.sub(
+                r"^\s*CREATE (TABLE|INDEX|UNIQUE INDEX|TRIGGER) ",
+                lambda m: f"CREATE {m.group(1)} IF NOT EXISTS ",
+                statement,
+                count=1,
+            )
+        )
+
+
 def ensure_intake_screening(conn: sqlite3.Connection) -> None:
     """Install the CORE-1828 screening objects on a database that predates them.
 
@@ -467,6 +505,7 @@ def ensure_intake_screening(conn: sqlite3.Connection) -> None:
         conn: An open connection to the operational database.
     """
     ensure_format_char_net(conn)
+    ensure_later_intake_tables(conn)
     for kind, name, statement in screening_objects():
         if kind in ("view", "trigger"):
             conn.execute(f"DROP {kind.upper()} IF EXISTS {name}")  # nosec B608

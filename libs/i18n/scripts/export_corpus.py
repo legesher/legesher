@@ -104,6 +104,10 @@ NEVER_EXPORT: frozenset[str] = frozenset(
         "review_sessions",
         "session_options",
         "session_endorsements",
+        # Endorsements given with a limit (CORE-3137): session evidence like
+        # the rest. Whether a count of them is published is CORE-3145's
+        # decision; until then the endorsements config keeps its columns.
+        "endorsement_limits",
         "session_rankings",
         "option_annotations",
         "option_expansions",

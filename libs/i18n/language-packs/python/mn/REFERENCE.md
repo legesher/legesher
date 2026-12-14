@@ -1,24 +1,70 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-mn pack_version=0.0.4 python=3.15 code=mn bcp47=mn-Cyrl digest=a36f07b4e14a -->
-# Mongolian (Монгол) · legesher-i18n-python-mn 0.0.4 · Python 3.15
+<!-- legesher-review-template format=2 pack=legesher-i18n-python-mn pack_version=0.0.4 python=3.15 code=mn bcp47=mn-Cyrl digest=a36f07b4e14a -->
+# Mongolian (Монгол) Language Pack | `legesher-i18n-python-mn v0.0.4`
 
-![Legesher](https://img.shields.io/badge/Legesher-mn-blue?style=for-the-badge&logo=python&logoColor=white)
-![Script](https://img.shields.io/badge/Script-Cyrillic-green?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
+![legesher-i18n-python-mn v0.0.4](https://img.shields.io/badge/legesher--i18n--python--mn-v0.0.4-blue?style=for-the-badge)
+![Python 3.10-3.15](https://img.shields.io/badge/Python-3.10--3.15-blue?style=for-the-badge&logo=python&logoColor=white)
+![Script: Cyrillic](https://img.shields.io/badge/Script-Cyrillic-green?style=for-the-badge)
+![Status: Experimental](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
 
-> Write Python code in Mongolian. This guide shows the Mongolian words Legesher
-> understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-mn` 0.0.4.
+Write Python code in Mongolian. This file lists the Mongolian words Legesher understands for Python's
+programming language (keywords, built-in functions, exceptions and reserved words). To review the
+terminology shipped in the latest release `legesher-i18n-python-mn v0.0.4`, please continue.
 
-This file is also the review template for this pack. To review it, copy this file to
-`reviews/mn-Cyrl/mn-Cyrl-<your-github-username>.md` in the
-[in-your-language repository](https://github.com/legesher/in-your-language), fill in the Suggested and
-Comments columns for the terms you want to review, and open a pull request. Untouched rows
-mean "no opinion". The full guide is
-[REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
+- [ ] Copy this file to `reviews/mn-Cyrl/mn-Cyrl-v0.0.4-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
+- [ ] Fill in [About you](#about-you).
+- [ ] Answer every row of [Keywords](#keywords) (40 rows).
+- [ ] Answer every row of [Built-in Functions](#built-in-functions) (76 rows).
+- [ ] Answer every row of [Exceptions](#exceptions) (71 rows).
+- [ ] Answer every row of [Reserved Words](#reserved-words) (2 rows).
+- [ ] Tick the Required boxes in [Before you submit](#before-you-submit).
+- [ ] Choose one answer on the `Credit me as` line in [Before you submit](#before-you-submit).
+- [ ] Open a pull request for this one language, with signed-off commits (`git commit -s`).
 
-The words shown are the Python 3.15 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
-"Applies to" column shows that word and its versions.
+To answer a row, replace the ⬜ in its `Response` column with the sign of one tag below,
+about the word already in the pack. Type the sign only. Every row needs one, and the review check
+fails while any row still shows ⬜.
+
+| Tag | Name | It means | Also fill in |
+| --- | ---- | -------- | ------------ |
+| 🟢 | endorse | I would teach this word as it is. | `Comments`: optional |
+| 🟡 | endorse + note | I would teach it, with a limit. | `Comments`: the limit |
+| 🔵 | prefer another | I would teach a different word. | `Suggested`: that word |
+| 🔴 | flag | Wrong meaning, harmful or wrong register. | `Comments`: why |
+| 🟣 | unsure | I don't know this one well enough. | `Comments`: why |
+| ⬜ | not answered | Not answered yet. Every row starts this way. | Replace it with one sign |
+
+`Suggested` is open on every row, so you can endorse the current word and still offer another one
+there. A word in `Suggested` adds an option and never replaces the current one. Comments and
+suggestions are welcome on every row, whatever the tag. They help us bring each term into the
+language pack. Prefer the shortest word that still reads naturally, because people type it often.
+When an idea needs a phrase, put the short word in `Suggested` and the full phrase in `Comments`,
+the way Python shortens "else if" to `elif`.
+
+Describe a word with hashtags in `Comments`:
+
+| Hashtag | What it says about the word |
+| --- | --- |
+| `#established` | People already use it: in classrooms, textbooks or programming communities. |
+| `#loanword` | Borrowed from another language, often English, and used as it is or adapted. |
+| `#coinage` | A new word, made for this concept. |
+| `#transliteration` | A word from another language, written in your script by how it sounds. |
+| `#region` | Used in one region or dialect, not everywhere the language is spoken. |
+| `#formal` | Formal register, the language of textbooks and official writing. |
+| `#informal` | Everyday, casual register. |
+| `#harmful` | Offensive or harmful. Use it with 🔴 only. |
+
+A hashtag describes the word in `Suggested` when the row has one, and otherwise the word already in
+the pack. On a 🔴 row, hashtags always describe the word already in the pack, even when `Suggested`
+has a word. They also give the flag its reason: `#formal` or `#informal` for the wrong register,
+`#transliteration` for a transliteration, `#harmful` for a harmful word.
+
+Leave the `Key`, `English`, `Mongolian` and `Applies to` columns as they are. They show which
+version of the language pack you are comparing against. The full guide is
+[`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
+
+The words shown are this pack's words for Python 3.15, from its 3.15 version file. It also covers
+Python 3.10 to 3.14. Where an earlier Python version uses a different word, the `Applies to` column
+shows that word and its versions.
 
 ## About you
 
@@ -52,7 +98,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Mongolian |
 | **Native Name** | Монгол |
 | **Script** | Cyrillic |
-| **Pack** | `legesher-i18n-python-mn` 0.0.4 |
+| **Pack** | `legesher-i18n-python-mn` v0.0.4 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `mon` |
 | **BCP 47 Tag** | `mn-Cyrl` |
@@ -63,209 +109,209 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Mongolian (40 terms).
 
-| Key | English | Mongolian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ------------------------------- | ---------- | --------- | -------- |
-| `keywords.and` | `and` | `ба` | 3.10+ | | |
-| `keywords.as` | `as` | `болгон` | 3.10+ | | |
-| `keywords.assert` | `assert` | `батлах` | 3.10+ | | |
-| `keywords.async` | `async` | `асинхрон` | 3.10+ | | |
-| `keywords.await` | `await` | `хүлээх` | 3.10+ | | |
-| `keywords.break` | `break` | `таслах` | 3.10+ | | |
-| `keywords.case` | `case` | `тохиолдол` | 3.10+ | | |
-| `keywords.class` | `class` | `анги` | 3.10+ | | |
-| `keywords.continue` | `continue` | `үргэлжлүүлэх` | 3.10+ | | |
-| `keywords.def` | `def` | `тодорхойлох` | 3.10+ | | |
-| `keywords.del` | `del` | `устгах` | 3.10+ | | |
-| `keywords.elif` | `elif` | `эсвэлхэрвээ` | 3.10+ | | |
-| `keywords.else` | `else` | `эсвэл` | 3.10+ | | |
-| `keywords.except` | `except` | `бусад` | 3.10+ | | |
-| `keywords.except*` | `except*` | `бусад*` | 3.11+ | | |
-| `keywords.False` | `False` | `Худал` | 3.10+ | | |
-| `keywords.finally` | `finally` | `эцэст` | 3.10+ | | |
-| `keywords.for` | `for` | `давталт` | 3.10+ | | |
-| `keywords.from` | `from` | `аас` | 3.10+ | | |
-| `keywords.global` | `global` | `глобал` | 3.10+ | | |
-| `keywords.if` | `if` | `хэрвээ` | 3.10+ | | |
-| `keywords.import` | `import` | `оруулах` | 3.10+ | | |
-| `keywords.in` | `in` | `дотор` | 3.10+ | | |
-| `keywords.is` | `is` | `мөн` | 3.10+ | | |
-| `keywords.lambda` | `lambda` | `ламбда` | 3.10+ | | |
-| `keywords.lazy` | `lazy` | `хойшлуулж` | 3.15+ | | |
-| `keywords.match` | `match` | `тааруулах` | 3.10+ | | |
-| `keywords.None` | `None` | `Хоосон` | 3.10+ | | |
-| `keywords.nonlocal` | `nonlocal` | `локалбус` | 3.10+ | | |
-| `keywords.not` | `not` | `биш` | 3.10+ | | |
-| `keywords.or` | `or` | `эсвэлбол` | 3.10+ | | |
-| `keywords.pass` | `pass` | `алгасах` | 3.10+ | | |
-| `keywords.raise` | `raise` | `өргөх` | 3.10+ | | |
-| `keywords.return` | `return` | `буцаах` | 3.10+ | | |
-| `keywords.True` | `True` | `Үнэн` | 3.10+ | | |
-| `keywords.try` | `try` | `оролдох` | 3.10+ | | |
-| `keywords.type` | `type` | `хэвшинж` | 3.12+ | | |
-| `keywords.while` | `while` | `байхад` | 3.10+ | | |
-| `keywords.with` | `with` | `хамт` | 3.10+ | | |
-| `keywords.yield` | `yield` | `үүсгэх` | 3.10+ | | |
+| Key | English | Mongolian · v0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | -------------------------------- | ---------- | -------- | --------- | -------- |
+| `keywords.and` | `and` | `ба` | 3.10+ | ⬜ | | |
+| `keywords.as` | `as` | `болгон` | 3.10+ | ⬜ | | |
+| `keywords.assert` | `assert` | `батлах` | 3.10+ | ⬜ | | |
+| `keywords.async` | `async` | `асинхрон` | 3.10+ | ⬜ | | |
+| `keywords.await` | `await` | `хүлээх` | 3.10+ | ⬜ | | |
+| `keywords.break` | `break` | `таслах` | 3.10+ | ⬜ | | |
+| `keywords.case` | `case` | `тохиолдол` | 3.10+ | ⬜ | | |
+| `keywords.class` | `class` | `анги` | 3.10+ | ⬜ | | |
+| `keywords.continue` | `continue` | `үргэлжлүүлэх` | 3.10+ | ⬜ | | |
+| `keywords.def` | `def` | `тодорхойлох` | 3.10+ | ⬜ | | |
+| `keywords.del` | `del` | `устгах` | 3.10+ | ⬜ | | |
+| `keywords.elif` | `elif` | `эсвэлхэрвээ` | 3.10+ | ⬜ | | |
+| `keywords.else` | `else` | `эсвэл` | 3.10+ | ⬜ | | |
+| `keywords.except` | `except` | `бусад` | 3.10+ | ⬜ | | |
+| `keywords.except*` | `except*` | `бусад*` | 3.11+ | ⬜ | | |
+| `keywords.False` | `False` | `Худал` | 3.10+ | ⬜ | | |
+| `keywords.finally` | `finally` | `эцэст` | 3.10+ | ⬜ | | |
+| `keywords.for` | `for` | `давталт` | 3.10+ | ⬜ | | |
+| `keywords.from` | `from` | `аас` | 3.10+ | ⬜ | | |
+| `keywords.global` | `global` | `глобал` | 3.10+ | ⬜ | | |
+| `keywords.if` | `if` | `хэрвээ` | 3.10+ | ⬜ | | |
+| `keywords.import` | `import` | `оруулах` | 3.10+ | ⬜ | | |
+| `keywords.in` | `in` | `дотор` | 3.10+ | ⬜ | | |
+| `keywords.is` | `is` | `мөн` | 3.10+ | ⬜ | | |
+| `keywords.lambda` | `lambda` | `ламбда` | 3.10+ | ⬜ | | |
+| `keywords.lazy` | `lazy` | `хойшлуулж` | 3.15+ | ⬜ | | |
+| `keywords.match` | `match` | `тааруулах` | 3.10+ | ⬜ | | |
+| `keywords.None` | `None` | `Хоосон` | 3.10+ | ⬜ | | |
+| `keywords.nonlocal` | `nonlocal` | `локалбус` | 3.10+ | ⬜ | | |
+| `keywords.not` | `not` | `биш` | 3.10+ | ⬜ | | |
+| `keywords.or` | `or` | `эсвэлбол` | 3.10+ | ⬜ | | |
+| `keywords.pass` | `pass` | `алгасах` | 3.10+ | ⬜ | | |
+| `keywords.raise` | `raise` | `өргөх` | 3.10+ | ⬜ | | |
+| `keywords.return` | `return` | `буцаах` | 3.10+ | ⬜ | | |
+| `keywords.True` | `True` | `Үнэн` | 3.10+ | ⬜ | | |
+| `keywords.try` | `try` | `оролдох` | 3.10+ | ⬜ | | |
+| `keywords.type` | `type` | `хэвшинж` | 3.12+ | ⬜ | | |
+| `keywords.while` | `while` | `байхад` | 3.10+ | ⬜ | | |
+| `keywords.with` | `with` | `хамт` | 3.10+ | ⬜ | | |
+| `keywords.yield` | `yield` | `үүсгэх` | 3.10+ | ⬜ | | |
 
 ## Built-in Functions
 
 Python's built-in functions and types in Mongolian (76 terms).
 
-| Key | English | Mongolian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ------------------------------- | ---------- | --------- | -------- |
-| `builtins.__import__` | `__import__` | `__импортлох__` | 3.10+ | | |
-| `builtins.__lazy_import__` | `__lazy_import__` | `__хойшлуулжимпортлох__` | 3.15+ | | |
-| `builtins.abs` | `abs` | `абсолют` | 3.10+ | | |
-| `builtins.aiter` | `aiter` | `асинхрондавтагч` | 3.10+ | | |
-| `builtins.all` | `all` | `бүгд` | 3.10+ | | |
-| `builtins.anext` | `anext` | `асинхрондараагийн` | 3.10+ | | |
-| `builtins.any` | `any` | `аливаа` | 3.10+ | | |
-| `builtins.ascii` | `ascii` | `аски` | 3.10+ | | |
-| `builtins.bin` | `bin` | `хоёртын` | 3.10+ | | |
-| `builtins.bool` | `bool` | `логик` | 3.10+ | | |
-| `builtins.breakpoint` | `breakpoint` | `зогсоохцэг` | 3.10+ | | |
-| `builtins.bytearray` | `bytearray` | `байтмассив` | 3.10+ | | |
-| `builtins.bytes` | `bytes` | `байтууд` | 3.10+ | | |
-| `builtins.callable` | `callable` | `дуудагдах` | 3.10+ | | |
-| `builtins.chr` | `chr` | `тэмдэгт` | 3.10+ | | |
-| `builtins.classmethod` | `classmethod` | `ангиметод` | 3.10+ | | |
-| `builtins.compile` | `compile` | `хөрвүүлэх` | 3.10+ | | |
-| `builtins.complex` | `complex` | `комплекс` | 3.10+ | | |
-| `builtins.delattr` | `delattr` | `шинжустгах` | 3.10+ | | |
-| `builtins.dict` | `dict` | `толь` | 3.10+ | | |
-| `builtins.dir` | `dir` | `лавлах` | 3.10+ | | |
-| `builtins.divmod` | `divmod` | `хуваагдал` | 3.10+ | | |
-| `builtins.ellipsis` | `ellipsis` | `цэгүүд` | 3.10+ | | |
-| `builtins.enumerate` | `enumerate` | `дугаарлах` | 3.10+ | | |
-| `builtins.eval` | `eval` | `үнэлэх` | 3.10+ | | |
-| `builtins.exec` | `exec` | `гүйцэтгэх` | 3.10+ | | |
-| `builtins.filter` | `filter` | `шүүх` | 3.10+ | | |
-| `builtins.float` | `float` | `бутархай` | 3.10+ | | |
-| `builtins.format` | `format` | `хэлбэржүүлэх` | 3.10+ | | |
-| `builtins.frozendict` | `frozendict` | `хөлдсөнтоль` | 3.15+ | | |
-| `builtins.frozenset` | `frozenset` | `хөлдсөнолонлог` | 3.10+ | | |
-| `builtins.getattr` | `getattr` | `шинжавах` | 3.10+ | | |
-| `builtins.globals` | `globals` | `глобалууд` | 3.10+ | | |
-| `builtins.hasattr` | `hasattr` | `шинжтэй` | 3.10+ | | |
-| `builtins.hash` | `hash` | `хэш` | 3.10+ | | |
-| `builtins.help` | `help` | `тусламж` | 3.10+ | | |
-| `builtins.hex` | `hex` | `арванзургаатын` | 3.10+ | | |
-| `builtins.id` | `id` | `таниулбар` | 3.10+ | | |
-| `builtins.input` | `input` | `оролт` | 3.10+ | | |
-| `builtins.int` | `int` | `бүхэлтоо` | 3.10+ | | |
-| `builtins.isinstance` | `isinstance` | `төрөлшалгах` | 3.10+ | | |
-| `builtins.issubclass` | `issubclass` | `дэдангишалгах` | 3.10+ | | |
-| `builtins.iter` | `iter` | `давтагч` | 3.10+ | | |
-| `builtins.len` | `len` | `урт` | 3.10+ | | |
-| `builtins.list` | `list` | `жагсаалт` | 3.10+ | | |
-| `builtins.locals` | `locals` | `локалууд` | 3.10+ | | |
-| `builtins.map` | `map` | `буулгах` | 3.10+ | | |
-| `builtins.max` | `max` | `хамгийних` | 3.10+ | | |
-| `builtins.memoryview` | `memoryview` | `санахойүзэх` | 3.10+ | | |
-| `builtins.min` | `min` | `хамгийнбага` | 3.10+ | | |
-| `builtins.next` | `next` | `дараагийн` | 3.10+ | | |
-| `builtins.notimplemented` | `notimplemented` | `хэрэгжээгүй` | 3.10+ | | |
-| `builtins.object` | `object` | `обьект` | 3.10+ | | |
-| `builtins.oct` | `oct` | `наймтын` | 3.10+ | | |
-| `builtins.open` | `open` | `нээх` | 3.10+ | | |
-| `builtins.ord` | `ord` | `дугаар` | 3.10+ | | |
-| `builtins.pow` | `pow` | `зэрэг` | 3.10+ | | |
-| `builtins.print` | `print` | `хэвлэх` | 3.10+ | | |
-| `builtins.property` | `property` | `шинжчанар` | 3.10+ | | |
-| `builtins.range` | `range` | `хүрээ` | 3.10+ | | |
-| `builtins.repr` | `repr` | `дүрслэл` | 3.10+ | | |
-| `builtins.reversed` | `reversed` | `урвуу` | 3.10+ | | |
-| `builtins.round` | `round` | `тоймлох` | 3.10+ | | |
-| `builtins.sentinel` | `sentinel` | `дохио` | 3.15+ | | |
-| `builtins.set` | `set` | `олонлог` | 3.10+ | | |
-| `builtins.setattr` | `setattr` | `шинжтавих` | 3.10+ | | |
-| `builtins.slice` | `slice` | `зүсэм` | 3.10+ | | |
-| `builtins.sorted` | `sorted` | `эрэмбэлсэн` | 3.10+ | | |
-| `builtins.staticmethod` | `staticmethod` | `статикметод` | 3.10+ | | |
-| `builtins.str` | `str` | `мөр` | 3.10+ | | |
-| `builtins.sum` | `sum` | `нийлбэр` | 3.10+ | | |
-| `builtins.super` | `super` | `эцэг` | 3.10+ | | |
-| `builtins.tuple` | `tuple` | `багц` | 3.10+ | | |
-| `builtins.type` | `type` | `төрөл` | 3.10+ | | |
-| `builtins.vars` | `vars` | `хувьсагчид` | 3.10+ | | |
-| `builtins.zip` | `zip` | `хослуулах` | 3.10+ | | |
+| Key | English | Mongolian · v0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | -------------------------------- | ---------- | -------- | --------- | -------- |
+| `builtins.__import__` | `__import__` | `__импортлох__` | 3.10+ | ⬜ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__хойшлуулжимпортлох__` | 3.15+ | ⬜ | | |
+| `builtins.abs` | `abs` | `абсолют` | 3.10+ | ⬜ | | |
+| `builtins.aiter` | `aiter` | `асинхрондавтагч` | 3.10+ | ⬜ | | |
+| `builtins.all` | `all` | `бүгд` | 3.10+ | ⬜ | | |
+| `builtins.anext` | `anext` | `асинхрондараагийн` | 3.10+ | ⬜ | | |
+| `builtins.any` | `any` | `аливаа` | 3.10+ | ⬜ | | |
+| `builtins.ascii` | `ascii` | `аски` | 3.10+ | ⬜ | | |
+| `builtins.bin` | `bin` | `хоёртын` | 3.10+ | ⬜ | | |
+| `builtins.bool` | `bool` | `логик` | 3.10+ | ⬜ | | |
+| `builtins.breakpoint` | `breakpoint` | `зогсоохцэг` | 3.10+ | ⬜ | | |
+| `builtins.bytearray` | `bytearray` | `байтмассив` | 3.10+ | ⬜ | | |
+| `builtins.bytes` | `bytes` | `байтууд` | 3.10+ | ⬜ | | |
+| `builtins.callable` | `callable` | `дуудагдах` | 3.10+ | ⬜ | | |
+| `builtins.chr` | `chr` | `тэмдэгт` | 3.10+ | ⬜ | | |
+| `builtins.classmethod` | `classmethod` | `ангиметод` | 3.10+ | ⬜ | | |
+| `builtins.compile` | `compile` | `хөрвүүлэх` | 3.10+ | ⬜ | | |
+| `builtins.complex` | `complex` | `комплекс` | 3.10+ | ⬜ | | |
+| `builtins.delattr` | `delattr` | `шинжустгах` | 3.10+ | ⬜ | | |
+| `builtins.dict` | `dict` | `толь` | 3.10+ | ⬜ | | |
+| `builtins.dir` | `dir` | `лавлах` | 3.10+ | ⬜ | | |
+| `builtins.divmod` | `divmod` | `хуваагдал` | 3.10+ | ⬜ | | |
+| `builtins.ellipsis` | `ellipsis` | `цэгүүд` | 3.10+ | ⬜ | | |
+| `builtins.enumerate` | `enumerate` | `дугаарлах` | 3.10+ | ⬜ | | |
+| `builtins.eval` | `eval` | `үнэлэх` | 3.10+ | ⬜ | | |
+| `builtins.exec` | `exec` | `гүйцэтгэх` | 3.10+ | ⬜ | | |
+| `builtins.filter` | `filter` | `шүүх` | 3.10+ | ⬜ | | |
+| `builtins.float` | `float` | `бутархай` | 3.10+ | ⬜ | | |
+| `builtins.format` | `format` | `хэлбэржүүлэх` | 3.10+ | ⬜ | | |
+| `builtins.frozendict` | `frozendict` | `хөлдсөнтоль` | 3.15+ | ⬜ | | |
+| `builtins.frozenset` | `frozenset` | `хөлдсөнолонлог` | 3.10+ | ⬜ | | |
+| `builtins.getattr` | `getattr` | `шинжавах` | 3.10+ | ⬜ | | |
+| `builtins.globals` | `globals` | `глобалууд` | 3.10+ | ⬜ | | |
+| `builtins.hasattr` | `hasattr` | `шинжтэй` | 3.10+ | ⬜ | | |
+| `builtins.hash` | `hash` | `хэш` | 3.10+ | ⬜ | | |
+| `builtins.help` | `help` | `тусламж` | 3.10+ | ⬜ | | |
+| `builtins.hex` | `hex` | `арванзургаатын` | 3.10+ | ⬜ | | |
+| `builtins.id` | `id` | `таниулбар` | 3.10+ | ⬜ | | |
+| `builtins.input` | `input` | `оролт` | 3.10+ | ⬜ | | |
+| `builtins.int` | `int` | `бүхэлтоо` | 3.10+ | ⬜ | | |
+| `builtins.isinstance` | `isinstance` | `төрөлшалгах` | 3.10+ | ⬜ | | |
+| `builtins.issubclass` | `issubclass` | `дэдангишалгах` | 3.10+ | ⬜ | | |
+| `builtins.iter` | `iter` | `давтагч` | 3.10+ | ⬜ | | |
+| `builtins.len` | `len` | `урт` | 3.10+ | ⬜ | | |
+| `builtins.list` | `list` | `жагсаалт` | 3.10+ | ⬜ | | |
+| `builtins.locals` | `locals` | `локалууд` | 3.10+ | ⬜ | | |
+| `builtins.map` | `map` | `буулгах` | 3.10+ | ⬜ | | |
+| `builtins.max` | `max` | `хамгийних` | 3.10+ | ⬜ | | |
+| `builtins.memoryview` | `memoryview` | `санахойүзэх` | 3.10+ | ⬜ | | |
+| `builtins.min` | `min` | `хамгийнбага` | 3.10+ | ⬜ | | |
+| `builtins.next` | `next` | `дараагийн` | 3.10+ | ⬜ | | |
+| `builtins.notimplemented` | `notimplemented` | `хэрэгжээгүй` | 3.10+ | ⬜ | | |
+| `builtins.object` | `object` | `обьект` | 3.10+ | ⬜ | | |
+| `builtins.oct` | `oct` | `наймтын` | 3.10+ | ⬜ | | |
+| `builtins.open` | `open` | `нээх` | 3.10+ | ⬜ | | |
+| `builtins.ord` | `ord` | `дугаар` | 3.10+ | ⬜ | | |
+| `builtins.pow` | `pow` | `зэрэг` | 3.10+ | ⬜ | | |
+| `builtins.print` | `print` | `хэвлэх` | 3.10+ | ⬜ | | |
+| `builtins.property` | `property` | `шинжчанар` | 3.10+ | ⬜ | | |
+| `builtins.range` | `range` | `хүрээ` | 3.10+ | ⬜ | | |
+| `builtins.repr` | `repr` | `дүрслэл` | 3.10+ | ⬜ | | |
+| `builtins.reversed` | `reversed` | `урвуу` | 3.10+ | ⬜ | | |
+| `builtins.round` | `round` | `тоймлох` | 3.10+ | ⬜ | | |
+| `builtins.sentinel` | `sentinel` | `дохио` | 3.15+ | ⬜ | | |
+| `builtins.set` | `set` | `олонлог` | 3.10+ | ⬜ | | |
+| `builtins.setattr` | `setattr` | `шинжтавих` | 3.10+ | ⬜ | | |
+| `builtins.slice` | `slice` | `зүсэм` | 3.10+ | ⬜ | | |
+| `builtins.sorted` | `sorted` | `эрэмбэлсэн` | 3.10+ | ⬜ | | |
+| `builtins.staticmethod` | `staticmethod` | `статикметод` | 3.10+ | ⬜ | | |
+| `builtins.str` | `str` | `мөр` | 3.10+ | ⬜ | | |
+| `builtins.sum` | `sum` | `нийлбэр` | 3.10+ | ⬜ | | |
+| `builtins.super` | `super` | `эцэг` | 3.10+ | ⬜ | | |
+| `builtins.tuple` | `tuple` | `багц` | 3.10+ | ⬜ | | |
+| `builtins.type` | `type` | `төрөл` | 3.10+ | ⬜ | | |
+| `builtins.vars` | `vars` | `хувьсагчид` | 3.10+ | ⬜ | | |
+| `builtins.zip` | `zip` | `хослуулах` | 3.10+ | ⬜ | | |
 
 ## Exceptions
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Mongolian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ------------------------------- | ---------- | --------- | -------- |
-| `exceptions.arithmeticerror` | `arithmeticerror` | `тооцооныалдаа` | 3.10+ | | |
-| `exceptions.assertionerror` | `assertionerror` | `батлалтыналдаа` | 3.10+ | | |
-| `exceptions.attributeerror` | `attributeerror` | `шинжийналдаа` | 3.10+ | | |
-| `exceptions.baseexception` | `baseexception` | `үндсэнонцгойбайдал` | 3.10+ | | |
-| `exceptions.baseexceptiongroup` | `baseexceptiongroup` | `үндсэнонцгойбайдлынбүлэг` | 3.11+ | | |
-| `exceptions.blockingioerror` | `blockingioerror` | `хаалтынООалдаа` | 3.10+ | | |
-| `exceptions.brokenpipeerror` | `brokenpipeerror` | `эвдэрсэнхоолойалдаа` | 3.10+ | | |
-| `exceptions.buffererror` | `buffererror` | `буферийналдаа` | 3.10+ | | |
-| `exceptions.byteswarning` | `byteswarning` | `байтуудынанхааруулга` | 3.10+ | | |
-| `exceptions.childprocesserror` | `childprocesserror` | `хүүхэдпроцессалдаа` | 3.10+ | | |
-| `exceptions.connectionabortederror` | `connectionabortederror` | `холболтцуцлагдсаналдаа` | 3.10+ | | |
-| `exceptions.connectionerror` | `connectionerror` | `холболтыналдаа` | 3.10+ | | |
-| `exceptions.connectionrefusederror` | `connectionrefusederror` | `холболтааставигдсаналдаа` | 3.10+ | | |
-| `exceptions.connectionreseterror` | `connectionreseterror` | `холболтшинэчлэгдсэналдаа` | 3.10+ | | |
-| `exceptions.deprecationwarning` | `deprecationwarning` | `хуучирсананхааруулга` | 3.10+ | | |
-| `exceptions.encodingwarning` | `encodingwarning` | `кодчилолынанхааруулга` | 3.10+ | | |
-| `exceptions.environmenterror` | `environmenterror` | `орчныалдаа` | 3.10+ | | |
-| `exceptions.eoferror` | `eoferror` | `файлтөгсгөлалдаа` | 3.10+ | | |
-| `exceptions.exception` | `exception` | `онцгойбайдал` | 3.10+ | | |
-| `exceptions.exceptiongroup` | `exceptiongroup` | `онцгойбайдлынбүлэг` | 3.11+ | | |
-| `exceptions.fileexistserror` | `fileexistserror` | `файлбайнаалдаа` | 3.10+ | | |
-| `exceptions.filenotfounderror` | `filenotfounderror` | `файлолдсонгүйалдаа` | 3.10+ | | |
-| `exceptions.floatingpointerror` | `floatingpointerror` | `хөвөгчцэгалдаа` | 3.10+ | | |
-| `exceptions.futurewarning` | `futurewarning` | `ирээдүйнанхааруулга` | 3.10+ | | |
-| `exceptions.generatorexit` | `generatorexit` | `үүсгэгчгарах` | 3.10+ | | |
-| `exceptions.importcycleerror` | `importcycleerror` | `тойрогоруулахалдаа` | 3.15+ | | |
-| `exceptions.importerror` | `importerror` | `оруулахалдаа` | 3.10+ | | |
-| `exceptions.importwarning` | `importwarning` | `оруулаханхааруулга` | 3.10+ | | |
-| `exceptions.indentationerror` | `indentationerror` | `догололтыналдаа` | 3.10+ | | |
-| `exceptions.indexerror` | `indexerror` | `индексийналдаа` | 3.10+ | | |
-| `exceptions.interruptederror` | `interruptederror` | `тасалдсаналдаа` | 3.10+ | | |
-| `exceptions.ioerror` | `ioerror` | `ООалдаа` | 3.10+ | | |
-| `exceptions.isadirectoryerror` | `isadirectoryerror` | `хавтасбайнаалдаа` | 3.10+ | | |
-| `exceptions.keyboardinterrupt` | `keyboardinterrupt` | `гартасалдал` | 3.10+ | | |
-| `exceptions.keyerror` | `keyerror` | `түлхүүрийналдаа` | 3.10+ | | |
-| `exceptions.lookuperror` | `lookuperror` | `хайлтынадаа` | 3.10+ | | |
-| `exceptions.memoryerror` | `memoryerror` | `санахойналдаа` | 3.10+ | | |
-| `exceptions.modulenotfounderror` | `modulenotfounderror` | `модульолдоогүйалдаа` | 3.10+ | | |
-| `exceptions.nameerror` | `nameerror` | `нэрийналдаа` | 3.10+ | | |
-| `exceptions.notadirectoryerror` | `notadirectoryerror` | `хавтасбишалдаа` | 3.10+ | | |
-| `exceptions.notimplementederror` | `notimplementederror` | `хэрэгжээгүйалдаа` | 3.10+ | | |
-| `exceptions.oserror` | `oserror` | `үйлдлийнсистемалдаа` | 3.10+ | | |
-| `exceptions.overflowerror` | `overflowerror` | `хэтрэлтийналдаа` | 3.10+ | | |
-| `exceptions.pendingdeprecationwarning` | `pendingdeprecationwarning` | `хүлээгдэжхуучралтанхааруулга` | 3.10+ | | |
-| `exceptions.permissionerror` | `permissionerror` | `зөвшөөрлийналдаа` | 3.10+ | | |
-| `exceptions.processlookuperror` | `processlookuperror` | `процессхайлталдаа` | 3.10+ | | |
-| `exceptions.pythonfinalizationerror` | `pythonfinalizationerror` | `пайтондуусгахалдаа` | 3.13+ | | |
-| `exceptions.recursionerror` | `recursionerror` | `рекурсийналдаа` | 3.10+ | | |
-| `exceptions.referenceerror` | `referenceerror` | `лавлагааныалдаа` | 3.10+ | | |
-| `exceptions.resourcewarning` | `resourcewarning` | `нөөцийнанхааруулга` | 3.10+ | | |
-| `exceptions.runtimeerror` | `runtimeerror` | `ажиллагааныалдаа` | 3.10+ | | |
-| `exceptions.runtimewarning` | `runtimewarning` | `ажиллагааныанхааруулга` | 3.10+ | | |
-| `exceptions.stopasynciteration` | `stopasynciteration` | `асинхрондавталтзогсоох` | 3.10+ | | |
-| `exceptions.stopiteration` | `stopiteration` | `давталтзогсоох` | 3.10+ | | |
-| `exceptions.syntaxerror` | `syntaxerror` | `бичлэгийналдаа` | 3.10+ | | |
-| `exceptions.syntaxwarning` | `syntaxwarning` | `бичлэгийнанхааруулга` | 3.10+ | | |
-| `exceptions.systemerror` | `systemerror` | `системалдаа` | 3.10+ | | |
-| `exceptions.systemexit` | `systemexit` | `системгарах` | 3.10+ | | |
-| `exceptions.taberror` | `taberror` | `табынадаа` | 3.10+ | | |
-| `exceptions.timeouterror` | `timeouterror` | `хугацааныалдаа` | 3.10+ | | |
-| `exceptions.typeerror` | `typeerror` | `төрлийналдаа` | 3.10+ | | |
-| `exceptions.unboundlocalerror` | `unboundlocalerror` | `хязгааргүйлокалалдаа` | 3.10+ | | |
-| `exceptions.unicodedecodeerror` | `unicodedecodeerror` | `юникодтайлалталдаа` | 3.10+ | | |
-| `exceptions.unicodeencodeerror` | `unicodeencodeerror` | `юникодкодлолталдаа` | 3.10+ | | |
-| `exceptions.unicodeerror` | `unicodeerror` | `юникодалдаа` | 3.10+ | | |
-| `exceptions.unicodetranslateerror` | `unicodetranslateerror` | `юникодорчуулгаалдаа` | 3.10+ | | |
-| `exceptions.unicodewarning` | `unicodewarning` | `юникоданхааруулга` | 3.10+ | | |
-| `exceptions.userwarning` | `userwarning` | `хэрэглэгчийнанхааруулга` | 3.10+ | | |
-| `exceptions.valueerror` | `valueerror` | `утгыналдаа` | 3.10+ | | |
-| `exceptions.warning` | `warning` | `анхааруулга` | 3.10+ | | |
-| `exceptions.zerodivisionerror` | `zerodivisionerror` | `тэгдхуваахалдаа` | 3.10+ | | |
+| Key | English | Mongolian · v0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | -------------------------------- | ---------- | -------- | --------- | -------- |
+| `exceptions.arithmeticerror` | `arithmeticerror` | `тооцооныалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.assertionerror` | `assertionerror` | `батлалтыналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.attributeerror` | `attributeerror` | `шинжийналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.baseexception` | `baseexception` | `үндсэнонцгойбайдал` | 3.10+ | ⬜ | | |
+| `exceptions.baseexceptiongroup` | `baseexceptiongroup` | `үндсэнонцгойбайдлынбүлэг` | 3.11+ | ⬜ | | |
+| `exceptions.blockingioerror` | `blockingioerror` | `хаалтынООалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.brokenpipeerror` | `brokenpipeerror` | `эвдэрсэнхоолойалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.buffererror` | `buffererror` | `буферийналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.byteswarning` | `byteswarning` | `байтуудынанхааруулга` | 3.10+ | ⬜ | | |
+| `exceptions.childprocesserror` | `childprocesserror` | `хүүхэдпроцессалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.connectionabortederror` | `connectionabortederror` | `холболтцуцлагдсаналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.connectionerror` | `connectionerror` | `холболтыналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.connectionrefusederror` | `connectionrefusederror` | `холболтааставигдсаналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.connectionreseterror` | `connectionreseterror` | `холболтшинэчлэгдсэналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.deprecationwarning` | `deprecationwarning` | `хуучирсананхааруулга` | 3.10+ | ⬜ | | |
+| `exceptions.encodingwarning` | `encodingwarning` | `кодчилолынанхааруулга` | 3.10+ | ⬜ | | |
+| `exceptions.environmenterror` | `environmenterror` | `орчныалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.eoferror` | `eoferror` | `файлтөгсгөлалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.exception` | `exception` | `онцгойбайдал` | 3.10+ | ⬜ | | |
+| `exceptions.exceptiongroup` | `exceptiongroup` | `онцгойбайдлынбүлэг` | 3.11+ | ⬜ | | |
+| `exceptions.fileexistserror` | `fileexistserror` | `файлбайнаалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.filenotfounderror` | `filenotfounderror` | `файлолдсонгүйалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.floatingpointerror` | `floatingpointerror` | `хөвөгчцэгалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.futurewarning` | `futurewarning` | `ирээдүйнанхааруулга` | 3.10+ | ⬜ | | |
+| `exceptions.generatorexit` | `generatorexit` | `үүсгэгчгарах` | 3.10+ | ⬜ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `тойрогоруулахалдаа` | 3.15+ | ⬜ | | |
+| `exceptions.importerror` | `importerror` | `оруулахалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.importwarning` | `importwarning` | `оруулаханхааруулга` | 3.10+ | ⬜ | | |
+| `exceptions.indentationerror` | `indentationerror` | `догололтыналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.indexerror` | `indexerror` | `индексийналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.interruptederror` | `interruptederror` | `тасалдсаналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.ioerror` | `ioerror` | `ООалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.isadirectoryerror` | `isadirectoryerror` | `хавтасбайнаалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.keyboardinterrupt` | `keyboardinterrupt` | `гартасалдал` | 3.10+ | ⬜ | | |
+| `exceptions.keyerror` | `keyerror` | `түлхүүрийналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.lookuperror` | `lookuperror` | `хайлтынадаа` | 3.10+ | ⬜ | | |
+| `exceptions.memoryerror` | `memoryerror` | `санахойналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.modulenotfounderror` | `modulenotfounderror` | `модульолдоогүйалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.nameerror` | `nameerror` | `нэрийналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.notadirectoryerror` | `notadirectoryerror` | `хавтасбишалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.notimplementederror` | `notimplementederror` | `хэрэгжээгүйалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.oserror` | `oserror` | `үйлдлийнсистемалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.overflowerror` | `overflowerror` | `хэтрэлтийналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.pendingdeprecationwarning` | `pendingdeprecationwarning` | `хүлээгдэжхуучралтанхааруулга` | 3.10+ | ⬜ | | |
+| `exceptions.permissionerror` | `permissionerror` | `зөвшөөрлийналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.processlookuperror` | `processlookuperror` | `процессхайлталдаа` | 3.10+ | ⬜ | | |
+| `exceptions.pythonfinalizationerror` | `pythonfinalizationerror` | `пайтондуусгахалдаа` | 3.13+ | ⬜ | | |
+| `exceptions.recursionerror` | `recursionerror` | `рекурсийналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.referenceerror` | `referenceerror` | `лавлагааныалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.resourcewarning` | `resourcewarning` | `нөөцийнанхааруулга` | 3.10+ | ⬜ | | |
+| `exceptions.runtimeerror` | `runtimeerror` | `ажиллагааныалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.runtimewarning` | `runtimewarning` | `ажиллагааныанхааруулга` | 3.10+ | ⬜ | | |
+| `exceptions.stopasynciteration` | `stopasynciteration` | `асинхрондавталтзогсоох` | 3.10+ | ⬜ | | |
+| `exceptions.stopiteration` | `stopiteration` | `давталтзогсоох` | 3.10+ | ⬜ | | |
+| `exceptions.syntaxerror` | `syntaxerror` | `бичлэгийналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.syntaxwarning` | `syntaxwarning` | `бичлэгийнанхааруулга` | 3.10+ | ⬜ | | |
+| `exceptions.systemerror` | `systemerror` | `системалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.systemexit` | `systemexit` | `системгарах` | 3.10+ | ⬜ | | |
+| `exceptions.taberror` | `taberror` | `табынадаа` | 3.10+ | ⬜ | | |
+| `exceptions.timeouterror` | `timeouterror` | `хугацааныалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.typeerror` | `typeerror` | `төрлийналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.unboundlocalerror` | `unboundlocalerror` | `хязгааргүйлокалалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.unicodedecodeerror` | `unicodedecodeerror` | `юникодтайлалталдаа` | 3.10+ | ⬜ | | |
+| `exceptions.unicodeencodeerror` | `unicodeencodeerror` | `юникодкодлолталдаа` | 3.10+ | ⬜ | | |
+| `exceptions.unicodeerror` | `unicodeerror` | `юникодалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.unicodetranslateerror` | `unicodetranslateerror` | `юникодорчуулгаалдаа` | 3.10+ | ⬜ | | |
+| `exceptions.unicodewarning` | `unicodewarning` | `юникоданхааруулга` | 3.10+ | ⬜ | | |
+| `exceptions.userwarning` | `userwarning` | `хэрэглэгчийнанхааруулга` | 3.10+ | ⬜ | | |
+| `exceptions.valueerror` | `valueerror` | `утгыналдаа` | 3.10+ | ⬜ | | |
+| `exceptions.warning` | `warning` | `анхааруулга` | 3.10+ | ⬜ | | |
+| `exceptions.zerodivisionerror` | `zerodivisionerror` | `тэгдхуваахалдаа` | 3.10+ | ⬜ | | |
 
 ## Reserved Words
 
@@ -273,10 +319,10 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Mongolian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ------------------------------- | ---------- | --------- | -------- |
-| `implicit_params.cls` | `cls` | `өөрийнАнги` | 3.10+ | | |
-| `implicit_params.self` | `self` | `өөрөө` | 3.10+ | | |
+| Key | English | Mongolian · v0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | -------------------------------- | ---------- | -------- | --------- | -------- |
+| `implicit_params.cls` | `cls` | `өөрийнАнги` | 3.10+ | ⬜ | | |
+| `implicit_params.self` | `self` | `өөрөө` | 3.10+ | ⬜ | | |
 
 ## Example Code
 
@@ -342,18 +388,17 @@ review; they often matter more than any single word.
 
 ## How to submit this review
 
-1. Copy this file to `reviews/mn-Cyrl/mn-Cyrl-<your-github-username>.md` in the
+1. Copy this file to `reviews/mn-Cyrl/mn-Cyrl-v0.0.4-<your-github-username>.md` in the
    [in-your-language repository](https://github.com/legesher/in-your-language). The username in the name must be the
    account that opens the pull request.
-2. For each term you have an opinion on: `✓` in Comments endorses the current word; `Keep` plus a
-   note endorses it with a recorded limitation; a word in Suggested plus your reasoning in Comments
-   offers another word, which adds an option and never replaces the current one. Leave the other
-   rows untouched, and leave the first line of the file and the Key, English, current-word and
-   Applies to columns as they are: the importer reads them.
+2. Give every row one sign in its `Response` column (the tags are listed at the top of this
+   file), fill in `Suggested` and `Comments` where the tag asks for them, and
+   leave the first line of the file and the `Key`, `English`, `Mongolian` and `Applies to` columns
+   as they are: the importer reads them.
 3. Fill in "About you", tick the Required boxes under "Before you submit", and open a pull request
    with one language per pull request. Sign your commits off (`git commit -s`).
 4. A second review of the same pack version updates your existing file. After a pack version bump,
-   start a new file named `mn-Cyrl-<your-github-username>-<pack-version>.md` from the regenerated template.
+   start a new file from the regenerated template, whose name carries the new version.
 
-The guide is [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md); the folder rules are
-in [reviews/README.md](https://github.com/legesher/in-your-language/blob/main/reviews/README.md).
+The guide is [`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md); the folder rules are
+in [`reviews/README.md`](https://github.com/legesher/in-your-language/blob/main/reviews/README.md).

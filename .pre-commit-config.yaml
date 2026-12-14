@@ -181,7 +181,7 @@ repos:
   # template pins the pack version in its header, so a bump without a
   # regeneration is drift (make check-generated-reference catches it in CI).
   - entry: uv run python scripts/generate_reference_docs.py
-    files: ^(libs/i18n/language-packs/.*/packs/.*\.yml|libs/i18n/language-packs/python/[^/]+/pyproject\.toml|libs/i18n/language-packs/python/version-index\.yml|libs/i18n/legesher_i18n/languages\.json|libs/i18n/legesher_i18n/intake/review_template\.py|scripts/generate_reference_docs\.py)$
+    files: ^(libs/i18n/language-packs/.*/packs/.*\.yml|libs/i18n/language-packs/python/[^/]+/pyproject\.toml|libs/i18n/language-packs/python/version-index\.yml|libs/i18n/legesher_i18n/languages\.json|libs/i18n/legesher_i18n/intake/review_(template|parser)\.py|libs/i18n/legesher_i18n/term_definitions\.py|scripts/generate_reference_docs\.py)$
     id: regenerate-reference-docs
     language: system
     name: Regenerate Reference Documentation

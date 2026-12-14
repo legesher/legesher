@@ -1,19 +1,91 @@
 """Markdown review lane: a filled review template → canonical review bundle.
 
 A reviewer copies a pack's generated ``REFERENCE.md`` (``reference/<tag>.md`` in
-the in-your-language repository) to ``reviews/<tag>/<tag>-<github-username>.md``,
-fills the ``Suggested`` and ``Comments`` columns, ticks the boxes under "Before
-you submit" and opens a pull request. Once it merges, this module turns the file
-into the SAME bundle every other lane produces, so one pipeline imports it.
+the in-your-language repository) to
+``reviews/<tag>/<tag>-v<pack-version>-<github-username>.md`` (format 1:
+``reviews/<tag>/<tag>-<github-username>.md``), answers the term rows, ticks the
+boxes under "Before you submit" and opens a pull request. Once it merges, this module turns the file into the SAME bundle
+every other lane produces, so one pipeline imports it.
 
 The reader keys on structure, never on prose: the hidden first line, the
-checkbox lines, the column positions and the row keys. Every cell a reviewer
-is not meant to touch is compared with the template the file was copied from,
-byte for byte, so a review always says which exact words it judged. Wording
-the reviewer is meant to change (the About-you answers, the credit line) is
-read against the template's own options by position.
+checkbox lines under "Before you submit" (a checklist anywhere else in the file
+is the reviewer's own and never consent), the column positions and the row
+keys. Every cell a reviewer is not meant to touch is compared with the template
+the file was copied from, byte for byte, so a review always says which exact
+words it judged. Wording the reviewer is meant to change (the About-you answers,
+the credit line) is read against the template's own options by position.
 
-Row vocabulary (REVIEWING.md section 7, "How to submit this review"):
+A file is read in the format of the template it was copied from (the
+``format=`` field of the hidden first line, :mod:`review_template`).
+
+Format 2 (CORE-3137): columns Key, English, current word, Applies to,
+Response, Suggested, Comments. The Response is about the word already in the
+pack, and every row needs one:
+
+* ``🟢 endorse``: an endorsement of the current word; Comments, when given,
+  ride as its comment.
+* ``🟡 endorse + note``: an endorsement of the current word with the limit in
+  Comments as its comment (format 1's ``Keep``). Comments are required.
+* ``🔵 prefer another``: an endorsement of the word in Suggested (a new option
+  when the corpus has not met it), with Comments as its comment. Suggested is
+  required and must not repeat the current word.
+* ``🔴 flag``: a flag on the current word (``option_flags``, Comments as its
+  note), the moderation path that
+  ``rescreen-flagged`` holds an option behind. Comments are required. When the
+  current word is not an option in the target database (a dialect row the
+  corpus has not met for the dialect), the flag is recorded as commentary
+  starting ``flag:``, and a parse note says so: minting an option from a
+  report would credit the reporter as its author.
+* ``🟣 unsure``: a pass. Comments (the reason) are required and recorded as
+  commentary starting ``unsure:``.
+* ``⬜`` or an empty cell: not answered yet. The file is refused, naming every
+  such row by key and line. A deleted row is refused the same way.
+
+The answer is the sign alone (``🟢``). An optional U+FE0F (or U+FE0E) may
+follow it, and so may the tag's own name (``🟢 endorse``, case and spacing
+aside); format characters such as a bidi mark are dropped. A name without its
+sign (``endorse``) is refused with the sign to write, a sign followed by
+another tag's name (``🟢 flag``) is refused as ambiguous, and so is any other
+text in the cell. A
+Comments cell that shows nothing (spaces, U+200B, an HTML comment, ``&nbsp;``)
+counts as empty. Suggested is independent of the response: a word there on
+any row is also an endorsement of that word, so ``🟢 endorse`` with a word in
+Suggested endorses both. A Suggested that repeats the current word (compared
+NFKC plus casefold, spaces inside the code span aside) is refused on ``prefer
+another`` and ``flag`` (it contradicts them) and dropped with a note on the
+other responses. Tables in the other format's shape are one problem, said
+once.
+
+Descriptor hashtags in Comments become ``option_annotations`` rows
+(:data:`DESCRIPTORS`: ``#established``, ``#loanword``, ``#coinage``,
+``#transliteration``, ``#region``, ``#formal``, ``#informal``). On a 🟢, 🟡
+or 🔵 row a hashtag describes the word in Suggested when the row has one,
+otherwise the current word, and rides on that word's endorsement. On a 🔴 row
+the hashtags describe the flagged word only, with or without a word in
+Suggested, and ride on the flag (bundle 1.2 ``flags[].annotations``); the
+suggested word is still endorsed, with no descriptors. On a 🟣 row with no
+word in Suggested they stay in the comment and a note says so. Hashtags stay
+in the comment text; an unknown one is only text, and the retired
+``#register`` gets a note. Format 1 files are not read for hashtags.
+
+On a 🔴 row the hashtags in Comments also give the flag its reason:
+``#harmful`` records ``offensive``, ``#formal`` or ``#informal`` records
+``register_mismatch``, ``#transliteration`` records ``transliteration``, and
+with none of them the reason is ``wrong_meaning``. ``#harmful`` always wins,
+wherever it stands, and a note names the reason it outranked; between the
+other two, the first in reading order is recorded and a note says so.
+``#harmful`` (:data:`FLAG_HASHTAGS`) is a flag reason only, never a
+descriptor: nothing reaches ``option_annotations`` for it, and on any row but
+🔴 it is refused by key, so a harmful report never passes as another answer.
+
+A 🟡 (endorse + note) row's endorsement carries ``limited`` (bundle 1.2), and
+the importer records it in ``endorsement_limits``, so endorsements given with
+a limit can be counted apart from plain ones. Format 1's ``Keep`` is the same
+answer but is not marked: a format 1 bundle's canonical bytes mint its session
+uid, and marking it would re-key format 1 sessions already imported.
+
+Format 1 (the template before CORE-3137): no Response column, and the verdict
+is read from the two cells a reviewer fills:
 
 * ``✓`` in Comments, Suggested empty: an endorsement of the current word. Text
   after the tick rides as the endorsement's comment (``✓ Good: reads well``).
@@ -21,19 +93,26 @@ Row vocabulary (REVIEWING.md section 7, "How to submit this review"):
   current word with the note as its comment, the recorded limitation.
 * A word in Suggested, reasoning in Comments: an endorsement of the SUGGESTED
   word (a new option when the corpus has not met it), never of the current one.
-* Comments with neither: commentary on the concept, no vote either way.
-* Untouched: no opinion, nothing minted.
-* "Notes for Future Updates": locale-wide commentary (no concept).
+* Comments with neither: commentary on the concept, no vote either way. When
+  they open with a format 2 tag (``🔴 flag: …``), a parse note says the row
+  was read as format 1 commentary.
+* Untouched or deleted: no opinion, nothing minted.
+
+In both formats, "Notes for Future Updates" is locale-wide commentary (no
+concept).
 
 Two row kinds need a decision, recorded here and tested:
 
 * A dialect row marked ``inherited from <base>`` judges the word FOR THE
-  DIALECT: a tick endorses that word in the dialect's locale, and a suggestion
-  proposes a dialect word. Nothing is recorded against the base locale. A
-  parse note names each such row so the import ritual sees it.
-* A ``(no word in this pack)`` row has no word to endorse, so a tick or a
-  ``Keep`` there is refused by key. A suggestion proposes the first word for the
-  term; a comment is commentary.
+  DIALECT: an endorsement records that word in the dialect's locale, and a
+  suggestion proposes a dialect word. Nothing is recorded against the base
+  locale. A parse note names each such row so the import ritual sees it.
+* A ``(no word in this pack)`` row has no word to endorse or flag. In format 1
+  a tick or a ``Keep`` there is refused by key; a suggestion proposes the
+  first word for the term; a comment is commentary. In format 2 the answer
+  must be ``🔵 prefer another`` with the first word in Suggested, or ``🟣
+  unsure`` with the reason in Comments; ``endorse``, ``endorse + note`` and
+  ``flag`` are refused by key.
 
 Identity comes from the pull request, never from the file: the username typed
 under About you and the one in the file name are checks against the PR author
@@ -48,18 +127,22 @@ full attestation set, because the template collects a DCO sign-off.
 
 from __future__ import annotations
 
+import html
 import re
 import sqlite3
 import unicodedata
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
+from legesher_i18n.db.schema_v2 import normalize_surface_form, option_uid
 from legesher_i18n.intake.review_template import (
     METADATA_PREFIX,
     ReviewTemplateError,
     code_span,
     TemplateMetadata,
     parse_metadata_line,
+    REVIEW_FILE_VERSION_PREFIX,
+    review_file_name,
     review_folder,
 )
 
@@ -71,6 +154,12 @@ __all__ = [
     "ReviewFile",
     "ReviewFileRefused",
     "ReviewRow",
+    "DESCRIPTORS",
+    "DESCRIPTOR_MEANINGS",
+    "FLAG_HASHTAGS",
+    "FLAG_HASHTAG_MEANINGS",
+    "RESPONSES",
+    "UNANSWERED",
     "check_submitter",
     "code_span",
     "parse_review_file",
@@ -79,8 +168,12 @@ __all__ = [
     "template_words",
 ]
 
-#: Bundle 1.1 adds the pull-request source and locale-wide commentary.
+#: Bundle 1.1 adds the pull-request source and locale-wide commentary. A
+#: format 1 file keeps it, so its canonical bytes (and session uid) never move.
 BUNDLE_VERSION = "1.1"
+#: Bundle 1.2 (format 2 files) adds ``endorsements[].limited`` and
+#: ``flags[].annotations``.
+FORMAT_2_BUNDLE_VERSION = "1.2"
 
 #: ``BundleImporter`` keyword arguments for this lane.
 REVIEW_LANE: dict[str, object] = {
@@ -104,9 +197,90 @@ _CHECKBOX_RE = re.compile(r"^- \[(?P<mark>[ xX])\] (?P<label>.*)$")
 _PRIVACY_VERSION_RE = re.compile(r"version (?P<version>\d+(?:\.\d+)*)")
 _HEADING_RE = re.compile(r"^## (?P<title>.+?)\s*$")
 
+#: Format 2's Response tags, ``tag -> sign``, in template order (CORE-3137).
+RESPONSES: dict[str, str] = {
+    "endorse": "\U0001f7e2",
+    "endorse + note": "\U0001f7e1",
+    "prefer another": "\U0001f535",
+    "flag": "\U0001f534",
+    #: Purple, not white: a white circle reads too close to ⬜ on screen.
+    "unsure": "\U0001f7e3",
+}
+#: The sign every format 2 row ships with: not answered yet.
+UNANSWERED = "\u2b1c"
+#: The legend's name for :data:`UNANSWERED`; after its sign it reads as the sign.
+_UNANSWERED_NAME = "not answered"
+_SIGNS = {sign: tag for tag, sign in RESPONSES.items()} | {UNANSWERED: None}
+#: The tag's words, spaces folded and ``+`` closed up: ``Endorse  + note``.
+_WORDS = {tag.replace(" + ", "+"): tag for tag in RESPONSES}
+_TAG_LIST = ", ".join(f"{sign} ({tag})" for tag, sign in RESPONSES.items())
+#: The ``ReviewRow.verdict`` each format 2 tag records. ``endorse + note``
+#: is format 1's ``keep``: an endorsement whose comment is its limit.
+_RESPONSE_VERDICTS = {
+    "endorse": "endorse",
+    "endorse + note": "keep",
+    "prefer another": "prefer",
+    "flag": "flag",
+    "unsure": "unsure",
+}
+#: Format 2 descriptor hashtags in Comments (``#loanword``), each recorded as
+#: an ``option_annotations`` kind on the word the row describes. In template
+#: order; the generator lists them from here.
+DESCRIPTORS: dict[str, str] = {
+    "established": "established_term",
+    "loanword": "cognate_loanword",
+    "coinage": "coined_neologism",
+    "transliteration": "transliteration",
+    "region": "regional",
+    "formal": "register_formal",
+    "informal": "register_informal",
+}
+#: What each descriptor hashtag says about a word, for reviewers. The
+#: template's hashtag table is rendered from this, in :data:`DESCRIPTORS`
+#: order; a test holds the two to the same keys.
+DESCRIPTOR_MEANINGS: dict[str, str] = {
+    "established": (
+        "People already use it: in classrooms, textbooks or programming communities."
+    ),
+    "loanword": (
+        "Borrowed from another language, often English, and used as it is or adapted."
+    ),
+    "coinage": "A new word, made for this concept.",
+    "transliteration": (
+        "A word from another language, written in your script by how it sounds."
+    ),
+    "region": "Used in one region or dialect, not everywhere the language is spoken.",
+    "formal": "Formal register, the language of textbooks and official writing.",
+    "informal": "Everyday, casual register.",
+}
+#: Format 2 hashtags that only give a 🔴 row's flag its reason
+#: (``option_flags.reason``), never a descriptor of a word: nothing reaches
+#: ``option_annotations`` for them, and on any other row they are refused. In
+#: template order, after :data:`DESCRIPTORS`.
+FLAG_HASHTAGS: dict[str, str] = {"harmful": "offensive"}
+#: What each flag-only hashtag says, for reviewers; the template's hashtag table
+#: lists these after :data:`DESCRIPTOR_MEANINGS`.
+FLAG_HASHTAG_MEANINGS: dict[str, str] = {
+    "harmful": f"Offensive or harmful. Use it with {RESPONSES['flag']} only.",
+}
+#: Hashtags no longer read, with what replaced them.
+_RETIRED_HASHTAGS = {"register": "#formal or #informal"}
+_HASHTAG_RE = re.compile(r"(?<![\w#])#([A-Za-z]+)(?![\w-])")
+
+#: A flag's reason when its Comments name none: the tag covers a wrong
+#: meaning, a harmful word and a wrong register, and Comments says which.
+_FLAG_REASON = "wrong_meaning"
+#: Descriptor kinds that name a flag's reason (``option_flags.reason``).
+_FLAG_REASONS = {
+    "register_formal": "register_mismatch",
+    "register_informal": "register_mismatch",
+    "transliteration": "transliteration",
+}
+
 #: The columns a reviewer must leave as they are, by position.
 _FIXED_COLUMNS = ("Key", "English", "current word", "Applies to")
-_COLUMNS = 6
+#: Columns per term row, by template format.
+_COLUMNS = {1: 6, 2: 7}
 
 #: The boxes under "Before you submit", in template order: five required, one optional.
 _CONSENT_FIELDS = (
@@ -171,7 +345,14 @@ class PullRequest:
 
 @dataclass(frozen=True)
 class ReviewRow:
-    """One term row of a review file, with the verdict its two cells carry."""
+    """One term row of a review file, with the verdict its cells carry.
+
+    ``verdict`` is format 1's ``endorse``, ``keep``, ``suggest``, ``comment``
+    or ``untouched``, or format 2's ``endorse``, ``keep`` (endorse + note),
+    ``prefer``, ``flag``, ``unsure`` or ``unanswered``. ``response`` is the
+    format 2 tag as the template spells it (``None`` in format 1), and in
+    format 2 ``suggested`` is read whatever the response.
+    """
 
     key: str
     line: int
@@ -182,6 +363,9 @@ class ReviewRow:
     comments: str
     verdict: str
     comment: str | None
+    response: str | None = None
+    descriptors: tuple[str, ...] = ()
+    flag_reason: str | None = None
 
 
 @dataclass
@@ -200,7 +384,9 @@ class ReviewFile:
 
     @property
     def answered(self) -> list[ReviewRow]:
-        return [row for row in self.rows if row.verdict != "untouched"]
+        return [
+            row for row in self.rows if row.verdict not in ("untouched", "unanswered")
+        ]
 
 
 @dataclass
@@ -353,9 +539,304 @@ def _verdict(suggested: str, comments: str) -> tuple[str, str | None]:
     return "comment", comments
 
 
+def _hashtags(comments: str) -> tuple[tuple[str, ...], list[str], list[str]]:
+    """``(annotation kinds, retired hashtags, flag-only hashtags)`` in a Comments cell.
+
+    Each in order, once each. Case aside, and NFKC first, so a full-width
+    ``＃`` reads as ``#``. A hashtag inside a longer word (``#regional``,
+    ``#loanword-ish``) or an HTML comment is not one. Unknown hashtags are left
+    as comment text.
+    """
+    kinds: list[str] = []
+    retired: list[str] = []
+    flag_only: list[str] = []
+    text = unicodedata.normalize("NFKC", _HTML_COMMENT_RE.sub("", comments))
+    for match in _HASHTAG_RE.finditer(text):
+        name = match.group(1).casefold()
+        if name in DESCRIPTORS and DESCRIPTORS[name] not in kinds:
+            kinds.append(DESCRIPTORS[name])
+        elif name in _RETIRED_HASHTAGS and name not in retired:
+            retired.append(name)
+        elif name in FLAG_HASHTAGS and name not in flag_only:
+            flag_only.append(name)
+    return tuple(kinds), retired, flag_only
+
+
+def _starts_with_tag(comments: str) -> bool:
+    """Whether a format 1 Comments cell opens with a format 2 sign or tag (``🔴 flag: rude``)."""
+    text = comments.strip()
+    if text[:1] in RESPONSES.values():
+        return True
+    head = re.split(r"[:,.\-]", text, maxsplit=1)[0]
+    return bool(head.strip()) and _response(head)[0] is not None
+
+
+def _descriptors_for(
+    key: str,
+    response: str,
+    verdict: str,
+    current: str | None,
+    suggested: str,
+    comments: str,
+    notes: list[str],
+) -> tuple[str, ...]:
+    """The annotation kinds a format 2 row records, with a note for any it cannot.
+
+    On a flag row they describe the flagged word, with or without a word in
+    Suggested, and ride on the flag. On any other row a hashtag describes the
+    word in Suggested when the row has one, otherwise the word already in the
+    pack, and rides on that word's endorsement, so on an unsure row with no
+    word in Suggested it stays in the comment and a note says so.
+    """
+    kinds, retired, _ = _hashtags(comments)
+    for name in retired:
+        notes.append(
+            f"`{key}`: #{name} is no longer read; use {_RETIRED_HASHTAGS[name]}. "
+            "It stays in the comment"
+        )
+    if {"register_formal", "register_informal"} <= set(kinds):
+        notes.append(
+            f"`{key}`: both #formal and #informal describe the same word; both are "
+            "recorded, so ask which the reviewer meant"
+        )
+    if verdict == "flag":
+        return kinds
+    if kinds and not suggested and current is None:
+        notes.append(
+            f"`{key}`: the hashtags describe no word (the pack has none for this term "
+            "and `Suggested` is empty), so they stay in the comment"
+        )
+        return ()
+    if kinds and not suggested and verdict not in ("endorse", "keep"):
+        notes.append(
+            f"`{key}`: the hashtags describe the word already in the pack, which a "
+            f"{RESPONSES[response]} ({response}) row does not endorse, so they stay "
+            "in the comment and are not recorded as descriptors"
+        )
+        return ()
+    return kinds
+
+
+def _flag_reason(key: str, comments: str, notes: list[str]) -> str:
+    """The reason a 🔴 row's flag records, from the hashtags in its Comments.
+
+    ``#harmful`` names an offensive word and wins wherever it stands, with a
+    note naming each reason it outranked: a harmful word in a shipped pack
+    must be findable, never filed under a register. Otherwise ``#formal`` or
+    ``#informal`` names the wrong register, ``#transliteration`` a
+    transliteration; none of them leaves :data:`_FLAG_REASON`. When the
+    Comments name both of those, the first in reading order wins and a note
+    says so.
+    """
+    kinds, _, flag_only = _hashtags(comments)
+    reasons = list(dict.fromkeys(_FLAG_REASONS[k] for k in kinds if k in _FLAG_REASONS))
+    if flag_only:
+        name = flag_only[0]
+        kept = FLAG_HASHTAGS[name]
+        outranked = [reason for reason in reasons if reason != kept]
+        if outranked:
+            notes.append(
+                f"`{key}`: #{name} records the flag as {kept}; "
+                f"{', '.join(outranked)} was not kept as its reason"
+            )
+        return kept
+    if len(reasons) > 1:
+        notes.append(
+            f"`{key}`: the flag names more than one reason ({', '.join(reasons)}); "
+            f"recorded as {reasons[0]}, the first in `Comments`"
+        )
+    return reasons[0] if reasons else _FLAG_REASON
+
+
+def _same_word(suggested: str, current: str) -> bool:
+    """Whether Suggested names the current word: the repository's text identity.
+
+    Store NFC, compare NFKC plus casefold (``legesher_core.text_identity``,
+    which this package cannot import; ``schema_v2.is_identity_translation``
+    folds the same way). A case or compatibility variant is the same word.
+    """
+
+    def fold(text: str) -> str:
+        return unicodedata.normalize("NFKC", text.strip()).casefold()
+
+    return fold(suggested) == fold(current)
+
+
+_HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+_INVISIBLE_CATEGORIES = frozenset({"Cc", "Cf", "Zs", "Zl", "Zp"})
+#: Letters that draw nothing: the Hangul fillers and the blank Braille cell.
+_FILLERS = frozenset("\u115f\u1160\u3164\uffa0\u2800")
+
+
+def _hidden(char: str) -> bool:
+    """Whether *char* draws nothing a reader can see (spaces aside)."""
+    return (
+        unicodedata.category(char) in _INVISIBLE_CATEGORIES - {"Zs"}
+        or 0xFE00 <= ord(char) <= 0xFE0F
+        or char in _FILLERS
+    )
+
+
+def _visible(text: str) -> bool:
+    """Whether *text* shows anything once rendered.
+
+    A required Comments cell holding only spaces, format characters (U+200B,
+    a bidi mark), an HTML comment or ``&nbsp;`` says nothing, so it counts as
+    empty.
+    """
+    rendered = html.unescape(_HTML_COMMENT_RE.sub("", text))
+    return any(
+        not char.isspace() and unicodedata.category(char) != "Zs" and not _hidden(char)
+        for char in rendered
+    )
+
+
+_ECHO_LIMIT = 60
+
+
+def _echo(cell: str) -> str:
+    """*cell* as an inert code span a report can carry, long cells cut, hidden characters named."""
+    shown = cell if len(cell) <= _ECHO_LIMIT else cell[:_ECHO_LIMIT] + "..."
+    hidden = sorted({char for char in cell if _hidden(char)})
+    named = ", ".join(
+        f"U+{ord(char):04X} {unicodedata.name(char, 'an unnamed character')}"
+        for char in hidden
+    )
+    return code_span(shown) + (f" (with {named}, which does not show)" if named else "")
+
+
+def _format_2_problems(
+    response: str,
+    current: str | None,
+    suggested: str,
+    comment: str | None,
+    notes: list[str],
+    key: str,
+) -> list[str]:
+    """What a format 2 row still needs, in the reviewer's words; empty when it reads.
+
+    A Suggested that repeats the current word contradicts ``prefer another``
+    and ``flag``; on the other answers it says nothing more than the response
+    does, so it is dropped with a note.
+    """
+    sign = RESPONSES[response]
+    problems: list[str] = []
+    if current is None and response in ("endorse", "endorse + note", "flag"):
+        problems.append(
+            f"this pack has no word for this term yet, so there is nothing to "
+            f"{'flag' if response == 'flag' else 'endorse'}. Answer "
+            f"{RESPONSES['prefer another']} (prefer another) with a first word in "
+            f"Suggested, or {RESPONSES['unsure']} (unsure) with your reason in Comments"
+        )
+        return problems
+    if response == "endorse + note" and comment is None:
+        problems.append(
+            f"{sign} (endorse + note) needs the limit in Comments; write it there, or "
+            f"answer {RESPONSES['endorse']} (endorse)"
+        )
+    if suggested.startswith("#"):
+        problems.append(
+            f"`Suggested` holds {code_span(suggested)}, a hashtag; hashtags go in "
+            "`Comments`, and `Suggested` holds a word you would teach"
+        )
+    if response == "prefer another" and not suggested:
+        problems.append(
+            f"{sign} (prefer another) needs the word you would teach in Suggested"
+        )
+    if response == "flag" and comment is None:
+        problems.append(
+            f"{sign} (flag) needs the reason in Comments: what is wrong with the word"
+        )
+    if response == "unsure" and comment is None:
+        problems.append(
+            f"{sign} (unsure) needs the reason in Comments: what you would need to "
+            "know to answer"
+        )
+    if response != "flag" and comment is not None:
+        flag = RESPONSES["flag"]
+        problems += [
+            f"#{name} gives a flag its reason and goes on a {flag} (flag) row only; "
+            f"answer {flag} with the reason in Comments (a word in Suggested still "
+            f"counts on a {flag} row)"
+            for name in _hashtags(comment)[2]
+        ]
+    if suggested and current is not None and _same_word(suggested, current):
+        if response in ("prefer another", "flag"):
+            problems.append(
+                f"Suggested repeats the word already in the pack, which contradicts "
+                f"{sign} ({response}); put another word in Suggested"
+                + (", or leave it empty" if response == "flag" else "")
+            )
+        else:
+            notes.append(
+                f"`{key}`: Suggested repeats the current word; read as no other word"
+            )
+    if response == "prefer another" and suggested and comment is None:
+        notes.append(
+            f"`{key}`: a suggestion without reasoning; ask for it in the reply"
+        )
+    return problems
+
+
 def _unwrap(cell: str) -> str:
     match = re.fullmatch(r"`([^`]+)`", cell)
     return match.group(1) if match else cell
+
+
+def _response(cell: str) -> tuple[str | None, str | None]:
+    """A format 2 Response cell: ``(tag, None)``, ``(None, None)`` when not answered yet, or ``(None, why)``.
+
+    The answer is a sign (``🟢``). An optional U+FE0F (or U+FE0E) may follow
+    it, and so may the tag's own name (``🟢 endorse``), case and spacing aside
+    (NFKC first, so a full-width letter or plus reads as its ASCII form). A
+    name that is not the sign's is ambiguous, and a name without its sign is
+    refused with the sign to write.
+    """
+    # Format characters (a bidi mark from a right-to-left keyboard, U+200B)
+    # carry nothing in a cell of fixed signs and names, so they are dropped.
+    text = "".join(
+        char
+        for char in unicodedata.normalize("NFKC", _unwrap(cell.strip()))
+        if unicodedata.category(char) != "Cf"
+    ).strip()
+    if not text:
+        return None, None
+    sign: str | None = None
+    if text[0] in _SIGNS:
+        sign, text = text[0], text[1:].lstrip("\ufe0e\ufe0f")
+    words = re.sub(r"\s*\+\s*", "+", " ".join(text.split())).casefold()
+    if not words or (sign == UNANSWERED and words == _UNANSWERED_NAME):
+        return _SIGNS[sign] if sign is not None else None, None
+    tag = _WORDS.get(words)
+    if tag is None and any(char in _SIGNS for char in text):
+        return None, (
+            f"reads {_echo(cell)}: type the sign only, first in the cell (for example "
+            f"{RESPONSES['endorse']} for endorse); a word you would teach goes in "
+            "Suggested and anything else in Comments"
+        )
+    if tag is None:
+        return None, (
+            f"reads {_echo(cell)}, which is not a Response tag. Write one sign: "
+            f"{_TAG_LIST}. A word you would teach goes in Suggested and anything else "
+            "in Comments"
+        )
+    if sign is None:
+        return None, (
+            f"reads {_echo(cell)}: write the sign, not the name. Use {RESPONSES[tag]} "
+            f"for {tag}"
+        )
+    if _SIGNS[sign] != tag:
+        if _SIGNS[sign] is None:
+            return None, (
+                f"reads {_echo(cell)}: the sign {sign} means not answered yet, but the "
+                f"words say {tag}. Replace the cell with {RESPONSES[tag]}"
+            )
+        return None, (
+            f"reads {_echo(cell)}: the sign {sign} means {_SIGNS[sign]} but the words "
+            f"say {tag}. Keep one sign: {RESPONSES[tag]} for {tag} or {sign} for "
+            f"{_SIGNS[sign]}"
+        )
+    return tag, None
 
 
 def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[str]]:
@@ -391,8 +872,14 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
                     template_meta.digest,
                 )
             )
-            + " (pack, version, Python, digest). A review is read only against the exact "
-            "template it was copied from."
+            + " (pack, version, Python, digest)"
+            + (
+                f", and format={meta.format} where the template has "
+                f"format={template_meta.format}"
+                if meta.format != template_meta.format
+                else ""
+            )
+            + ". A review is read only against the exact template it was copied from."
         )
     for number, line in enumerate(lines[1:], start=2):
         if METADATA_PREFIX in line:
@@ -509,18 +996,42 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
         )
 
     # Term tables. The notes section is free text: a table pasted there is prose.
+    form = template_meta.format
+    columns = _COLUMNS[form]
     tables = list(lines)
     start, end = spans.get(_NOTES, (0, 0))
     tables[start:end] = [""] * (end - start)
     template_rows = {cells[0]: cells for _, cells in _term_rows(template_lines)}
     template_headers = {line for _, line in _header_rows(template_lines)}
-    for index, line in _header_rows(tables):
-        if line not in template_headers:
+    headers = _header_rows(tables)
+    # Tables in the other format's shape (a format 1 file given a Response
+    # column, or a first line changed to the other format) are one problem,
+    # said once, not one per row.
+    other = next(
+        (
+            (version, count)
+            for version, count in _COLUMNS.items()
+            if count != columns
+            and headers
+            and all(len(_cells(line)) == count for _, line in headers)
+        ),
+        None,
+    )
+    if other is not None:
+        problems.append(
+            f"the term tables have {other[1]} columns, the shape of review file format "
+            f"{other[0]}, but the template this file is read against is format {form} "
+            f"with {columns}. Keep the first line exactly as you copied it, and the "
+            "columns of the template it came from"
+        )
+    for index, line in headers:
+        if line not in template_headers and other is None:
             problems.append(
                 f"line {index + 1}: a table header differs from the template's; "
-                f"it has {len(_cells(line))} columns where the template has {_COLUMNS}"
+                f"it has {len(_cells(line))} columns where the template has {columns}"
             )
     rows: list[ReviewRow] = []
+    unanswered: list[str] = []
     seen: dict[str, int] = {}
     for index, cells in _term_rows(tables):
         key = _KEY_CELL_RE.match(cells[0]).group("key")  # type: ignore[union-attr]
@@ -535,10 +1046,12 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
         if expected is None:
             problems.append(f"`{key}` (line {number}) is not a row of this template")
             continue
-        if len(cells) != _COLUMNS:
+        if len(cells) != columns:
+            if other is not None and len(cells) == other[1]:
+                continue
             problems.append(
                 f"`{key}` (line {number}) has {len(cells)} columns where the template "
-                f"has {_COLUMNS}; a '|' inside a comment must be written '\\|'"
+                f"has {columns}; a '|' inside a comment must be written '\\|'"
             )
             continue
         edited = False
@@ -562,24 +1075,63 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
             continue
         current = None if expected[2] == NO_WORD else _unwrap(expected[2])
         inherited = _INHERITED_RE.search(expected[3])
-        suggested = _unwrap(cells[4])
-        verdict, comment = _verdict(suggested, cells[5])
-        if current is None and verdict in ("endorse", "keep"):
-            problems.append(
-                f"`{key}` (line {number}): this pack has no word for the term, so there "
-                "is nothing to endorse; put a word in Suggested, or a note without ✓ "
-                "or Keep in Comments"
-            )
-            continue
-        if verdict == "keep" and comment is None:
-            notes.append(
-                f"`{key}`: Keep without a note, recorded as a plain endorsement"
-            )
-        if verdict == "suggest" and comment is None:
-            notes.append(
-                f"`{key}`: a suggestion without reasoning; ask for it in the reply"
-            )
-        if inherited is not None and verdict != "untouched":
+        if form == 1:
+            suggested = _unwrap(cells[4])
+            comments = cells[5]
+            response = None
+            descriptors = ()  # format 1 files are not read for hashtags
+            flag_reason = None
+            verdict, comment = _verdict(suggested, comments)
+            if current is None and verdict in ("endorse", "keep"):
+                problems.append(
+                    f"`{key}` (line {number}): this pack has no word for the term, so there "
+                    "is nothing to endorse; put a word in Suggested, or a note without ✓ "
+                    "or Keep in Comments"
+                )
+                continue
+            if verdict == "keep" and comment is None:
+                notes.append(
+                    f"`{key}`: Keep without a note, recorded as a plain endorsement"
+                )
+            if verdict == "suggest" and comment is None:
+                notes.append(
+                    f"`{key}`: a suggestion without reasoning; ask for it in the reply"
+                )
+            if verdict == "comment" and _starts_with_tag(comments):
+                notes.append(
+                    f"`{key}`: Comments start with a format 2 tag, but this file was "
+                    "copied from a format 1 template, so the row is commentary and no "
+                    "vote; ask in the reply"
+                )
+        else:
+            suggested = _unwrap(cells[5]).strip()
+            comments = cells[6]
+            response, problem = _response(cells[4])
+            if problem is not None:
+                problems.append(f"`{key}` (line {number}): the Response cell {problem}")
+                continue
+            comment = comments if _visible(comments) else None
+            descriptors = ()
+            flag_reason = None
+            if response is None:
+                unanswered.append(f"`{key}` (line {number})")
+                verdict = "unanswered"
+            else:
+                verdict = _RESPONSE_VERDICTS[response]
+                row_problems = _format_2_problems(
+                    response, current, suggested, comment, notes, key
+                )
+                if row_problems:
+                    problems += [f"`{key}` (line {number}): {p}" for p in row_problems]
+                    continue
+                if suggested and current is not None and _same_word(suggested, current):
+                    suggested = ""
+                descriptors = _descriptors_for(
+                    key, response, verdict, current, suggested, comments, notes
+                )
+                if response == "flag":
+                    flag_reason = _flag_reason(key, comments, notes)
+        if inherited is not None and verdict not in ("untouched", "unanswered"):
             notes.append(
                 f"`{key}` is inherited from {inherited.group('base')}: the verdict is "
                 f"recorded for {meta.bcp47}, never for {inherited.group('base')}"
@@ -592,15 +1144,36 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
                 applies_to=expected[3],
                 inherited_from=inherited.group("base") if inherited else None,
                 suggested=suggested,
-                comments=cells[5],
+                comments=comments,
                 verdict=verdict,
                 comment=comment,
+                response=response,
+                descriptors=descriptors,
+                flag_reason=flag_reason,
             )
         )
-    absent = [cell for cell in template_rows if cell.strip("`") not in seen]
-    if absent:
+    absent = [cell.strip("`") for cell in template_rows if cell.strip("`") not in seen]
+    if form == 1 and absent:
         notes.append(
             f"{len(absent)} template row(s) deleted from the file: read as no opinion"
+        )
+    if unanswered:
+        problems.append(
+            f"{len(unanswered)} row(s) have no answer yet: the Response cell still reads "
+            f"{UNANSWERED} or is empty. Every term needs one sign, one of {_TAG_LIST}. "
+            "Put one in " + ", ".join(unanswered)
+        )
+    if form != 1 and absent:
+        lines_of = {
+            cells[0].strip("`"): index + 1
+            for index, cells in _term_rows(template_lines)
+        }
+        problems.append(
+            f"{len(absent)} row(s) are missing from the file, and every term needs an "
+            "answer: copy each back from the template and give it a tag: "
+            + ", ".join(
+                f"`{key}` (line {lines_of[key]} of the template)" for key in absent
+            )
         )
 
     # Notes for Future Updates: what the reviewer added to the template's paragraph.
@@ -654,29 +1227,23 @@ def check_submitter(
     """Problems with where the file sits and who it names, against the PR author."""
     problems: list[str] = []
     folder = review_folder(meta.code, meta.bcp47)
-    expected = f"reviews/{folder}/{folder}-{author}.md"
     parts = PurePosixPath(path).parts
     name = parts[-1] if parts else ""
-    named: str | None = None
+    rest: str | None = None
     if (
         len(parts) == 3
         and parts[:2] == ("reviews", folder)
         and name.startswith(f"{folder}-")
         and name.endswith(".md")
     ):
-        named = name[len(folder) + 1 : -len(".md")]
-        suffix = f"-{meta.pack_version}"
-        if named.endswith(suffix):
-            named = named[: -len(suffix)]
-    if named is None:
-        problems.append(
-            f"{code_span(path)} is not where a review of this pin lives: expected {expected} "
-            f"(or {expected[:-3]}-{meta.pack_version}.md after a pack version bump)"
+        rest = name[len(folder) + 1 : -len(".md")]
+    if meta.format >= 2:
+        problems += _format_2_name_problems(
+            meta, rest, folder, path=path, author=author
         )
-    elif named.casefold() != author.casefold():
-        problems.append(
-            f"{code_span(path)}: the file name names {code_span(named)}, but the pull request was opened by "
-            f"{author}. The username in the name must be the account that opens it."
+    else:
+        problems += _format_1_name_problems(
+            meta, rest, folder, path=path, author=author
         )
     if username is not None and username.casefold() != author.casefold():
         problems.append(
@@ -684,6 +1251,69 @@ def check_submitter(
             f"was opened by {author}"
         )
     return problems
+
+
+#: The part of a format 2 name after ``<tag>-``: the prefix, a dotted version, the
+#: username. Read from the left, so hyphens in the username never move the split.
+_FORMAT_2_REST_RE = re.compile(
+    rf"{re.escape(REVIEW_FILE_VERSION_PREFIX)}(?P<version>\d+(?:\.\d+)*)-(?P<user>.+)"
+)
+
+
+def _format_2_name_problems(
+    meta: TemplateMetadata, rest: str | None, folder: str, *, path: str, author: str
+) -> list[str]:
+    """``reviews/<tag>/<tag>-v<pin>-<author>.md``, the version being the pin."""
+    expected = f"reviews/{folder}/" + review_file_name(
+        folder, author, meta.pack_version, format=meta.format
+    )
+    pinned = f"{REVIEW_FILE_VERSION_PREFIX}{meta.pack_version}-"
+    if rest is not None and rest.startswith(pinned) and len(rest) > len(pinned):
+        version, named = meta.pack_version, rest[len(pinned) :]
+    else:
+        match = _FORMAT_2_REST_RE.fullmatch(rest or "")
+        if match is None:
+            return [
+                f"{code_span(path)} is not where a review of this pin lives: expected {expected}"
+            ]
+        version, named = match["version"], match["user"]
+    problems = []
+    if version != meta.pack_version:
+        problems.append(
+            f"{code_span(path)}: the file name names pack version {code_span(version)}, but the "
+            f"template it was copied from pins {code_span(meta.pack_version)}. The version in "
+            f"the name must be the pin: expected {expected}"
+        )
+    if named.casefold() != author.casefold():
+        problems.append(
+            f"{code_span(path)}: the file name names {code_span(named)}, but the pull request "
+            f"was opened by {author}. The username in the name must be the account that opens "
+            f"it: expected {expected}"
+        )
+    return problems
+
+
+def _format_1_name_problems(
+    meta: TemplateMetadata, rest: str | None, folder: str, *, path: str, author: str
+) -> list[str]:
+    """``<tag>-<author>.md``, or ``<tag>-<author>-<pin>.md`` after a bump."""
+    expected = f"reviews/{folder}/" + review_file_name(folder, author, format=1)
+    named = rest
+    if named is not None:
+        suffix = f"-{meta.pack_version}"
+        if named.endswith(suffix):
+            named = named[: -len(suffix)]
+    if named is None:
+        return [
+            f"{code_span(path)} is not where a review of this pin lives: expected {expected} "
+            f"(or {expected[:-3]}-{meta.pack_version}.md after a pack version bump)"
+        ]
+    if named.casefold() != author.casefold():
+        return [
+            f"{code_span(path)}: the file name names {code_span(named)}, but the pull request was "
+            f"opened by {author}. The username in the name must be the account that opens it."
+        ]
+    return []
 
 
 # --- the bundle ------------------------------------------------------------------
@@ -704,6 +1334,84 @@ def _concept(conn: sqlite3.Connection, key: str) -> list[str]:
     ]
 
 
+def _endorse(
+    response: dict,
+    surface: str,
+    comment: str | None,
+    annotations: tuple[str, ...] = (),
+    *,
+    limited: bool = False,
+) -> None:
+    endorsement = {
+        "surface_form": surface,
+        "annotations": list(annotations),
+        "comment": comment,
+    }
+    if limited:
+        endorsement["limited"] = True
+    response["endorsements"].append(endorsement)
+
+
+def _record(
+    row: ReviewRow,
+    response: dict,
+    conn: sqlite3.Connection,
+    *,
+    locale: str,
+    notes: list[str],
+) -> None:
+    """Add what one answered row says to its concept's *response*.
+
+    Format 1 rows carry one verdict. A format 2 row carries its verdict on the
+    current word and, independently, an endorsement of the word in Suggested.
+    """
+    slug = response["concept"]
+    # Format 2 descriptors describe the word in Suggested, else the current
+    # word; on a flag row they describe the flagged word only.
+    flagging = row.verdict == "flag"
+    on_current = () if row.suggested and not flagging else row.descriptors
+    on_suggested = row.descriptors if row.suggested and not flagging else ()
+    if row.verdict in ("endorse", "keep"):
+        # A format 2 "endorse + note" is marked; format 1's Keep is not (its
+        # bundle bytes, and so its session uid, must not move).
+        limited = row.verdict == "keep" and row.response is not None
+        _endorse(response, row.current, row.comment, on_current, limited=limited)  # type: ignore[arg-type]
+    elif row.verdict in ("suggest", "prefer"):
+        _endorse(response, row.suggested, row.comment, on_suggested)
+    elif row.verdict == "flag":
+        surface = normalize_surface_form(row.current)  # type: ignore[arg-type]
+        known = conn.execute(
+            "SELECT 1 FROM options WHERE uid = ?",
+            (option_uid(slug, locale, surface, None),),
+        ).fetchone()
+        if known:
+            flag = {
+                "surface_form": row.current,
+                "reason": row.flag_reason or _FLAG_REASON,
+                "comment": row.comment,
+            }
+            if on_current:
+                flag["annotations"] = list(on_current)
+            response["flags"].append(flag)
+        else:
+            response["commentary"].append(
+                {"topic": "general", "body": f"flag: {row.comment}"}
+            )
+            notes.append(
+                f"`{row.key}`: flagged, but {code_span(surface)} is not an option for "
+                f"{locale} in this database, so the flag is recorded as commentary"
+                + ("; its hashtags stay in that text" if on_current else "")
+            )
+    elif row.verdict == "unsure":
+        response["commentary"].append(
+            {"topic": "general", "body": f"unsure: {row.comment}"}
+        )
+    else:
+        response["commentary"].append({"topic": "general", "body": row.comment})
+    if row.response is not None and row.verdict != "prefer" and row.suggested:
+        _endorse(response, row.suggested, None, on_suggested)
+
+
 def parse_review_file(
     text: str,
     *,
@@ -718,7 +1426,8 @@ def parse_review_file(
         text: the review file as it is on the merged branch.
         template_text: the template it was copied from (same hidden first line).
         path: its path in the in-your-language repository
-            (``reviews/<tag>/<tag>-<user>.md``).
+            (``reviews/<tag>/<tag>-v<pack-version>-<user>.md``; format 1:
+            ``reviews/<tag>/<tag>-<user>.md``).
         pull_request: the pull request that carried it; identity comes from here.
         conn: the target v2 database, used only to resolve row keys to concepts.
 
@@ -741,6 +1450,12 @@ def parse_review_file(
                 f"{len(slugs) or 'no'} concept(s) in this database"
                 f"{' (' + ', '.join(slugs) + ')' if slugs else ''}; the database "
                 "is older or newer than the template"
+                + (
+                    f". The term applies from Python {row.applies_to.split('+', 1)[0]}: "
+                    "add its concept to the database, then import this file again"
+                    if not slugs and row.response is not None
+                    else ""
+                )
             )
             continue
         response = responses.setdefault(
@@ -755,20 +1470,7 @@ def parse_review_file(
                 "commentary": [],
             },
         )
-        if row.verdict in ("endorse", "keep"):
-            response["endorsements"].append(
-                {"surface_form": row.current, "annotations": [], "comment": row.comment}
-            )
-        elif row.verdict == "suggest":
-            response["endorsements"].append(
-                {
-                    "surface_form": row.suggested,
-                    "annotations": [],
-                    "comment": row.comment,
-                }
-            )
-        else:
-            response["commentary"].append({"topic": "general", "body": row.comment})
+        _record(row, response, conn, locale=review.meta.bcp47, notes=review.notes)
     if problems:
         raise ReviewFileRefused(problems)
 
@@ -785,7 +1487,9 @@ def parse_review_file(
     if credit_text:
         consent["credit_text"] = credit_text
     bundle: dict = {
-        "bundle_version": BUNDLE_VERSION,
+        "bundle_version": (
+            BUNDLE_VERSION if review.meta.format == 1 else FORMAT_2_BUNDLE_VERSION
+        ),
         "kit_version": review.meta.kit_version,
         "locale": review.meta.bcp47,
         # Options are concept-wide, as the pack migration mints them.

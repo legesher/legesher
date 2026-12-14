@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://legesher.io/schemas/review-bundle-1.0.json",
   "title": "Legesher review bundle",
-  "description": "One completed review sitting, in the canonical wire shape every intake lane shares (CORE-1688; contract from the CORE-1538 intake architecture, section 4). The canonical-JSON bytes of this document mint the session uid, so the shape is append-only: fields may be ADDED in a later bundle_version, never changed or removed within one. 1.1 adds the pull-request source (source.kind 'github_pull_request' and source.path) and locale_commentary; a 1.0 bundle may use neither, so no 1.0 session uid moves. The bundle is a PUBLIC artifact: no email address, no private contact detail, ever — contact rides the private channel (CORE-1568) and only contact_captured (a boolean) is asserted here.",
+  "description": "One completed review sitting, in the canonical wire shape every intake lane shares (CORE-1688; contract from the CORE-1538 intake architecture, section 4). The canonical-JSON bytes of this document mint the session uid, so the shape is append-only: fields may be ADDED in a later bundle_version, never changed or removed within one. 1.1 adds the pull-request source (source.kind 'github_pull_request' and source.path) and locale_commentary; a 1.0 bundle may use neither, so no 1.0 session uid moves. 1.2 (review file format 2, CORE-3137) adds endorsements[].limited and flags[].annotations; a 1.0 or 1.1 bundle may use neither. The bundle is a PUBLIC artifact: no email address, no private contact detail, ever — contact rides the private channel (CORE-1568) and only contact_captured (a boolean) is asserted here.",
   "type": "object",
   "additionalProperties": false,
   "required": ["bundle_version", "kit_version", "locale", "track", "contributor", "attestations", "responses"],
@@ -15,10 +15,25 @@
           "source": { "properties": { "kind": { "const": "github_issue" }, "path": false } }
         }
       }
+    },
+    {
+      "if": { "properties": { "bundle_version": { "enum": ["1.0", "1.1"] } } },
+      "then": {
+        "properties": {
+          "responses": {
+            "items": {
+              "properties": {
+                "endorsements": { "items": { "properties": { "limited": false } } },
+                "flags": { "items": { "properties": { "annotations": false } } }
+              }
+            }
+          }
+        }
+      }
     }
   ],
   "properties": {
-    "bundle_version": { "enum": ["1.0", "1.1"] },
+    "bundle_version": { "enum": ["1.0", "1.1", "1.2"] },
     "kit_version": {
       "type": "string",
       "minLength": 1,
@@ -128,7 +143,11 @@
                   "type": "array",
                   "items": { "$ref": "#/$defs/annotation_kind" }
                 },
-                "comment": { "type": ["string", "null"] }
+                "comment": { "type": ["string", "null"] },
+                "limited": {
+                  "const": true,
+                  "description": "Bundle 1.2: the reviewer would teach the word only within a limit, stated in comment (a review file's 'endorse + note'). Recorded in endorsement_limits. Absent on a plain endorsement."
+                }
               }
             }
           },
@@ -148,7 +167,12 @@
                 "reason": {
                   "enum": ["offensive", "wrong_meaning", "register_mismatch", "invalid_identifier", "transliteration", "spam"]
                 },
-                "comment": { "type": ["string", "null"] }
+                "comment": { "type": ["string", "null"] },
+                "annotations": {
+                  "type": "array",
+                  "items": { "$ref": "#/$defs/annotation_kind" },
+                  "description": "Bundle 1.2: descriptors the reviewer gave the flagged word (option_annotations on the flagged option)."
+                }
               }
             }
           },

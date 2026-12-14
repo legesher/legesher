@@ -17,6 +17,7 @@ import pytest
 
 from legesher_i18n.intake.review_template import (
     FORMAT_VERSION,
+    READ_FORMATS,
     ReviewTemplateError,
     TemplateMetadata,
     check_review_pin,
@@ -36,8 +37,10 @@ REGISTRY = json.loads(
     )
 )["languages"]
 
+#: A format 1 line, the shape the reviews copied before CORE-3137 carry. The
+#: format 2 line is pinned by the tests after the format 1 ones.
 SI = TemplateMetadata(
-    format=FORMAT_VERSION,
+    format=1,
     pack="legesher-i18n-python-si",
     pack_version="0.0.3",
     python="3.14",
@@ -75,6 +78,32 @@ def test_parse_names_a_missing_field() -> None:
 def test_parse_refuses_an_unknown_format_version() -> None:
     line = render_metadata_line(SI).replace("format=1", "format=99")
     with pytest.raises(ReviewTemplateError, match="format=99"):
+        parse_metadata_line(line)
+
+
+def test_the_generator_stamps_format_2_and_the_reader_reads_both() -> None:
+    assert FORMAT_VERSION == 2
+    assert READ_FORMATS == (1, 2)
+    current = TemplateMetadata(**{**SI.__dict__, "format": FORMAT_VERSION})
+    line = render_metadata_line(current)
+    assert line.startswith("<!-- legesher-review-template format=2 ")
+    assert parse_metadata_line(line) == current
+    assert parse_metadata_line(render_metadata_line(SI)).format == 1
+
+
+def test_a_format_2_kit_version_names_its_format_and_format_1_keeps_its_own() -> None:
+    current = TemplateMetadata(**{**SI.__dict__, "format": 2})
+    assert (
+        current.kit_version
+        == "reference-md/format-2/legesher-i18n-python-si@0.0.3+py3.14#0123456789ab"
+    )
+    assert SI.kit_version.startswith("reference-md/legesher-i18n-python-si@")
+
+
+@pytest.mark.parametrize("value", ["0", "3", "02", "2.0", "two"])
+def test_parse_refuses_every_format_it_does_not_read(value: str) -> None:
+    line = render_metadata_line(SI).replace("format=1", f"format={value}")
+    with pytest.raises(ReviewTemplateError, match="reads format=1 and format=2"):
         parse_metadata_line(line)
 
 
@@ -146,12 +175,23 @@ def test_review_folder_is_the_bcp47_tag(code: str) -> None:
     assert review_folder(code, REGISTRY[code]["bcp47"]) == REGISTRY[code]["bcp47"]
 
 
-def test_review_file_name_first_review_and_after_a_bump() -> None:
-    assert review_file_name("si", "supunTE") == "si-supunTE.md"
+def test_review_file_name_format_1_first_review_and_after_a_bump() -> None:
+    assert review_file_name("si", "supunTE", format=1) == "si-supunTE.md"
     assert (
-        review_file_name("si", "supunTE", pack_version="0.0.4") == "si-supunTE-0.0.4.md"
+        review_file_name("si", "supunTE", pack_version="0.0.4", format=1)
+        == "si-supunTE-0.0.4.md"
     )
-    assert review_file_name("zh-Hans", "madiedgar") == "zh-Hans-madiedgar.md"
+    assert review_file_name("zh-Hans", "madiedgar", format=1) == "zh-Hans-madiedgar.md"
+
+
+def test_review_file_name_format_2_carries_the_version_first() -> None:
+    assert review_file_name("si", "supunTE", "0.0.4") == "si-v0.0.4-supunTE.md"
+    assert (
+        review_file_name("zh-Hans", "rev-2-ana9", "0.1.0", format=2)
+        == "zh-Hans-v0.1.0-rev-2-ana9.md"
+    )
+    with pytest.raises(ValueError, match="pack version"):
+        review_file_name("si", "supunTE", format=2)
 
 
 def test_parse_tolerates_a_byte_order_mark() -> None:

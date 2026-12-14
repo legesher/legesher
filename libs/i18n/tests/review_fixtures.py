@@ -1,20 +1,28 @@
-"""Filled review files made from the real generated templates (CORE-2508).
+"""Filled review files made from the real generated templates (CORE-2508, CORE-3137).
 
 Every fixture starts from a pack's own ``REFERENCE.md`` on disk, the file a
-reviewer copies, and edits it the way a reviewer does: two cells per row, the
+reviewer copies, and edits it the way a reviewer does: the row cells, the
 About-you lines, the boxes, the credit line, the notes section. Nothing here
 types a template by hand, so a template change reaches the parser's tests the
 moment it is regenerated.
+
+The generator writes review file format 2 (:func:`reference_text`). The format
+1 tests read :func:`template_text`: the same file in the format 1 shape it
+replaced (no Response column, no top checklist, ``format=1`` on line 1), which
+is what the reviews copied before the bump are read against. ``FORMAT_1_*``
+are two real format 1 templates as they shipped, kept byte for byte.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
 from legesher_i18n.db.schema_v2 import apply_schema_v2
+from legesher_i18n.intake.review_parser import NO_WORD, UNANSWERED
 from legesher_i18n.surface_validation import allowed_scripts_for
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -52,8 +60,79 @@ _CREDIT_LINE = (
 _NOTES_ANCHOR = "review; they often matter more than any single word.\n"
 
 
-def template_text(code: str) -> str:
+#: The real format 1 templates of the two packs with format 1 reviews in flight.
+FORMAT_1_SNAPSHOTS = Path(__file__).parent / "fixtures" / "review_templates"
+_FORMAT_2_TAIL = f" | {UNANSWERED} | | |"
+#: A term row starts with its key, ``section.term``, in a code span; other
+#: tables (the sign legend, the hashtag table) do not.
+_TERM_ROW_RE = re.compile(r"^\| `[a-z_]+\.[^`]+` \|")
+_FORMAT_2_SEPARATOR = " | ---------- | -------- | --------- | -------- |"
+
+
+def reference_text(code: str) -> str:
+    """The pack's generated ``REFERENCE.md``: the format 2 template reviewers copy now."""
     return (PACKS_DIR / code / "REFERENCE.md").read_text(encoding="utf-8")
+
+
+def _version(text: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in text.split("."))
+
+
+def newest_pack_file(code: str) -> str:
+    """The newest Python a pack has a version file for."""
+    (packs,) = (PACKS_DIR / code).glob("legesher_i18n_python_*/packs")
+    return max((path.stem for path in packs.glob("3.*.yml")), key=_version)
+
+
+def as_format_1(text: str) -> str:
+    """*text*, a format 2 template, in the format 1 shape it replaced.
+
+    The parser reads structure, never prose, so this is the whole difference it
+    sees: no Response column, no checklist above the first section,
+    ``format=1``, and the pin and rows of the pack's newest version file, as
+    format 1 templates were rendered (no rows for a release the pack has no
+    file for). Every term row must convert, or this raises.
+    """
+    lines = text.split("\n")
+    assert " format=2 " in lines[0], lines[0]
+    lines[0] = lines[0].replace(" format=2 ", " format=1 ", 1)
+    code = re.search(r" code=(\S+) ", lines[0]).group(1)  # type: ignore[union-attr]
+    pinned = re.search(r" python=(\S+) ", lines[0]).group(1)  # type: ignore[union-attr]
+    newest = newest_pack_file(code)
+    lines[0] = lines[0].replace(f" python={pinned} ", f" python={newest} ", 1)
+    later = re.compile(rf"\| {re.escape(NO_WORD)} \| (?P<since>\d+\.\d+)\+ \|")
+    first_section = next(i for i, line in enumerate(lines) if line.startswith("## "))
+    converted: list[str] = []
+    for index, line in enumerate(lines):
+        if index < first_section and line.startswith("- [ ] "):
+            continue
+        match = later.search(line) if _TERM_ROW_RE.match(line) else None
+        if match and _version(match["since"]) > _version(newest):
+            continue
+        if line.startswith("| Key |"):
+            assert " | Response | Suggested |" in line, line
+            line = line.replace(" | Response | Suggested |", " | Suggested |")
+        elif line.startswith("| --- | ------- |"):
+            assert line.endswith(_FORMAT_2_SEPARATOR), line
+            line = (
+                line[: -len(_FORMAT_2_SEPARATOR)]
+                + " | ---------- | --------- | -------- |"
+            )
+        elif _TERM_ROW_RE.match(line):
+            assert line.endswith(_FORMAT_2_TAIL), line
+            line = line[: -len(_FORMAT_2_TAIL)] + " | | |"
+        converted.append(line)
+    return "\n".join(converted)
+
+
+def template_text(code: str) -> str:
+    """The pack's template in format 1, the shape the format 1 tests read."""
+    return as_format_1(reference_text(code))
+
+
+def format_1_snapshot(code: str) -> str:
+    """A real format 1 template as it shipped (``ml`` and ``si``)."""
+    return (FORMAT_1_SNAPSHOTS / f"format-1.{code}.txt").read_text(encoding="utf-8")
 
 
 def pinned(code: str, field: str) -> str:
@@ -76,8 +155,24 @@ def bcp47(code: str) -> str:
 
 
 def review_path(code: str, username: str = PR_AUTHOR) -> str:
+    """Where a format 1 review of *code* sits: ``reviews/<tag>/<tag>-<username>.md``."""
     tag = bcp47(code)
     return f"reviews/{tag}/{tag}-{username}.md"
+
+
+def review_path_for(template: str, code: str, username: str = PR_AUTHOR) -> str:
+    """Where a review copied from *template* sits, by the format and pin on its line 1.
+
+    Format 2: ``reviews/<tag>/<tag>-v<pack-version>-<username>.md``, the version
+    being the template's ``pack_version``. Format 1: :func:`review_path`.
+    """
+    fields = dict(
+        part.split("=", 1) for part in template.split("\n", 1)[0].split() if "=" in part
+    )
+    if fields["format"] == "1":
+        return review_path(code, username)
+    tag = bcp47(code)
+    return f"reviews/{tag}/{tag}-v{fields['pack_version']}-{username}.md"
 
 
 def row_cells(text: str) -> dict[str, list[str]]:
@@ -88,7 +183,7 @@ def row_cells(text: str) -> dict[str, list[str]]:
         if line.startswith("```"):
             in_fence = not in_fence
             continue
-        if not in_fence and line.startswith("| `"):
+        if not in_fence and _TERM_ROW_RE.match(line):
             cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
             rows[cells[0].strip("`")] = cells
     return rows
@@ -114,12 +209,18 @@ def fill(
         text = text.replace(_RELATIONSHIP_TAIL, f"(keep one): {relationship}", 1)
     if credit is not None:
         text = text.replace(_CREDIT_LINE, f"Credit me as (keep one): {credit}", 1)
+    # Only the boxes under "Before you submit" are consent; a format 2
+    # template's checklist at the top stays as it is.
     boxes = set(ticked)
-    parts = text.split("- [ ]")
-    text = parts[0] + "".join(
+    head, marker, tail = text.partition("\n## Before you submit\n")
+    assert marker, "the template has no Before you submit section"
+    section, next_heading, rest = tail.partition("\n## ")
+    parts = section.split("- [ ]")
+    section = parts[0] + "".join(
         ("- [x]" if index in boxes else "- [ ]") + part
         for index, part in enumerate(parts[1:])
     )
+    text = head + marker + section + next_heading + rest
     if rows:
         lines = text.split("\n")
         for index, line in enumerate(lines):
@@ -136,6 +237,47 @@ def fill(
         assert _NOTES_ANCHOR in text
         text = text.replace(_NOTES_ANCHOR, f"{_NOTES_ANCHOR}\n{notes}\n", 1)
     return text
+
+
+#: What :func:`answer` puts on a row it is not told about: the sign alone.
+ENDORSE = ("\U0001f7e2", "", "")
+UNSURE_NO_WORD = ("\U0001f7e3", "", "no word to judge yet")
+_ROW_KEY_RE = re.compile(r"^\| `([^`]+)` \|")
+
+
+def answer(
+    template: str,
+    rows: Mapping[str, tuple[str, str, str]] | None = None,
+    *,
+    rest: tuple[str, str, str] | None = ENDORSE,
+    **kwargs,
+) -> str:
+    """A format 2 review of *template*: ``rows`` maps key -> (Response, Suggested, Comments).
+
+    Every other row gets *rest* (a ``(no word in this pack)`` row gets
+    :data:`UNSURE_NO_WORD`, since nothing there can be endorsed), or keeps its
+    ``⬜`` when *rest* is ``None``. The other keywords are :func:`fill`'s.
+    """
+    lines = fill(template, **kwargs).split("\n")
+    filled: set[str] = set()
+    for index, line in enumerate(lines):
+        match = _ROW_KEY_RE.match(line)
+        if match is None or not line.endswith(_FORMAT_2_TAIL):
+            continue
+        key = match.group(1)
+        if rows and key in rows:
+            cells = rows[key]
+            filled.add(key)
+        elif rest is None:
+            continue
+        else:
+            cells = UNSURE_NO_WORD if f"| {NO_WORD} |" in line else rest
+        lines[index] = (
+            line[: -len(_FORMAT_2_TAIL) + 1] + "| " + " | ".join(cells) + " |"
+        )
+    missing = sorted(set(rows or ()) - filled)
+    assert not missing, missing
+    return "\n".join(lines)
 
 
 def pull_request(
@@ -164,7 +306,9 @@ def pull_request(
     }
 
 
-def review_db(path: Path, codes: Iterable[str]) -> Path:
+def review_db(
+    path: Path, codes: Iterable[str], keys: Iterable[str] | None = None
+) -> Path:
     """A v2 database holding Python, the *codes*' locales and every template key's concept."""
     conn = sqlite3.connect(path)
     apply_schema_v2(conn)
@@ -189,7 +333,9 @@ def review_db(path: Path, codes: Iterable[str]) -> Path:
     # One primary term per name, as the migration mints them: `type` is a
     # keyword and a builtin, two concepts, and the second term is secondary.
     named: set[str] = set()
-    for key in row_cells(template_text("en")):
+    # Every key the current template has, the release the packs have no file
+    # for yet included (``review_db(..., keys=...)`` narrows it).
+    for key in keys if keys is not None else row_cells(reference_text("en")):
         section, term = key.split(".", 1)
         category = SECTION_CATEGORIES[section]
         slug = f"{section}-{term}".lower()

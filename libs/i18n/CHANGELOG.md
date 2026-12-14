@@ -9,6 +9,97 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Review file format 2. Every pack's `REFERENCE.md` review template has a
+  Response column between Applies to and Suggested, and every row ships as
+  `⬜`. The reviewer answers each row about the word already in the pack by
+  typing one sign: 🟢 endorse, 🟡 endorse + note (the limit in Comments),
+  🔵 prefer another (the word in Suggested), 🔴 flag (why in Comments) or
+  🟣 unsure (why in Comments). The sign may be followed by its own name; a
+  name without its sign is refused with the sign to write.
+  `check-review-files` and `import-review-file` fail a format 2 file while any
+  row is unanswered or missing, naming each row by key and line, and name a
+  sign that is unknown, contradicts its name, or lacks what it asks for.
+  Suggested is read on every row: 🟢 with a word there endorses both words. A
+  flag on a word the database holds reaches `option_flags` (reason
+  `wrong_meaning`, the comment as its note); unsure is recorded as
+  commentary. A format 2 session's kit version names its format
+  (`reference-md/format-2/...`). [CORE-3137]
+- Descriptor hashtags in a format 2 row's Comments are recorded:
+  `#established`, `#loanword`, `#coinage`, `#transliteration`, `#region`,
+  `#formal` and `#informal` each become an `option_annotations` row (one per
+  option, contributor and kind) on the word in Suggested, or on the current
+  word when Suggested is empty. On a 🔴 row they describe the flagged word
+  only, with or without a word in Suggested (bundle 1.2 `flags[].annotations`);
+  on an unsure row with no word in Suggested they stay in the comment and a
+  parse note says so. Hashtags stay in the comment text; an
+  unknown one is only text; `#register` is retired and gets a note. Format 1
+  files are not read for hashtags, and the published corpus still leaves
+  annotations out. On a 🔴 row, `#formal` or `#informal` records the flag's
+  reason as `register_mismatch` and `#transliteration` as `transliteration`
+  (the first in `Comments` when both appear, with a note); otherwise the
+  reason is `wrong_meaning`. [CORE-3137]
+- `#harmful` in a 🔴 row's Comments records the flag's reason as `offensive`,
+  the first time a review produces that reason. It is a flag reason only,
+  never a descriptor: nothing reaches `option_annotations` for it. It
+  outranks `#formal`, `#informal` and `#transliteration` wherever it stands,
+  with a note naming the reason it outranked, so a harmful word in a shipped
+  pack can always be found; descriptor hashtags on the same row still
+  describe the flagged word. On any other row `#harmful` fails the check and
+  the import for that row, naming it and saying to answer 🔴. The template's
+  hashtag table lists it last (`FLAG_HASHTAG_MEANINGS`, beside
+  `DESCRIPTOR_MEANINGS`). [CORE-3137]
+- A format 2 review file is named
+  `reviews/<tag>/<tag>-v<pack-version>-<github-username>.md`, the version
+  being the template's `pack_version` pin (`REVIEW_FILE_VERSION_PREFIX` holds
+  the `v`). `check-review-files` and `import-review-file` refuse a format 2
+  file under any other name, a version in the name that differs from the pin,
+  and a username that is not the pull request's author; each message gives
+  the full expected path. The name is read from the known folder and the
+  version, so hyphenated tags and usernames split correctly. The template's
+  checklist and "How to submit this review" print the name with the pack's
+  version. A format 1 file keeps `<tag>-<github-username>.md` and
+  `<tag>-<github-username>-<pack-version>.md`. [CORE-3137]
+- An endorsement given with a limit (🟡 endorse + note) is stored apart from a
+  plain one: format 2 bundles are bundle 1.2, whose endorsements carry
+  `limited`, and the importer records each such endorsement in the new
+  `endorsement_limits` table (append-only, keyed to the session's
+  `session_endorsements` link; an existing database gains it on its next
+  import). The corpus export is unchanged: the table is never exported and the
+  endorsements config keeps its columns. Format 1's `Keep` is not marked, so
+  format 1 bundles and their session uids do not move. [CORE-3137]
+- The template shows the newest Python release the term inventory registers
+  (3.15), and its badge range ends there. Every pack has a 3.15 file, so the
+  template shows its 3.15 words. When a later release is registered before its
+  pack files ship, a template shows the words that release reads from the
+  pack's newest file and lists the release's new terms as rows with no word,
+  so a reviewer can offer the first word or answer unsure. A review imports
+  only into a database that holds a concept for every row it answers; when
+  one is missing, the import refuses the file and names each row, its release
+  and the fix. [CORE-3137]
+- The template opens with its title (`<Language> Language Pack | <package>
+  v<version>`), the reviewer's checklist (each step linked to its
+  section, each term section with its row count), the sign legend, a table of
+  the descriptor hashtags with what each says about a word, and a note on word
+  length: prefer the shortest word that still reads naturally, and put
+  a phrase in Comments with its short form in Suggested. Only the boxes under
+  "Before you submit" are consent. Every pack version a reader sees carries a
+  `v`; the hidden first line keeps the bare number. The badges show the pack
+  and its version, the Python range (`3.10-3.15`), its script and its status;
+  the direction badge is gone, and a right-to-left pack still says so in a
+  note above its tables and in Language Details. [CORE-3137]
+
+### Changed
+
+- The import reply no longer states how often the screening queue is read:
+  it says a maintainer screens the options before they compete for the
+  pack. [CORE-3141]
+- Format 1 review files still parse, check and import exactly as before,
+  each against the format 1 template it was copied from, and keep their kit
+  version. The template metadata reads `format=1` and `format=2`.
+  [CORE-3137]
+
 ## [0.31.0] - 2026-12-14
 
 ### Added

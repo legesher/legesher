@@ -1,24 +1,70 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-el pack_version=0.0.6 python=3.15 code=el bcp47=el digest=c6dcd904ded4 -->
-# Greek (Ελληνικά) · legesher-i18n-python-el 0.0.6 · Python 3.15
+<!-- legesher-review-template format=2 pack=legesher-i18n-python-el pack_version=0.0.6 python=3.15 code=el bcp47=el digest=c6dcd904ded4 -->
+# Greek (Ελληνικά) Language Pack | `legesher-i18n-python-el v0.0.6`
 
-![Legesher](https://img.shields.io/badge/Legesher-el-blue?style=for-the-badge&logo=python&logoColor=white)
-![Script](https://img.shields.io/badge/Script-Greek-green?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
+![legesher-i18n-python-el v0.0.6](https://img.shields.io/badge/legesher--i18n--python--el-v0.0.6-blue?style=for-the-badge)
+![Python 3.10-3.15](https://img.shields.io/badge/Python-3.10--3.15-blue?style=for-the-badge&logo=python&logoColor=white)
+![Script: Greek](https://img.shields.io/badge/Script-Greek-green?style=for-the-badge)
+![Status: Experimental](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
 
-> Write Python code in Greek. This guide shows the Greek words Legesher
-> understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-el` 0.0.6.
+Write Python code in Greek. This file lists the Greek words Legesher understands for Python's
+programming language (keywords, built-in functions, exceptions and reserved words). To review the
+terminology shipped in the latest release `legesher-i18n-python-el v0.0.6`, please continue.
 
-This file is also the review template for this pack. To review it, copy this file to
-`reviews/el/el-<your-github-username>.md` in the
-[in-your-language repository](https://github.com/legesher/in-your-language), fill in the Suggested and
-Comments columns for the terms you want to review, and open a pull request. Untouched rows
-mean "no opinion". The full guide is
-[REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
+- [ ] Copy this file to `reviews/el/el-v0.0.6-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
+- [ ] Fill in [About you](#about-you).
+- [ ] Answer every row of [Keywords](#keywords) (40 rows).
+- [ ] Answer every row of [Built-in Functions](#built-in-functions) (76 rows).
+- [ ] Answer every row of [Exceptions](#exceptions) (71 rows).
+- [ ] Answer every row of [Reserved Words](#reserved-words) (2 rows).
+- [ ] Tick the Required boxes in [Before you submit](#before-you-submit).
+- [ ] Choose one answer on the `Credit me as` line in [Before you submit](#before-you-submit).
+- [ ] Open a pull request for this one language, with signed-off commits (`git commit -s`).
 
-The words shown are the Python 3.15 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
-"Applies to" column shows that word and its versions.
+To answer a row, replace the ⬜ in its `Response` column with the sign of one tag below,
+about the word already in the pack. Type the sign only. Every row needs one, and the review check
+fails while any row still shows ⬜.
+
+| Tag | Name | It means | Also fill in |
+| --- | ---- | -------- | ------------ |
+| 🟢 | endorse | I would teach this word as it is. | `Comments`: optional |
+| 🟡 | endorse + note | I would teach it, with a limit. | `Comments`: the limit |
+| 🔵 | prefer another | I would teach a different word. | `Suggested`: that word |
+| 🔴 | flag | Wrong meaning, harmful or wrong register. | `Comments`: why |
+| 🟣 | unsure | I don't know this one well enough. | `Comments`: why |
+| ⬜ | not answered | Not answered yet. Every row starts this way. | Replace it with one sign |
+
+`Suggested` is open on every row, so you can endorse the current word and still offer another one
+there. A word in `Suggested` adds an option and never replaces the current one. Comments and
+suggestions are welcome on every row, whatever the tag. They help us bring each term into the
+language pack. Prefer the shortest word that still reads naturally, because people type it often.
+When an idea needs a phrase, put the short word in `Suggested` and the full phrase in `Comments`,
+the way Python shortens "else if" to `elif`.
+
+Describe a word with hashtags in `Comments`:
+
+| Hashtag | What it says about the word |
+| --- | --- |
+| `#established` | People already use it: in classrooms, textbooks or programming communities. |
+| `#loanword` | Borrowed from another language, often English, and used as it is or adapted. |
+| `#coinage` | A new word, made for this concept. |
+| `#transliteration` | A word from another language, written in your script by how it sounds. |
+| `#region` | Used in one region or dialect, not everywhere the language is spoken. |
+| `#formal` | Formal register, the language of textbooks and official writing. |
+| `#informal` | Everyday, casual register. |
+| `#harmful` | Offensive or harmful. Use it with 🔴 only. |
+
+A hashtag describes the word in `Suggested` when the row has one, and otherwise the word already in
+the pack. On a 🔴 row, hashtags always describe the word already in the pack, even when `Suggested`
+has a word. They also give the flag its reason: `#formal` or `#informal` for the wrong register,
+`#transliteration` for a transliteration, `#harmful` for a harmful word.
+
+Leave the `Key`, `English`, `Greek` and `Applies to` columns as they are. They show which version of
+the language pack you are comparing against. The full guide is
+[`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
+
+The words shown are this pack's words for Python 3.15, from its 3.15 version file. It also covers
+Python 3.10 to 3.14. Where an earlier Python version uses a different word, the `Applies to` column
+shows that word and its versions.
 
 ## About you
 
@@ -52,7 +98,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Greek |
 | **Native Name** | Ελληνικά |
 | **Script** | Greek |
-| **Pack** | `legesher-i18n-python-el` 0.0.6 |
+| **Pack** | `legesher-i18n-python-el` v0.0.6 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `ell` |
 | **BCP 47 Tag** | `el` |
@@ -63,209 +109,209 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Greek (40 terms).
 
-| Key | English | Greek · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | --------------------------- | ---------- | --------- | -------- |
-| `keywords.and` | `and` | `και` | 3.10+ | | |
-| `keywords.as` | `as` | `ως` | 3.10+ | | |
-| `keywords.assert` | `assert` | `διαταγήδιαβεβαίωσης` | 3.10+ | | |
-| `keywords.async` | `async` | `ασύγχρονος` | 3.10+ | | |
-| `keywords.await` | `await` | `αναμονή` | 3.10+ | | |
-| `keywords.break` | `break` | `διακοπή` | 3.10+ | | |
-| `keywords.case` | `case` | `περίπτωση` | 3.10+ | | |
-| `keywords.class` | `class` | `κλάση` | 3.10+ | | |
-| `keywords.continue` | `continue` | `συνέχισε` | 3.10+ | | |
-| `keywords.def` | `def` | `δε` | 3.10+ | | |
-| `keywords.del` | `del` | `διαγραφή` | 3.10+ | | |
-| `keywords.elif` | `elif` | `αλλάν` | 3.10+ | | |
-| `keywords.else` | `else` | `αλλιώς` | 3.10+ | | |
-| `keywords.except` | `except` | `εκτός` | 3.10+ | | |
-| `keywords.except*` | `except*` | `εκτός*` | 3.11+ | | |
-| `keywords.False` | `False` | `ψευδής` | 3.10+ | | |
-| `keywords.finally` | `finally` | `τελικά` | 3.10+ | | |
-| `keywords.for` | `for` | `για` | 3.10+ | | |
-| `keywords.from` | `from` | `από` | 3.10+ | | |
-| `keywords.global` | `global` | `καθολικός` | 3.10+ | | |
-| `keywords.if` | `if` | `αν` | 3.10+ | | |
-| `keywords.import` | `import` | `εισαγωγή` | 3.10+ | | |
-| `keywords.in` | `in` | `εν` | 3.10+ | | |
-| `keywords.is` | `is` | `είναι` | 3.10+ | | |
-| `keywords.lambda` | `lambda` | `λημδα` | 3.10+ | | |
-| `keywords.lazy` | `lazy` | `οκνηρή` | 3.15+ | | |
-| `keywords.match` | `match` | `ταυτοποίηση_μοτίβου` | 3.10+ | | |
-| `keywords.None` | `None` | `καμία` | 3.10+ | | |
-| `keywords.nonlocal` | `nonlocal` | `μη_τοπικός` | 3.10+ | | |
-| `keywords.not` | `not` | `όχι` | 3.10+ | | |
-| `keywords.or` | `or` | `ή` | 3.10+ | | |
-| `keywords.pass` | `pass` | `διαπέραση` | 3.10+ | | |
-| `keywords.raise` | `raise` | `ανυψώστε` | 3.10+ | | |
-| `keywords.return` | `return` | `επιστροφή` | 3.10+ | | |
-| `keywords.True` | `True` | `αληθές` | 3.10+ | | |
-| `keywords.try` | `try` | `προσπάθεια` | 3.10+ | | |
-| `keywords.type` | `type` | `τύπος` | 3.12+ | | |
-| `keywords.while` | `while` | `ενώ` | 3.10+ | | |
-| `keywords.with` | `with` | `με` | 3.10+ | | |
-| `keywords.yield` | `yield` | `αποτέλεσμα` | 3.10+ | | |
+| Key | English | Greek · v0.0.6 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ---------------------------- | ---------- | -------- | --------- | -------- |
+| `keywords.and` | `and` | `και` | 3.10+ | ⬜ | | |
+| `keywords.as` | `as` | `ως` | 3.10+ | ⬜ | | |
+| `keywords.assert` | `assert` | `διαταγήδιαβεβαίωσης` | 3.10+ | ⬜ | | |
+| `keywords.async` | `async` | `ασύγχρονος` | 3.10+ | ⬜ | | |
+| `keywords.await` | `await` | `αναμονή` | 3.10+ | ⬜ | | |
+| `keywords.break` | `break` | `διακοπή` | 3.10+ | ⬜ | | |
+| `keywords.case` | `case` | `περίπτωση` | 3.10+ | ⬜ | | |
+| `keywords.class` | `class` | `κλάση` | 3.10+ | ⬜ | | |
+| `keywords.continue` | `continue` | `συνέχισε` | 3.10+ | ⬜ | | |
+| `keywords.def` | `def` | `δε` | 3.10+ | ⬜ | | |
+| `keywords.del` | `del` | `διαγραφή` | 3.10+ | ⬜ | | |
+| `keywords.elif` | `elif` | `αλλάν` | 3.10+ | ⬜ | | |
+| `keywords.else` | `else` | `αλλιώς` | 3.10+ | ⬜ | | |
+| `keywords.except` | `except` | `εκτός` | 3.10+ | ⬜ | | |
+| `keywords.except*` | `except*` | `εκτός*` | 3.11+ | ⬜ | | |
+| `keywords.False` | `False` | `ψευδής` | 3.10+ | ⬜ | | |
+| `keywords.finally` | `finally` | `τελικά` | 3.10+ | ⬜ | | |
+| `keywords.for` | `for` | `για` | 3.10+ | ⬜ | | |
+| `keywords.from` | `from` | `από` | 3.10+ | ⬜ | | |
+| `keywords.global` | `global` | `καθολικός` | 3.10+ | ⬜ | | |
+| `keywords.if` | `if` | `αν` | 3.10+ | ⬜ | | |
+| `keywords.import` | `import` | `εισαγωγή` | 3.10+ | ⬜ | | |
+| `keywords.in` | `in` | `εν` | 3.10+ | ⬜ | | |
+| `keywords.is` | `is` | `είναι` | 3.10+ | ⬜ | | |
+| `keywords.lambda` | `lambda` | `λημδα` | 3.10+ | ⬜ | | |
+| `keywords.lazy` | `lazy` | `οκνηρή` | 3.15+ | ⬜ | | |
+| `keywords.match` | `match` | `ταυτοποίηση_μοτίβου` | 3.10+ | ⬜ | | |
+| `keywords.None` | `None` | `καμία` | 3.10+ | ⬜ | | |
+| `keywords.nonlocal` | `nonlocal` | `μη_τοπικός` | 3.10+ | ⬜ | | |
+| `keywords.not` | `not` | `όχι` | 3.10+ | ⬜ | | |
+| `keywords.or` | `or` | `ή` | 3.10+ | ⬜ | | |
+| `keywords.pass` | `pass` | `διαπέραση` | 3.10+ | ⬜ | | |
+| `keywords.raise` | `raise` | `ανυψώστε` | 3.10+ | ⬜ | | |
+| `keywords.return` | `return` | `επιστροφή` | 3.10+ | ⬜ | | |
+| `keywords.True` | `True` | `αληθές` | 3.10+ | ⬜ | | |
+| `keywords.try` | `try` | `προσπάθεια` | 3.10+ | ⬜ | | |
+| `keywords.type` | `type` | `τύπος` | 3.12+ | ⬜ | | |
+| `keywords.while` | `while` | `ενώ` | 3.10+ | ⬜ | | |
+| `keywords.with` | `with` | `με` | 3.10+ | ⬜ | | |
+| `keywords.yield` | `yield` | `αποτέλεσμα` | 3.10+ | ⬜ | | |
 
 ## Built-in Functions
 
 Python's built-in functions and types in Greek (76 terms).
 
-| Key | English | Greek · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | --------------------------- | ---------- | --------- | -------- |
-| `builtins.__import__` | `__import__` | `__εισαγωγή__` | 3.10+ | | |
-| `builtins.__lazy_import__` | `__lazy_import__` | `__οκνηρή_εισαγωγή__` | 3.15+ | | |
-| `builtins.abs` | `abs` | `απόλυτητιμή` | 3.10+ | | |
-| `builtins.aiter` | `aiter` | `αιτητής` | 3.10+ | | |
-| `builtins.all` | `all` | `όλους` | 3.10+ | | |
-| `builtins.anext` | `anext` | `επόμενο` | 3.10+ | | |
-| `builtins.any` | `any` | `οποιοσδήποτε` | 3.10+ | | |
-| `builtins.ascii` | `ascii` | `ασκί` | 3.10+ | | |
-| `builtins.bin` | `bin` | `δυναμικό` | 3.10+ | | |
-| `builtins.bool` | `bool` | `μπουλ` | 3.10+ | | |
-| `builtins.breakpoint` | `breakpoint` | `διακοπή_σημείου_παύσης` | 3.10+ | | |
-| `builtins.bytearray` | `bytearray` | `πίνακας_ψηφιολέξεων` | 3.10+ | | |
-| `builtins.bytes` | `bytes` | `κυανος` | 3.10+ | | |
-| `builtins.callable` | `callable` | `καλή_χρήση` | 3.10+ | | |
-| `builtins.chr` | `chr` | `χαρακτήρας` | 3.10+ | | |
-| `builtins.classmethod` | `classmethod` | `ηκλάσημεθόδου` | 3.10+ | | |
-| `builtins.compile` | `compile` | `συμπίεση` | 3.10+ | | |
-| `builtins.complex` | `complex` | `σύνθετός` | 3.10+ | | |
-| `builtins.delattr` | `delattr` | `διαγραφή_χαρακτήρα` | 3.10+ | | |
-| `builtins.dict` | `dict` | `λεξικόςπίνακας` | 3.10+ | | |
-| `builtins.dir` | `dir` | `διεύθυνση` | 3.10+ | | |
-| `builtins.divmod` | `divmod` | `διαίρεση_και_υπόλοιπο` | 3.10+ | | |
-| `builtins.ellipsis` | `ellipsis` | `τοελλειξίριο` | 3.10+ | | |
-| `builtins.enumerate` | `enumerate` | `ενούμερος` | 3.10+ | | |
-| `builtins.eval` | `eval` | `αξιολόγηση` | 3.10+ | | |
-| `builtins.exec` | `exec` | `εκτέλεση` | 3.10+ | | |
-| `builtins.filter` | `filter` | `φίλτρο` | 3.10+ | | |
-| `builtins.float` | `float` | `διατυπωμένος` | 3.10+ | | |
-| `builtins.format` | `format` | `μορφοποίηση` | 3.10+ | | |
-| `builtins.frozendict` | `frozendict` | `παγωμένος_λεξικόςπίνακας` | 3.15+ | | |
-| `builtins.frozenset` | `frozenset` | `παγωμένο_σύνολο` | 3.10+ | | |
-| `builtins.getattr` | `getattr` | `λησμονώ_χρήση_απόκτησης_χαρακτηριστικού` | 3.10+ | | |
-| `builtins.globals` | `globals` | `καθολικά` | 3.10+ | | |
-| `builtins.hasattr` | `hasattr` | `έχειχαρακτηριστικό` | 3.10+ | | |
-| `builtins.hash` | `hash` | `χασάπης` | 3.10+ | | |
-| `builtins.help` | `help` | `βοήθεια` | 3.10+ | | |
-| `builtins.hex` | `hex` | `εξαγωνικό` | 3.10+ | | |
-| `builtins.id` | `id` | `ηταυτότητα` | 3.10+ | | |
-| `builtins.input` | `input` | `καταχώρηση` | 3.10+ | | |
-| `builtins.int` | `int` | `κείμενο` | 3.10+ | | |
-| `builtins.isinstance` | `isinstance` | `είναιΕκτιμητής` | 3.10+ | | |
-| `builtins.issubclass` | `issubclass` | `είναι_υποκλάση` | 3.10+ | | |
-| `builtins.iter` | `iter` | `ιτερ` | 3.10+ | | |
-| `builtins.len` | `len` | `μήκος` | 3.10+ | | |
-| `builtins.list` | `list` | `λίστα` | 3.10+ | | |
-| `builtins.locals` | `locals` | `οιτοπικοίμεταβλητοί` | 3.10+ | | |
-| `builtins.map` | `map` | `χάρτης` | 3.10+ | | |
-| `builtins.max` | `max` | `μέγιστο` | 3.10+ | | |
-| `builtins.memoryview` | `memoryview` | `πινακαςΣυνειδησης` | 3.10+ | | |
-| `builtins.min` | `min` | `ελαχίστη` | 3.10+ | | |
-| `builtins.next` | `next` | `επόμενος` | 3.10+ | | |
-| `builtins.notimplemented` | `notimplemented` | `μηΥλοποιημένο` | 3.10+ | | |
-| `builtins.object` | `object` | `αντικείμενο` | 3.10+ | | |
-| `builtins.oct` | `oct` | `οκταδικός` | 3.10+ | | |
-| `builtins.open` | `open` | `ανοιχτός` | 3.10+ | | |
-| `builtins.ord` | `ord` | `ορδ` | 3.10+ | | |
-| `builtins.pow` | `pow` | `εξυψώνω` | 3.10+ | | |
-| `builtins.print` | `print` | `εκτύπωση` | 3.10+ | | |
-| `builtins.property` | `property` | `ιδιότητα` | 3.10+ | | |
-| `builtins.range` | `range` | `διαστήμα` | 3.10+ | | |
-| `builtins.repr` | `repr` | `ηαναπαράσταση` | 3.10+ | | |
-| `builtins.reversed` | `reversed` | `αναστροφή` | 3.10+ | | |
-| `builtins.round` | `round` | `γύρισμα` | 3.10+ | | |
-| `builtins.sentinel` | `sentinel` | `φρουρός` | 3.15+ | | |
-| `builtins.set` | `set` | `σύνολο` | 3.10+ | | |
-| `builtins.setattr` | `setattr` | `τοναορίσετεέναχαρακτηριστικό` | 3.10+ | | |
-| `builtins.slice` | `slice` | `τοτμήμα` | 3.10+ | | |
-| `builtins.sorted` | `sorted` | `ταξινομημένος` | 3.10+ | | |
-| `builtins.staticmethod` | `staticmethod` | `στατικήμέθοδος` | 3.10+ | | |
-| `builtins.str` | `str` | `στρ` | 3.10+ | | |
-| `builtins.sum` | `sum` | `άρθροισμα` | 3.10+ | | |
-| `builtins.super` | `super` | `υπερ` | 3.10+ | | |
-| `builtins.tuple` | `tuple` | `πλειάδα` | 3.10+ | | |
-| `builtins.type` | `type` | `τύπος` | 3.10+ | | |
-| `builtins.vars` | `vars` | `μεταβλητές` | 3.10+ | | |
-| `builtins.zip` | `zip` | `συνδεις` | 3.10+ | | |
+| Key | English | Greek · v0.0.6 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ---------------------------- | ---------- | -------- | --------- | -------- |
+| `builtins.__import__` | `__import__` | `__εισαγωγή__` | 3.10+ | ⬜ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__οκνηρή_εισαγωγή__` | 3.15+ | ⬜ | | |
+| `builtins.abs` | `abs` | `απόλυτητιμή` | 3.10+ | ⬜ | | |
+| `builtins.aiter` | `aiter` | `αιτητής` | 3.10+ | ⬜ | | |
+| `builtins.all` | `all` | `όλους` | 3.10+ | ⬜ | | |
+| `builtins.anext` | `anext` | `επόμενο` | 3.10+ | ⬜ | | |
+| `builtins.any` | `any` | `οποιοσδήποτε` | 3.10+ | ⬜ | | |
+| `builtins.ascii` | `ascii` | `ασκί` | 3.10+ | ⬜ | | |
+| `builtins.bin` | `bin` | `δυναμικό` | 3.10+ | ⬜ | | |
+| `builtins.bool` | `bool` | `μπουλ` | 3.10+ | ⬜ | | |
+| `builtins.breakpoint` | `breakpoint` | `διακοπή_σημείου_παύσης` | 3.10+ | ⬜ | | |
+| `builtins.bytearray` | `bytearray` | `πίνακας_ψηφιολέξεων` | 3.10+ | ⬜ | | |
+| `builtins.bytes` | `bytes` | `κυανος` | 3.10+ | ⬜ | | |
+| `builtins.callable` | `callable` | `καλή_χρήση` | 3.10+ | ⬜ | | |
+| `builtins.chr` | `chr` | `χαρακτήρας` | 3.10+ | ⬜ | | |
+| `builtins.classmethod` | `classmethod` | `ηκλάσημεθόδου` | 3.10+ | ⬜ | | |
+| `builtins.compile` | `compile` | `συμπίεση` | 3.10+ | ⬜ | | |
+| `builtins.complex` | `complex` | `σύνθετός` | 3.10+ | ⬜ | | |
+| `builtins.delattr` | `delattr` | `διαγραφή_χαρακτήρα` | 3.10+ | ⬜ | | |
+| `builtins.dict` | `dict` | `λεξικόςπίνακας` | 3.10+ | ⬜ | | |
+| `builtins.dir` | `dir` | `διεύθυνση` | 3.10+ | ⬜ | | |
+| `builtins.divmod` | `divmod` | `διαίρεση_και_υπόλοιπο` | 3.10+ | ⬜ | | |
+| `builtins.ellipsis` | `ellipsis` | `τοελλειξίριο` | 3.10+ | ⬜ | | |
+| `builtins.enumerate` | `enumerate` | `ενούμερος` | 3.10+ | ⬜ | | |
+| `builtins.eval` | `eval` | `αξιολόγηση` | 3.10+ | ⬜ | | |
+| `builtins.exec` | `exec` | `εκτέλεση` | 3.10+ | ⬜ | | |
+| `builtins.filter` | `filter` | `φίλτρο` | 3.10+ | ⬜ | | |
+| `builtins.float` | `float` | `διατυπωμένος` | 3.10+ | ⬜ | | |
+| `builtins.format` | `format` | `μορφοποίηση` | 3.10+ | ⬜ | | |
+| `builtins.frozendict` | `frozendict` | `παγωμένος_λεξικόςπίνακας` | 3.15+ | ⬜ | | |
+| `builtins.frozenset` | `frozenset` | `παγωμένο_σύνολο` | 3.10+ | ⬜ | | |
+| `builtins.getattr` | `getattr` | `λησμονώ_χρήση_απόκτησης_χαρακτηριστικού` | 3.10+ | ⬜ | | |
+| `builtins.globals` | `globals` | `καθολικά` | 3.10+ | ⬜ | | |
+| `builtins.hasattr` | `hasattr` | `έχειχαρακτηριστικό` | 3.10+ | ⬜ | | |
+| `builtins.hash` | `hash` | `χασάπης` | 3.10+ | ⬜ | | |
+| `builtins.help` | `help` | `βοήθεια` | 3.10+ | ⬜ | | |
+| `builtins.hex` | `hex` | `εξαγωνικό` | 3.10+ | ⬜ | | |
+| `builtins.id` | `id` | `ηταυτότητα` | 3.10+ | ⬜ | | |
+| `builtins.input` | `input` | `καταχώρηση` | 3.10+ | ⬜ | | |
+| `builtins.int` | `int` | `κείμενο` | 3.10+ | ⬜ | | |
+| `builtins.isinstance` | `isinstance` | `είναιΕκτιμητής` | 3.10+ | ⬜ | | |
+| `builtins.issubclass` | `issubclass` | `είναι_υποκλάση` | 3.10+ | ⬜ | | |
+| `builtins.iter` | `iter` | `ιτερ` | 3.10+ | ⬜ | | |
+| `builtins.len` | `len` | `μήκος` | 3.10+ | ⬜ | | |
+| `builtins.list` | `list` | `λίστα` | 3.10+ | ⬜ | | |
+| `builtins.locals` | `locals` | `οιτοπικοίμεταβλητοί` | 3.10+ | ⬜ | | |
+| `builtins.map` | `map` | `χάρτης` | 3.10+ | ⬜ | | |
+| `builtins.max` | `max` | `μέγιστο` | 3.10+ | ⬜ | | |
+| `builtins.memoryview` | `memoryview` | `πινακαςΣυνειδησης` | 3.10+ | ⬜ | | |
+| `builtins.min` | `min` | `ελαχίστη` | 3.10+ | ⬜ | | |
+| `builtins.next` | `next` | `επόμενος` | 3.10+ | ⬜ | | |
+| `builtins.notimplemented` | `notimplemented` | `μηΥλοποιημένο` | 3.10+ | ⬜ | | |
+| `builtins.object` | `object` | `αντικείμενο` | 3.10+ | ⬜ | | |
+| `builtins.oct` | `oct` | `οκταδικός` | 3.10+ | ⬜ | | |
+| `builtins.open` | `open` | `ανοιχτός` | 3.10+ | ⬜ | | |
+| `builtins.ord` | `ord` | `ορδ` | 3.10+ | ⬜ | | |
+| `builtins.pow` | `pow` | `εξυψώνω` | 3.10+ | ⬜ | | |
+| `builtins.print` | `print` | `εκτύπωση` | 3.10+ | ⬜ | | |
+| `builtins.property` | `property` | `ιδιότητα` | 3.10+ | ⬜ | | |
+| `builtins.range` | `range` | `διαστήμα` | 3.10+ | ⬜ | | |
+| `builtins.repr` | `repr` | `ηαναπαράσταση` | 3.10+ | ⬜ | | |
+| `builtins.reversed` | `reversed` | `αναστροφή` | 3.10+ | ⬜ | | |
+| `builtins.round` | `round` | `γύρισμα` | 3.10+ | ⬜ | | |
+| `builtins.sentinel` | `sentinel` | `φρουρός` | 3.15+ | ⬜ | | |
+| `builtins.set` | `set` | `σύνολο` | 3.10+ | ⬜ | | |
+| `builtins.setattr` | `setattr` | `τοναορίσετεέναχαρακτηριστικό` | 3.10+ | ⬜ | | |
+| `builtins.slice` | `slice` | `τοτμήμα` | 3.10+ | ⬜ | | |
+| `builtins.sorted` | `sorted` | `ταξινομημένος` | 3.10+ | ⬜ | | |
+| `builtins.staticmethod` | `staticmethod` | `στατικήμέθοδος` | 3.10+ | ⬜ | | |
+| `builtins.str` | `str` | `στρ` | 3.10+ | ⬜ | | |
+| `builtins.sum` | `sum` | `άρθροισμα` | 3.10+ | ⬜ | | |
+| `builtins.super` | `super` | `υπερ` | 3.10+ | ⬜ | | |
+| `builtins.tuple` | `tuple` | `πλειάδα` | 3.10+ | ⬜ | | |
+| `builtins.type` | `type` | `τύπος` | 3.10+ | ⬜ | | |
+| `builtins.vars` | `vars` | `μεταβλητές` | 3.10+ | ⬜ | | |
+| `builtins.zip` | `zip` | `συνδεις` | 3.10+ | ⬜ | | |
 
 ## Exceptions
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Greek · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | --------------------------- | ---------- | --------- | -------- |
-| `exceptions.arithmeticerror` | `arithmeticerror` | `αριθμητικόσφάλμα` | 3.10+ | | |
-| `exceptions.assertionerror` | `assertionerror` | `ασύνδετηκατάσταση` | 3.10+ | | |
-| `exceptions.attributeerror` | `attributeerror` | `Σφάλμα_Χαρακτηριστικού` | 3.10+ | | |
-| `exceptions.baseexception` | `baseexception` | `βασική_εξαίρεση` | 3.10+ | | |
-| `exceptions.baseexceptiongroup` | `baseexceptiongroup` | `βασική_εξαίρεση_ομάδα` | 3.11+ | | |
-| `exceptions.blockingioerror` | `blockingioerror` | `σφάλμα_αποκλεισμού_εε` | 3.10+ | | |
-| `exceptions.brokenpipeerror` | `brokenpipeerror` | `κατάληψηΣφαλμέτηςΕποπτείας` | 3.10+ | | |
-| `exceptions.buffererror` | `buffererror` | `σφαλεμά_προσωρινής_ζώνης_δεδομένων` | 3.10+ | | |
-| `exceptions.byteswarning` | `byteswarning` | `προειδοποίηση_ψηφιολέξεων` | 3.10+ | | |
-| `exceptions.childprocesserror` | `childprocesserror` | `σφάλμα_παιδιού_διαδικασίας` | 3.10+ | | |
-| `exceptions.connectionabortederror` | `connectionabortederror` | `σύνδεσμοςΑκολουθητήςΣφαίρας` | 3.10+ | | |
-| `exceptions.connectionerror` | `connectionerror` | `σφάλμα_σύνδεσης` | 3.10+ | | |
-| `exceptions.connectionrefusederror` | `connectionrefusederror` | `σφάλμα_άρνησης_σύνδεσης` | 3.10+ | | |
-| `exceptions.connectionreseterror` | `connectionreseterror` | `σφάλμαΚλεισιμοςΣύνδεσης` | 3.10+ | | |
-| `exceptions.deprecationwarning` | `deprecationwarning` | `αποκλεισμόςπροειδοποίησης` | 3.10+ | | |
-| `exceptions.encodingwarning` | `encodingwarning` | `προειδοποίησηκωδικοποίησης` | 3.10+ | | |
-| `exceptions.environmenterror` | `environmenterror` | `σφάλμα_περιβάλλοντος` | 3.10+ | | |
-| `exceptions.eoferror` | `eoferror` | `εσφαλμάτο` | 3.10+ | | |
-| `exceptions.exception` | `exception` | `εξαίρεση` | 3.10+ | | |
-| `exceptions.exceptiongroup` | `exceptiongroup` | `οηομάδαεξαιρέσεων` | 3.11+ | | |
-| `exceptions.fileexistserror` | `fileexistserror` | `σφάλμα_υπάρχουσας_αρχειής` | 3.10+ | | |
-| `exceptions.filenotfounderror` | `filenotfounderror` | `σφάλμα_δεν_βρέθηκε_αρχείο` | 3.10+ | | |
-| `exceptions.floatingpointerror` | `floatingpointerror` | `σφάλμα_πλωτής_εκτύπωσης` | 3.10+ | | |
-| `exceptions.futurewarning` | `futurewarning` | `προειδοποίηση_για_το_μελλον` | 3.10+ | | |
-| `exceptions.generatorexit` | `generatorexit` | `εξόδου_γεννήτριας` | 3.10+ | | |
-| `exceptions.importcycleerror` | `importcycleerror` | `σφάλμα_κυκλικής_εισαγωγής` | 3.15+ | | |
-| `exceptions.importerror` | `importerror` | `σφάλμα_εισαγωγής` | 3.10+ | | |
-| `exceptions.importwarning` | `importwarning` | `προειδοποίηση_εισαγωγής` | 3.10+ | | |
-| `exceptions.indentationerror` | `indentationerror` | `κεντρισμοςΣφαλμα` | 3.10+ | | |
-| `exceptions.indexerror` | `indexerror` | `Σφάλμαευρετηρίου` | 3.10+ | | |
-| `exceptions.interruptederror` | `interruptederror` | `σφάλμαδιακοπής` | 3.10+ | | |
-| `exceptions.ioerror` | `ioerror` | `σφάλμα_εισόδου_εξόδου` | 3.10+ | | |
-| `exceptions.isadirectoryerror` | `isadirectoryerror` | `είσαιΔιαρκείαΑρχείου` | 3.10+ | | |
-| `exceptions.keyboardinterrupt` | `keyboardinterrupt` | `διακοπή_με_κλειδαριά` | 3.10+ | | |
-| `exceptions.keyerror` | `keyerror` | `σφάλμακλειδιού` | 3.10+ | | |
-| `exceptions.lookuperror` | `lookuperror` | `σφάλμααναζήτησης` | 3.10+ | | |
-| `exceptions.memoryerror` | `memoryerror` | `σφάλμαμνήμης` | 3.10+ | | |
-| `exceptions.modulenotfounderror` | `modulenotfounderror` | `σφάλμαΔιατύπωσηςΠυθόν` | 3.10+ | | |
-| `exceptions.nameerror` | `nameerror` | `Σφάλμαονόματος` | 3.10+ | | |
-| `exceptions.notadirectoryerror` | `notadirectoryerror` | `δενΕίναικατάλογος` | 3.10+ | | |
-| `exceptions.notimplementederror` | `notimplementederror` | `σφάλμα_μη_υλοποίησης` | 3.10+ | | |
-| `exceptions.oserror` | `oserror` | `σφάλμα_λειτουργικού` | 3.10+ | | |
-| `exceptions.overflowerror` | `overflowerror` | `σφραγίδαυπερχείλισης` | 3.10+ | | |
-| `exceptions.pendingdeprecationwarning` | `pendingdeprecationwarning` | `ειδοποίηση_για_ακυρότητα` | 3.10+ | | |
-| `exceptions.permissionerror` | `permissionerror` | `σφάλμα_άδειας` | 3.10+ | | |
-| `exceptions.processlookuperror` | `processlookuperror` | `σφάλμααναζήτησηςδιεργασίας` | 3.10+ | | |
-| `exceptions.pythonfinalizationerror` | `pythonfinalizationerror` | `σφάλμαοριστικοποίησηςπάιθον` | 3.13+ | | |
-| `exceptions.recursionerror` | `recursionerror` | `αναδρομήσφάλματος` | 3.10+ | | |
-| `exceptions.referenceerror` | `referenceerror` | `σφάλμααναφοράς` | 3.10+ | | |
-| `exceptions.resourcewarning` | `resourcewarning` | `προειδοποίηση_πόρων` | 3.10+ | | |
-| `exceptions.runtimeerror` | `runtimeerror` | `σφάλμαΕκτελήσεως` | 3.10+ | | |
-| `exceptions.runtimewarning` | `runtimewarning` | `προειδοποίηση_εκτέλεσης` | 3.10+ | | |
-| `exceptions.stopasynciteration` | `stopasynciteration` | `διακοπή_ασύγχρονης_επανάληψης` | 3.10+ | | |
-| `exceptions.stopiteration` | `stopiteration` | `διακοπή_επαναληψης` | 3.10+ | | |
-| `exceptions.syntaxerror` | `syntaxerror` | `σύνταξη_σφάλματος` | 3.10+ | | |
-| `exceptions.syntaxwarning` | `syntaxwarning` | `σύνταξηπροειδοποίηση` | 3.10+ | | |
-| `exceptions.systemerror` | `systemerror` | `σφάλμασυστήματος` | 3.10+ | | |
-| `exceptions.systemexit` | `systemexit` | `διακοπή_συστήματος` | 3.10+ | | |
-| `exceptions.taberror` | `taberror` | `ταμπλάρο` | 3.10+ | | |
-| `exceptions.timeouterror` | `timeouterror` | `σφάλμαχρονικούορίου` | 3.10+ | | |
-| `exceptions.typeerror` | `typeerror` | `τύπος_σφάλματος` | 3.10+ | | |
-| `exceptions.unboundlocalerror` | `unboundlocalerror` | `απαράδεκτητοπικήμεταβλητή` | 3.10+ | | |
-| `exceptions.unicodedecodeerror` | `unicodedecodeerror` | `σφάλμα_αποκωδικοποίησης_γιούνικοντ` | 3.10+ | | |
-| `exceptions.unicodeencodeerror` | `unicodeencodeerror` | `σφάλμα_κωδικοποίησης_γιούνικοντ` | 3.10+ | | |
-| `exceptions.unicodeerror` | `unicodeerror` | `σφάλμα_γιούνικοντ` | 3.10+ | | |
-| `exceptions.unicodetranslateerror` | `unicodetranslateerror` | `σφάλμα_μετάφρασης_γιούνικοντ` | 3.10+ | | |
-| `exceptions.unicodewarning` | `unicodewarning` | `προειδοποίηση_γιούνικοντ` | 3.10+ | | |
-| `exceptions.userwarning` | `userwarning` | `προειδοποίηση_χρήστη` | 3.10+ | | |
-| `exceptions.valueerror` | `valueerror` | `σφάλμα_τιμής` | 3.10+ | | |
-| `exceptions.warning` | `warning` | `προειδοποίηση` | 3.10+ | | |
-| `exceptions.zerodivisionerror` | `zerodivisionerror` | `μηδέν_διαίρεση_σφάλμα` | 3.10+ | | |
+| Key | English | Greek · v0.0.6 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ---------------------------- | ---------- | -------- | --------- | -------- |
+| `exceptions.arithmeticerror` | `arithmeticerror` | `αριθμητικόσφάλμα` | 3.10+ | ⬜ | | |
+| `exceptions.assertionerror` | `assertionerror` | `ασύνδετηκατάσταση` | 3.10+ | ⬜ | | |
+| `exceptions.attributeerror` | `attributeerror` | `Σφάλμα_Χαρακτηριστικού` | 3.10+ | ⬜ | | |
+| `exceptions.baseexception` | `baseexception` | `βασική_εξαίρεση` | 3.10+ | ⬜ | | |
+| `exceptions.baseexceptiongroup` | `baseexceptiongroup` | `βασική_εξαίρεση_ομάδα` | 3.11+ | ⬜ | | |
+| `exceptions.blockingioerror` | `blockingioerror` | `σφάλμα_αποκλεισμού_εε` | 3.10+ | ⬜ | | |
+| `exceptions.brokenpipeerror` | `brokenpipeerror` | `κατάληψηΣφαλμέτηςΕποπτείας` | 3.10+ | ⬜ | | |
+| `exceptions.buffererror` | `buffererror` | `σφαλεμά_προσωρινής_ζώνης_δεδομένων` | 3.10+ | ⬜ | | |
+| `exceptions.byteswarning` | `byteswarning` | `προειδοποίηση_ψηφιολέξεων` | 3.10+ | ⬜ | | |
+| `exceptions.childprocesserror` | `childprocesserror` | `σφάλμα_παιδιού_διαδικασίας` | 3.10+ | ⬜ | | |
+| `exceptions.connectionabortederror` | `connectionabortederror` | `σύνδεσμοςΑκολουθητήςΣφαίρας` | 3.10+ | ⬜ | | |
+| `exceptions.connectionerror` | `connectionerror` | `σφάλμα_σύνδεσης` | 3.10+ | ⬜ | | |
+| `exceptions.connectionrefusederror` | `connectionrefusederror` | `σφάλμα_άρνησης_σύνδεσης` | 3.10+ | ⬜ | | |
+| `exceptions.connectionreseterror` | `connectionreseterror` | `σφάλμαΚλεισιμοςΣύνδεσης` | 3.10+ | ⬜ | | |
+| `exceptions.deprecationwarning` | `deprecationwarning` | `αποκλεισμόςπροειδοποίησης` | 3.10+ | ⬜ | | |
+| `exceptions.encodingwarning` | `encodingwarning` | `προειδοποίησηκωδικοποίησης` | 3.10+ | ⬜ | | |
+| `exceptions.environmenterror` | `environmenterror` | `σφάλμα_περιβάλλοντος` | 3.10+ | ⬜ | | |
+| `exceptions.eoferror` | `eoferror` | `εσφαλμάτο` | 3.10+ | ⬜ | | |
+| `exceptions.exception` | `exception` | `εξαίρεση` | 3.10+ | ⬜ | | |
+| `exceptions.exceptiongroup` | `exceptiongroup` | `οηομάδαεξαιρέσεων` | 3.11+ | ⬜ | | |
+| `exceptions.fileexistserror` | `fileexistserror` | `σφάλμα_υπάρχουσας_αρχειής` | 3.10+ | ⬜ | | |
+| `exceptions.filenotfounderror` | `filenotfounderror` | `σφάλμα_δεν_βρέθηκε_αρχείο` | 3.10+ | ⬜ | | |
+| `exceptions.floatingpointerror` | `floatingpointerror` | `σφάλμα_πλωτής_εκτύπωσης` | 3.10+ | ⬜ | | |
+| `exceptions.futurewarning` | `futurewarning` | `προειδοποίηση_για_το_μελλον` | 3.10+ | ⬜ | | |
+| `exceptions.generatorexit` | `generatorexit` | `εξόδου_γεννήτριας` | 3.10+ | ⬜ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `σφάλμα_κυκλικής_εισαγωγής` | 3.15+ | ⬜ | | |
+| `exceptions.importerror` | `importerror` | `σφάλμα_εισαγωγής` | 3.10+ | ⬜ | | |
+| `exceptions.importwarning` | `importwarning` | `προειδοποίηση_εισαγωγής` | 3.10+ | ⬜ | | |
+| `exceptions.indentationerror` | `indentationerror` | `κεντρισμοςΣφαλμα` | 3.10+ | ⬜ | | |
+| `exceptions.indexerror` | `indexerror` | `Σφάλμαευρετηρίου` | 3.10+ | ⬜ | | |
+| `exceptions.interruptederror` | `interruptederror` | `σφάλμαδιακοπής` | 3.10+ | ⬜ | | |
+| `exceptions.ioerror` | `ioerror` | `σφάλμα_εισόδου_εξόδου` | 3.10+ | ⬜ | | |
+| `exceptions.isadirectoryerror` | `isadirectoryerror` | `είσαιΔιαρκείαΑρχείου` | 3.10+ | ⬜ | | |
+| `exceptions.keyboardinterrupt` | `keyboardinterrupt` | `διακοπή_με_κλειδαριά` | 3.10+ | ⬜ | | |
+| `exceptions.keyerror` | `keyerror` | `σφάλμακλειδιού` | 3.10+ | ⬜ | | |
+| `exceptions.lookuperror` | `lookuperror` | `σφάλμααναζήτησης` | 3.10+ | ⬜ | | |
+| `exceptions.memoryerror` | `memoryerror` | `σφάλμαμνήμης` | 3.10+ | ⬜ | | |
+| `exceptions.modulenotfounderror` | `modulenotfounderror` | `σφάλμαΔιατύπωσηςΠυθόν` | 3.10+ | ⬜ | | |
+| `exceptions.nameerror` | `nameerror` | `Σφάλμαονόματος` | 3.10+ | ⬜ | | |
+| `exceptions.notadirectoryerror` | `notadirectoryerror` | `δενΕίναικατάλογος` | 3.10+ | ⬜ | | |
+| `exceptions.notimplementederror` | `notimplementederror` | `σφάλμα_μη_υλοποίησης` | 3.10+ | ⬜ | | |
+| `exceptions.oserror` | `oserror` | `σφάλμα_λειτουργικού` | 3.10+ | ⬜ | | |
+| `exceptions.overflowerror` | `overflowerror` | `σφραγίδαυπερχείλισης` | 3.10+ | ⬜ | | |
+| `exceptions.pendingdeprecationwarning` | `pendingdeprecationwarning` | `ειδοποίηση_για_ακυρότητα` | 3.10+ | ⬜ | | |
+| `exceptions.permissionerror` | `permissionerror` | `σφάλμα_άδειας` | 3.10+ | ⬜ | | |
+| `exceptions.processlookuperror` | `processlookuperror` | `σφάλμααναζήτησηςδιεργασίας` | 3.10+ | ⬜ | | |
+| `exceptions.pythonfinalizationerror` | `pythonfinalizationerror` | `σφάλμαοριστικοποίησηςπάιθον` | 3.13+ | ⬜ | | |
+| `exceptions.recursionerror` | `recursionerror` | `αναδρομήσφάλματος` | 3.10+ | ⬜ | | |
+| `exceptions.referenceerror` | `referenceerror` | `σφάλμααναφοράς` | 3.10+ | ⬜ | | |
+| `exceptions.resourcewarning` | `resourcewarning` | `προειδοποίηση_πόρων` | 3.10+ | ⬜ | | |
+| `exceptions.runtimeerror` | `runtimeerror` | `σφάλμαΕκτελήσεως` | 3.10+ | ⬜ | | |
+| `exceptions.runtimewarning` | `runtimewarning` | `προειδοποίηση_εκτέλεσης` | 3.10+ | ⬜ | | |
+| `exceptions.stopasynciteration` | `stopasynciteration` | `διακοπή_ασύγχρονης_επανάληψης` | 3.10+ | ⬜ | | |
+| `exceptions.stopiteration` | `stopiteration` | `διακοπή_επαναληψης` | 3.10+ | ⬜ | | |
+| `exceptions.syntaxerror` | `syntaxerror` | `σύνταξη_σφάλματος` | 3.10+ | ⬜ | | |
+| `exceptions.syntaxwarning` | `syntaxwarning` | `σύνταξηπροειδοποίηση` | 3.10+ | ⬜ | | |
+| `exceptions.systemerror` | `systemerror` | `σφάλμασυστήματος` | 3.10+ | ⬜ | | |
+| `exceptions.systemexit` | `systemexit` | `διακοπή_συστήματος` | 3.10+ | ⬜ | | |
+| `exceptions.taberror` | `taberror` | `ταμπλάρο` | 3.10+ | ⬜ | | |
+| `exceptions.timeouterror` | `timeouterror` | `σφάλμαχρονικούορίου` | 3.10+ | ⬜ | | |
+| `exceptions.typeerror` | `typeerror` | `τύπος_σφάλματος` | 3.10+ | ⬜ | | |
+| `exceptions.unboundlocalerror` | `unboundlocalerror` | `απαράδεκτητοπικήμεταβλητή` | 3.10+ | ⬜ | | |
+| `exceptions.unicodedecodeerror` | `unicodedecodeerror` | `σφάλμα_αποκωδικοποίησης_γιούνικοντ` | 3.10+ | ⬜ | | |
+| `exceptions.unicodeencodeerror` | `unicodeencodeerror` | `σφάλμα_κωδικοποίησης_γιούνικοντ` | 3.10+ | ⬜ | | |
+| `exceptions.unicodeerror` | `unicodeerror` | `σφάλμα_γιούνικοντ` | 3.10+ | ⬜ | | |
+| `exceptions.unicodetranslateerror` | `unicodetranslateerror` | `σφάλμα_μετάφρασης_γιούνικοντ` | 3.10+ | ⬜ | | |
+| `exceptions.unicodewarning` | `unicodewarning` | `προειδοποίηση_γιούνικοντ` | 3.10+ | ⬜ | | |
+| `exceptions.userwarning` | `userwarning` | `προειδοποίηση_χρήστη` | 3.10+ | ⬜ | | |
+| `exceptions.valueerror` | `valueerror` | `σφάλμα_τιμής` | 3.10+ | ⬜ | | |
+| `exceptions.warning` | `warning` | `προειδοποίηση` | 3.10+ | ⬜ | | |
+| `exceptions.zerodivisionerror` | `zerodivisionerror` | `μηδέν_διαίρεση_σφάλμα` | 3.10+ | ⬜ | | |
 
 ## Reserved Words
 
@@ -273,10 +319,10 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Greek · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | --------------------------- | ---------- | --------- | -------- |
-| `implicit_params.cls` | `cls` | `εαυτόςκλάσης` | 3.10+ | | |
-| `implicit_params.self` | `self` | `εαυτός` | 3.10+ | | |
+| Key | English | Greek · v0.0.6 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ---------------------------- | ---------- | -------- | --------- | -------- |
+| `implicit_params.cls` | `cls` | `εαυτόςκλάσης` | 3.10+ | ⬜ | | |
+| `implicit_params.self` | `self` | `εαυτός` | 3.10+ | ⬜ | | |
 
 ## Example Code
 
@@ -342,18 +388,17 @@ review; they often matter more than any single word.
 
 ## How to submit this review
 
-1. Copy this file to `reviews/el/el-<your-github-username>.md` in the
+1. Copy this file to `reviews/el/el-v0.0.6-<your-github-username>.md` in the
    [in-your-language repository](https://github.com/legesher/in-your-language). The username in the name must be the
    account that opens the pull request.
-2. For each term you have an opinion on: `✓` in Comments endorses the current word; `Keep` plus a
-   note endorses it with a recorded limitation; a word in Suggested plus your reasoning in Comments
-   offers another word, which adds an option and never replaces the current one. Leave the other
-   rows untouched, and leave the first line of the file and the Key, English, current-word and
-   Applies to columns as they are: the importer reads them.
+2. Give every row one sign in its `Response` column (the tags are listed at the top of this
+   file), fill in `Suggested` and `Comments` where the tag asks for them, and
+   leave the first line of the file and the `Key`, `English`, `Greek` and `Applies to` columns
+   as they are: the importer reads them.
 3. Fill in "About you", tick the Required boxes under "Before you submit", and open a pull request
    with one language per pull request. Sign your commits off (`git commit -s`).
 4. A second review of the same pack version updates your existing file. After a pack version bump,
-   start a new file named `el-<your-github-username>-<pack-version>.md` from the regenerated template.
+   start a new file from the regenerated template, whose name carries the new version.
 
-The guide is [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md); the folder rules are
-in [reviews/README.md](https://github.com/legesher/in-your-language/blob/main/reviews/README.md).
+The guide is [`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md); the folder rules are
+in [`reviews/README.md`](https://github.com/legesher/in-your-language/blob/main/reviews/README.md).

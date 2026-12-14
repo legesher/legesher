@@ -1,24 +1,70 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-si pack_version=0.0.4 python=3.15 code=si bcp47=si digest=9f4101811d4e -->
-# Sinhala (සිංහල) · legesher-i18n-python-si 0.0.4 · Python 3.15
+<!-- legesher-review-template format=2 pack=legesher-i18n-python-si pack_version=0.0.4 python=3.15 code=si bcp47=si digest=9f4101811d4e -->
+# Sinhala (සිංහල) Language Pack | `legesher-i18n-python-si v0.0.4`
 
-![Legesher](https://img.shields.io/badge/Legesher-si-blue?style=for-the-badge&logo=python&logoColor=white)
-![Script](https://img.shields.io/badge/Script-Sinhala-green?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
+![legesher-i18n-python-si v0.0.4](https://img.shields.io/badge/legesher--i18n--python--si-v0.0.4-blue?style=for-the-badge)
+![Python 3.10-3.15](https://img.shields.io/badge/Python-3.10--3.15-blue?style=for-the-badge&logo=python&logoColor=white)
+![Script: Sinhala](https://img.shields.io/badge/Script-Sinhala-green?style=for-the-badge)
+![Status: Experimental](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
 
-> Write Python code in Sinhala. This guide shows the Sinhala words Legesher
-> understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-si` 0.0.4.
+Write Python code in Sinhala. This file lists the Sinhala words Legesher understands for Python's
+programming language (keywords, built-in functions, exceptions and reserved words). To review the
+terminology shipped in the latest release `legesher-i18n-python-si v0.0.4`, please continue.
 
-This file is also the review template for this pack. To review it, copy this file to
-`reviews/si/si-<your-github-username>.md` in the
-[in-your-language repository](https://github.com/legesher/in-your-language), fill in the Suggested and
-Comments columns for the terms you want to review, and open a pull request. Untouched rows
-mean "no opinion". The full guide is
-[REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
+- [ ] Copy this file to `reviews/si/si-v0.0.4-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
+- [ ] Fill in [About you](#about-you).
+- [ ] Answer every row of [Keywords](#keywords) (40 rows).
+- [ ] Answer every row of [Built-in Functions](#built-in-functions) (76 rows).
+- [ ] Answer every row of [Exceptions](#exceptions) (71 rows).
+- [ ] Answer every row of [Reserved Words](#reserved-words) (2 rows).
+- [ ] Tick the Required boxes in [Before you submit](#before-you-submit).
+- [ ] Choose one answer on the `Credit me as` line in [Before you submit](#before-you-submit).
+- [ ] Open a pull request for this one language, with signed-off commits (`git commit -s`).
 
-The words shown are the Python 3.15 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
-"Applies to" column shows that word and its versions.
+To answer a row, replace the ⬜ in its `Response` column with the sign of one tag below,
+about the word already in the pack. Type the sign only. Every row needs one, and the review check
+fails while any row still shows ⬜.
+
+| Tag | Name | It means | Also fill in |
+| --- | ---- | -------- | ------------ |
+| 🟢 | endorse | I would teach this word as it is. | `Comments`: optional |
+| 🟡 | endorse + note | I would teach it, with a limit. | `Comments`: the limit |
+| 🔵 | prefer another | I would teach a different word. | `Suggested`: that word |
+| 🔴 | flag | Wrong meaning, harmful or wrong register. | `Comments`: why |
+| 🟣 | unsure | I don't know this one well enough. | `Comments`: why |
+| ⬜ | not answered | Not answered yet. Every row starts this way. | Replace it with one sign |
+
+`Suggested` is open on every row, so you can endorse the current word and still offer another one
+there. A word in `Suggested` adds an option and never replaces the current one. Comments and
+suggestions are welcome on every row, whatever the tag. They help us bring each term into the
+language pack. Prefer the shortest word that still reads naturally, because people type it often.
+When an idea needs a phrase, put the short word in `Suggested` and the full phrase in `Comments`,
+the way Python shortens "else if" to `elif`.
+
+Describe a word with hashtags in `Comments`:
+
+| Hashtag | What it says about the word |
+| --- | --- |
+| `#established` | People already use it: in classrooms, textbooks or programming communities. |
+| `#loanword` | Borrowed from another language, often English, and used as it is or adapted. |
+| `#coinage` | A new word, made for this concept. |
+| `#transliteration` | A word from another language, written in your script by how it sounds. |
+| `#region` | Used in one region or dialect, not everywhere the language is spoken. |
+| `#formal` | Formal register, the language of textbooks and official writing. |
+| `#informal` | Everyday, casual register. |
+| `#harmful` | Offensive or harmful. Use it with 🔴 only. |
+
+A hashtag describes the word in `Suggested` when the row has one, and otherwise the word already in
+the pack. On a 🔴 row, hashtags always describe the word already in the pack, even when `Suggested`
+has a word. They also give the flag its reason: `#formal` or `#informal` for the wrong register,
+`#transliteration` for a transliteration, `#harmful` for a harmful word.
+
+Leave the `Key`, `English`, `Sinhala` and `Applies to` columns as they are. They show which version
+of the language pack you are comparing against. The full guide is
+[`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
+
+The words shown are this pack's words for Python 3.15, from its 3.15 version file. It also covers
+Python 3.10 to 3.14. Where an earlier Python version uses a different word, the `Applies to` column
+shows that word and its versions.
 
 ## About you
 
@@ -52,7 +98,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Sinhala |
 | **Native Name** | සිංහල |
 | **Script** | Sinhala |
-| **Pack** | `legesher-i18n-python-si` 0.0.4 |
+| **Pack** | `legesher-i18n-python-si` v0.0.4 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `sin` |
 | **BCP 47 Tag** | `si` |
@@ -63,209 +109,209 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Sinhala (40 terms).
 
-| Key | English | Sinhala · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ----------------------------- | ---------- | --------- | -------- |
-| `keywords.and` | `and` | `සහ` | 3.10+ | | |
-| `keywords.as` | `as` | `ලෙස` | 3.10+ | | |
-| `keywords.assert` | `assert` | `තහවුරු` | 3.10+ | | |
-| `keywords.async` | `async` | `අසමමුහුර්ත` | 3.10+ | | |
-| `keywords.await` | `await` | `බලාසිටින්න` | 3.10+ | | |
-| `keywords.break` | `break` | `බිඳින්න` | 3.10+ | | |
-| `keywords.case` | `case` | `අවස්ථාව` | 3.10+ | | |
-| `keywords.class` | `class` | `පන්තිය` | 3.10+ | | |
-| `keywords.continue` | `continue` | `දිගටකරගෙනයන්න` | 3.10+ | | |
-| `keywords.def` | `def` | `අර්ථදක්වන්න` | 3.10+ | | |
-| `keywords.del` | `del` | `මකන්න` | 3.10+ | | |
-| `keywords.elif` | `elif` | `නැතිනම්` | 3.10+ | | |
-| `keywords.else` | `else` | `වෙනත` | 3.10+ | | |
-| `keywords.except` | `except` | `හැර` | 3.10+ | | |
-| `keywords.except*` | `except*` | `හැර*` | 3.11+ | | |
-| `keywords.False` | `False` | `අසත්‍ය` | 3.13+ (3.10 to 3.12: `අසත්ය`) | | |
-| `keywords.finally` | `finally` | `අවසානයට` | 3.10+ | | |
-| `keywords.for` | `for` | `සඳහා` | 3.10+ | | |
-| `keywords.from` | `from` | `සිට` | 3.10+ | | |
-| `keywords.global` | `global` | `ගෝලීය` | 3.10+ | | |
-| `keywords.if` | `if` | `නම්` | 3.10+ | | |
-| `keywords.import` | `import` | `ආයාත` | 3.10+ | | |
-| `keywords.in` | `in` | `තුළ` | 3.10+ | | |
-| `keywords.is` | `is` | `වේ` | 3.10+ | | |
-| `keywords.lambda` | `lambda` | `ලැම්ඩා` | 3.10+ | | |
-| `keywords.lazy` | `lazy` | `විලම්බිත` | 3.15+ | | |
-| `keywords.match` | `match` | `ගැළපුම` | 3.10+ | | |
-| `keywords.None` | `None` | `කිසිවක්නැත` | 3.10+ | | |
-| `keywords.nonlocal` | `nonlocal` | `අසේදේශීය` | 3.10+ | | |
-| `keywords.not` | `not` | `නොවේ` | 3.10+ | | |
-| `keywords.or` | `or` | `හෝ` | 3.10+ | | |
-| `keywords.pass` | `pass` | `පසුවන්න` | 3.10+ | | |
-| `keywords.raise` | `raise` | `මතුකරන්න` | 3.10+ | | |
-| `keywords.return` | `return` | `ආපසුදෙන්න` | 3.10+ | | |
-| `keywords.True` | `True` | `සත්‍ය` | 3.13+ (3.10 to 3.12: `සත්ය`) | | |
-| `keywords.try` | `try` | `උත්සාහ` | 3.10+ | | |
-| `keywords.type` | `type` | `වර්ගනිර්වචනය` | 3.12+ | | |
-| `keywords.while` | `while` | `අතරතුර` | 3.10+ | | |
-| `keywords.with` | `with` | `සමඟ` | 3.10+ | | |
-| `keywords.yield` | `yield` | `ලබාදෙන්න` | 3.10+ | | |
+| Key | English | Sinhala · v0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ------------------------------ | ---------- | -------- | --------- | -------- |
+| `keywords.and` | `and` | `සහ` | 3.10+ | ⬜ | | |
+| `keywords.as` | `as` | `ලෙස` | 3.10+ | ⬜ | | |
+| `keywords.assert` | `assert` | `තහවුරු` | 3.10+ | ⬜ | | |
+| `keywords.async` | `async` | `අසමමුහුර්ත` | 3.10+ | ⬜ | | |
+| `keywords.await` | `await` | `බලාසිටින්න` | 3.10+ | ⬜ | | |
+| `keywords.break` | `break` | `බිඳින්න` | 3.10+ | ⬜ | | |
+| `keywords.case` | `case` | `අවස්ථාව` | 3.10+ | ⬜ | | |
+| `keywords.class` | `class` | `පන්තිය` | 3.10+ | ⬜ | | |
+| `keywords.continue` | `continue` | `දිගටකරගෙනයන්න` | 3.10+ | ⬜ | | |
+| `keywords.def` | `def` | `අර්ථදක්වන්න` | 3.10+ | ⬜ | | |
+| `keywords.del` | `del` | `මකන්න` | 3.10+ | ⬜ | | |
+| `keywords.elif` | `elif` | `නැතිනම්` | 3.10+ | ⬜ | | |
+| `keywords.else` | `else` | `වෙනත` | 3.10+ | ⬜ | | |
+| `keywords.except` | `except` | `හැර` | 3.10+ | ⬜ | | |
+| `keywords.except*` | `except*` | `හැර*` | 3.11+ | ⬜ | | |
+| `keywords.False` | `False` | `අසත්‍ය` | 3.13+ (3.10 to 3.12: `අසත්ය`) | ⬜ | | |
+| `keywords.finally` | `finally` | `අවසානයට` | 3.10+ | ⬜ | | |
+| `keywords.for` | `for` | `සඳහා` | 3.10+ | ⬜ | | |
+| `keywords.from` | `from` | `සිට` | 3.10+ | ⬜ | | |
+| `keywords.global` | `global` | `ගෝලීය` | 3.10+ | ⬜ | | |
+| `keywords.if` | `if` | `නම්` | 3.10+ | ⬜ | | |
+| `keywords.import` | `import` | `ආයාත` | 3.10+ | ⬜ | | |
+| `keywords.in` | `in` | `තුළ` | 3.10+ | ⬜ | | |
+| `keywords.is` | `is` | `වේ` | 3.10+ | ⬜ | | |
+| `keywords.lambda` | `lambda` | `ලැම්ඩා` | 3.10+ | ⬜ | | |
+| `keywords.lazy` | `lazy` | `විලම්බිත` | 3.15+ | ⬜ | | |
+| `keywords.match` | `match` | `ගැළපුම` | 3.10+ | ⬜ | | |
+| `keywords.None` | `None` | `කිසිවක්නැත` | 3.10+ | ⬜ | | |
+| `keywords.nonlocal` | `nonlocal` | `අසේදේශීය` | 3.10+ | ⬜ | | |
+| `keywords.not` | `not` | `නොවේ` | 3.10+ | ⬜ | | |
+| `keywords.or` | `or` | `හෝ` | 3.10+ | ⬜ | | |
+| `keywords.pass` | `pass` | `පසුවන්න` | 3.10+ | ⬜ | | |
+| `keywords.raise` | `raise` | `මතුකරන්න` | 3.10+ | ⬜ | | |
+| `keywords.return` | `return` | `ආපසුදෙන්න` | 3.10+ | ⬜ | | |
+| `keywords.True` | `True` | `සත්‍ය` | 3.13+ (3.10 to 3.12: `සත්ය`) | ⬜ | | |
+| `keywords.try` | `try` | `උත්සාහ` | 3.10+ | ⬜ | | |
+| `keywords.type` | `type` | `වර්ගනිර්වචනය` | 3.12+ | ⬜ | | |
+| `keywords.while` | `while` | `අතරතුර` | 3.10+ | ⬜ | | |
+| `keywords.with` | `with` | `සමඟ` | 3.10+ | ⬜ | | |
+| `keywords.yield` | `yield` | `ලබාදෙන්න` | 3.10+ | ⬜ | | |
 
 ## Built-in Functions
 
 Python's built-in functions and types in Sinhala (76 terms).
 
-| Key | English | Sinhala · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ----------------------------- | ---------- | --------- | -------- |
-| `builtins.__import__` | `__import__` | `__ආයාත__` | 3.10+ | | |
-| `builtins.__lazy_import__` | `__lazy_import__` | `__විලම්බිතආයාත__` | 3.15+ | | |
-| `builtins.abs` | `abs` | `නිරපේක්ෂ` | 3.10+ | | |
-| `builtins.aiter` | `aiter` | `අසමමුහුර්තපුනරාවර්තක` | 3.10+ | | |
-| `builtins.all` | `all` | `සියල්ල` | 3.10+ | | |
-| `builtins.anext` | `anext` | `අසමමුහුර්තඊළඟ` | 3.10+ | | |
-| `builtins.any` | `any` | `ඕනෑම` | 3.10+ | | |
-| `builtins.ascii` | `ascii` | `ඇස්කි` | 3.10+ | | |
-| `builtins.bin` | `bin` | `ද්විමය` | 3.10+ | | |
-| `builtins.bool` | `bool` | `බූලීය` | 3.10+ | | |
-| `builtins.breakpoint` | `breakpoint` | `නැවතුම්ස්ථානය` | 3.10+ | | |
-| `builtins.bytearray` | `bytearray` | `බයිටපෙළ` | 3.10+ | | |
-| `builtins.bytes` | `bytes` | `බයිට` | 3.10+ | | |
-| `builtins.callable` | `callable` | `ඇමතිය` | 3.10+ | | |
-| `builtins.chr` | `chr` | `අකුර` | 3.10+ | | |
-| `builtins.classmethod` | `classmethod` | `පන්තික්‍රමය` | 3.13+ (3.10 to 3.12: `පන්තික්රමය`) | | |
-| `builtins.compile` | `compile` | `සම්පාදනය` | 3.10+ | | |
-| `builtins.complex` | `complex` | `සංකීර්ණ` | 3.10+ | | |
-| `builtins.delattr` | `delattr` | `ගුණමකන්න` | 3.10+ | | |
-| `builtins.dict` | `dict` | `ශබ්දකෝෂය` | 3.10+ | | |
-| `builtins.dir` | `dir` | `නාමාවලිය` | 3.10+ | | |
-| `builtins.divmod` | `divmod` | `බෙදුම්මාපාංක` | 3.10+ | | |
-| `builtins.ellipsis` | `ellipsis` | `සංක්ෂිප්තය` | 3.10+ | | |
-| `builtins.enumerate` | `enumerate` | `ගණනකරන්න` | 3.10+ | | |
-| `builtins.eval` | `eval` | `තක්සේරුව` | 3.10+ | | |
-| `builtins.exec` | `exec` | `ක්‍රියාත්මක` | 3.13+ (3.10 to 3.12: `ක්රියාත්මක`) | | |
-| `builtins.filter` | `filter` | `පෙරන්න` | 3.10+ | | |
-| `builtins.float` | `float` | `දශම` | 3.10+ | | |
-| `builtins.format` | `format` | `ආකෘතිය` | 3.10+ | | |
-| `builtins.frozendict` | `frozendict` | `නොවෙනස්ශබ්දකෝෂය` | 3.15+ | | |
-| `builtins.frozenset` | `frozenset` | `නොවෙනස්කුලකය` | 3.10+ | | |
-| `builtins.getattr` | `getattr` | `ගුණලබන්න` | 3.10+ | | |
-| `builtins.globals` | `globals` | `ගෝලීයයන්` | 3.10+ | | |
-| `builtins.hasattr` | `hasattr` | `ගුණතිබේද` | 3.10+ | | |
-| `builtins.hash` | `hash` | `හැෂය` | 3.10+ | | |
-| `builtins.help` | `help` | `උදව්` | 3.10+ | | |
-| `builtins.hex` | `hex` | `ෂඩ්දශම` | 3.10+ | | |
-| `builtins.id` | `id` | `හැඳුනුම` | 3.10+ | | |
-| `builtins.input` | `input` | `ආදානය` | 3.10+ | | |
-| `builtins.int` | `int` | `පූර්ණසංඛ්‍යා` | 3.13+ (3.10 to 3.12: `පූර්ණසංඛ්යා`) | | |
-| `builtins.isinstance` | `isinstance` | `අවස්ථාවද` | 3.10+ | | |
-| `builtins.issubclass` | `issubclass` | `උපපන්තිද` | 3.10+ | | |
-| `builtins.iter` | `iter` | `පුනරාවර්තකය` | 3.10+ | | |
-| `builtins.len` | `len` | `දිග` | 3.10+ | | |
-| `builtins.list` | `list` | `ලැයිස්තුව` | 3.10+ | | |
-| `builtins.locals` | `locals` | `සේදේශීයයන්` | 3.10+ | | |
-| `builtins.map` | `map` | `සිතියම` | 3.10+ | | |
-| `builtins.max` | `max` | `උපරිම` | 3.10+ | | |
-| `builtins.memoryview` | `memoryview` | `මතකදසුන` | 3.10+ | | |
-| `builtins.min` | `min` | `අවම` | 3.10+ | | |
-| `builtins.next` | `next` | `ඊළඟ` | 3.10+ | | |
-| `builtins.notimplemented` | `notimplemented` | `ක්‍රියාත්මකනැත` | 3.13+ (3.10 to 3.12: `ක්රියාත්මකනැත`) | | |
-| `builtins.object` | `object` | `වස්තුව` | 3.10+ | | |
-| `builtins.oct` | `oct` | `අෂ්ටමය` | 3.10+ | | |
-| `builtins.open` | `open` | `විවෘත` | 3.10+ | | |
-| `builtins.ord` | `ord` | `අනුපිළිවෙල` | 3.10+ | | |
-| `builtins.pow` | `pow` | `බලය` | 3.10+ | | |
-| `builtins.print` | `print` | `මුද්‍රණය` | 3.13+ (3.10 to 3.12: `මුද්රණය`) | | |
-| `builtins.property` | `property` | `ගුණාංගය` | 3.10+ | | |
-| `builtins.range` | `range` | `පරාසය` | 3.10+ | | |
-| `builtins.repr` | `repr` | `නිරූපණය` | 3.10+ | | |
-| `builtins.reversed` | `reversed` | `ආපසු` | 3.10+ | | |
-| `builtins.round` | `round` | `වටකුරු` | 3.10+ | | |
-| `builtins.sentinel` | `sentinel` | `සලකුණ` | 3.15+ | | |
-| `builtins.set` | `set` | `කුලකය` | 3.10+ | | |
-| `builtins.setattr` | `setattr` | `ගුණසකසන්න` | 3.10+ | | |
-| `builtins.slice` | `slice` | `කොටස` | 3.10+ | | |
-| `builtins.sorted` | `sorted` | `අනුපිළිවෙළට` | 3.10+ | | |
-| `builtins.staticmethod` | `staticmethod` | `ස්ථිතික්‍රමය` | 3.13+ (3.10 to 3.12: `ස්ථිතික්රමය`) | | |
-| `builtins.str` | `str` | `අකුරුමාලාව` | 3.10+ | | |
-| `builtins.sum` | `sum` | `එකතුව` | 3.10+ | | |
-| `builtins.super` | `super` | `මූලික` | 3.10+ | | |
-| `builtins.tuple` | `tuple` | `ටියුපලය` | 3.10+ | | |
-| `builtins.type` | `type` | `වර්ගය` | 3.10+ | | |
-| `builtins.vars` | `vars` | `විචල්‍යයන්` | 3.13+ (3.10 to 3.12: `විචල්යයන්`) | | |
-| `builtins.zip` | `zip` | `යුගළ` | 3.10+ | | |
+| Key | English | Sinhala · v0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ------------------------------ | ---------- | -------- | --------- | -------- |
+| `builtins.__import__` | `__import__` | `__ආයාත__` | 3.10+ | ⬜ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__විලම්බිතආයාත__` | 3.15+ | ⬜ | | |
+| `builtins.abs` | `abs` | `නිරපේක්ෂ` | 3.10+ | ⬜ | | |
+| `builtins.aiter` | `aiter` | `අසමමුහුර්තපුනරාවර්තක` | 3.10+ | ⬜ | | |
+| `builtins.all` | `all` | `සියල්ල` | 3.10+ | ⬜ | | |
+| `builtins.anext` | `anext` | `අසමමුහුර්තඊළඟ` | 3.10+ | ⬜ | | |
+| `builtins.any` | `any` | `ඕනෑම` | 3.10+ | ⬜ | | |
+| `builtins.ascii` | `ascii` | `ඇස්කි` | 3.10+ | ⬜ | | |
+| `builtins.bin` | `bin` | `ද්විමය` | 3.10+ | ⬜ | | |
+| `builtins.bool` | `bool` | `බූලීය` | 3.10+ | ⬜ | | |
+| `builtins.breakpoint` | `breakpoint` | `නැවතුම්ස්ථානය` | 3.10+ | ⬜ | | |
+| `builtins.bytearray` | `bytearray` | `බයිටපෙළ` | 3.10+ | ⬜ | | |
+| `builtins.bytes` | `bytes` | `බයිට` | 3.10+ | ⬜ | | |
+| `builtins.callable` | `callable` | `ඇමතිය` | 3.10+ | ⬜ | | |
+| `builtins.chr` | `chr` | `අකුර` | 3.10+ | ⬜ | | |
+| `builtins.classmethod` | `classmethod` | `පන්තික්‍රමය` | 3.13+ (3.10 to 3.12: `පන්තික්රමය`) | ⬜ | | |
+| `builtins.compile` | `compile` | `සම්පාදනය` | 3.10+ | ⬜ | | |
+| `builtins.complex` | `complex` | `සංකීර්ණ` | 3.10+ | ⬜ | | |
+| `builtins.delattr` | `delattr` | `ගුණමකන්න` | 3.10+ | ⬜ | | |
+| `builtins.dict` | `dict` | `ශබ්දකෝෂය` | 3.10+ | ⬜ | | |
+| `builtins.dir` | `dir` | `නාමාවලිය` | 3.10+ | ⬜ | | |
+| `builtins.divmod` | `divmod` | `බෙදුම්මාපාංක` | 3.10+ | ⬜ | | |
+| `builtins.ellipsis` | `ellipsis` | `සංක්ෂිප්තය` | 3.10+ | ⬜ | | |
+| `builtins.enumerate` | `enumerate` | `ගණනකරන්න` | 3.10+ | ⬜ | | |
+| `builtins.eval` | `eval` | `තක්සේරුව` | 3.10+ | ⬜ | | |
+| `builtins.exec` | `exec` | `ක්‍රියාත්මක` | 3.13+ (3.10 to 3.12: `ක්රියාත්මක`) | ⬜ | | |
+| `builtins.filter` | `filter` | `පෙරන්න` | 3.10+ | ⬜ | | |
+| `builtins.float` | `float` | `දශම` | 3.10+ | ⬜ | | |
+| `builtins.format` | `format` | `ආකෘතිය` | 3.10+ | ⬜ | | |
+| `builtins.frozendict` | `frozendict` | `නොවෙනස්ශබ්දකෝෂය` | 3.15+ | ⬜ | | |
+| `builtins.frozenset` | `frozenset` | `නොවෙනස්කුලකය` | 3.10+ | ⬜ | | |
+| `builtins.getattr` | `getattr` | `ගුණලබන්න` | 3.10+ | ⬜ | | |
+| `builtins.globals` | `globals` | `ගෝලීයයන්` | 3.10+ | ⬜ | | |
+| `builtins.hasattr` | `hasattr` | `ගුණතිබේද` | 3.10+ | ⬜ | | |
+| `builtins.hash` | `hash` | `හැෂය` | 3.10+ | ⬜ | | |
+| `builtins.help` | `help` | `උදව්` | 3.10+ | ⬜ | | |
+| `builtins.hex` | `hex` | `ෂඩ්දශම` | 3.10+ | ⬜ | | |
+| `builtins.id` | `id` | `හැඳුනුම` | 3.10+ | ⬜ | | |
+| `builtins.input` | `input` | `ආදානය` | 3.10+ | ⬜ | | |
+| `builtins.int` | `int` | `පූර්ණසංඛ්‍යා` | 3.13+ (3.10 to 3.12: `පූර්ණසංඛ්යා`) | ⬜ | | |
+| `builtins.isinstance` | `isinstance` | `අවස්ථාවද` | 3.10+ | ⬜ | | |
+| `builtins.issubclass` | `issubclass` | `උපපන්තිද` | 3.10+ | ⬜ | | |
+| `builtins.iter` | `iter` | `පුනරාවර්තකය` | 3.10+ | ⬜ | | |
+| `builtins.len` | `len` | `දිග` | 3.10+ | ⬜ | | |
+| `builtins.list` | `list` | `ලැයිස්තුව` | 3.10+ | ⬜ | | |
+| `builtins.locals` | `locals` | `සේදේශීයයන්` | 3.10+ | ⬜ | | |
+| `builtins.map` | `map` | `සිතියම` | 3.10+ | ⬜ | | |
+| `builtins.max` | `max` | `උපරිම` | 3.10+ | ⬜ | | |
+| `builtins.memoryview` | `memoryview` | `මතකදසුන` | 3.10+ | ⬜ | | |
+| `builtins.min` | `min` | `අවම` | 3.10+ | ⬜ | | |
+| `builtins.next` | `next` | `ඊළඟ` | 3.10+ | ⬜ | | |
+| `builtins.notimplemented` | `notimplemented` | `ක්‍රියාත්මකනැත` | 3.13+ (3.10 to 3.12: `ක්රියාත්මකනැත`) | ⬜ | | |
+| `builtins.object` | `object` | `වස්තුව` | 3.10+ | ⬜ | | |
+| `builtins.oct` | `oct` | `අෂ්ටමය` | 3.10+ | ⬜ | | |
+| `builtins.open` | `open` | `විවෘත` | 3.10+ | ⬜ | | |
+| `builtins.ord` | `ord` | `අනුපිළිවෙල` | 3.10+ | ⬜ | | |
+| `builtins.pow` | `pow` | `බලය` | 3.10+ | ⬜ | | |
+| `builtins.print` | `print` | `මුද්‍රණය` | 3.13+ (3.10 to 3.12: `මුද්රණය`) | ⬜ | | |
+| `builtins.property` | `property` | `ගුණාංගය` | 3.10+ | ⬜ | | |
+| `builtins.range` | `range` | `පරාසය` | 3.10+ | ⬜ | | |
+| `builtins.repr` | `repr` | `නිරූපණය` | 3.10+ | ⬜ | | |
+| `builtins.reversed` | `reversed` | `ආපසු` | 3.10+ | ⬜ | | |
+| `builtins.round` | `round` | `වටකුරු` | 3.10+ | ⬜ | | |
+| `builtins.sentinel` | `sentinel` | `සලකුණ` | 3.15+ | ⬜ | | |
+| `builtins.set` | `set` | `කුලකය` | 3.10+ | ⬜ | | |
+| `builtins.setattr` | `setattr` | `ගුණසකසන්න` | 3.10+ | ⬜ | | |
+| `builtins.slice` | `slice` | `කොටස` | 3.10+ | ⬜ | | |
+| `builtins.sorted` | `sorted` | `අනුපිළිවෙළට` | 3.10+ | ⬜ | | |
+| `builtins.staticmethod` | `staticmethod` | `ස්ථිතික්‍රමය` | 3.13+ (3.10 to 3.12: `ස්ථිතික්රමය`) | ⬜ | | |
+| `builtins.str` | `str` | `අකුරුමාලාව` | 3.10+ | ⬜ | | |
+| `builtins.sum` | `sum` | `එකතුව` | 3.10+ | ⬜ | | |
+| `builtins.super` | `super` | `මූලික` | 3.10+ | ⬜ | | |
+| `builtins.tuple` | `tuple` | `ටියුපලය` | 3.10+ | ⬜ | | |
+| `builtins.type` | `type` | `වර්ගය` | 3.10+ | ⬜ | | |
+| `builtins.vars` | `vars` | `විචල්‍යයන්` | 3.13+ (3.10 to 3.12: `විචල්යයන්`) | ⬜ | | |
+| `builtins.zip` | `zip` | `යුගළ` | 3.10+ | ⬜ | | |
 
 ## Exceptions
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Sinhala · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ----------------------------- | ---------- | --------- | -------- |
-| `exceptions.arithmeticerror` | `arithmeticerror` | `ගණිතදෝෂය` | 3.10+ | | |
-| `exceptions.assertionerror` | `assertionerror` | `තහවුරුදෝෂය` | 3.10+ | | |
-| `exceptions.attributeerror` | `attributeerror` | `ගුණදෝෂය` | 3.10+ | | |
-| `exceptions.baseexception` | `baseexception` | `මූලඅපවාදය` | 3.10+ | | |
-| `exceptions.baseexceptiongroup` | `baseexceptiongroup` | `මූලඅපවාදසමූහය` | 3.11+ | | |
-| `exceptions.blockingioerror` | `blockingioerror` | `අවහිරපිවිසුම්දෝෂය` | 3.10+ | | |
-| `exceptions.brokenpipeerror` | `brokenpipeerror` | `කැඩුණුනළදෝෂය` | 3.10+ | | |
-| `exceptions.buffererror` | `buffererror` | `අන්තරාදෝෂය` | 3.10+ | | |
-| `exceptions.byteswarning` | `byteswarning` | `බයිටඅවවාදය` | 3.10+ | | |
-| `exceptions.childprocesserror` | `childprocesserror` | `ළමාක්‍රියාවලිදෝෂය` | 3.13+ (3.10 to 3.12: `ළමාක්රියාවලිදෝෂය`) | | |
-| `exceptions.connectionabortederror` | `connectionabortederror` | `සම්බන්ධතාවනැවතීමේදෝෂය` | 3.10+ | | |
-| `exceptions.connectionerror` | `connectionerror` | `සම්බන්ධතාවදෝෂය` | 3.10+ | | |
-| `exceptions.connectionrefusederror` | `connectionrefusederror` | `සම්බන්ධතාවප්‍රතික්ෂේපදෝෂය` | 3.13+ (3.10 to 3.12: `සම්බන්ධතාවප්රතික්ෂේපදෝෂය`) | | |
-| `exceptions.connectionreseterror` | `connectionreseterror` | `සම්බන්ධතාවනැවතසැකසීමේදෝෂය` | 3.10+ | | |
-| `exceptions.deprecationwarning` | `deprecationwarning` | `අවලංගුඅවවාදය` | 3.10+ | | |
-| `exceptions.encodingwarning` | `encodingwarning` | `කේතනඅවවාදය` | 3.10+ | | |
-| `exceptions.environmenterror` | `environmenterror` | `පරිසරදෝෂය` | 3.10+ | | |
-| `exceptions.eoferror` | `eoferror` | `ගොනුඅවසානදෝෂය` | 3.10+ | | |
-| `exceptions.exception` | `exception` | `අපවාදය` | 3.10+ | | |
-| `exceptions.exceptiongroup` | `exceptiongroup` | `අපවාදසමූහය` | 3.11+ | | |
-| `exceptions.fileexistserror` | `fileexistserror` | `ගොනුපවතීදෝෂය` | 3.10+ | | |
-| `exceptions.filenotfounderror` | `filenotfounderror` | `ගොනුනොමැතිදෝෂය` | 3.10+ | | |
-| `exceptions.floatingpointerror` | `floatingpointerror` | `දශමලක්ෂ්‍යදෝෂය` | 3.13+ (3.10 to 3.12: `දශමලක්ෂ්යදෝෂය`) | | |
-| `exceptions.futurewarning` | `futurewarning` | `අනාගතඅවවාදය` | 3.10+ | | |
-| `exceptions.generatorexit` | `generatorexit` | `ජනකපිටවීම` | 3.10+ | | |
-| `exceptions.importcycleerror` | `importcycleerror` | `ආයාතචක්‍රදෝෂය` | 3.15+ | | |
-| `exceptions.importerror` | `importerror` | `ආයාතදෝෂය` | 3.10+ | | |
-| `exceptions.importwarning` | `importwarning` | `ආයාතඅවවාදය` | 3.10+ | | |
-| `exceptions.indentationerror` | `indentationerror` | `ඉන්ඩෙන්ටේෂන්දෝෂය` | 3.10+ | | |
-| `exceptions.indexerror` | `indexerror` | `දර්ශකදෝෂය` | 3.10+ | | |
-| `exceptions.interruptederror` | `interruptederror` | `බාධාදෝෂය` | 3.10+ | | |
-| `exceptions.ioerror` | `ioerror` | `පිවිසුම්දෝෂය` | 3.10+ | | |
-| `exceptions.isadirectoryerror` | `isadirectoryerror` | `නාමාවලියදෝෂය` | 3.10+ | | |
-| `exceptions.keyboardinterrupt` | `keyboardinterrupt` | `යතුරුපුවරුබාධාව` | 3.10+ | | |
-| `exceptions.keyerror` | `keyerror` | `යතුරුදෝෂය` | 3.10+ | | |
-| `exceptions.lookuperror` | `lookuperror` | `සෙවුම්දෝෂය` | 3.10+ | | |
-| `exceptions.memoryerror` | `memoryerror` | `මතකදෝෂය` | 3.10+ | | |
-| `exceptions.modulenotfounderror` | `modulenotfounderror` | `මොඩියුලනොමැතිදෝෂය` | 3.10+ | | |
-| `exceptions.nameerror` | `nameerror` | `නාමදෝෂය` | 3.10+ | | |
-| `exceptions.notadirectoryerror` | `notadirectoryerror` | `නාමාවලියනොවේදෝෂය` | 3.10+ | | |
-| `exceptions.notimplementederror` | `notimplementederror` | `ක්‍රියාත්මකනොකළදෝෂය` | 3.13+ (3.10 to 3.12: `ක්රියාත්මකනොකළදෝෂය`) | | |
-| `exceptions.oserror` | `oserror` | `මෙහෙයුම්පද්ධතිදෝෂය` | 3.10+ | | |
-| `exceptions.overflowerror` | `overflowerror` | `පිටාර්දෝෂය` | 3.10+ | | |
-| `exceptions.pendingdeprecationwarning` | `pendingdeprecationwarning` | `බලාපොරොත්තුඅවලංගුඅවවාදය` | 3.10+ | | |
-| `exceptions.permissionerror` | `permissionerror` | `අවසරදෝෂය` | 3.10+ | | |
-| `exceptions.processlookuperror` | `processlookuperror` | `ක්‍රියාවලිසෙවුම්දෝෂය` | 3.13+ (3.10 to 3.12: `ක්රියාවලිසෙවුම්දෝෂය`) | | |
-| `exceptions.pythonfinalizationerror` | `pythonfinalizationerror` | `පයිතන්අවසන්කිරීමේදෝෂය` | 3.13+ | | |
-| `exceptions.recursionerror` | `recursionerror` | `පුනරාවර්තනදෝෂය` | 3.10+ | | |
-| `exceptions.referenceerror` | `referenceerror` | `යොමුදෝෂය` | 3.10+ | | |
-| `exceptions.resourcewarning` | `resourcewarning` | `සම්පතඅවවාදය` | 3.10+ | | |
-| `exceptions.runtimeerror` | `runtimeerror` | `ධාවනකාලදෝෂය` | 3.10+ | | |
-| `exceptions.runtimewarning` | `runtimewarning` | `ධාවනකාලඅවවාදය` | 3.10+ | | |
-| `exceptions.stopasynciteration` | `stopasynciteration` | `අසමමුහුර්තපුනරාවර්තනනැවතුම` | 3.10+ | | |
-| `exceptions.stopiteration` | `stopiteration` | `පුනරාවර්තනනැවතුම` | 3.10+ | | |
-| `exceptions.syntaxerror` | `syntaxerror` | `වාක්‍යරීතිදෝෂය` | 3.13+ (3.10 to 3.12: `වාක්යරීතිදෝෂය`) | | |
-| `exceptions.syntaxwarning` | `syntaxwarning` | `වාක්‍යරීතිඅවවාදය` | 3.13+ (3.10 to 3.12: `වාක්යරීතිඅවවාදය`) | | |
-| `exceptions.systemerror` | `systemerror` | `පද්ධතිදෝෂය` | 3.10+ | | |
-| `exceptions.systemexit` | `systemexit` | `පද්ධතිපිටවීම` | 3.10+ | | |
-| `exceptions.taberror` | `taberror` | `ටැබ්දෝෂය` | 3.10+ | | |
-| `exceptions.timeouterror` | `timeouterror` | `කාලඉකුත්දෝෂය` | 3.10+ | | |
-| `exceptions.typeerror` | `typeerror` | `වර්ගදෝෂය` | 3.10+ | | |
-| `exceptions.unboundlocalerror` | `unboundlocalerror` | `නොබැඳුණුසේදේශීයදෝෂය` | 3.10+ | | |
-| `exceptions.unicodedecodeerror` | `unicodedecodeerror` | `යුනිකෝඩ්විකේතනදෝෂය` | 3.10+ | | |
-| `exceptions.unicodeencodeerror` | `unicodeencodeerror` | `යුනිකෝඩ්කේතනදෝෂය` | 3.10+ | | |
-| `exceptions.unicodeerror` | `unicodeerror` | `යුනිකෝඩ්දෝෂය` | 3.10+ | | |
-| `exceptions.unicodetranslateerror` | `unicodetranslateerror` | `යුනිකෝඩ්පරිවර්තනදෝෂය` | 3.10+ | | |
-| `exceptions.unicodewarning` | `unicodewarning` | `යුනිකෝඩ්අවවාදය` | 3.10+ | | |
-| `exceptions.userwarning` | `userwarning` | `පරිශීලකඅවවාදය` | 3.10+ | | |
-| `exceptions.valueerror` | `valueerror` | `අගයදෝෂය` | 3.10+ | | |
-| `exceptions.warning` | `warning` | `අවවාදය` | 3.10+ | | |
-| `exceptions.zerodivisionerror` | `zerodivisionerror` | `ශුන්‍යබෙදීමේදෝෂය` | 3.13+ (3.10 to 3.12: `ශුන්යබෙදීමේදෝෂය`) | | |
+| Key | English | Sinhala · v0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ------------------------------ | ---------- | -------- | --------- | -------- |
+| `exceptions.arithmeticerror` | `arithmeticerror` | `ගණිතදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.assertionerror` | `assertionerror` | `තහවුරුදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.attributeerror` | `attributeerror` | `ගුණදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.baseexception` | `baseexception` | `මූලඅපවාදය` | 3.10+ | ⬜ | | |
+| `exceptions.baseexceptiongroup` | `baseexceptiongroup` | `මූලඅපවාදසමූහය` | 3.11+ | ⬜ | | |
+| `exceptions.blockingioerror` | `blockingioerror` | `අවහිරපිවිසුම්දෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.brokenpipeerror` | `brokenpipeerror` | `කැඩුණුනළදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.buffererror` | `buffererror` | `අන්තරාදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.byteswarning` | `byteswarning` | `බයිටඅවවාදය` | 3.10+ | ⬜ | | |
+| `exceptions.childprocesserror` | `childprocesserror` | `ළමාක්‍රියාවලිදෝෂය` | 3.13+ (3.10 to 3.12: `ළමාක්රියාවලිදෝෂය`) | ⬜ | | |
+| `exceptions.connectionabortederror` | `connectionabortederror` | `සම්බන්ධතාවනැවතීමේදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.connectionerror` | `connectionerror` | `සම්බන්ධතාවදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.connectionrefusederror` | `connectionrefusederror` | `සම්බන්ධතාවප්‍රතික්ෂේපදෝෂය` | 3.13+ (3.10 to 3.12: `සම්බන්ධතාවප්රතික්ෂේපදෝෂය`) | ⬜ | | |
+| `exceptions.connectionreseterror` | `connectionreseterror` | `සම්බන්ධතාවනැවතසැකසීමේදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.deprecationwarning` | `deprecationwarning` | `අවලංගුඅවවාදය` | 3.10+ | ⬜ | | |
+| `exceptions.encodingwarning` | `encodingwarning` | `කේතනඅවවාදය` | 3.10+ | ⬜ | | |
+| `exceptions.environmenterror` | `environmenterror` | `පරිසරදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.eoferror` | `eoferror` | `ගොනුඅවසානදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.exception` | `exception` | `අපවාදය` | 3.10+ | ⬜ | | |
+| `exceptions.exceptiongroup` | `exceptiongroup` | `අපවාදසමූහය` | 3.11+ | ⬜ | | |
+| `exceptions.fileexistserror` | `fileexistserror` | `ගොනුපවතීදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.filenotfounderror` | `filenotfounderror` | `ගොනුනොමැතිදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.floatingpointerror` | `floatingpointerror` | `දශමලක්ෂ්‍යදෝෂය` | 3.13+ (3.10 to 3.12: `දශමලක්ෂ්යදෝෂය`) | ⬜ | | |
+| `exceptions.futurewarning` | `futurewarning` | `අනාගතඅවවාදය` | 3.10+ | ⬜ | | |
+| `exceptions.generatorexit` | `generatorexit` | `ජනකපිටවීම` | 3.10+ | ⬜ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `ආයාතචක්‍රදෝෂය` | 3.15+ | ⬜ | | |
+| `exceptions.importerror` | `importerror` | `ආයාතදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.importwarning` | `importwarning` | `ආයාතඅවවාදය` | 3.10+ | ⬜ | | |
+| `exceptions.indentationerror` | `indentationerror` | `ඉන්ඩෙන්ටේෂන්දෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.indexerror` | `indexerror` | `දර්ශකදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.interruptederror` | `interruptederror` | `බාධාදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.ioerror` | `ioerror` | `පිවිසුම්දෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.isadirectoryerror` | `isadirectoryerror` | `නාමාවලියදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.keyboardinterrupt` | `keyboardinterrupt` | `යතුරුපුවරුබාධාව` | 3.10+ | ⬜ | | |
+| `exceptions.keyerror` | `keyerror` | `යතුරුදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.lookuperror` | `lookuperror` | `සෙවුම්දෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.memoryerror` | `memoryerror` | `මතකදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.modulenotfounderror` | `modulenotfounderror` | `මොඩියුලනොමැතිදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.nameerror` | `nameerror` | `නාමදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.notadirectoryerror` | `notadirectoryerror` | `නාමාවලියනොවේදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.notimplementederror` | `notimplementederror` | `ක්‍රියාත්මකනොකළදෝෂය` | 3.13+ (3.10 to 3.12: `ක්රියාත්මකනොකළදෝෂය`) | ⬜ | | |
+| `exceptions.oserror` | `oserror` | `මෙහෙයුම්පද්ධතිදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.overflowerror` | `overflowerror` | `පිටාර්දෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.pendingdeprecationwarning` | `pendingdeprecationwarning` | `බලාපොරොත්තුඅවලංගුඅවවාදය` | 3.10+ | ⬜ | | |
+| `exceptions.permissionerror` | `permissionerror` | `අවසරදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.processlookuperror` | `processlookuperror` | `ක්‍රියාවලිසෙවුම්දෝෂය` | 3.13+ (3.10 to 3.12: `ක්රියාවලිසෙවුම්දෝෂය`) | ⬜ | | |
+| `exceptions.pythonfinalizationerror` | `pythonfinalizationerror` | `පයිතන්අවසන්කිරීමේදෝෂය` | 3.13+ | ⬜ | | |
+| `exceptions.recursionerror` | `recursionerror` | `පුනරාවර්තනදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.referenceerror` | `referenceerror` | `යොමුදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.resourcewarning` | `resourcewarning` | `සම්පතඅවවාදය` | 3.10+ | ⬜ | | |
+| `exceptions.runtimeerror` | `runtimeerror` | `ධාවනකාලදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.runtimewarning` | `runtimewarning` | `ධාවනකාලඅවවාදය` | 3.10+ | ⬜ | | |
+| `exceptions.stopasynciteration` | `stopasynciteration` | `අසමමුහුර්තපුනරාවර්තනනැවතුම` | 3.10+ | ⬜ | | |
+| `exceptions.stopiteration` | `stopiteration` | `පුනරාවර්තනනැවතුම` | 3.10+ | ⬜ | | |
+| `exceptions.syntaxerror` | `syntaxerror` | `වාක්‍යරීතිදෝෂය` | 3.13+ (3.10 to 3.12: `වාක්යරීතිදෝෂය`) | ⬜ | | |
+| `exceptions.syntaxwarning` | `syntaxwarning` | `වාක්‍යරීතිඅවවාදය` | 3.13+ (3.10 to 3.12: `වාක්යරීතිඅවවාදය`) | ⬜ | | |
+| `exceptions.systemerror` | `systemerror` | `පද්ධතිදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.systemexit` | `systemexit` | `පද්ධතිපිටවීම` | 3.10+ | ⬜ | | |
+| `exceptions.taberror` | `taberror` | `ටැබ්දෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.timeouterror` | `timeouterror` | `කාලඉකුත්දෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.typeerror` | `typeerror` | `වර්ගදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.unboundlocalerror` | `unboundlocalerror` | `නොබැඳුණුසේදේශීයදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.unicodedecodeerror` | `unicodedecodeerror` | `යුනිකෝඩ්විකේතනදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.unicodeencodeerror` | `unicodeencodeerror` | `යුනිකෝඩ්කේතනදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.unicodeerror` | `unicodeerror` | `යුනිකෝඩ්දෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.unicodetranslateerror` | `unicodetranslateerror` | `යුනිකෝඩ්පරිවර්තනදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.unicodewarning` | `unicodewarning` | `යුනිකෝඩ්අවවාදය` | 3.10+ | ⬜ | | |
+| `exceptions.userwarning` | `userwarning` | `පරිශීලකඅවවාදය` | 3.10+ | ⬜ | | |
+| `exceptions.valueerror` | `valueerror` | `අගයදෝෂය` | 3.10+ | ⬜ | | |
+| `exceptions.warning` | `warning` | `අවවාදය` | 3.10+ | ⬜ | | |
+| `exceptions.zerodivisionerror` | `zerodivisionerror` | `ශුන්‍යබෙදීමේදෝෂය` | 3.13+ (3.10 to 3.12: `ශුන්යබෙදීමේදෝෂය`) | ⬜ | | |
 
 ## Reserved Words
 
@@ -273,10 +319,10 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Sinhala · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ----------------------------- | ---------- | --------- | -------- |
-| `implicit_params.cls` | `cls` | `පන්තියමයම` | 3.10+ | | |
-| `implicit_params.self` | `self` | `තමා` | 3.10+ | | |
+| Key | English | Sinhala · v0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | ------------------------------ | ---------- | -------- | --------- | -------- |
+| `implicit_params.cls` | `cls` | `පන්තියමයම` | 3.10+ | ⬜ | | |
+| `implicit_params.self` | `self` | `තමා` | 3.10+ | ⬜ | | |
 
 ## Example Code
 
@@ -342,18 +388,17 @@ review; they often matter more than any single word.
 
 ## How to submit this review
 
-1. Copy this file to `reviews/si/si-<your-github-username>.md` in the
+1. Copy this file to `reviews/si/si-v0.0.4-<your-github-username>.md` in the
    [in-your-language repository](https://github.com/legesher/in-your-language). The username in the name must be the
    account that opens the pull request.
-2. For each term you have an opinion on: `✓` in Comments endorses the current word; `Keep` plus a
-   note endorses it with a recorded limitation; a word in Suggested plus your reasoning in Comments
-   offers another word, which adds an option and never replaces the current one. Leave the other
-   rows untouched, and leave the first line of the file and the Key, English, current-word and
-   Applies to columns as they are: the importer reads them.
+2. Give every row one sign in its `Response` column (the tags are listed at the top of this
+   file), fill in `Suggested` and `Comments` where the tag asks for them, and
+   leave the first line of the file and the `Key`, `English`, `Sinhala` and `Applies to` columns
+   as they are: the importer reads them.
 3. Fill in "About you", tick the Required boxes under "Before you submit", and open a pull request
    with one language per pull request. Sign your commits off (`git commit -s`).
 4. A second review of the same pack version updates your existing file. After a pack version bump,
-   start a new file named `si-<your-github-username>-<pack-version>.md` from the regenerated template.
+   start a new file from the regenerated template, whose name carries the new version.
 
-The guide is [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md); the folder rules are
-in [reviews/README.md](https://github.com/legesher/in-your-language/blob/main/reviews/README.md).
+The guide is [`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md); the folder rules are
+in [`reviews/README.md`](https://github.com/legesher/in-your-language/blob/main/reviews/README.md).

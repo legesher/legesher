@@ -9,6 +9,20 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **i18n**: review file format 2. Every pack's review template asks for one
+  sign per term in a new Response column (🟢 endorse, 🟡 endorse + note,
+  🔵 prefer another, 🔴 flag, 🟣 unsure), opens with a linked checklist and
+  the sign legend, shows the newest Python release the term inventory
+  registers (3.15), and writes every pack version as `v0.0.3`. The review check fails while a row is unanswered
+  and names it. A word in Suggested is an extra option on any row, and
+  hashtags in Comments (`#loanword`, `#formal` and five more) are recorded as
+  descriptors of the word. `#harmful` on a 🔴 row records the flag as
+  offensive, ahead of any other reason, and fails the check on any other row. A format 2 review file is named
+  `reviews/<tag>/<tag>-v<pack-version>-<github-username>.md`, and the check
+  refuses any other name. Format 1 reviews still read as before. [CORE-3137]
+
 ## [0.31.0] - 2026-12-14
 
 ### Added

@@ -18,9 +18,9 @@ home has never held one — so this script carries the layer itself, wholesale.
 **Carried wholesale** — tables the migration never writes, so every row in
 them is intake-layer and a fresh build holds none (verified against the
 migration's insert sites): ``review_sessions``, ``session_options``,
-``session_endorsements``, ``session_rankings``, ``option_annotations``,
-``option_expansions``, ``option_flags``, ``concept_commentary``,
-``commentary_moderation``, ``style_ratifications``.
+``session_endorsements``, ``endorsement_limits``, ``session_rankings``,
+``option_annotations``, ``option_expansions``, ``option_flags``,
+``concept_commentary``, ``commentary_moderation``, ``style_ratifications``.
 
 **Carried by difference** — tables both the migration and the intake path
 write; only rows the rebuild did not reproduce travel:
@@ -176,6 +176,7 @@ INTAKE_ONLY_TABLES: tuple[str, ...] = (
     "review_sessions",
     "session_options",
     "session_endorsements",
+    "endorsement_limits",
     "session_rankings",
     "option_annotations",
     "option_expansions",

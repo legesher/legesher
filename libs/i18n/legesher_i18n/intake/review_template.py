@@ -3,8 +3,13 @@
 A review template (the generated ``REFERENCE.md`` of one pack) opens with one
 HTML comment that pins what the reviewer saw::
 
-    <!-- legesher-review-template format=1 pack=legesher-i18n-python-si
+    <!-- legesher-review-template format=2 pack=legesher-i18n-python-si
          pack_version=0.0.3 python=3.14 code=si bcp47=si digest=0123456789ab -->
+
+``format`` names the shape of the term tables and what a row means. The
+generator writes :data:`FORMAT_VERSION`; the reader accepts every format in
+:data:`READ_FORMATS`, so a review copied from an older template still reads
+against that template (``review_parser`` documents each format's rows).
 
 Three callers share this module so the line has one definition:
 
@@ -23,9 +28,11 @@ monorepo :func:`known_pack_versions` derives them from a pack directory
 runs where no pack tree exists supplies them from whatever index it has.
 
 File placement follows the registry's BCP 47 tag (:func:`review_folder`,
-:func:`review_file_name`): ``reviews/<bcp47>/<bcp47>-<github-username>.md``
-for the first review of a pack version and ``<bcp47>-<github-username>-<pack-version>.md``
-for a review after a version bump.
+:func:`review_file_name`). A format 2 review is
+``reviews/<bcp47>/<bcp47>-v<pack-version>-<github-username>.md``, the version
+being the template's ``pack_version`` pin. A format 1 review keeps its two
+names: ``<bcp47>-<github-username>.md`` for the first review of a pack version
+and ``<bcp47>-<github-username>-<pack-version>.md`` after a version bump.
 """
 
 from __future__ import annotations
@@ -36,6 +43,8 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from legesher_i18n.term_definitions import VERSION_ADDITIONS
+
 try:
     import tomllib
 except ModuleNotFoundError:  # pragma: no cover - Python 3.10
@@ -43,7 +52,13 @@ except ModuleNotFoundError:  # pragma: no cover - Python 3.10
 
 #: Bumped only on a deliberate change to the template's shape. Every template
 #: regenerates on a bump; nothing else touches more than one pack's template.
-FORMAT_VERSION = 1
+#: Format 2 (CORE-3137) adds the Response column and asks for an answer on
+#: every row.
+FORMAT_VERSION = 2
+
+#: The formats a review file may carry. Format 1 stays readable for the
+#: reviews copied from a format 1 template before the bump.
+READ_FORMATS = (1, 2)
 
 METADATA_PREFIX = "legesher-review-template"
 
@@ -88,8 +103,17 @@ class TemplateMetadata:
 
     @property
     def kit_version(self) -> str:
-        """The bundle's ``kit_version`` for a review made from this template."""
-        return f"reference-md/{self.pack}@{self.pack_version}+py{self.python}#{self.digest}"
+        """The bundle's ``kit_version`` for a review made from this template.
+
+        Format 1 keeps the value it always had, so a re-import of a format 1
+        file mints the same session. Later formats name themselves, because
+        one pack version and digest then has two templates whose rows mean
+        different things.
+        """
+        prefix = (
+            "reference-md" if self.format == 1 else f"reference-md/format-{self.format}"
+        )
+        return f"{prefix}/{self.pack}@{self.pack_version}+py{self.python}#{self.digest}"
 
 
 def render_metadata_line(meta: TemplateMetadata) -> str:
@@ -128,12 +152,14 @@ def parse_metadata_line(text: str) -> TemplateMetadata:
         raise ReviewTemplateError(
             f"metadata line is missing {', '.join(missing)}: {code_span(first_line)}"
         )
-    if values["format"] != str(FORMAT_VERSION):
+    readable = {str(version): version for version in READ_FORMATS}
+    if values["format"] not in readable:
         raise ReviewTemplateError(
-            f"metadata line says format={values['format']}; this code reads format={FORMAT_VERSION}"
+            f"metadata line says format={values['format']}; this code reads "
+            + " and ".join(f"format={version}" for version in READ_FORMATS)
         )
     return TemplateMetadata(
-        format=FORMAT_VERSION,
+        format=readable[values["format"]],
         pack=values["pack"],
         pack_version=values["pack_version"],
         python=values["python"],
@@ -141,6 +167,29 @@ def parse_metadata_line(text: str) -> TemplateMetadata:
         bcp47=values["bcp47"],
         digest=values["digest"],
     )
+
+
+def known_python_versions(pack_root: Path) -> set[str]:
+    """The Python versions a review of this pack may pin.
+
+    Each version file the pack has, plus every release the term inventory
+    registers after the newest file: the loader serves that release the
+    newest file, and the template is rendered at the newest registered
+    release whether or not the pack has a file for it yet.
+    """
+    files = {
+        path.stem for path in pack_root.glob("legesher_i18n_python_*/packs/3.*.yml")
+    }
+    if not files:
+        return files
+    newest = max(files, key=_minor)
+    return files | {
+        release for release in VERSION_ADDITIONS if _minor(release) > _minor(newest)
+    }
+
+
+def _minor(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split(".")[:2])
 
 
 _PYPROJECT_VERSION_RE = re.compile(
@@ -322,7 +371,8 @@ def check_review_pin(
     Args:
         meta: the parsed metadata line of the review file.
         known_versions: every pack version that has existed for ``meta.pack``.
-        python_versions: the Python versions the pack has a version file for.
+        python_versions: the Python versions the pack's template may pin
+            (:func:`known_python_versions`, or the pins its history carries).
         registry_entry: the registry entry for ``meta.code``, or ``None`` when
             the registry has no such language.
     """
@@ -334,8 +384,9 @@ def check_review_pin(
         )
     if meta.python not in python_versions:
         problems.append(
-            f"{code_span(meta.pack)} has no Python {code_span(meta.python)} version file "
-            f"(has: {', '.join(sorted(python_versions)) or 'none'})"
+            f"{code_span(meta.pack)} has no review template for Python "
+            f"{code_span(meta.python)} (its templates pin: "
+            f"{', '.join(sorted(python_versions)) or 'none'})"
         )
     if registry_entry is None:
         problems.append(f"code {code_span(meta.code)} is not in the language registry")
@@ -358,10 +409,31 @@ def review_folder(code: str, bcp47: str) -> str:
     return bcp47
 
 
+#: What comes before the pack version in a format 2 file name (``am-v0.0.3-<user>.md``).
+#: The one place to change it; the check and the generated templates read it.
+REVIEW_FILE_VERSION_PREFIX = "v"
+
+
 def review_file_name(
-    folder: str, github_username: str, pack_version: str | None = None
+    folder: str,
+    github_username: str,
+    pack_version: str | None = None,
+    *,
+    format: int = FORMAT_VERSION,
 ) -> str:
-    """``<folder>-<username>.md``, or ``<folder>-<username>-<pack_version>.md`` after a bump."""
+    """The file name of one review, in ``reviews/<folder>/``.
+
+    Format 2 and later: ``<folder>-v<pack_version>-<username>.md``, the version
+    being the template's ``pack_version`` pin, so it is required. Format 1:
+    ``<folder>-<username>.md``, or ``<folder>-<username>-<pack_version>.md`` after
+    a bump.
+    """
+    if format >= 2:
+        if pack_version is None:
+            raise ValueError("a format 2 review file name carries the pack version")
+        return (
+            f"{folder}-{REVIEW_FILE_VERSION_PREFIX}{pack_version}-{github_username}.md"
+        )
     if pack_version is None:
         return f"{folder}-{github_username}.md"
     return f"{folder}-{github_username}-{pack_version}.md"
