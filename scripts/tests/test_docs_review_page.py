@@ -1,6 +1,6 @@
 """The review page's language table and stage ladder read data that agrees with its sources.
 
-The docs page "Review a language pack" (``contribute/review-a-language-pack.mdx`` in every
+The docs page "Review your language pack" (``contribute/review-a-language-pack.mdx`` in every
 docs language) lists one review template per language in a table and draws the
 experimental, reviewed, official ladder. Neither is typed on the page. Both components
 read committed files under ``docs/generated/`` that ``docs/scripts/review_page.py`` writes

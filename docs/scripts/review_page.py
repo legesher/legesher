@@ -1,4 +1,4 @@
-"""The data the "Review a language pack" page draws from.
+"""The data the "Review your language pack" page draws from.
 
 Two files under docs/generated/, written by generate_snippets.py beside its
 other artifacts, so ``make generate-docs`` refreshes them and

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { expect, test, type Page } from '@playwright/test';
 
-// The "Review a language pack" page: the language-tag table, the stage ladder
+// The "Review your language pack" page: the language-tag table, the stage ladder
 // and the What happens next flow, in every docs language. What the assertions
 // compare against is read from the artifacts the page itself reads
 // (docs/generated/) and from its labels file.
