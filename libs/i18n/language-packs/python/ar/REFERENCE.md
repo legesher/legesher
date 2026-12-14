@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-ar pack_version=0.0.7 python=3.14 code=ar bcp47=ar digest=4194b29dd9a7 -->
-# Arabic (العربية) · legesher-i18n-python-ar 0.0.7 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-ar pack_version=0.0.8 python=3.15 code=ar bcp47=ar digest=30249d79ff4a -->
+# Arabic (العربية) · legesher-i18n-python-ar 0.0.8 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-ar-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Arabic-green?style=for-the-badge)
@@ -8,7 +8,7 @@
 
 > Write Python code in Arabic. This guide shows the Arabic words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-ar` 0.0.7.
+> reserved words, as shipped in `legesher-i18n-python-ar` 0.0.8.
 >
 > **Note:** This is a right-to-left (RTL) language. RTL support is a work in
 > progress; the words below render in the same order a Python source line shows
@@ -21,8 +21,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -57,8 +57,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Arabic |
 | **Native Name** | العربية |
 | **Script** | Arabic |
-| **Pack** | `legesher-i18n-python-ar` 0.0.7 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-ar` 0.0.8 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `ara` |
 | **BCP 47 Tag** | `ar` |
 | **Text Direction** | Right-to-Left (RTL) |
@@ -66,9 +66,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Arabic (39 terms).
+These are Python's reserved words translated to Arabic (40 terms).
 
-| Key | English | Arabic · 0.0.7 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Arabic · 0.0.8 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `و` | 3.10+ | | |
 | `keywords.as` | `as` | `كَمَا` | 3.10+ | | |
@@ -95,6 +95,7 @@ These are Python's reserved words translated to Arabic (39 terms).
 | `keywords.in` | `in` | `في` | 3.10+ | | |
 | `keywords.is` | `is` | `هو` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `اللامدا` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `كسول` | 3.15+ | | |
 | `keywords.match` | `match` | `المطابقة` | 3.10+ | | |
 | `keywords.None` | `None` | `لاشيء` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `غيرمحلي` | 3.10+ | | |
@@ -112,11 +113,12 @@ These are Python's reserved words translated to Arabic (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Arabic (73 terms).
+Python's built-in functions and types in Arabic (76 terms).
 
-| Key | English | Arabic · 0.0.7 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Arabic · 0.0.8 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__استيراد__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__استيرادكسول__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `القيمةالمطلقة` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `مُتَأَنِّي` | 3.10+ | | |
 | `builtins.all` | `all` | `كل` | 3.10+ | | |
@@ -144,6 +146,7 @@ Python's built-in functions and types in Arabic (73 terms).
 | `builtins.filter` | `filter` | `تصفية` | 3.10+ | | |
 | `builtins.float` | `float` | `الطفرة` | 3.10+ | | |
 | `builtins.format` | `format` | `التنسيق` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `قاموسمجمد` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `مجموعةمجمدة` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `الحصولعلىالسمة` | 3.10+ | | |
 | `builtins.globals` | `globals` | `الغلوبالز` | 3.10+ | | |
@@ -177,6 +180,7 @@ Python's built-in functions and types in Arabic (73 terms).
 | `builtins.repr` | `repr` | `التمثيل` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `العكسي` | 3.10+ | | |
 | `builtins.round` | `round` | `التقريب` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `الحارس` | 3.15+ | | |
 | `builtins.set` | `set` | `المجموعة` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `تعيين` | 3.10+ | | |
 | `builtins.slice` | `slice` | `الشرائح` | 3.10+ | | |
@@ -192,9 +196,9 @@ Python's built-in functions and types in Arabic (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Arabic · 0.0.7 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Arabic · 0.0.8 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `خطأحسابي` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `خطأالتأكيد` | 3.10+ | | |
@@ -221,6 +225,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `خطأمؤشرالعائمة` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `تحذيرالمستقبل` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `خروج` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `خطأالاستيرادالدائري` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `خطأالاستيراد` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `تحذيرالاستيراد` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `خطأالإزاحة` | 3.10+ | | |
@@ -273,7 +278,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Arabic · 0.0.7 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Arabic · 0.0.8 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `الصفنفسه` | 3.10+ | | |
 | `implicit_params.self` | `self` | `نفس` | 3.10+ | | |
@@ -326,9 +331,9 @@ Here's an example showing Arabic Python code with Legesher:
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Arabic pack for Python 3.14
+# Load the Arabic pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("ar", "python", "3.14")
+pack = loader.load("ar", "python", "3.15")
 
 # Translate code
 from legesher import translate

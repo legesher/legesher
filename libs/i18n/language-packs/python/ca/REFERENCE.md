@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-ca pack_version=0.0.3 python=3.14 code=ca bcp47=ca digest=1843bd3ab9fb -->
-# Catalan (Català) · legesher-i18n-python-ca 0.0.3 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-ca pack_version=0.0.4 python=3.15 code=ca bcp47=ca digest=10c4b0a6b0d7 -->
+# Catalan (Català) · legesher-i18n-python-ca 0.0.4 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-ca-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Catalan. This guide shows the Catalan words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-ca` 0.0.3.
+> reserved words, as shipped in `legesher-i18n-python-ca` 0.0.4.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/ca/ca-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Catalan |
 | **Native Name** | Català |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-ca` 0.0.3 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-ca` 0.0.4 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `cat` |
 | **BCP 47 Tag** | `ca` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Catalan (39 terms).
+These are Python's reserved words translated to Catalan (40 terms).
 
-| Key | English | Catalan · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Catalan · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `i` | 3.10+ | | |
 | `keywords.as` | `as` | `com` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Catalan (39 terms).
 | `keywords.in` | `in` | `en` | 3.10+ | | |
 | `keywords.is` | `is` | `es` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `lambda_` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `ajornat` | 3.15+ | | |
 | `keywords.match` | `match` | `coincidencia` | 3.10+ | | |
 | `keywords.None` | `None` | `Cap` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `nolocal` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Catalan (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Catalan (73 terms).
+Python's built-in functions and types in Catalan (76 terms).
 
-| Key | English | Catalan · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Catalan · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__importar__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__importarajornat__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `absolut` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `aiterador` | 3.10+ | | |
 | `builtins.all` | `all` | `tots` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Catalan (73 terms).
 | `builtins.filter` | `filter` | `filtrar` | 3.10+ | | |
 | `builtins.float` | `float` | `flotant` | 3.10+ | | |
 | `builtins.format` | `format` | `formatar` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `diccionarigelat` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `conjuntgelat` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `obteniratribut` | 3.10+ | | |
 | `builtins.globals` | `globals` | `globals_` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Catalan (73 terms).
 | `builtins.repr` | `repr` | `representar` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `invertit` | 3.10+ | | |
 | `builtins.round` | `round` | `arrodonir` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `sentinella` | 3.15+ | | |
 | `builtins.set` | `set` | `conjunt` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `establiratribut` | 3.10+ | | |
 | `builtins.slice` | `slice` | `segment` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Catalan (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Catalan · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Catalan · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `erroraritmetic` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `errorafirmacio` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `errorpuntflotant` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `avisfutur` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `sortitagenerador` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `errorimportaciocircular` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `errorimportacio` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `avisimportacio` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `errorsagnament` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Catalan · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Catalan · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `classemateixa` | 3.10+ | | |
 | `implicit_params.self` | `self` | `mateix` | 3.10+ | | |
@@ -321,9 +326,9 @@ si __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Catalan pack for Python 3.14
+# Load the Catalan pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("ca", "python", "3.14")
+pack = loader.load("ca", "python", "3.15")
 
 # Translate code
 from legesher import translate

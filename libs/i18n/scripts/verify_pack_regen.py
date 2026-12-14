@@ -134,7 +134,7 @@ KNOWN_TOP_LEVEL = frozenset(SECTIONS) | frozenset(SCALAR_FIELDS) | {"metadata"}
 #: new interpreter version is added there, add it here too. Forgetting is
 #: loud, not silent: the new file lands as ``file_added`` for every
 #: language.
-EXPECTED_VERSIONS = ("3.10", "3.11", "3.12", "3.13", "3.14")
+EXPECTED_VERSIONS = ("3.10", "3.11", "3.12", "3.13", "3.14", "3.15")
 
 #: Difference classes that do not fail the gate.
 INFORMATIONAL_KINDS = frozenset({"not_byte_identical", "comment_lost"})
@@ -586,7 +586,7 @@ def find_not_regenerated(
 
     An mtime sentinel is used rather than ``export_language``'s return
     value because it is per FILE: a language that exports but drops one
-    of its five version files fails here too, and ``_write_yaml_pack``
+    of its six version files fails here too, and ``_write_yaml_pack``
     rewrites unconditionally, so a real export always advances the mtime.
     """
     stale: set[tuple[str, str]] = set()

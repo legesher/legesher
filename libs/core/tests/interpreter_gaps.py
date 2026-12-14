@@ -1,6 +1,6 @@
 """Three interpreter-version gaps, written down once so every sweep names them.
 
-The packages support CPython 3.10 through 3.14, and three behaviours the
+The packages support CPython 3.10 through 3.15, and three behaviours the
 engine leans on changed inside that range. The first two are pinned here as
 strict xfails (or a skip that points at the strict xfail), so a fix, or a
 CPython floor bump, reports as XPASS and never as a silent pass. The third
@@ -174,8 +174,10 @@ UNLOADABLE_BEFORE_UNICODE_15_1: frozenset[tuple[str, str]] = frozenset(
     {
         ("ja", "3.13"),  # divmod: katakana middle dot U+30FB
         ("ja", "3.14"),
+        ("ja", "3.15"),
         ("si", "3.13"),  # conjuncts spelled with ZWJ U+200D
         ("si", "3.14"),
+        ("si", "3.15"),
     }
 )
 

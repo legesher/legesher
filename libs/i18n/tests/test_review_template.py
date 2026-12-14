@@ -10,6 +10,7 @@ refusal must name what it refused.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -130,10 +131,14 @@ def test_pin_refuses_a_code_the_registry_does_not_have() -> None:
 
 
 def test_known_pack_versions_reads_pyproject_and_changelog() -> None:
-    versions = known_pack_versions(PACKS_DIR / "si")
-    # pyproject.toml is 0.0.3; the stamped CHANGELOG lists 0.0.2 and 0.0.1.
-    assert {"0.0.3", "0.0.2", "0.0.1"} <= versions
-    assert "0.0.9" not in versions
+    # Read without git, so a shallow checkout and a full one give one answer:
+    # the release pyproject.toml states today, and the 0.0.2 and 0.0.1 the
+    # stamped CHANGELOG lists.
+    pyproject = (PACKS_DIR / "si" / "pyproject.toml").read_text(encoding="utf-8")
+    (current,) = re.findall(r'^version = "([^"]+)"$', pyproject, flags=re.MULTILINE)
+    versions = known_pack_versions(PACKS_DIR / "si", use_git=False)
+    assert versions == {current, "0.0.2", "0.0.1"}
+    assert current not in {"0.0.2", "0.0.1"}
 
 
 @pytest.mark.parametrize("code", sorted(REGISTRY))

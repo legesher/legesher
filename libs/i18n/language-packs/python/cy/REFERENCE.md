@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-cy pack_version=0.0.3 python=3.14 code=cy bcp47=cy digest=a88953891a14 -->
-# Welsh (Cymraeg) · legesher-i18n-python-cy 0.0.3 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-cy pack_version=0.0.4 python=3.15 code=cy bcp47=cy digest=01747830044f -->
+# Welsh (Cymraeg) · legesher-i18n-python-cy 0.0.4 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-cy-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Welsh. This guide shows the Welsh words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-cy` 0.0.3.
+> reserved words, as shipped in `legesher-i18n-python-cy` 0.0.4.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/cy/cy-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Welsh |
 | **Native Name** | Cymraeg |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-cy` 0.0.3 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-cy` 0.0.4 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `cym` |
 | **BCP 47 Tag** | `cy` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Welsh (39 terms).
+These are Python's reserved words translated to Welsh (40 terms).
 
-| Key | English | Welsh · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Welsh · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `a` | 3.10+ | | |
 | `keywords.as` | `as` | `fel` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Welsh (39 terms).
 | `keywords.in` | `in` | `mewn` | 3.10+ | | |
 | `keywords.is` | `is` | `yw` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `lambda` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `diog` | 3.15+ | | |
 | `keywords.match` | `match` | `cyfateb` | 3.10+ | | |
 | `keywords.None` | `None` | `Dim` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `difeol` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Welsh (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Welsh (73 terms).
+Python's built-in functions and types in Welsh (76 terms).
 
-| Key | English | Welsh · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Welsh · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__mewnforio__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__mewnforiodiog__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `absoliwt` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `aiteru` | 3.10+ | | |
 | `builtins.all` | `all` | `pob` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Welsh (73 terms).
 | `builtins.filter` | `filter` | `hidlo` | 3.10+ | | |
 | `builtins.float` | `float` | `arnofiol` | 3.10+ | | |
 | `builtins.format` | `format` | `fformat` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `geiriadurrhew` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `setrhew` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `caelpriodwedd` | 3.10+ | | |
 | `builtins.globals` | `globals` | `bydolion` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Welsh (73 terms).
 | `builtins.repr` | `repr` | `cynrychioliad` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `gwrthdro` | 3.10+ | | |
 | `builtins.round` | `round` | `talgrynnu` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `marciwr` | 3.15+ | | |
 | `builtins.set` | `set` | `cyfres` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `gosodpriodwedd` | 3.10+ | | |
 | `builtins.slice` | `slice` | `tafell` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Welsh (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Welsh · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Welsh · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `gwallrhifyddeg` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `gwallhaeriad` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `gwallpwyntarnofiol` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `rhybydddyfodol` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `allanfagynhyrchydd` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `gwallmewnforiocylchol` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `gwallmewnforio` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `rhybuddmewnforio` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `gwallmewnoliad` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Welsh · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Welsh · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `dosbarthhun` | 3.10+ | | |
 | `implicit_params.self` | `self` | `hun` | 3.10+ | | |
@@ -321,9 +326,9 @@ os __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Welsh pack for Python 3.14
+# Load the Welsh pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("cy", "python", "3.14")
+pack = loader.load("cy", "python", "3.15")
 
 # Translate code
 from legesher import translate

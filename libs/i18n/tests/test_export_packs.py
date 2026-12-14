@@ -1635,7 +1635,7 @@ def terminology(rows: list[dict]) -> list[dict]:
 
 
 def test_pl_terminology_covers_every_category_family(terminology: list[dict]) -> None:
-    """286 rows: 184 terms + 33 symbols + 15 conventions + 54 messages.
+    """291 rows: 189 terms + 33 symbols + 15 conventions + 54 messages.
 
     54, not the seed's 55 entries: CPython reworded one message at 3.11 and
     the seed carries both wordings under one key, which the grain merges.
@@ -1647,7 +1647,7 @@ def test_pl_terminology_covers_every_category_family(terminology: list[dict]) ->
     assert by_family["variable_conventions"] == 15
     assert by_family["messages"] == 54
     term_rows = sum(by_family[s] for s in export_packs.SECTIONS)
-    assert term_rows == 184
+    assert term_rows == 189
     assert set(by_family) == set(export_packs.CATEGORY_FAMILIES)
     assert all(r["target"] == "python" for r in terminology)
 
@@ -1661,7 +1661,7 @@ def test_type_carries_two_rows_with_their_own_validity(
     assert rows["builtins"]["subcategory"] == "builtin_type"
     assert rows["builtins"]["pl_versions"] == list(export_packs.VERSIONS)
     assert rows["keywords"]["subcategory"] == "keyword"
-    assert rows["keywords"]["pl_versions"] == ["3.12", "3.13", "3.14"]
+    assert rows["keywords"]["pl_versions"] == ["3.12", "3.13", "3.14", "3.15"]
 
 
 def test_every_term_subcategory_is_admitted_by_its_section(
@@ -1749,7 +1749,8 @@ def test_message_windows_agree_with_the_runtime_catalog(
         ("3.11", None),
         ("3.10", "3.11"),
         ("3.12", "3.14"),
-        ("3.15", None),  # future add: valid nowhere in range
+        ("3.15", None),  # added by the newest file: valid there only
+        ("3.16", None),  # future add: valid nowhere in range
         ("3.10", "3.9"),  # removed before range: valid nowhere
         ("3.8", None),  # added before range: valid everywhere
     ]
@@ -1849,7 +1850,7 @@ def test_json_is_one_loadable_file_per_pairing(exported: Path) -> None:
 
     ar = jsonlib.loads((exported / "json" / "ar" / "python.json").read_text("utf-8"))
     assert ar["package_version"] == export_packs.read_package_version("ar")
-    assert ar["pl_version_range"] == "3.10-3.14"
+    assert ar["pl_version_range"] == "3.10-3.15"
     # Union across the range: a mid-range arrival is present.
     assert "type" in {k.lower() for k in ar["keywords"]}
     # Translations alone -- no per-term structure.

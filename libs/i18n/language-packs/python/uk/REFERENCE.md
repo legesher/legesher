@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-uk pack_version=0.0.1 python=3.14 code=uk bcp47=uk digest=3ade232edfaf -->
-# Ukrainian (Українська) · legesher-i18n-python-uk 0.0.1 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-uk pack_version=0.0.2 python=3.15 code=uk bcp47=uk digest=cd513958a749 -->
+# Ukrainian (Українська) · legesher-i18n-python-uk 0.0.2 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-uk-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Cyrillic-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Ukrainian. This guide shows the Ukrainian words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-uk` 0.0.1.
+> reserved words, as shipped in `legesher-i18n-python-uk` 0.0.2.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/uk/uk-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Ukrainian |
 | **Native Name** | Українська |
 | **Script** | Cyrillic |
-| **Pack** | `legesher-i18n-python-uk` 0.0.1 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-uk` 0.0.2 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `ukr` |
 | **BCP 47 Tag** | `uk` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Ukrainian (39 terms).
+These are Python's reserved words translated to Ukrainian (40 terms).
 
-| Key | English | Ukrainian · 0.0.1 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Ukrainian · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `і` | 3.10+ | | |
 | `keywords.as` | `as` | `як` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Ukrainian (39 terms).
 | `keywords.in` | `in` | `у` | 3.10+ | | |
 | `keywords.is` | `is` | `є` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `лямбда` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `ліниво` | 3.15+ | | |
 | `keywords.match` | `match` | `зіставити` | 3.10+ | | |
 | `keywords.None` | `None` | `ніщо` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `нелокальна` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Ukrainian (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Ukrainian (73 terms).
+Python's built-in functions and types in Ukrainian (76 terms).
 
-| Key | English | Ukrainian · 0.0.1 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Ukrainian · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__імпортувати__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__ліниво_імпортувати__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `абсолютне_значення` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `асинхронний_ітератор` | 3.10+ | | |
 | `builtins.all` | `all` | `всі` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Ukrainian (73 terms).
 | `builtins.filter` | `filter` | `фільтрувати` | 3.10+ | | |
 | `builtins.float` | `float` | `дійсне_число` | 3.10+ | | |
 | `builtins.format` | `format` | `форматувати` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `заморожений_словник` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `заморожена_множина` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `отримати_атрибут` | 3.10+ | | |
 | `builtins.globals` | `globals` | `глобальні` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Ukrainian (73 terms).
 | `builtins.repr` | `repr` | `подання` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `обернений` | 3.10+ | | |
 | `builtins.round` | `round` | `округлити` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `вартовий` | 3.15+ | | |
 | `builtins.set` | `set` | `множина` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `присвоїти_атрибут` | 3.10+ | | |
 | `builtins.slice` | `slice` | `зріз` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Ukrainian (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Ukrainian · 0.0.1 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Ukrainian · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `АрифметичнаПомилка` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `ПомилкаПеревірки` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `ПомилкаРухомоїКоми` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `ПопередженняПроМайбутнє` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `ВихідГенератора` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `ПомилкаЦиклічногоІмпорту` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `ПомилкаІмпорту` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `ПопередженняІмпорту` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `ПомилкаВідступу` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Ukrainian · 0.0.1 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Ukrainian · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `свій_клас` | 3.10+ | | |
 | `implicit_params.self` | `self` | `себе` | 3.10+ | | |
@@ -321,9 +326,9 @@ Here's an example showing Ukrainian Python code with Legesher:
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Ukrainian pack for Python 3.14
+# Load the Ukrainian pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("uk", "python", "3.14")
+pack = loader.load("uk", "python", "3.15")
 
 # Translate code
 from legesher import translate

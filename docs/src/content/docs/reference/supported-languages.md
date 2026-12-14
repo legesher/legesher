@@ -4,7 +4,7 @@ description: All 56 languages supported by Legesher for coding in your native la
 ---
 
 Legesher currently supports **56 languages** for Python development. Each language pack consists of
-Python's 39 keywords, 73 builtins, and 70 exceptions in the target language, enabling you to write fully functional Python
+Python's 40 keywords, 76 builtins, and 71 exceptions in the target language, enabling you to write fully functional Python
 code in your native language.
 
 <!-- VISUAL: [Demo 4] Grid showing the same code snippet in 6+ visually distinct languages (Arabic, Japanese, Chinese, Spanish, French, Hindi) -->
@@ -74,7 +74,7 @@ All language packs currently have **experimental** status. Language packs are in
 
 ## Python Version Support
 
-All language packs support Python **3.10 through 3.14** using a version inheritance system. The base translations live in the 3.10 pack, and each subsequent Python version inherits those translations while adding any new keywords introduced in that version.
+All language packs support Python **3.10 through 3.15** using a version inheritance system. The base translations live in the 3.10 pack, and each subsequent Python version inherits those translations while adding any new keywords introduced in that version.
 
 ## Right-to-Left (RTL) Support
 

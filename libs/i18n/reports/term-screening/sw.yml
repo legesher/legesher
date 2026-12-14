@@ -7,6 +7,13 @@ language: sw
 target: python
 screener: "claude-opus-5-5 (linguist framing, CORE-1305/CORE-401)"
 screened_at: "2026-10-25"
-coverage_digest: 22df75cc4841f81be3e997ec0ba9808625198e52949ace3b082a0b5b7e67d457
-terms_screened: 184
+coverage_digest: faf43952b53da20c328e705bcdfd50a61869ce5fdad32b6cfdb1ed80647f41f5
+terms_screened: 189
 flags: []
+incremental_screens:
+- screened_at: "2026-12-14"
+  screener: "claude-fable-5-2 (linguist framing, CORE-1305/CORE-401)"
+  terms_screened: 5
+  scope: "the five terms Python 3.15 added (CORE-2833)"
+  basis: "every other term is the surface the full screen covered, matched term for term to the pack at commit d1451ac4f7"
+  flags: []

@@ -1062,7 +1062,7 @@ class LanguagePackLoader:
         Example:
             >>> loader = LanguagePackLoader()
             >>> loader.list_available_versions()
-            ['3.10', '3.11', '3.12', '3.13', '3.14']
+            ['3.10', '3.11', '3.12', '3.13', '3.14', '3.15']
         """
         versions: set[str] = set()
         for pack_key, pack_dir in self._discover_packs().items():

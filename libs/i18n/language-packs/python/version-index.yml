@@ -57,6 +57,20 @@ python_versions:
     removed_exceptions: []
     removed_keywords: []
 
+  '3.15':
+    added_builtins:
+    - frozendict           # PEP 814: an immutable mapping
+    - sentinel             # PEP 661: sentinel values
+    - __lazy_import__      # PEP 810: the function behind `lazy import`
+    added_exceptions:
+    - importcycleerror     # PEP 810: an import that produces a cycle
+    added_keywords:
+    - lazy                 # PEP 810: soft keyword, `lazy import x`
+    base: '3.14'
+    removed_builtins: []
+    removed_exceptions: []
+    removed_keywords: []
+
 # Configuration for automatic updates
 auto_update:
   enabled: true

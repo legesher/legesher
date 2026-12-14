@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-si pack_version=0.0.3 python=3.14 code=si bcp47=si digest=f871cc1dd42b -->
-# Sinhala (සිංහල) · legesher-i18n-python-si 0.0.3 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-si pack_version=0.0.4 python=3.15 code=si bcp47=si digest=9f4101811d4e -->
+# Sinhala (සිංහල) · legesher-i18n-python-si 0.0.4 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-si-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Sinhala-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Sinhala. This guide shows the Sinhala words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-si` 0.0.3.
+> reserved words, as shipped in `legesher-i18n-python-si` 0.0.4.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/si/si-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Sinhala |
 | **Native Name** | සිංහල |
 | **Script** | Sinhala |
-| **Pack** | `legesher-i18n-python-si` 0.0.3 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-si` 0.0.4 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `sin` |
 | **BCP 47 Tag** | `si` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Sinhala (39 terms).
+These are Python's reserved words translated to Sinhala (40 terms).
 
-| Key | English | Sinhala · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Sinhala · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `සහ` | 3.10+ | | |
 | `keywords.as` | `as` | `ලෙස` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Sinhala (39 terms).
 | `keywords.in` | `in` | `තුළ` | 3.10+ | | |
 | `keywords.is` | `is` | `වේ` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `ලැම්ඩා` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `විලම්බිත` | 3.15+ | | |
 | `keywords.match` | `match` | `ගැළපුම` | 3.10+ | | |
 | `keywords.None` | `None` | `කිසිවක්නැත` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `අසේදේශීය` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Sinhala (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Sinhala (73 terms).
+Python's built-in functions and types in Sinhala (76 terms).
 
-| Key | English | Sinhala · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Sinhala · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__ආයාත__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__විලම්බිතආයාත__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `නිරපේක්ෂ` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `අසමමුහුර්තපුනරාවර්තක` | 3.10+ | | |
 | `builtins.all` | `all` | `සියල්ල` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Sinhala (73 terms).
 | `builtins.filter` | `filter` | `පෙරන්න` | 3.10+ | | |
 | `builtins.float` | `float` | `දශම` | 3.10+ | | |
 | `builtins.format` | `format` | `ආකෘතිය` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `නොවෙනස්ශබ්දකෝෂය` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `නොවෙනස්කුලකය` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `ගුණලබන්න` | 3.10+ | | |
 | `builtins.globals` | `globals` | `ගෝලීයයන්` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Sinhala (73 terms).
 | `builtins.repr` | `repr` | `නිරූපණය` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `ආපසු` | 3.10+ | | |
 | `builtins.round` | `round` | `වටකුරු` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `සලකුණ` | 3.15+ | | |
 | `builtins.set` | `set` | `කුලකය` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `ගුණසකසන්න` | 3.10+ | | |
 | `builtins.slice` | `slice` | `කොටස` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Sinhala (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Sinhala · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Sinhala · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `ගණිතදෝෂය` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `තහවුරුදෝෂය` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `දශමලක්ෂ්‍යදෝෂය` | 3.13+ (3.10 to 3.12: `දශමලක්ෂ්යදෝෂය`) | | |
 | `exceptions.futurewarning` | `futurewarning` | `අනාගතඅවවාදය` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `ජනකපිටවීම` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `ආයාතචක්‍රදෝෂය` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `ආයාතදෝෂය` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `ආයාතඅවවාදය` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `ඉන්ඩෙන්ටේෂන්දෝෂය` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Sinhala · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Sinhala · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `පන්තියමයම` | 3.10+ | | |
 | `implicit_params.self` | `self` | `තමා` | 3.10+ | | |
@@ -321,9 +326,9 @@ Here's an example showing Sinhala Python code with Legesher:
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Sinhala pack for Python 3.14
+# Load the Sinhala pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("si", "python", "3.14")
+pack = loader.load("si", "python", "3.15")
 
 # Translate code
 from legesher import translate

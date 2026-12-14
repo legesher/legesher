@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-lv pack_version=0.0.3 python=3.14 code=lv bcp47=lv digest=5cb9d19166d4 -->
-# Latvian (Latviešu) · legesher-i18n-python-lv 0.0.3 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-lv pack_version=0.0.4 python=3.15 code=lv bcp47=lv digest=3c547ec83bf4 -->
+# Latvian (Latviešu) · legesher-i18n-python-lv 0.0.4 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-lv-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Latvian. This guide shows the Latvian words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-lv` 0.0.3.
+> reserved words, as shipped in `legesher-i18n-python-lv` 0.0.4.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/lv/lv-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Latvian |
 | **Native Name** | Latviešu |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-lv` 0.0.3 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-lv` 0.0.4 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `lav` |
 | **BCP 47 Tag** | `lv` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Latvian (39 terms).
+These are Python's reserved words translated to Latvian (40 terms).
 
-| Key | English | Latvian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Latvian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `un` | 3.10+ | | |
 | `keywords.as` | `as` | `kā` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Latvian (39 terms).
 | `keywords.in` | `in` | `iekš` | 3.10+ | | |
 | `keywords.is` | `is` | `ir` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `lambda` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `slinki` | 3.15+ | | |
 | `keywords.match` | `match` | `atbilstība` | 3.10+ | | |
 | `keywords.None` | `None` | `Neviens` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `nelokāls` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Latvian (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Latvian (73 terms).
+Python's built-in functions and types in Latvian (76 terms).
 
-| Key | English | Latvian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Latvian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__importēt__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__slinkiImportēt__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `absolūtā` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `asinhIterators` | 3.10+ | | |
 | `builtins.all` | `all` | `visi` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Latvian (73 terms).
 | `builtins.filter` | `filter` | `filtrēt` | 3.10+ | | |
 | `builtins.float` | `float` | `peldošs` | 3.10+ | | |
 | `builtins.format` | `format` | `formāts` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `iesaldētaVārdnīca` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `iesaldētaKopa` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `iegūtAtribūtu` | 3.10+ | | |
 | `builtins.globals` | `globals` | `globālie` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Latvian (73 terms).
 | `builtins.repr` | `repr` | `attēlojums` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `apgriezts` | 3.10+ | | |
 | `builtins.round` | `round` | `noapaļot` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `marķieris` | 3.15+ | | |
 | `builtins.set` | `set` | `kopa` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `iestatītAtribūtu` | 3.10+ | | |
 | `builtins.slice` | `slice` | `šķēle` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Latvian (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Latvian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Latvian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `AritmētiskāKļūda` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `ApliecinājumaKļūda` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `PeldošāPunktaKļūda` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `NākotnesBrīdinājums` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `ĢeneratoraIzeja` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `ImportēšanasCiklaKļūda` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `ImportēšanasKļūda` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `ImportēšanasBrīdinājums` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `AtkāpesKļūda` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Latvian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Latvian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `pašaKlase` | 3.10+ | | |
 | `implicit_params.self` | `self` | `sevis` | 3.10+ | | |
@@ -321,9 +326,9 @@ ja __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Latvian pack for Python 3.14
+# Load the Latvian pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("lv", "python", "3.14")
+pack = loader.load("lv", "python", "3.15")
 
 # Translate code
 from legesher import translate

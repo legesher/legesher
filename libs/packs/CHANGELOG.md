@@ -20,6 +20,9 @@ number is in its pack's `__init__.py`.
   [CORE-3101]
 - A `dataset-revision` build setting records the dataset revision built from the same pack files (its
   `language-packs-v<version>` tag) as the manifest's `dataset_revision`. The release run sets it. [CORE-3102]
+- A `3.15.yml` for every language, with words for the five terms Python 3.15 added (`lazy`, `frozendict`, `sentinel`,
+  `__lazy_import__`, `ImportCycleError`). Each language's own release number moved with it. No existing word changed.
+  [CORE-2833]
 
 ### Changed
 

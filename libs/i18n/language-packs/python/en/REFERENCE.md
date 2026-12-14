@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-en pack_version=0.0.4 python=3.14 code=en bcp47=en digest=2fb5f70dd647 -->
-# English (English) · legesher-i18n-python-en 0.0.4 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-en pack_version=0.0.5 python=3.15 code=en bcp47=en digest=c26fc204ae27 -->
+# English (English) · legesher-i18n-python-en 0.0.5 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-en-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in English. This guide shows the English words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-en` 0.0.4.
+> reserved words, as shipped in `legesher-i18n-python-en` 0.0.5.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/en/en-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | English |
 | **Native Name** | English |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-en` 0.0.4 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-en` 0.0.5 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `eng` |
 | **BCP 47 Tag** | `en` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to English (39 terms).
+These are Python's reserved words translated to English (40 terms).
 
-| Key | English | English · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | English · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `and` | 3.10+ | | |
 | `keywords.as` | `as` | `as` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to English (39 terms).
 | `keywords.in` | `in` | `in` | 3.10+ | | |
 | `keywords.is` | `is` | `is` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `lambda` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `lazy` | 3.15+ | | |
 | `keywords.match` | `match` | `match` | 3.10+ | | |
 | `keywords.None` | `None` | `None` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `nonlocal` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to English (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in English (73 terms).
+Python's built-in functions and types in English (76 terms).
 
-| Key | English | English · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | English · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__import__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__lazy_import__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `abs` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `aiter` | 3.10+ | | |
 | `builtins.all` | `all` | `all` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in English (73 terms).
 | `builtins.filter` | `filter` | `filter` | 3.10+ | | |
 | `builtins.float` | `float` | `float` | 3.10+ | | |
 | `builtins.format` | `format` | `format` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `frozendict` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `frozenset` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `getattr` | 3.10+ | | |
 | `builtins.globals` | `globals` | `globals` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in English (73 terms).
 | `builtins.repr` | `repr` | `repr` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `reversed` | 3.10+ | | |
 | `builtins.round` | `round` | `round` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `sentinel` | 3.15+ | | |
 | `builtins.set` | `set` | `set` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `setattr` | 3.10+ | | |
 | `builtins.slice` | `slice` | `slice` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in English (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | English · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | English · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `arithmeticerror` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `assertionerror` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `floatingpointerror` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `futurewarning` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `generatorexit` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `importcycleerror` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `importerror` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `importwarning` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `indentationerror` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | English · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | English · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `cls` | 3.10+ | | |
 | `implicit_params.self` | `self` | `self` | 3.10+ | | |
@@ -321,9 +326,9 @@ if __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the English pack for Python 3.14
+# Load the English pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("en", "python", "3.14")
+pack = loader.load("en", "python", "3.15")
 
 # Translate code
 from legesher import translate

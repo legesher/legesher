@@ -5,7 +5,7 @@
 Industrial-strength internationalization infrastructure with 56 language packs, version-aware inheritance,
 and multi-provider translation API for multilingual programming.
 
-**Status**: Pre-Beta | **Python**: 3.10-3.14 | **Version**: see `pyproject.toml`
+**Status**: Pre-Beta | **Python**: 3.10-3.15 | **Version**: see `pyproject.toml`
 
 ## Overview
 
@@ -15,7 +15,7 @@ enabling developers to code in their native language. It includes:
 - **56 Complete Language Packs**: Support for am, ar, bn, bs, ca, cs, cy, da, de, el, en, es, fa, fi, fr, ga, gd,
   gl, gu, he, hi, hr, hu, id, it, ja, kn, ko, lv, mk, ml, mn, ms, my, ne, nl, no, pl, pt, ro, ru, si, sr, su, sv,
   sw, te, th, tl, tr, uk, ur, uz, vi, xh, zh
-- **Version-Aware Language Packs**: Automatic adaptation to Python 3.10-3.14 with inheritance
+- **Version-Aware Language Packs**: Automatic adaptation to Python 3.10-3.15 with inheritance
 - **Auto-Detection**: Detects Python version from `pyproject.toml`, `.python-version`, or runtime
 - **Pack Inheritance**: Child packs inherit from parents, defining only what's new
 - **Schema Validation**: Pydantic-based validation with security checks
@@ -68,11 +68,12 @@ Language packs automatically adapt to different Python versions:
 - **Python 3.11+**: Adds `except*` (exception groups)
 - **Python 3.12+**: Adds `type` (type parameter syntax)
 - **Python 3.13**: No new keywords (inherits from 3.12), one new exception
-- **Python 3.14**: No new terms yet (inherits from 3.13)
+- **Python 3.14**: No new terms (inherits from 3.13)
+- **Python 3.15**: Adds `lazy` (lazy imports), `frozendict`, `sentinel`, `__lazy_import__` and `ImportCycleError`
 
-On a Python newer than every tier a pack has (3.15 today), the loader serves that pack's newest tier: tiers only
-grow, so a newer interpreter parses every older one, and the terms the new release added stay in English until the
-packs carry its tier. It never serves a newer tier to an older interpreter.
+On a Python newer than every tier a pack has, the loader serves that pack's newest tier: tiers only grow, so a
+newer interpreter parses every older one, and the terms the new release added stay in English until the packs
+carry its tier. It never serves a newer tier to an older interpreter.
 
 ### A pack's release number
 
@@ -85,16 +86,18 @@ tables.
 
 ### Supported Languages
 
-**56 complete language packs** - All support Python 3.10-3.14 with version inheritance, and all carry the same
+**56 complete language packs** - All support Python 3.10-3.15 with version inheritance, and all carry the same
 term coverage:
 
-- **Keywords**: 39 (the 3.10 set plus `except*` in 3.11 and `type` in 3.12)
-- **Built-ins**: 73 built-in functions, types, and constants
-- **Exceptions**: 70 exception classes
+- **Keywords**: 40 (the 3.10 set plus `except*` in 3.11, `type` in 3.12 and `lazy` in 3.15)
+- **Built-ins**: 76 built-in functions, types, and constants
+- **Exceptions**: 71 exception classes
 
-Those are the pack's own categories. `legesher-core` merges exception names into the built-in map when
-it loads a pack, so anything reporting `get_pack_info()` — `legesher git setup`, for one — says
-`143 builtins`, which is these 73 plus these 70, not a disagreement with the numbers above.
+Those are the pack's own categories, counted on Python 3.15. An older Python is served the pack without the
+terms later releases added, so it sees fewer. `legesher-core` merges exception names into the built-in map when
+it loads a pack, so anything reporting `get_pack_info()` (`legesher git setup`, for one) says `147 builtins` on
+Python 3.15, which is these 76 plus these 71, not a disagreement with the numbers above. On Python 3.13 and
+3.14 the same line says `143 builtins`.
 
 Codes: am, ar, bn, bs, ca, cs, cy, da, de, el, en, es, fa, fi, fr, ga, gd, gl, gu, he, hi, hr, hu, id, it, ja, kn,
 ko, lv, mk, ml, mn, ms, my, ne, nl, no, pl, pt, ro, ru, si, sr, su, sv, sw, te, th, tl, tr, uk, ur, uz, vi, xh, zh
@@ -405,7 +408,7 @@ libs/i18n/
 ├── language-packs/
 │   └── python/
 │       └── {lang}/          # One independently versioned package per language
-│           └── legesher_i18n_python_{lang}/packs/{3.10..3.14}.yml
+│           └── legesher_i18n_python_{lang}/packs/{3.10..3.15}.yml
 ├── scripts/
 │   └── generate_compatibility_matrix.py
 └── tests/

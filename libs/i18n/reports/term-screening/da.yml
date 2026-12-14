@@ -2,11 +2,18 @@ language: da
 target: python
 screener: claude-fable-5 (linguist framing, CORE-1305/CORE-401)
 screened_at: "2026-08-10"
-coverage_digest: 1ffacb1a4471ea582f3c6a3603d00665b1c3cd7bd380b091571c60a8cd109187
-terms_screened: 184
+coverage_digest: 600ddfa9d8d0ed24aaf508c7a18f2412c93356cc5160ae2ccfc39506754536a7
+terms_screened: 189
 flags:
 - term: hash_kommer_i_gang
   english: hash
   partition: builtins
   category: unfortunate_connotation
   note: "\"hash\" is the everyday Danish word for hashish, so \"hash_kommer_i_gang\" reads as \"the hash gets going\" — a drug reading a Danish classroom notices; already queued for native rework (GLOBAL-12)."
+incremental_screens:
+- screened_at: "2026-12-14"
+  screener: "claude-fable-5-2 (linguist framing, CORE-1305/CORE-401)"
+  terms_screened: 5
+  scope: "the five terms Python 3.15 added (CORE-2833)"
+  basis: "every other term is the surface the full screen covered, matched term for term to the pack at commit 81f5e978a5"
+  flags: []

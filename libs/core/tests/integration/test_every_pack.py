@@ -75,7 +75,7 @@ PYTHON_VERSIONS: tuple[str, ...] = tuple(
 
 #: Grammar versions this sweep must at least cover; a discovery that drops
 #: one of these is a broken install, not a shorter matrix.
-SHIPPED_VERSIONS_FLOOR = frozenset({"3.10", "3.11", "3.12", "3.13", "3.14"})
+SHIPPED_VERSIONS_FLOOR = frozenset({"3.10", "3.11", "3.12", "3.13", "3.14", "3.15"})
 
 #: Corpus entries the running grammar can express.
 ENTRIES: tuple[CorpusFile, ...] = corpus_for(RUNNING_VERSION)

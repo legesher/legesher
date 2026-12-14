@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-ro pack_version=0.0.3 python=3.14 code=ro bcp47=ro digest=16f081132187 -->
-# Romanian (Română) · legesher-i18n-python-ro 0.0.3 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-ro pack_version=0.0.4 python=3.15 code=ro bcp47=ro digest=82f1cec22125 -->
+# Romanian (Română) · legesher-i18n-python-ro 0.0.4 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-ro-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Romanian. This guide shows the Romanian words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-ro` 0.0.3.
+> reserved words, as shipped in `legesher-i18n-python-ro` 0.0.4.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/ro/ro-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Romanian |
 | **Native Name** | Română |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-ro` 0.0.3 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-ro` 0.0.4 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `ron` |
 | **BCP 47 Tag** | `ro` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Romanian (39 terms).
+These are Python's reserved words translated to Romanian (40 terms).
 
-| Key | English | Romanian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Romanian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `și` | 3.10+ | | |
 | `keywords.as` | `as` | `ca` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Romanian (39 terms).
 | `keywords.in` | `in` | `în` | 3.10+ | | |
 | `keywords.is` | `is` | `este` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `funcție_anonimă` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `amânat` | 3.15+ | | |
 | `keywords.match` | `match` | `potrivește` | 3.10+ | | |
 | `keywords.None` | `None` | `nimic` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `nelocal` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Romanian (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Romanian (73 terms).
+Python's built-in functions and types in Romanian (76 terms).
 
-| Key | English | Romanian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Romanian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__importă__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__importă_amânat__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `valoare_absolută` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `iterator_asincron` | 3.10+ | | |
 | `builtins.all` | `all` | `toate` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Romanian (73 terms).
 | `builtins.filter` | `filter` | `filtrează` | 3.10+ | | |
 | `builtins.float` | `float` | `virgulă_mobilă` | 3.10+ | | |
 | `builtins.format` | `format` | `formatează` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `dicționar_fix` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `mulțime_fixă` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `obține_atribut` | 3.10+ | | |
 | `builtins.globals` | `globals` | `globale` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Romanian (73 terms).
 | `builtins.repr` | `repr` | `reprezentare` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `inversat` | 3.10+ | | |
 | `builtins.round` | `round` | `rotunjește` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `santinelă` | 3.15+ | | |
 | `builtins.set` | `set` | `mulțime` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `setează_atribut` | 3.10+ | | |
 | `builtins.slice` | `slice` | `felie` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Romanian (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Romanian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Romanian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `eroare_aritmetică` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `eroare_aserțiune` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `eroare_virgulă_mobilă` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `avertisment_viitor` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `ieșire_generator` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `eroare_import_circular` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `eroare_import` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `avertisment_import` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `eroare_indentare` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Romanian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Romanian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `clasă_însăși` | 3.10+ | | |
 | `implicit_params.self` | `self` | `sine` | 3.10+ | | |
@@ -321,9 +326,9 @@ dacă __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Romanian pack for Python 3.14
+# Load the Romanian pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("ro", "python", "3.14")
+pack = loader.load("ro", "python", "3.15")
 
 # Translate code
 from legesher import translate

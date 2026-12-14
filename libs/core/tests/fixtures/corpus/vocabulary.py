@@ -1,6 +1,6 @@
 """Every builtin and exception name the en pack maps, as plain expressions.
 
-Generated from the en 3.13 pack keys (CORE-2128), one name per line, so
+Generated from the en 3.15 pack keys (CORE-2128), one name per line, so
 every pack's rendering of every builtin and exception goes through the
 round trip, the NFC check and the invisible-character check, and on
 CPython 3.10/3.11 the tokenizer-fragmentation pin. The other corpus files
@@ -18,8 +18,9 @@ pack). Exceptions are spelled with the canonical builtin name the engine
 maps each lowercase key to (``legesher_core.utils.merge_exception_translations``).
 """
 
-# builtins (73)
+# builtins (76)
 __import__
+__lazy_import__
 abs
 aiter
 all
@@ -47,6 +48,7 @@ exec
 filter
 float
 format
+frozendict
 frozenset
 getattr
 globals
@@ -80,6 +82,7 @@ range
 repr
 reversed
 round
+sentinel
 set
 setattr
 slice
@@ -93,7 +96,7 @@ type
 vars
 zip
 
-# exceptions (70)
+# exceptions (71)
 ArithmeticError
 AssertionError
 AttributeError
@@ -120,6 +123,7 @@ FloatingPointError
 FutureWarning
 GeneratorExit
 IOError
+ImportCycleError
 ImportError
 ImportWarning
 IndentationError

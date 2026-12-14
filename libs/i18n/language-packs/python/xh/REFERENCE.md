@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-xh pack_version=0.0.1 python=3.14 code=xh bcp47=xh digest=c3f05c7582fe -->
-# Xhosa (isiXhosa) · legesher-i18n-python-xh 0.0.1 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-xh pack_version=0.0.2 python=3.15 code=xh bcp47=xh digest=a8da5e52b353 -->
+# Xhosa (isiXhosa) · legesher-i18n-python-xh 0.0.2 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-xh-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Xhosa. This guide shows the Xhosa words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-xh` 0.0.1.
+> reserved words, as shipped in `legesher-i18n-python-xh` 0.0.2.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/xh/xh-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Xhosa |
 | **Native Name** | isiXhosa |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-xh` 0.0.1 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-xh` 0.0.2 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `xho` |
 | **BCP 47 Tag** | `xh` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Xhosa (39 terms).
+These are Python's reserved words translated to Xhosa (40 terms).
 
-| Key | English | Xhosa · 0.0.1 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Xhosa · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `kwaye` | 3.10+ | | |
 | `keywords.as` | `as` | `njenga` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Xhosa (39 terms).
 | `keywords.in` | `in` | `phakathi` | 3.10+ | | |
 | `keywords.is` | `is` | `yi` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `lambda` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `kamva` | 3.15+ | | |
 | `keywords.match` | `match` | `thelekisa` | 3.10+ | | |
 | `keywords.None` | `None` | `ayikho` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `ngaphezulu` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Xhosa (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Xhosa (73 terms).
+Python's built-in functions and types in Xhosa (76 terms).
 
-| Key | English | Xhosa · 0.0.1 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Xhosa · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__ngenisa__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__ngenisakamva__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `ubungakanani` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `isiphindaphindingaxeshanye` | 3.10+ | | |
 | `builtins.all` | `all` | `zonke` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Xhosa (73 terms).
 | `builtins.filter` | `filter` | `hluza` | 3.10+ | | |
 | `builtins.float` | `float` | `inaniledesimali` | 3.10+ | | |
 | `builtins.format` | `format` | `cwangcisa` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `isichazimagamaesingaguqukiyo` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `isetiengaguqukiyo` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `fumanauphawu` | 3.10+ | | |
 | `builtins.globals` | `globals` | `iziguquguqukijikelele` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Xhosa (73 terms).
 | `builtins.repr` | `repr` | `umboniso` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `ngasemva` | 3.10+ | | |
 | `builtins.round` | `round` | `qikelela` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `umqondiso` | 3.15+ | | |
 | `builtins.set` | `set` | `iseti` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `bekauphawu` | 3.10+ | | |
 | `builtins.slice` | `slice` | `isiqwenga` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Xhosa (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Xhosa · 0.0.1 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Xhosa · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `impazamoyezibalo` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `impazamoyokuqinisekisa` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `impazamoyenaniledesimali` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `isilumkisosexeshaelizayo` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `ukuphumakwesivelisi` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `impazamoyesangqasokungenisa` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `impazamoyokungenisa` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `isilumkisosokungenisa` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `impazamoyesithubasomgca` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Xhosa · 0.0.1 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Xhosa · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `udidilwayo` | 3.10+ | | |
 | `implicit_params.self` | `self` | `isiqu` | 3.10+ | | |
@@ -321,9 +326,9 @@ ukuba __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Xhosa pack for Python 3.14
+# Load the Xhosa pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("xh", "python", "3.14")
+pack = loader.load("xh", "python", "3.15")
 
 # Translate code
 from legesher import translate

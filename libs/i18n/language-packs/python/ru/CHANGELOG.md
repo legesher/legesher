@@ -7,6 +7,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Words for the five terms Python 3.15 added, in a new `3.15.yml`: `lazy`,
+  `frozendict`, `sentinel`, `__lazy_import__` and `ImportCycleError`.
+  Experimental: generated, not yet reviewed by a native speaker. [CORE-2833]
+
 ### Fixed
 
 - `except*` now carries the mirrored trailing `*`: `кроме` →

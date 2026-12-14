@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-el pack_version=0.0.5 python=3.14 code=el bcp47=el digest=69c14d5328b3 -->
-# Greek (Ελληνικά) · legesher-i18n-python-el 0.0.5 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-el pack_version=0.0.6 python=3.15 code=el bcp47=el digest=c6dcd904ded4 -->
+# Greek (Ελληνικά) · legesher-i18n-python-el 0.0.6 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-el-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Greek-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Greek. This guide shows the Greek words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-el` 0.0.5.
+> reserved words, as shipped in `legesher-i18n-python-el` 0.0.6.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/el/el-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Greek |
 | **Native Name** | Ελληνικά |
 | **Script** | Greek |
-| **Pack** | `legesher-i18n-python-el` 0.0.5 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-el` 0.0.6 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `ell` |
 | **BCP 47 Tag** | `el` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Greek (39 terms).
+These are Python's reserved words translated to Greek (40 terms).
 
-| Key | English | Greek · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Greek · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `και` | 3.10+ | | |
 | `keywords.as` | `as` | `ως` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Greek (39 terms).
 | `keywords.in` | `in` | `εν` | 3.10+ | | |
 | `keywords.is` | `is` | `είναι` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `λημδα` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `οκνηρή` | 3.15+ | | |
 | `keywords.match` | `match` | `ταυτοποίηση_μοτίβου` | 3.10+ | | |
 | `keywords.None` | `None` | `καμία` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `μη_τοπικός` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Greek (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Greek (73 terms).
+Python's built-in functions and types in Greek (76 terms).
 
-| Key | English | Greek · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Greek · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__εισαγωγή__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__οκνηρή_εισαγωγή__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `απόλυτητιμή` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `αιτητής` | 3.10+ | | |
 | `builtins.all` | `all` | `όλους` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Greek (73 terms).
 | `builtins.filter` | `filter` | `φίλτρο` | 3.10+ | | |
 | `builtins.float` | `float` | `διατυπωμένος` | 3.10+ | | |
 | `builtins.format` | `format` | `μορφοποίηση` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `παγωμένος_λεξικόςπίνακας` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `παγωμένο_σύνολο` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `λησμονώ_χρήση_απόκτησης_χαρακτηριστικού` | 3.10+ | | |
 | `builtins.globals` | `globals` | `καθολικά` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Greek (73 terms).
 | `builtins.repr` | `repr` | `ηαναπαράσταση` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `αναστροφή` | 3.10+ | | |
 | `builtins.round` | `round` | `γύρισμα` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `φρουρός` | 3.15+ | | |
 | `builtins.set` | `set` | `σύνολο` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `τοναορίσετεέναχαρακτηριστικό` | 3.10+ | | |
 | `builtins.slice` | `slice` | `τοτμήμα` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Greek (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Greek · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Greek · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `αριθμητικόσφάλμα` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `ασύνδετηκατάσταση` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `σφάλμα_πλωτής_εκτύπωσης` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `προειδοποίηση_για_το_μελλον` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `εξόδου_γεννήτριας` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `σφάλμα_κυκλικής_εισαγωγής` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `σφάλμα_εισαγωγής` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `προειδοποίηση_εισαγωγής` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `κεντρισμοςΣφαλμα` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Greek · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Greek · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `εαυτόςκλάσης` | 3.10+ | | |
 | `implicit_params.self` | `self` | `εαυτός` | 3.10+ | | |
@@ -321,9 +326,9 @@ Here's an example showing Greek Python code with Legesher:
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Greek pack for Python 3.14
+# Load the Greek pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("el", "python", "3.14")
+pack = loader.load("el", "python", "3.15")
 
 # Translate code
 from legesher import translate

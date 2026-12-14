@@ -63,9 +63,7 @@ INDEXED_VERSIONS = sorted(_index().versions, key=_version_key)
 # An entry leaves this ledger in the change that adds the release to
 # ``version-index.yml``; ``test_the_ledger_names_only_releases_the_index_lacks``
 # fails on every interpreter until it does.
-INDEX_ENTRY_PENDING = {
-    "3.15": "the 3.15 index entry lands with the 3.15 pack tier [CORE-2833]",
-}
+INDEX_ENTRY_PENDING: dict[str, str] = {}
 
 
 def _index_marks() -> list:

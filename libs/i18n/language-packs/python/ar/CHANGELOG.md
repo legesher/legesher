@@ -9,6 +9,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Words for the five terms Python 3.15 added, in a new `3.15.yml`: `lazy`,
+  `frozendict`, `sentinel`, `__lazy_import__` and `ImportCycleError`.
+  Experimental: generated, not yet reviewed by a native speaker. [CORE-2833]
 - The 55 error messages and traceback lines, in a `messages` section of the
   3.10, 3.11 and 3.12 files. They are the Arabic translations the catalog
   already rendered, now carried by the pack. A `legesher-i18n` release from

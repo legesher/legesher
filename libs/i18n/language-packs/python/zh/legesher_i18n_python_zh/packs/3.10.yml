@@ -186,7 +186,7 @@ implicit_params:
   cls: 类自身
 metadata:
   python_version_min: '3.10'
-  python_version_max: '3.13'
+  python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
   last_updated: '2026-03-19'

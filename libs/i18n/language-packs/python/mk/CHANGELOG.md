@@ -6,6 +6,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Words for the five terms Python 3.15 added, in a new `3.15.yml`: `lazy`,
+  `frozendict`, `sentinel`, `__lazy_import__` and `ImportCycleError`.
+  Experimental: generated, not yet reviewed by a native speaker. [CORE-2833]
+
 ### Fixed
 
 - `except*` now carries the mirrored trailing `*`: `освен_ѕвезда` →

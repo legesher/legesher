@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-it pack_version=0.0.5 python=3.14 code=it bcp47=it digest=eb7a8c794619 -->
-# Italian (Italiano) · legesher-i18n-python-it 0.0.5 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-it pack_version=0.0.6 python=3.15 code=it bcp47=it digest=5754ce3e7552 -->
+# Italian (Italiano) · legesher-i18n-python-it 0.0.6 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-it-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Italian. This guide shows the Italian words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-it` 0.0.5.
+> reserved words, as shipped in `legesher-i18n-python-it` 0.0.6.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/it/it-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Italian |
 | **Native Name** | Italiano |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-it` 0.0.5 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-it` 0.0.6 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `ita` |
 | **BCP 47 Tag** | `it` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Italian (39 terms).
+These are Python's reserved words translated to Italian (40 terms).
 
-| Key | English | Italian · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Italian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `e` | 3.10+ | | |
 | `keywords.as` | `as` | `come` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Italian (39 terms).
 | `keywords.in` | `in` | `contenuto_in` | 3.10+ | | |
 | `keywords.is` | `is` | `è` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `funzione_lambda` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `differito` | 3.15+ | | |
 | `keywords.match` | `match` | `corrispondere` | 3.10+ | | |
 | `keywords.None` | `None` | `nessuno` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `nonlocale` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Italian (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Italian (73 terms).
+Python's built-in functions and types in Italian (76 terms).
 
-| Key | English | Italian · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Italian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__importare__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__importaredifferito__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `valoreassoluto` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `aiteratore` | 3.10+ | | |
 | `builtins.all` | `all` | `tutto` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Italian (73 terms).
 | `builtins.filter` | `filter` | `filtro` | 3.10+ | | |
 | `builtins.float` | `float` | `flottante` | 3.10+ | | |
 | `builtins.format` | `format` | `formattare` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `dizionariocongelato` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `setcongelato` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `getattributo` | 3.10+ | | |
 | `builtins.globals` | `globals` | `globali` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Italian (73 terms).
 | `builtins.repr` | `repr` | `rappresentazione` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `inverso` | 3.10+ | | |
 | `builtins.round` | `round` | `arrotondare` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `sentinella` | 3.15+ | | |
 | `builtins.set` | `set` | `insieme` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `impostaAttributo` | 3.10+ | | |
 | `builtins.slice` | `slice` | `fetta` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Italian (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Italian · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Italian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `errorearitmetico` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `errorediasserzione` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `erroredifloatingpoint` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `avvertimento_futuro` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `generatore_errore` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `errorediimportazionecircolare` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `errorediimportazione` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `avvertimentodiimportazione` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `errorediindentazione` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Italian · 0.0.5 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Italian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `stessa_classe` | 3.10+ | | |
 | `implicit_params.self` | `self` | `sé` | 3.10+ | | |
@@ -321,9 +326,9 @@ se __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Italian pack for Python 3.14
+# Load the Italian pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("it", "python", "3.14")
+pack = loader.load("it", "python", "3.15")
 
 # Translate code
 from legesher import translate

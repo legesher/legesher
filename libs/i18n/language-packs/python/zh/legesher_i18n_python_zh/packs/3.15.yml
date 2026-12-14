@@ -1,0 +1,24 @@
+# Chinese Language Pack for Python 3.15+
+# Extends 3.14 pack and adds lazy, frozendict, sentinel, __lazy_import__ and ImportCycleError
+
+language: zh
+target: python
+version: '3.15'
+extends: 3.14.yml
+keywords:
+  lazy: 惰性
+builtins:
+  __lazy_import__: __惰性导入__
+  frozendict: 冻结字典
+  sentinel: 哨兵
+exceptions:
+  importcycleerror: 循环导入错误
+metadata:
+  python_version_min: '3.15'
+  python_version_max: '3.15'
+  compatibility_tested:
+  - '3.15'
+  last_updated: '2026-12-14'
+  community_reviewed: false
+  author: Legesher Team (Claude AI Model)
+  license: Apache-2.0

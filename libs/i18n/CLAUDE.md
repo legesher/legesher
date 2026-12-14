@@ -11,7 +11,7 @@ the repository root, which is said where it applies.
   (per-language allowed scripts and format characters), `selection.py` (the publish gate), `db/`, `intake/`,
   `api/` (optional translation providers, the `[api]` extra).
 - `language-packs/python/<lang>/legesher_i18n_python_<lang>/packs/3.10.yml` is the full base. `3.11.yml` to
-  `3.14.yml` each `extends:` the previous file and hold only that version's additions. `version-index.yml` records
+  `3.15.yml` each `extends:` the previous file and hold only that version's additions. `version-index.yml` records
   what each Python version added. A new Python release is registered first in `legesher_i18n/term_definitions.py`
   (`VERSION_ADDITIONS`); the index gains its entry in the change that ships the pack files for that release, because
   the pack tests and the review-template contract read the index as the list of files every pack has. A release's
@@ -104,7 +104,7 @@ which carries the intake layer forward with `scripts/carry_forward_screenings.py
    runs it for you (no pre-commit hook, no CI job). Run it again before pushing any rebuild or merge of the DB to
    the durable home: a rebuild from an older base silently reverts fixes that already landed, and this gate is the
    only thing that sees it. When it reports a large number, classify first. One `export_failed` language shows up
-   again as `not_regenerated` in each of its five version files.
+   again as `not_regenerated` in each of its six version files.
 4. **Downstream.** The pack version bump and the generated files (root `CLAUDE.md`, "Generated files"); the term
    screening gate `uv run --no-sync python scripts/translate/screen_terms.py --gate`, which fails on any pack
    changed since its last screen. Then the durable-home push.

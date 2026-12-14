@@ -56,6 +56,21 @@ def template_text(code: str) -> str:
     return (PACKS_DIR / code / "REFERENCE.md").read_text(encoding="utf-8")
 
 
+def pinned(code: str, field: str) -> str:
+    """One field of the pin on a template's first line: ``pack_version``, ``python``.
+
+    Read from the template, so a test that edits the pin keeps working when a
+    pack's release number or its newest Python file moves.
+    """
+    first_line = template_text(code).split("\n", 1)[0]
+    (value,) = [
+        part.split("=", 1)[1]
+        for part in first_line.split()
+        if part.startswith(f"{field}=")
+    ]
+    return value
+
+
 def bcp47(code: str) -> str:
     return REGISTRY[code]["bcp47"]
 

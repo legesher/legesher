@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-da pack_version=0.0.4 python=3.14 code=da bcp47=da digest=be46f3f3aa80 -->
-# Danish (Dansk) · legesher-i18n-python-da 0.0.4 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-da pack_version=0.0.5 python=3.15 code=da bcp47=da digest=7416d6ac1136 -->
+# Danish (Dansk) · legesher-i18n-python-da 0.0.5 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-da-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Danish. This guide shows the Danish words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-da` 0.0.4.
+> reserved words, as shipped in `legesher-i18n-python-da` 0.0.5.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/da/da-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Danish |
 | **Native Name** | Dansk |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-da` 0.0.4 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-da` 0.0.5 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `dan` |
 | **BCP 47 Tag** | `da` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Danish (39 terms).
+These are Python's reserved words translated to Danish (40 terms).
 
-| Key | English | Danish · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Danish · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `og` | 3.10+ | | |
 | `keywords.as` | `as` | `som` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Danish (39 terms).
 | `keywords.in` | `in` | `i` | 3.10+ | | |
 | `keywords.is` | `is` | `er` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `lambdafunktionen` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `doven` | 3.15+ | | |
 | `keywords.match` | `match` | `sammenligning` | 3.10+ | | |
 | `keywords.None` | `None` | `ingen` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `ikkelokal` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Danish (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Danish (73 terms).
+Python's built-in functions and types in Danish (76 terms).
 
-| Key | English | Danish · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Danish · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__importer__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__dovenimporter__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `absolutværdien` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `iterer` | 3.10+ | | |
 | `builtins.all` | `all` | `alle` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Danish (73 terms).
 | `builtins.filter` | `filter` | `filtrer` | 3.10+ | | |
 | `builtins.float` | `float` | `flydende` | 3.10+ | | |
 | `builtins.format` | `format` | `formatering` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `frossenordning` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `immuantes` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `hentattribut` | 3.10+ | | |
 | `builtins.globals` | `globals` | `globalevariabler` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Danish (73 terms).
 | `builtins.repr` | `repr` | `repræsentation` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `omvending` | 3.10+ | | |
 | `builtins.round` | `round` | `runde` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `vagtpost` | 3.15+ | | |
 | `builtins.set` | `set` | `sætning` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `angivEgenskab` | 3.10+ | | |
 | `builtins.slice` | `slice` | `skær` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Danish (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Danish · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Danish · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `aritmetiskfejl` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `assertfejl` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `floatingpointfejl` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `fremtidigAdvarsel` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `generatorforløsning` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `importcirkelfejl` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `importfejl` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `importadvars` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `indentationfejl` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Danish · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Danish · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `klasseselv` | 3.10+ | | |
 | `implicit_params.self` | `self` | `sig` | 3.10+ | | |
@@ -321,9 +326,9 @@ hvis __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Danish pack for Python 3.14
+# Load the Danish pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("da", "python", "3.14")
+pack = loader.load("da", "python", "3.15")
 
 # Translate code
 from legesher import translate

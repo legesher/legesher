@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-fa pack_version=0.0.3 python=3.14 code=fa bcp47=fa digest=19aad55a5bb0 -->
-# Persian (فارسی) · legesher-i18n-python-fa 0.0.3 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-fa pack_version=0.0.4 python=3.15 code=fa bcp47=fa digest=51f7ce86c9af -->
+# Persian (فارسی) · legesher-i18n-python-fa 0.0.4 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-fa-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Arabic-green?style=for-the-badge)
@@ -8,7 +8,7 @@
 
 > Write Python code in Persian. This guide shows the Persian words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-fa` 0.0.3.
+> reserved words, as shipped in `legesher-i18n-python-fa` 0.0.4.
 >
 > **Note:** This is a right-to-left (RTL) language. RTL support is a work in
 > progress; the words below render in the same order a Python source line shows
@@ -21,8 +21,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -57,8 +57,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Persian |
 | **Native Name** | فارسی |
 | **Script** | Arabic |
-| **Pack** | `legesher-i18n-python-fa` 0.0.3 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-fa` 0.0.4 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `fas` |
 | **BCP 47 Tag** | `fa` |
 | **Text Direction** | Right-to-Left (RTL) |
@@ -66,9 +66,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Persian (39 terms).
+These are Python's reserved words translated to Persian (40 terms).
 
-| Key | English | Persian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Persian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `و` | 3.10+ | | |
 | `keywords.as` | `as` | `بعنوان` | 3.10+ | | |
@@ -95,6 +95,7 @@ These are Python's reserved words translated to Persian (39 terms).
 | `keywords.in` | `in` | `در` | 3.10+ | | |
 | `keywords.is` | `is` | `هست` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `لامبدا` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `تنبل` | 3.15+ | | |
 | `keywords.match` | `match` | `تطبیق` | 3.10+ | | |
 | `keywords.None` | `None` | `هیچ` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `غیرمحلی` | 3.10+ | | |
@@ -112,11 +113,12 @@ These are Python's reserved words translated to Persian (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Persian (73 terms).
+Python's built-in functions and types in Persian (76 terms).
 
-| Key | English | Persian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Persian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__واردکردن__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__واردکردنتنبل__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `قدرمطلق` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `تکرارگرناهمگام` | 3.10+ | | |
 | `builtins.all` | `all` | `همه` | 3.10+ | | |
@@ -144,6 +146,7 @@ Python's built-in functions and types in Persian (73 terms).
 | `builtins.filter` | `filter` | `پالایش` | 3.10+ | | |
 | `builtins.float` | `float` | `اعشاری` | 3.10+ | | |
 | `builtins.format` | `format` | `قالب` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `دیکشنریثابت` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `مجموعهثابت` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `دریافتویژگی` | 3.10+ | | |
 | `builtins.globals` | `globals` | `متغیرهایسراسری` | 3.10+ | | |
@@ -177,6 +180,7 @@ Python's built-in functions and types in Persian (73 terms).
 | `builtins.repr` | `repr` | `نمایش` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `معکوس` | 3.10+ | | |
 | `builtins.round` | `round` | `گرد` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `نشانگر` | 3.15+ | | |
 | `builtins.set` | `set` | `مجموعه` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `تنظیمویژگی` | 3.10+ | | |
 | `builtins.slice` | `slice` | `برش` | 3.10+ | | |
@@ -192,9 +196,9 @@ Python's built-in functions and types in Persian (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Persian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Persian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `خطایحسابی` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `خطایتایید` | 3.10+ | | |
@@ -221,6 +225,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `خطایممیزشناور` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `هشدارآینده` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `خروجمولد` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `خطایواردکردنچرخشی` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `خطایواردکردن` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `هشدارواردکردن` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `خطایتورفتگی` | 3.10+ | | |
@@ -273,7 +278,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Persian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Persian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `خودکلاس` | 3.10+ | | |
 | `implicit_params.self` | `self` | `خود` | 3.10+ | | |
@@ -326,9 +331,9 @@ Here's an example showing Persian Python code with Legesher:
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Persian pack for Python 3.14
+# Load the Persian pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("fa", "python", "3.14")
+pack = loader.load("fa", "python", "3.15")
 
 # Translate code
 from legesher import translate

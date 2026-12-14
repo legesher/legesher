@@ -28,6 +28,13 @@ import verify_pack_regen as gate  # noqa: E402
 import yaml_exporter  # noqa: E402
 from legesher_i18n.db import TranslationDatabase  # noqa: E402
 
+#: The pack files one language has. Every count the gate prints is a
+#: multiple of it, so the expectations below are written in terms of it and
+#: do not go stale when a Python release adds a file.
+N = len(gate.EXPECTED_VERSIONS)
+#: The newest pack file, the one a truncated regeneration leaves out.
+NEWEST = gate.EXPECTED_VERSIONS[-1]
+
 #: The database is an untracked working copy since CORE-1794 — a fresh clone
 #: does not have it until it is copied in from the private data home (see
 #: libs/i18n/CLAUDE.md, "Durable home & sync ritual").
@@ -490,7 +497,10 @@ def test_missing_shipped_file_is_reported(tmp_path: Path) -> None:
     Iterating only ``shipped_dir`` meant the file was simply never
     visited, so it could not produce a difference.
     """
-    shipped = _build_tree(tmp_path / "shipped", ("3.10", "3.11", "3.13", "3.14"))
+    shipped = _build_tree(
+        tmp_path / "shipped",
+        tuple(v for v in gate.EXPECTED_VERSIONS if v != "3.12"),
+    )
     regen = _build_tree(tmp_path / "regen", gate.EXPECTED_VERSIONS)
     findings: list[dict] = []
     compared = gate.compare_language("xx", shipped, regen, findings)
@@ -501,11 +511,11 @@ def test_missing_shipped_file_is_reported(tmp_path: Path) -> None:
 
 def test_missing_regen_file_is_reported(tmp_path: Path) -> None:
     shipped = _build_tree(tmp_path / "shipped", gate.EXPECTED_VERSIONS)
-    regen = _build_tree(tmp_path / "regen", ("3.10", "3.11", "3.12", "3.13"))
+    regen = _build_tree(tmp_path / "regen", gate.EXPECTED_VERSIONS[:-1])
     findings: list[dict] = []
     compared = gate.compare_language("xx", shipped, regen, findings)
-    assert "3.14" not in compared
-    assert [(f["kind"], f["version"]) for f in findings] == [("file_missing", "3.14")]
+    assert NEWEST not in compared
+    assert [(f["kind"], f["version"]) for f in findings] == [("file_missing", NEWEST)]
 
 
 def test_skipped_versions_are_not_counted_as_compared(tmp_path: Path) -> None:
@@ -676,8 +686,8 @@ def test_deleted_pack_file_produces_blocking_findings(tmp_path: Path) -> None:
     assert len(compared) == 2
     assert len(expected) == len(gate.EXPECTED_VERSIONS)
     blocking = [f for f in findings if f["kind"] not in gate.INFORMATIONAL_KINDS]
-    assert len(blocking) == 3
-    assert {f["version"] for f in blocking} == {"3.12", "3.13", "3.14"}
+    assert len(blocking) == N - 2
+    assert {f["version"] for f in blocking} == set(gate.EXPECTED_VERSIONS[2:])
 
 
 # ---------------------------------------------------------------------------
@@ -848,7 +858,7 @@ def test_main_passes_on_a_faithful_regeneration(
 ) -> None:
     assert _run_gate(monkeypatch, tmp_path, _faithful, ["en", "es"]) == 0
     out = capsys.readouterr().out
-    assert "Pack files compared: 10 of 10 expected" in out
+    assert f"Pack files compared: {2 * N} of {2 * N} expected" in out
     assert "Blocking differences: 0" in out
     assert "PASS" in out
 
@@ -866,9 +876,9 @@ def test_main_fails_when_the_export_writes_nothing(
     """
     assert _run_gate(monkeypatch, tmp_path, lambda packs: None, ["en", "es"]) == 1
     out = capsys.readouterr().out
-    assert "not_regenerated: 10" in out
-    assert "Pack files compared: 0 of 10 expected" in out
-    assert "Blocking differences: 10" in out
+    assert f"not_regenerated: {2 * N}" in out
+    assert f"Pack files compared: 0 of {2 * N} expected" in out
+    assert f"Blocking differences: {2 * N}" in out
     assert "PASS" not in out
 
 
@@ -885,7 +895,7 @@ def test_main_fails_when_one_file_is_not_rewritten(
     out = capsys.readouterr().out
     assert "Blocking differences: 1" in out
     assert "en 3.12: not_regenerated" in out
-    assert "Pack files compared: 4 of 5 expected" in out
+    assert f"Pack files compared: {N - 1} of {N} expected" in out
 
 
 def test_main_flags_a_language_the_registry_does_not_list(
@@ -897,10 +907,10 @@ def test_main_flags_a_language_the_registry_does_not_list(
         == 1
     )
     out = capsys.readouterr().out
-    assert "unexpected_pack: 5" in out
-    assert "Pack files compared: 5 of 5 expected" in out
-    assert "Pack files compared that nothing expects: 5" in out
-    assert "10 of 5" not in out
+    assert f"unexpected_pack: {N}" in out
+    assert f"Pack files compared: {N} of {N} expected" in out
+    assert f"Pack files compared that nothing expects: {N}" in out
+    assert f"{2 * N} of {N}" not in out
 
 
 def test_main_flags_a_registry_language_absent_from_disk(
@@ -911,8 +921,8 @@ def test_main_flags_a_registry_language_absent_from_disk(
         == 1
     )
     out = capsys.readouterr().out
-    assert "not_compared: 5" in out
-    assert "Pack files compared: 5 of 10 expected" in out
+    assert f"not_compared: {N}" in out
+    assert f"Pack files compared: {N} of {2 * N} expected" in out
 
 
 def test_main_reports_a_value_change(
@@ -928,7 +938,7 @@ def test_main_reports_a_value_change(
 
     assert _run_gate(monkeypatch, tmp_path, export, ["en"]) == 1
     out = capsys.readouterr().out
-    assert "value_changed: 5" in out
+    assert f"value_changed: {N}" in out
     assert "keywords.if: shipped 'si' -> regen 'cuando'" in out
 
 
@@ -1003,8 +1013,8 @@ def test_main_survives_an_export_that_raises(
     assert "am (all): export_failed" in out
     assert "RuntimeError: no canonical selection for 3 slot(s): ['if', 'or']" in out
     # The other language was still exported, compared and reported.
-    assert "Pack files compared: 5 of 10 expected" in out
-    assert "not_regenerated: 5" in out
+    assert f"Pack files compared: {N} of {2 * N} expected" in out
+    assert f"not_regenerated: {N}" in out
     assert "export_failed" in report.read_text(encoding="utf-8")
     assert "export_failed" not in gate.INFORMATIONAL_KINDS
 
@@ -1019,7 +1029,9 @@ def test_main_writes_the_report_file(
         )
         == 0
     )
-    assert "Pack files compared: 5 of 5 expected" in report.read_text(encoding="utf-8")
+    assert f"Pack files compared: {N} of {N} expected" in report.read_text(
+        encoding="utf-8"
+    )
 
 
 def test_main_fails_when_the_registry_cannot_be_read(

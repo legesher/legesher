@@ -73,22 +73,16 @@ BASE_VERSION = "3.10"
 SHIPPED_VERSIONS = tuple(LanguagePackLoader().list_available_versions("python"))
 LATEST_VERSION = SHIPPED_VERSIONS[-1]
 
-#: Base packs whose metadata still declares ``python_version_max: '3.13'``
-#: although every language ships a 3.14 pack file. Half the packs were
-#: bumped when 3.14 landed, half were not; the test asserts the shipped
-#: range, and these rows are strict xfails so the drift stays visible until
-#: the metadata is corrected (fixing one turns it into an XPASS failure
-#: that says "remove me").
-STALE_VERSION_MAX = frozenset(
-    {
-        "am", "ar", "bn", "bs", "ca", "cs", "cy", "es", "fa", "fr", "ga", "gd",
-        "gl", "gu", "hr", "kn", "lv", "mk", "ml", "mn", "my", "ro", "si", "sr",
-        "zh",
-    }
-)  # fmt: skip
+#: Base packs whose metadata declares a ``python_version_max`` older than the
+#: newest pack file they ship. Empty since the 3.15 file landed and every
+#: pack file's metadata was brought to it. A pack that falls behind again
+#: goes here as a strict xfail, so the drift stays visible until the metadata
+#: is corrected (fixing it turns the row into an XPASS failure that says
+#: "remove me").
+STALE_VERSION_MAX: frozenset[str] = frozenset()
 STALE_VERSION_MAX_REASON = (
-    "base pack metadata declares python_version_max 3.13 while a 3.14 pack "
-    "file ships (metadata not bumped with the 3.14 pack)"
+    "base pack metadata declares a python_version_max older than the newest "
+    "pack file it ships"
 )
 
 

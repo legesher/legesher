@@ -313,7 +313,9 @@ Storage: each file in its author's language
 
 The trailing "Next steps" list is omitted above. The `143 builtins` in that output is not the pack's
 built-in count: the translator merges the pack's 70 exception names into its built-in map before
-reporting, so `143` is the pack's 73 built-ins plus its 70 exceptions. The per-category counts are in
+reporting, so `143` is the pack's 73 built-ins plus its 70 exceptions. That is the output on Python 3.13
+and 3.14; on Python 3.15 the pack also carries the five terms that release added, and the line reads
+`40 keywords, 147 builtins`. The per-category counts are in
 [legesher-i18n](../i18n/README.md#supported-languages).
 
 ### `legesher guard`

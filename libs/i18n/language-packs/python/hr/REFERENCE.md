@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-hr pack_version=0.0.3 python=3.14 code=hr bcp47=hr digest=a1f947424d38 -->
-# Croatian (Hrvatski) · legesher-i18n-python-hr 0.0.3 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-hr pack_version=0.0.4 python=3.15 code=hr bcp47=hr digest=7aec13c52345 -->
+# Croatian (Hrvatski) · legesher-i18n-python-hr 0.0.4 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-hr-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Croatian. This guide shows the Croatian words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-hr` 0.0.3.
+> reserved words, as shipped in `legesher-i18n-python-hr` 0.0.4.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/hr/hr-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Croatian |
 | **Native Name** | Hrvatski |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-hr` 0.0.3 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-hr` 0.0.4 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `hrv` |
 | **BCP 47 Tag** | `hr` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Croatian (39 terms).
+These are Python's reserved words translated to Croatian (40 terms).
 
-| Key | English | Croatian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Croatian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `i` | 3.10+ | | |
 | `keywords.as` | `as` | `kao` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Croatian (39 terms).
 | `keywords.in` | `in` | `u` | 3.10+ | | |
 | `keywords.is` | `is` | `jest` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `lambda` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `lijeno` | 3.15+ | | |
 | `keywords.match` | `match` | `podudaranje` | 3.10+ | | |
 | `keywords.None` | `None` | `Ništa` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `nelokalno` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Croatian (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Croatian (73 terms).
+Python's built-in functions and types in Croatian (76 terms).
 
-| Key | English | Croatian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Croatian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__uvoz__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__lijeniuvoz__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `apsolutno` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `asinkiter` | 3.10+ | | |
 | `builtins.all` | `all` | `sve` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Croatian (73 terms).
 | `builtins.filter` | `filter` | `filtriraj` | 3.10+ | | |
 | `builtins.float` | `float` | `decimalni` | 3.10+ | | |
 | `builtins.format` | `format` | `oblikuj` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `zamrznutirječnik` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `zamrznutiskup` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `dohvatiatr` | 3.10+ | | |
 | `builtins.globals` | `globals` | `globalne` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Croatian (73 terms).
 | `builtins.repr` | `repr` | `prikaz` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `obrnuto` | 3.10+ | | |
 | `builtins.round` | `round` | `zaokruži` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `stražar` | 3.15+ | | |
 | `builtins.set` | `set` | `skup` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `postaviatr` | 3.10+ | | |
 | `builtins.slice` | `slice` | `odsječak` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Croatian (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Croatian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Croatian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `aritmetičkagreška` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `greškatvrdnje` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `greškapomičnogzareza` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `upozorenjeobudućnosti` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `izlazgeneratora` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `greškakružnoguvoza` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `greškauvezu` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `upozorenjeouvozu` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `greškauvlačenja` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Croatian · 0.0.3 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Croatian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `samaklasa` | 3.10+ | | |
 | `implicit_params.self` | `self` | `sebe` | 3.10+ | | |
@@ -321,9 +326,9 @@ ako __name__ == "__main__":
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Croatian pack for Python 3.14
+# Load the Croatian pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("hr", "python", "3.14")
+pack = loader.load("hr", "python", "3.15")
 
 # Translate code
 from legesher import translate

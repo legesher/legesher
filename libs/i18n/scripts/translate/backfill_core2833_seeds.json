@@ -1,0 +1,2077 @@
+{
+  "model": "claude-fable-5-2",
+  "languages": {
+    "am": {
+      "lazy": {
+        "value": "ሲያስፈልግ",
+        "separated": "ሲያስፈልግ",
+        "word_type": "verb form used as an adverb (temporal clause, 'when it is needed')",
+        "confidence": "low",
+        "rationale": "ሲያስፈልግ is one word meaning 'when it is needed': ሲያስፈልግ አስመጣ json reads as 'import json when needed', which is the computing sense exactly. Amharic has no established term for lazy loading; the everyday word ሰነፍ is a judgment of character and ዘገምተኛ means slow, so both were avoided. A modifier placed before an Amharic command is an adverbial, so this is a 'when' clause and not a relative participle like the pack's other modifier ያልተመሳሰለ; the participle in that form would be የዘገየ ('delayed'), which reads as late or overdue."
+      },
+      "frozendict": {
+        "value": "የቀዘቀዘመዝገበቃላት",
+        "separated": "የቀዘቀዘ_መዝገበ_ቃላት",
+        "word_type": "compound noun (relative verb form + noun)",
+        "confidence": "high",
+        "rationale": "የቀዘቀዘ ('that has frozen'), the element the pack's frozenset የቀዘቀዘስብስብ puts before its set word ስብስብ, followed by the pack's dict word መዝገበቃላት. The relative verb form comes before the noun, as Amharic requires, and everything runs together as in the pack's frozenset. የቀዘቀዘ is the masculine form, the default agreement for መዝገበ ቃላት."
+      },
+      "sentinel": {
+        "value": "ምልክት",
+        "separated": "ምልክት",
+        "word_type": "noun",
+        "confidence": "low",
+        "rationale": "ምልክት means 'mark, sign, signal': something whose purpose is to be recognised, which is what a sentinel object is. Amharic has no established term for a sentinel value and programmers use the English word, so the general marker noun was chosen, and the guard words (ዘብ, ጠባቂ) were avoided because they are not used for this concept. It differs from the pack's None ምንም, object ነገር and id መለያ."
+      },
+      "__lazy_import__": {
+        "value": "__ሲያስፈልግአስገባ__",
+        "separated": "__ሲያስፈልግ_አስገባ__",
+        "word_type": "function name",
+        "confidence": "low",
+        "rationale": "The pack's lazy word ሲያስፈልግ (when it is needed) joined to አስገባ, the word inside the pack's __import__, so the name can be predicted from __import__. The pack's import keyword uses a different verb, አስመጣ; that mismatch is in the existing words and is left for review. Inherits the doubt on the lazy word."
+      },
+      "importcycleerror": {
+        "value": "የማስመጣዑደትስህተት",
+        "separated": "የማስመጣ_ዑደት_ስህተት",
+        "word_type": "compound noun (possessive noun + noun + noun)",
+        "confidence": "medium",
+        "rationale": "የማስመጣ (the import element of the pack's ImportError የማስመጣስህተት) + ዑደት (cycle) + ስህተት (error): 'import cycle error', with the possessive የ first and the error word last, as in most of the pack's exceptions. ዑደት is a course that goes round and comes back to its start (የሕይወት ዑደት is the life cycle); it is not ድግግሞሽ (repetition), which the pack uses for recursion and iteration. The import element keeps the pack's spelling ማስመጣ so that the import names match, although the standard verbal noun is ማስመጣት."
+      }
+    },
+    "ar": {
+      "lazy": {
+        "value": "كسول",
+        "separated": "كسول",
+        "word_type": "adjective (indefinite, no article)",
+        "confidence": "medium",
+        "rationale": "كسول is the everyday adjective 'lazy', and it is the word Arabic computing writing uses for this concept: lazy loading is التحميل الكسول in Google's Arabic developer documentation, and Arabic Wikipedia files lazy evaluation under كسول. It is an indefinite adjective with no article, the same form as the pack's other modifier غيرمتزامن, and its pattern does not change for gender, so it sits before both استيراد and من. The neutral word مؤجل ('deferred') is established for deferred execution, not for the lazy family, so the recognised term was kept; a reviewer who finds كسول too much of a character judgment should take مؤجل."
+      },
+      "frozendict": {
+        "value": "قاموسمجمد",
+        "separated": "قاموس_مجمد",
+        "word_type": "compound noun (noun + adjective)",
+        "confidence": "high",
+        "rationale": "قاموس, the pack's dict word القاموس without its article, followed by مجمد, the 'frozen' adjective of the pack's frozenset مجموعةمجمدة, in the masculine because قاموس is masculine where مجموعة is feminine. The pack's frozenset is built on its set word المجموعة with the definite article dropped, which is why an automatic comparison does not find the set word inside it; the frozen element مجمدة is still unambiguous, and this word drops the article in the same way. Noun then adjective, run together with no separator, as in the pack's frozenset."
+      },
+      "sentinel": {
+        "value": "الحارس",
+        "separated": "الحارس",
+        "word_type": "noun (masculine, with the definite article)",
+        "confidence": "medium",
+        "rationale": "الحارس is 'the guard', the noun behind قيمة حارسة, which is how Arabic computing texts render 'sentinel value'; the other dictionary word, خافرة, is the medical term (sentinel lymph node) and was not used. Arabic has no separate marker word in use for this concept, so the guard word is the one a programmer would recognise. It carries the definite article because the pack's type names do (الكائن, القاموس, المجموعة), and it differs from the pack's None لاشيء and object الكائن."
+      },
+      "__lazy_import__": {
+        "value": "__استيرادكسول__",
+        "separated": "__استيراد_كسول__",
+        "word_type": "compound (verbal noun + adjective) between double underscores",
+        "confidence": "medium",
+        "rationale": "استيراد, the word inside the pack's __استيراد__, followed by the lazy word كسول, with two underscores on each side: استيراد كسول is 'lazy import'. Arabic puts the noun before its adjective, so the head word comes first, and both stay indefinite as the two keywords are. The two words run together because the pack's frozenset and ImportError run their words together. Confidence follows the lazy word."
+      },
+      "importcycleerror": {
+        "value": "خطأالاستيرادالدائري",
+        "separated": "خطأ_الاستيراد_الدائري",
+        "word_type": "compound noun (noun + noun + adjective)",
+        "confidence": "high",
+        "rationale": "The pack's ImportError خطأالاستيراد with الدائري ('the circular') added: 'the circular import error'. دائري is the established Arabic word for circular in computing (مرجع دائري is a circular reference); it means a closed circle, not repetition, and it is not loop vocabulary. The adjective takes the article and the masculine to agree with الاستيراد, and everything runs together with خطأ first, exactly as in the pack's ImportError."
+      }
+    },
+    "bn": {
+      "lazy": {
+        "value": "বিলম্বিত",
+        "separated": "বিলম্বিত",
+        "word_type": "adjective",
+        "confidence": "medium",
+        "rationale": "বিলম্বিত means 'deferred, delayed': the import is put off until the name is first used. It is an adjective that stands directly before the noun আমদানি, the same form as the pack's other modifier অসমকালীন, and the pack already uses it for a postponed action inside its PendingDeprecationWarning word. Bengali has no established native term for lazy loading (programmers say the English word), so a neutral 'deferred' word was chosen over অলস, which describes a character trait."
+      },
+      "frozendict": {
+        "value": "অপরিবর্তনীয়অভিধান",
+        "separated": "অপরিবর্তনীয়_অভিধান",
+        "word_type": "compound noun (adjective + noun)",
+        "confidence": "high",
+        "rationale": "অপরিবর্তনীয় ('unchangeable'), the frozen element of the pack's frozenset অপরিবর্তনীয়সেট, joined to the pack's dict word অভিধান. The two words run together with no separator, exactly as in the pack's frozenset. Bengali adjectives do not change form for the noun, so no agreement change is needed."
+      },
+      "sentinel": {
+        "value": "চিহ্ন",
+        "separated": "চিহ্ন",
+        "word_type": "noun",
+        "confidence": "medium",
+        "rationale": "চিহ্ন means 'mark, sign': a thing whose job is to be recognised (পরিচয়চিহ্ন is an identifying mark), which is what a sentinel object is. Bengali programmers usually say the English word and there is no established native term, so the plain noun for an identifying mark was chosen and a guard word was avoided. It is different from the pack's None (কিছুনা), object (বস্তু) and id (পরিচয়)."
+      },
+      "__lazy_import__": {
+        "value": "__বিলম্বিতআমদানি__",
+        "separated": "__বিলম্বিত_আমদানি__",
+        "word_type": "compound noun (adjective + noun) between double underscores",
+        "confidence": "medium",
+        "rationale": "The lazy word বিলম্বিত followed by আমদানি, the word inside the pack's __আমদানি__, with two underscores on each side. Modifier before noun is the natural Bengali order, and the two words run together as in the pack's frozenset and error names. Confidence follows the lazy word it is built from."
+      },
+      "importcycleerror": {
+        "value": "আমদানিচক্রত্রুটি",
+        "separated": "আমদানি_চক্র_ত্রুটি",
+        "word_type": "compound noun (noun + noun + noun)",
+        "confidence": "high",
+        "rationale": "আমদানি (import) + চক্র (cycle, ring) + ত্রুটি (error), built like the pack's আমদানিত্রুটি with the error element last and no separator. চক্র is the Bengali word for a closed circle, as in দুষ্টচক্র (vicious circle) and the cycle of a graph, not a word for repetition. It shares nothing with the pack's recursion word পুনরাবৃত্তি or its loop keywords."
+      }
+    },
+    "bs": {
+      "lazy": {
+        "value": "lijeno",
+        "separated": "lijeno",
+        "word_type": "adverb (same form as the neuter adjective)",
+        "confidence": "high",
+        "rationale": "Literally 'lazily'. Bosnian computing uses the everyday word as the neutral established term, as in 'lijeno učitavanje' (lazy loading) and 'lijena evaluacija' (lazy evaluation); a 'deferred' word ('odgođeno') is understood but is not the term. The -o form matches the pack's other modifier keyword 'asinhrono' and reads naturally before the imperative 'uvezi' and before 'iz'."
+      },
+      "frozendict": {
+        "value": "zamrznutrjecnik",
+        "separated": "zamrznut_rjecnik",
+        "word_type": "compound noun (participle + noun)",
+        "confidence": "high",
+        "rationale": "'Zamrznut rječnik', frozen dictionary: the short masculine participle 'zamrznut' from the pack's 'zamrznutskup' joined directly to the pack's dict word 'rjecnik'. 'Rječnik' is masculine like 'skup', so the participle keeps the same form, and the two parts run together as in the frozenset word. It is spelled without diacritics because the pack's dict word and every other word in this pack are."
+      },
+      "sentinel": {
+        "value": "strazar",
+        "separated": "strazar",
+        "word_type": "noun",
+        "confidence": "low",
+        "rationale": "'Stražar' (guard, sentry), written without the diacritic because this pack writes every word that way. It is the word algorithm teaching in the region uses for a sentinel, as in 'pretraživanje sa stražarom' (sentinel search), so the guard word is the programmers' own term and not a literal translation. Low because that usage is confirmed in course material but not in specifically Bosnian sources, and because the spelling 'strazar' loses the ž."
+      },
+      "__lazy_import__": {
+        "value": "__lijeniuvoz__",
+        "separated": "__lijeni_uvoz__",
+        "word_type": "noun phrase (adjective + noun) between double underscores",
+        "confidence": "medium",
+        "rationale": "The pack's __import__ holds the noun 'uvoz' (import), so the lazy word takes its adjective form 'lijeni' to agree with that masculine noun: 'lijeni uvoz' is 'lazy import'. The keyword's adverb form 'lijeno' cannot modify a noun, which is why the ending differs by one letter. The two words run together inside the underscores because this pack never uses an inner separator."
+      },
+      "importcycleerror": {
+        "value": "greskakruznoguvoza",
+        "separated": "greska_kruznog_uvoza",
+        "word_type": "compound noun (noun + genitive phrase)",
+        "confidence": "medium",
+        "rationale": "'Greška kružnog uvoza', error of a circular import: the pack's 'greska' first and a genitive phrase after it, run together and without diacritics like 'greskarekurzije' and 'greskakljuca'. 'Kružni' is circular in the closed-circle sense ('kružna referenca', 'kružna zavisnost'). The pack's own importerror 'greskaulaza' means 'input error' ('ulaz' is input, not import), so 'ulaza' was not copied; 'uvoza' is the genitive of 'uvoz', the noun inside the pack's __uvoz__ and the root of its keyword 'uvezi'."
+      }
+    },
+    "ca": {
+      "lazy": {
+        "value": "ajornat",
+        "separated": "ajornat",
+        "word_type": "past participle used as adjective (masculine singular)",
+        "confidence": "low",
+        "rationale": "Literally 'postponed', the participle of ajornar, in the masculine singular like the pack's async word asincron. The usual Catalan computing word for deferred, diferit (as in 'càrrega diferida', lazy loading), was rejected because it also means 'different', and directly before the pack's from word it would read 'diferit de', that is 'different from'. Ajornat is neutral and unambiguous but is a native coinage for this use, so native review should weigh it against mandros and diferit."
+      },
+      "frozendict": {
+        "value": "diccionarigelat",
+        "separated": "diccionari_gelat",
+        "word_type": "compound noun (noun + participle)",
+        "confidence": "high",
+        "rationale": "Literally 'frozen dictionary'. It joins the pack's dict word diccionari to gelat, the frozen element of the pack's frozenset word conjuntgelat, in the same noun then participle order and run together in the same way. Diccionari is masculine singular like conjunt, so gelat keeps the same form."
+      },
+      "sentinel": {
+        "value": "sentinella",
+        "separated": "sentinella",
+        "word_type": "noun",
+        "confidence": "medium",
+        "rationale": "Sentinella is the Catalan noun for a sentinel, and 'valor sentinella' is the term Catalan computing texts use for a special marker value. It is one lowercase noun like the pack's other type names and is different from Cap (None) and objecte (object). Marked medium because Catalan usage is less documented than the form itself and some programmers keep the English word."
+      },
+      "__lazy_import__": {
+        "value": "__importarajornat__",
+        "separated": "__importar_ajornat__",
+        "word_type": "function name (infinitive verb + participle)",
+        "confidence": "low",
+        "rationale": "Literally 'import postponed'. It joins importar, the word inside the pack's __importar__, with the pack's lazy word ajornat, head word first because Catalan places a modifier after what it modifies, and run together as the pack does in its other compounds such as conjuntgelat. Marked low only because it must change with the lazy word if native review replaces ajornat."
+      },
+      "importcycleerror": {
+        "value": "errorimportaciocircular",
+        "separated": "error_importacio_circular",
+        "word_type": "compound noun (noun + noun + adjective)",
+        "confidence": "high",
+        "rationale": "Literally 'circular import error'. It is the pack's importerror word errorimportacio with circular added, the adjective of the established term 'importació circular', which names a closed circle of dependencies. The error element comes first, the words run together in lowercase and the accent is dropped, as in errorimportacio and errormodulnotrobat."
+      }
+    },
+    "cs": {
+      "lazy": {
+        "value": "líně",
+        "separated": "líně",
+        "word_type": "adverb",
+        "confidence": "medium",
+        "rationale": "Literally 'lazily'. Czech computing uses the everyday word as the established neutral term ('líné vyhodnocování' for lazy evaluation, 'líné načítání' for lazy loading); 'odložený' (deferred) is understood but is not the term. The adverb is used because the pack's import word is the imperative 'importuj', and 'líně importuj json' and 'líně z decimal importuj Decimal' are grammatical. Medium only because the pack's async word is an adjective ('asynchronní') and the matching adjective 'líný' cannot stand before a verb."
+      },
+      "frozendict": {
+        "value": "zmraženýslovník",
+        "separated": "zmražený_slovník",
+        "word_type": "compound noun (participle + noun)",
+        "confidence": "high",
+        "rationale": "'Zmražený slovník', frozen dictionary. The pack's frozenset is 'zmraženámnožina', where the feminine ending of 'zmražená' agrees with 'množina'; 'slovník' is masculine, so the same participle takes the masculine ending 'zmražený'. The two parts are joined with no separator, as in the frozenset word."
+      },
+      "sentinel": {
+        "value": "značka",
+        "separated": "značka",
+        "word_type": "noun",
+        "confidence": "low",
+        "rationale": "'Značka' means mark or marker, a neutral noun for a value whose only job is to be recognised. The established Czech term for a sentinel is 'zarážka' (as in 'vyhledávání se zarážkou'), but the pack already uses 'zarážka' for breakpoint, so it cannot be used again. Low because this is a substitute for a taken term, and 'značka' also means an HTML tag; a native reviewer should decide."
+      },
+      "__lazy_import__": {
+        "value": "__líněimportovat__",
+        "separated": "__líně_importovat__",
+        "word_type": "verb phrase (adverb + infinitive) between double underscores",
+        "confidence": "medium",
+        "rationale": "'Líně importovat', to import lazily: the keyword 'líně' unchanged, in front of the infinitive that the pack's __importovat__ already holds. Adverb before verb is the natural Czech order. The two words run together because the pack joins nearly all of its compounds without a separator."
+      },
+      "importcycleerror": {
+        "value": "chybacyklickéhoimportu",
+        "separated": "chyba_cyklického_importu",
+        "word_type": "compound noun (noun + genitive phrase)",
+        "confidence": "high",
+        "rationale": "'Chyba cyklického importu', error of a cyclic import: 'chyba' first and a genitive phrase after it, built exactly like the pack's 'chybaimportu' and 'chybanenalezenéhomodulu' and ending in the same 'importu'. 'Cyklický' is the established Czech word for the closed-circle sense in computing ('cyklická závislost', 'cyklický odkaz', 'cyklický import'). It is not the pack's loop vocabulary, which is 'pro' and 'dokud'."
+      }
+    },
+    "cy": {
+      "lazy": {
+        "value": "diog",
+        "separated": "diog",
+        "word_type": "adjective (radical form)",
+        "confidence": "medium",
+        "rationale": "Diog is the Welsh adjective 'lazy', and Welsh software localisation uses it for the computing sense, as in 'llwytho'n ddiog' (lazy-loaded). It is given in the unmutated radical form, the same dictionary form as the pack's anghydamserol, so it can stand as a keyword before mewnforio and oddi. It is medium because in running Welsh the modifier follows the verb-noun (mewnforio'n ddiog), a word-order limit this keyword shares with anghydamserol."
+      },
+      "frozendict": {
+        "value": "geiriadurrhew",
+        "separated": "geiriadur_rhew",
+        "word_type": "compound noun (noun + noun)",
+        "confidence": "medium",
+        "rationale": "The pack's frozenset is setrhew: the noun 'set' followed by rhew ('ice, frost') as the 'frozen' element, run together with the head first. That word is not built on the pack's set word (cyfres), but its 'frozen' element is clear, so it is reused here after the pack's dict word: geiriadur + rhew. It is medium because rhew is a noun where the adjective would be 'rhewedig', and a reviewer may want both words changed together."
+      },
+      "sentinel": {
+        "value": "marciwr",
+        "separated": "marciwr",
+        "word_type": "noun (masculine)",
+        "confidence": "low",
+        "rationale": "Marciwr is the Welsh noun for a marker, the sense of a value whose only job is to be recognised. No established Welsh computing term for a sentinel value was found, so a plain 'marker' noun was preferred to a guard word. It is low for that reason; it is distinct from the pack's nod and from Dim."
+      },
+      "__lazy_import__": {
+        "value": "__mewnforiodiog__",
+        "separated": "__mewnforio_diog__",
+        "word_type": "function name (verb-noun + adjective)",
+        "confidence": "medium",
+        "rationale": "Two underscores, then mewnforio, the word inside the pack's __mewnforio__, followed by the pack's lazy word diog, because a Welsh modifier follows its head ('mewnforio diog', lazy import). Mewnforio is a masculine verb-noun, so diog is not mutated. The two words are joined by an underscore, the style guide's rule for a multi-word name, because __mewnforio__ holds a single word; the rest of the pack runs compounds together, so a reviewer may prefer __mewnforiodiog__."
+      },
+      "importcycleerror": {
+        "value": "gwallmewnforiocylchol",
+        "separated": "gwall_mewnforio_cylchol",
+        "word_type": "compound noun (noun + verb-noun + adjective)",
+        "confidence": "medium",
+        "rationale": "The pack's gwallmewnforio with the adjective cylchol ('circular') added after it: 'gwall mewnforio cylchol', the error of a circular import. The gwall element stays first and everything is run together in lowercase, as in gwallmewnforio and gwallmodiwlhebganfod. Cylchol comes from cylch ('circle') and means closed on itself, not repeated; it follows a masculine verb-noun, so it is not mutated."
+      }
+    },
+    "da": {
+      "lazy": {
+        "value": "doven",
+        "separated": "doven",
+        "word_type": "adjective (bare common-gender form)",
+        "confidence": "medium",
+        "rationale": "Doven is the everyday adjective 'lazy', and Danish computing writing uses it in the set term 'doven evaluering' (lazy evaluation), where it means done only when needed and not slow. It is the bare adjective form, the same form as the pack's asynkron, and reads directly before importere and fra. It is medium because Danish developers also keep the English loan in speech (for example 'lazy-loades')."
+      },
+      "frozendict": {
+        "value": "frossenordning",
+        "separated": "frossen_ordning",
+        "word_type": "compound noun (participle + noun)",
+        "confidence": "low",
+        "rationale": "The pack's frozenset word 'immuantes' is not a Danish word and is not built on the pack's set word 'sætning', so it offers no reusable 'frozen' element. This form joins the native participle frossen ('frozen', in the common-gender form that agrees with en ordning) to the pack's dict word ordning, written as one token like the pack's statiskmetod. It is low because the 'frozen' element is new to the pack and because the dict word itself (ordning, literally 'arrangement') is doubtful Danish for a dictionary."
+      },
+      "sentinel": {
+        "value": "vagtpost",
+        "separated": "vagtpost",
+        "word_type": "noun",
+        "confidence": "low",
+        "rationale": "vagtpost (sentry), the guard word for a sentinel value, parallel to the attested Swedish vaktpost. markør was not used because it is the everyday Danish word for the screen cursor. No Danish source confirms a settled term; course material mostly keeps the English word."
+      },
+      "__lazy_import__": {
+        "value": "__dovenimporter__",
+        "separated": "__doven_importer__",
+        "word_type": "function name (adjective + verb stem)",
+        "confidence": "medium",
+        "rationale": "Two underscores, the pack's lazy word doven, then importer, the word inside the pack's __importer__, in modifier-first order as in the statement 'doven importere'. The two words are joined by an underscore, the style guide's rule for a multi-word name, because the pack's __importer__ holds a single word and sets no joining habit. Confidence follows the lazy word."
+      },
+      "importcycleerror": {
+        "value": "importcirkelfejl",
+        "separated": "import_cirkel_fejl",
+        "word_type": "compound noun",
+        "confidence": "medium",
+        "rationale": "The pack's importfejl with cirkel ('circle') inserted: import + cirkel + fejl, lowercase and run together with no linking letter, as importfejl is. Cirkel is the closed-circle word of 'ond cirkel' (vicious circle) and of 'cirkulær import', so it cannot be read as a bicycle or as one round of a repeating process. The pack's modulikkefundet drops the fejl element; this form keeps it, following importfejl."
+      }
+    },
+    "de": {
+      "lazy": {
+        "value": "verzögert",
+        "separated": "verzögert",
+        "word_type": "participle used as adverb (uninflected)",
+        "confidence": "medium",
+        "rationale": "Verzögert means 'deferred, held back until later' and is the word in the established German terms 'verzögerte Auswertung' (lazy evaluation) and 'verzögertes Laden' (lazy loading). It is the uninflected form, like the pack's asynchron, and reads as an adverb directly before importieren and von. It was preferred to faul because German computing usage has this neutral term and faul also means 'idle' and 'rotten'."
+      },
+      "frozendict": {
+        "value": "gefrorenes_Wörterbuch",
+        "separated": "gefrorenes_Wörterbuch",
+        "word_type": "noun phrase (participle + noun)",
+        "confidence": "high",
+        "rationale": "The pack's frozenset is gefrorener_Satz: the participle 'gefroren' with the strong masculine ending, an underscore, then the capitalised set noun. Wörterbuch is neuter, so the same participle takes the strong neuter ending, giving gefrorenes_Wörterbuch. Order, underscore and capitalisation copy the frozenset word exactly."
+      },
+      "sentinel": {
+        "value": "Wächter",
+        "separated": "Wächter",
+        "word_type": "noun (masculine)",
+        "confidence": "medium",
+        "rationale": "German computing vocabulary has an established native term for a sentinel: Wächter, as in Wächterwert (sentinel value) and Wächterknoten (sentinel node). It is literally a guard word, used here because it is the term German reference works give for this concept, and it is capitalised like the pack's other type nouns (Objekt, Wörterbuch). It is medium because many German developers simply say 'Sentinel', and the Python sense (a marker for a missing value) is a little wider than the end-of-sequence sense."
+      },
+      "__lazy_import__": {
+        "value": "__verzögert_importieren__",
+        "separated": "__verzögert_importieren__",
+        "word_type": "function name (adverb + verb)",
+        "confidence": "medium",
+        "rationale": "Two underscores, the pack's lazy word verzögert, then importieren, the word inside the pack's __importieren__, in modifier-first order as in the statement 'verzögert importieren'. The two words are joined by an underscore, as the pack joins gefrorener_Satz and as the style guide asks for a multi-word name. Confidence follows the lazy word."
+      },
+      "importcycleerror": {
+        "value": "Importzyklusfehler",
+        "separated": "Import_zyklus_fehler",
+        "word_type": "compound noun",
+        "confidence": "high",
+        "rationale": "The pack's Importfehler with Zyklus inserted: Import + Zyklus + Fehler, one closed compound with only the first letter capitalised, as the pack writes Importfehler. Zyklus is the German word for a closed dependency loop ('zyklische Abhängigkeit', 'Importzyklus') and takes no linking letter before Fehler. The pack's Modulnichtgefunden omits the Fehler element; this form keeps it, following Importfehler."
+      }
+    },
+    "el": {
+      "lazy": {
+        "value": "οκνηρή",
+        "separated": "οκνηρή",
+        "word_type": "adjective (feminine nominative)",
+        "confidence": "medium",
+        "rationale": "'Οκνηρή' is the adjective of the established Greek term 'οκνηρή αποτίμηση' (lazy evaluation), where it is neutral and means evaluated on demand, not slow. It is feminine because it stands directly before the feminine noun 'εισαγωγή' ('οκνηρή εισαγωγή'), and the agreement still holds across 'από'. The pack's async is the masculine citation form 'ασύγχρονος'; a masculine adjective directly before 'εισαγωγή' would be a visible agreement error, so this is medium for a native check of the form."
+      },
+      "frozendict": {
+        "value": "παγωμένος_λεξικόςπίνακας",
+        "separated": "παγωμένος_λεξικός_πίνακας",
+        "word_type": "compound noun (participle + noun phrase)",
+        "confidence": "medium",
+        "rationale": "The pack's 'frozen' element from 'παγωμένο_σύνολο' joined by an underscore to the pack's dict word. The head of the pack's dict word is the masculine 'πίνακας', so the participle takes the masculine ending 'παγωμένος' instead of the neuter it has with 'σύνολο'. Medium because the pack's dict word 'λεξικόςπίνακας' is itself unusual (the standard term is 'λεξικό'), which makes the compound long."
+      },
+      "sentinel": {
+        "value": "φρουρός",
+        "separated": "φρουρός",
+        "word_type": "noun",
+        "confidence": "high",
+        "rationale": "'Φρουρός' (guard) is the established Greek computing term: 'τιμή φρουρός' is the standard textbook name for a sentinel value. So the guard word is what Greek programmers already use, and it is not a word for 'nothing'."
+      },
+      "__lazy_import__": {
+        "value": "__οκνηρή_εισαγωγή__",
+        "separated": "__οκνηρή_εισαγωγή__",
+        "word_type": "dunder function name (adjective + noun)",
+        "confidence": "medium",
+        "rationale": "'Οκνηρή εισαγωγή' (lazy import): the lazy word unchanged before the noun inside the pack's '__εισαγωγή__', with which it agrees in gender. The two words are joined by an underscore as in the pack's 'παγωμένο_σύνολο' and 'σφάλμα_εισαγωγής'. Medium because it depends on the form chosen for the lazy word."
+      },
+      "importcycleerror": {
+        "value": "σφάλμα_κυκλικής_εισαγωγής",
+        "separated": "σφάλμα_κυκλικής_εισαγωγής",
+        "word_type": "compound noun (noun + adjective and noun in the genitive)",
+        "confidence": "high",
+        "rationale": "Literally 'error of circular import': the pack's 'σφάλμα_εισαγωγής' with the adjective 'κυκλικής' (circular, feminine genitive agreeing with 'εισαγωγής') placed before the import noun. 'Κυκλική' is the closed-circle word used in 'κυκλική εξάρτηση' (circular dependency), not the word for a loop statement. Lowercase with underscores like the pack's importerror; the pack's modulenotfounderror is a wrong word and was not used as a model."
+      }
+    },
+    "en": {
+      "lazy": {
+        "value": "lazy",
+        "separated": "lazy",
+        "word_type": "adjective",
+        "confidence": "high",
+        "rationale": "English is the identity mapping: the Python name itself."
+      },
+      "frozendict": {
+        "value": "frozendict",
+        "separated": "frozendict",
+        "word_type": "compound noun",
+        "confidence": "high",
+        "rationale": "English is the identity mapping: the Python name itself."
+      },
+      "sentinel": {
+        "value": "sentinel",
+        "separated": "sentinel",
+        "word_type": "noun",
+        "confidence": "high",
+        "rationale": "English is the identity mapping: the Python name itself."
+      },
+      "__lazy_import__": {
+        "value": "__lazy_import__",
+        "separated": "__lazy_import__",
+        "word_type": "function name",
+        "confidence": "high",
+        "rationale": "English is the identity mapping: the Python name itself."
+      },
+      "importcycleerror": {
+        "value": "importcycleerror",
+        "separated": "importcycleerror",
+        "word_type": "compound noun",
+        "confidence": "high",
+        "rationale": "English is the identity mapping: the Python name itself."
+      }
+    },
+    "es": {
+      "lazy": {
+        "value": "diferido",
+        "separated": "diferido",
+        "word_type": "past participle used as adjective (masculine singular)",
+        "confidence": "medium",
+        "rationale": "Literally 'deferred', the participle of diferir, as in 'carga diferida' (lazy loading) and 'ejecución diferida'. It is neutral, says that the import happens later and not more slowly, and is masculine singular like the pack's async word asincrónico, so 'diferido importar' and 'diferido desde' read naturally. Marked medium because 'perezoso' (as in 'evaluación perezosa') is equally established and a native reviewer may prefer it."
+      },
+      "frozendict": {
+        "value": "diccionariocongelado",
+        "separated": "diccionario_congelado",
+        "word_type": "compound noun (noun + participle)",
+        "confidence": "high",
+        "rationale": "Literally 'frozen dictionary'. It joins the pack's dict word diccionario to congelado, the frozen element of the pack's frozenset word conjuntocongelado, in the same noun then participle order and run together in lowercase. Diccionario is masculine singular like conjunto, so congelado keeps its form."
+      },
+      "sentinel": {
+        "value": "centinela",
+        "separated": "centinela",
+        "word_type": "noun",
+        "confidence": "high",
+        "rationale": "Centinela is the Spanish noun for a sentinel, and 'valor centinela' is the established Spanish computing term for a special marker value. It is one lowercase noun like the pack's other type names and is different from nulo (None) and objeto (object)."
+      },
+      "__lazy_import__": {
+        "value": "__importardiferido__",
+        "separated": "__importar_diferido__",
+        "word_type": "function name (infinitive verb + participle)",
+        "confidence": "medium",
+        "rationale": "Literally 'import deferred'. It joins importar, the word inside the pack's __importar__, with the pack's lazy word diferido, head word first because Spanish places a modifier after what it modifies, and run together as in the pack's frozenset word conjuntocongelado. Marked medium because the order differs from the statement 'diferido importar', where Python fixes the order, and because the name follows the lazy word."
+      },
+      "importcycleerror": {
+        "value": "errordeimportacióncircular",
+        "separated": "error_de_importación_circular",
+        "word_type": "compound noun (noun + preposition + noun + adjective)",
+        "confidence": "high",
+        "rationale": "Literally 'circular import error'. It is the pack's importerror word errordeimportación with circular added, the adjective of the established term 'importación circular', which names a closed circle of dependencies. The error element comes first with 'de', the words run together, and the first letter is lowercase as in errordeimportación."
+      }
+    },
+    "fa": {
+      "lazy": {
+        "value": "تنبل",
+        "separated": "تنبل",
+        "word_type": "adjective",
+        "confidence": "high",
+        "rationale": "تنبل is the everyday adjective 'lazy' and it is the established term for this feature: the Persian translation of the Python documentation calls it ایمپورت تنبل and speaks of بارگذاری تنبل (lazy loading). It is a plain adjective like the pack's other modifier ناهمگام, it does not inflect, and it needs no zero-width non-joiner. A 'deferred' word such as تأخیری is understood but is not what Persian programmers call lazy loading."
+      },
+      "frozendict": {
+        "value": "دیکشنریثابت",
+        "separated": "دیکشنری_ثابت",
+        "word_type": "compound noun (noun + adjective)",
+        "confidence": "high",
+        "rationale": "دیکشنری, the pack's dict word, followed by ثابت ('fixed'), the element the pack's frozenset مجموعهثابت adds to its set word مجموعه. Head noun first, and the two words run together with no separator and no zero-width non-joiner, exactly as in the pack's frozenset. Persian adjectives do not inflect, so nothing else changes."
+      },
+      "sentinel": {
+        "value": "نشانگر",
+        "separated": "نشانگر",
+        "word_type": "noun",
+        "confidence": "medium",
+        "rationale": "نشانگر means 'marker, indicator', a thing whose job is to be noticed, and it is the word the Persian translation of the Python documentation uses for this very type (شیء نشانگر, 'sentinel object'). Persian data-structure texts also say نگهبان ('guard') for a sentinel node or value, so both are in use; the marker word was preferred because it states what the object is for and has no security reading. It differs from the pack's None هیچ, object شیء and id شناسه."
+      },
+      "__lazy_import__": {
+        "value": "__واردکردنتنبل__",
+        "separated": "__وارد_کردن_تنبل__",
+        "word_type": "compound (infinitive + adjective) between double underscores",
+        "confidence": "high",
+        "rationale": "واردکردن, the word inside the pack's __واردکردن__, followed by the lazy word تنبل, with two underscores on each side. Persian links a modifier to its head with ezafe, so the head word comes first: واردکردنِ تنبل, 'lazy importing'. The words run together because the pack's frozenset and ImportError run theirs together."
+      },
+      "importcycleerror": {
+        "value": "خطایواردکردنچرخشی",
+        "separated": "خطای_وارد_کردن_چرخشی",
+        "word_type": "compound noun (noun + infinitive + adjective)",
+        "confidence": "medium",
+        "rationale": "The pack's ImportError خطایواردکردن with چرخشی ('circular') added after the import word: 'circular import error'. چرخشی is the adjective in ارجاع چرخشی, the Persian term for a circular reference (a chain whose last item points back to the first), and it is spelled without a zero-width non-joiner. The error word خطای stays first with its ezafe and everything runs together, as in the pack's ImportError and ModuleNotFoundError. Persian has no single fixed term for a circular import, which is why this is not marked high."
+      }
+    },
+    "fi": {
+      "lazy": {
+        "value": "laiskasti",
+        "separated": "laiskasti",
+        "word_type": "adverb",
+        "confidence": "medium",
+        "rationale": "Adverb of 'laiska' (lazy), literally 'lazily'. Finnish computing uses the everyday word as the established neutral term ('laiska laskenta' and 'laiska suoritus' for lazy evaluation, 'laiska lataus' for lazy loading, 'ladataan laiskasti'); 'viivästetty' (delayed) is a looser alternative. The adverb is used because the pack's import words are verbs ('importoida', and 'tuo' inside __tuo__) and a bare adjective cannot stand before a verb. The pack's async word 'asynchrone' is not Finnish, so it gives no form to follow."
+      },
+      "frozendict": {
+        "value": "jäädytetty_käsikirja",
+        "separated": "jäädytetty_käsikirja",
+        "word_type": "noun phrase (participle + noun)",
+        "confidence": "low",
+        "rationale": "'Jäädytetty' (frozen, the participle Finnish Python texts use in 'jäädytetty joukko') plus the pack's dict word 'käsikirja'. The pack's frozenset is only 'joukko', which means 'set' and has no 'frozen' element to reuse, so that element is supplied new; a Finnish participle and noun are two words, so they are joined with an underscore as the style guide says. Low because 'käsikirja' means 'handbook' (the usual word for a dictionary is 'sanakirja'), so this name inherits that defect and should be reviewed together with dict, set and frozenset."
+      },
+      "sentinel": {
+        "value": "tunnusarvo",
+        "separated": "tunnus_arvo",
+        "word_type": "compound noun",
+        "confidence": "low",
+        "rationale": "'Tunnusarvo' is 'marker value': 'tunnus' (mark, token) is the element Finnish data-structure teaching uses for sentinels, as in 'tunnussolmu' for a sentinel node, joined to 'arvo' (value). The bare 'tunnus' is already the pack's word for id, so the compound keeps the two apart. Low because no source verified the usage in current course material and a reviewer may prefer another word."
+      },
+      "__lazy_import__": {
+        "value": "__laiskasti_tuo__",
+        "separated": "__laiskasti_tuo__",
+        "word_type": "verb phrase (adverb + imperative) between double underscores",
+        "confidence": "medium",
+        "rationale": "'Laiskasti tuo', import lazily: the keyword unchanged, in front of 'tuo', the imperative already inside the pack's __tuo__. Adverb before verb is the natural Finnish order. The pack has no consistent joining habit, so the style guide's underscore separates the two words."
+      },
+      "importcycleerror": {
+        "value": "tuontisyklivirhe",
+        "separated": "tuonti_sykli_virhe",
+        "word_type": "compound noun",
+        "confidence": "low",
+        "rationale": "'Tuonti' (import) + 'sykli' (cycle) + 'virhe' (error): a regular Finnish compound with 'virhe' last and no separator, like the pack's 'arvovirhe', 'viitevirhe' and 'ylivuotovirhe'. 'Sykli' is the word for a closed path ('syklinen riippuvuus' is a circular dependency), while a program loop is 'silmukka'. The pack's importerror 'tulostusvirhe' means 'print error', so it could not be the model and the name shares only 'virhe' with it; 'tuonti' is the noun of 'tuo', the word inside the pack's __tuo__. Low because the anchor is wrong and needs review with this word."
+      }
+    },
+    "fr": {
+      "lazy": {
+        "value": "différé",
+        "separated": "différé",
+        "word_type": "past participle used as adjective (masculine singular)",
+        "confidence": "medium",
+        "rationale": "Literally 'deferred', the participle of différer, as in 'chargement différé' (lazy loading) and 'exécution différée'. It is neutral, says the import happens later and not more slowly, and is a masculine singular adjective like the pack's async word asynchrone. Marked medium because 'paresseux' (as in 'évaluation paresseuse') is equally established and a native reviewer may prefer it."
+      },
+      "frozendict": {
+        "value": "dictionnairegelé",
+        "separated": "dictionnaire_gelé",
+        "word_type": "compound noun (noun + participle)",
+        "confidence": "high",
+        "rationale": "Literally 'frozen dictionary'. It joins the pack's dict word dictionnaire to gelé, the frozen element of the pack's frozenset word ensemblegelé, in the same noun then participle order and run together. Dictionnaire is masculine singular like ensemble, so gelé keeps its masculine form."
+      },
+      "sentinel": {
+        "value": "sentinelle",
+        "separated": "sentinelle",
+        "word_type": "noun",
+        "confidence": "high",
+        "rationale": "Sentinelle is the French noun for a sentinel, and 'valeur sentinelle' is the established French computing term for a special marker value. It is one lowercase noun like the pack's other type names and is different from rien (None) and objet (object)."
+      },
+      "__lazy_import__": {
+        "value": "__importerdifféré__",
+        "separated": "__importer_différé__",
+        "word_type": "function name (infinitive verb + participle)",
+        "confidence": "medium",
+        "rationale": "Literally 'import deferred'. It joins importer, the word inside the pack's __importer__, with the pack's lazy word différé, head word first because French places a modifier after what it modifies, and run together as in the pack's frozenset word ensemblegelé. Marked medium because the order differs from the statement 'différé importer', where Python fixes the order, and because the name follows the lazy word."
+      },
+      "importcycleerror": {
+        "value": "erreurdimportationcirculaire",
+        "separated": "erreur_d_importation_circulaire",
+        "word_type": "compound noun (noun + preposition + noun + adjective)",
+        "confidence": "medium",
+        "rationale": "Literally 'circular import error', that is 'erreur d'importation circulaire' with the apostrophe dropped as in the pack's erreurdindentation. It uses the pack's import noun importation and the adjective of the established term 'importation circulaire', a closed circle of dependencies. The error element comes first, as in the pack's modulenotfounderror word erreurdemodulenontrouvé and its other exceptions. The pack's importerror word importationerreur puts the error element last, in English word order, and that defect is not copied, which is why this is medium."
+      }
+    },
+    "ga": {
+      "lazy": {
+        "value": "iarchurtha",
+        "separated": "iarchurtha",
+        "word_type": "verbal adjective",
+        "confidence": "medium",
+        "rationale": "Iarchurtha means 'deferred, postponed' and is the adjective the national terminology database gives for 'deferred' in programming terms such as 'seoladh iarchurtha' (deferred address). No established Irish computing term built on the everyday word for lazy (leisciúil) was found, so the neutral 'deferred' word was chosen. In running Irish it would follow the noun; as a keyword it stands before iompórtáil and ó in its citation form, as the pack's neamhshionc does."
+      },
+      "frozendict": {
+        "value": "foclóirreoite",
+        "separated": "foclóir_reoite",
+        "word_type": "compound noun (noun + verbal adjective)",
+        "confidence": "high",
+        "rationale": "The pack's frozenset is tacarreoite: the set word tacar followed by reoite ('frozen'), run together in lowercase. The same element after the pack's dict word gives foclóirreoite. Foclóir is masculine and reoite is a verbal adjective, so neither word changes form."
+      },
+      "sentinel": {
+        "value": "fairtheoir",
+        "separated": "fairtheoir",
+        "word_type": "noun (masculine)",
+        "confidence": "high",
+        "rationale": "Fairtheoir is the established Irish computing term: the national terminology database lists 'sentinel' in computer science as fairtheoir, and 'sentinel-controlled loop' as 'lúb faoi rialú fairtheora'. It is literally 'watcher', used here because it is the term of record and not as a translation of the soldier sense. It is lowercase like the pack's other type names (tacar, foclóir, réad)."
+      },
+      "__lazy_import__": {
+        "value": "__iompórtáiliarchurtha__",
+        "separated": "__iompórtáil_iarchurtha__",
+        "word_type": "function name (verbal noun + verbal adjective)",
+        "confidence": "medium",
+        "rationale": "Two underscores, then iompórtáil, the word inside the pack's __iompórtáil__, followed by the pack's lazy word iarchurtha, because an Irish modifier follows its head ('iompórtáil iarchurtha', deferred import). Iarchurtha begins with a vowel, so no mutation arises after the feminine noun. The two words are joined by an underscore, the style guide's rule for a multi-word name; run together, the two vowels at the joint would be hard to read."
+      },
+      "importcycleerror": {
+        "value": "EarráidIompórtálaCiorclaí",
+        "separated": "Earráid_Iompórtála_Ciorclaí",
+        "word_type": "compound noun (noun + genitive verbal noun + adjective)",
+        "confidence": "medium",
+        "rationale": "The pack's EarráidIompórtála ('error of importing') with the adjective for 'circular' added: 'earráid iompórtála ciorclaí', the error of a circular import. Ciorclach is the adjective Irish computing terms use for circular structures (liosta ciorclach, maolán ciorclach); here it agrees with the feminine genitive iompórtála, giving ciorclaí. Earráid stays first with inner capitals, as in the pack's other exception names; it is medium because a reviewer should confirm that the genitive agreement reads well in a name."
+      }
+    },
+    "gd": {
+      "lazy": {
+        "value": "dàilichte",
+        "separated": "dàilichte",
+        "word_type": "past participle (verbal adjective)",
+        "confidence": "low",
+        "rationale": "Dàilichte means 'deferred, postponed' (as in 'cìs dhàilichte', deferred tax), from dàil, 'delay'. No established Gaelic computing term for lazy loading or lazy evaluation was found, so a neutral 'deferred' word was chosen over leisg, which describes a lazy or unwilling person. It is given unlenited in citation form and stands before ion_phortaich and bho as the pack's neo_shioncronach does; it is low because the word has no programming use on record."
+      },
+      "frozendict": {
+        "value": "faclair_reòthte",
+        "separated": "faclair_reòthte",
+        "word_type": "noun phrase (noun + participle)",
+        "confidence": "high",
+        "rationale": "The pack's frozenset is seata_reòthte: the set word seata, an underscore, then reòthte ('frozen'). The same element after the pack's dict word gives faclair_reòthte. Faclair is masculine like seata, so the participle keeps the same form."
+      },
+      "sentinel": {
+        "value": "comharra",
+        "separated": "comharra",
+        "word_type": "noun (masculine)",
+        "confidence": "low",
+        "rationale": "Comharra is the Gaelic noun for a mark, sign or marker, the sense of a value whose only job is to be recognised. No established Gaelic computing term for a sentinel value was found, so a plain 'marker' noun was preferred to a guard word. It is low for that reason and because comharra is a broad word that also covers 'symbol' and 'signal'."
+      },
+      "__lazy_import__": {
+        "value": "__ionphortaich_dàilichte__",
+        "separated": "__ionphortaich_dàilichte__",
+        "word_type": "function name (verb + participle)",
+        "confidence": "low",
+        "rationale": "Two underscores, then ionphortaich, the word inside the pack's __ionphortaich__ spelled as the pack spells it there, followed by the pack's lazy word dàilichte, because a Gaelic modifier follows its head. The two words are joined by an underscore, the pack's usual joining habit. It is low only because it carries the lazy word, which is low."
+      },
+      "importcycleerror": {
+        "value": "mearachd_cearcall_ion_phortaidh",
+        "separated": "mearachd_cearcall_ion_phortaidh",
+        "word_type": "noun phrase (noun + noun + genitive verbal noun)",
+        "confidence": "medium",
+        "rationale": "The pack's mearachd_ion_phortaidh ('error of importing') with cearcall ('circle') placed between its two parts: 'mearachd cearcall ion-phortaidh', the error of an import circle. Mearachd stays first, the import word keeps its genitive form ion_phortaidh, and underscores join the words as in the pack's other errors. Cearcall is the closed-circle word and not a word for repetition; at 31 characters this is the shortest form that keeps all three parts."
+      }
+    },
+    "gl": {
+      "lazy": {
+        "value": "diferido",
+        "separated": "diferido",
+        "word_type": "past participle used as adjective (masculine singular)",
+        "confidence": "medium",
+        "rationale": "Literally 'deferred', the participle of diferir, as in 'carga diferida' (lazy loading). It is neutral, says the import happens later and not more slowly, and is masculine singular like the pack's async word asincrono, so it reads naturally before importar and desde. Marked medium because 'preguiceiro' (as in 'avaliación preguiceira') is also used and Galician computing usage is thinly documented."
+      },
+      "frozendict": {
+        "value": "dicionarioinmutable",
+        "separated": "dicionario_inmutable",
+        "word_type": "compound noun (noun + adjective)",
+        "confidence": "high",
+        "rationale": "Literally 'immutable dictionary'. The pack's frozenset word conxuntoinmutable expresses 'frozen' with inmutable, so the same element is joined to the pack's dict word dicionario in the same noun then adjective order, run together in lowercase. Inmutable has one form for both genders, so no agreement change is needed."
+      },
+      "sentinel": {
+        "value": "sentinela",
+        "separated": "sentinela",
+        "word_type": "noun",
+        "confidence": "medium",
+        "rationale": "Sentinela is the Galician noun for a sentinel, and 'valor sentinela' is the term used for a special marker value. It is one lowercase noun like the pack's other type names and is different from Nada (None) and obxecto (object). Marked medium because Galician computing usage is thinly documented and some programmers keep the English word."
+      },
+      "__lazy_import__": {
+        "value": "__importardiferido__",
+        "separated": "__importar_diferido__",
+        "word_type": "function name (infinitive verb + participle)",
+        "confidence": "medium",
+        "rationale": "Literally 'import deferred'. It joins importar, the word inside the pack's __importar__, with the pack's lazy word diferido, head word first because Galician places a modifier after what it modifies, and run together as the pack does in its other compounds such as conxuntoinmutable. Marked medium because the order differs from the statement 'diferido importar', where Python fixes the order, and because the name follows the lazy word."
+      },
+      "importcycleerror": {
+        "value": "erroimportacioncircular",
+        "separated": "erro_importacion_circular",
+        "word_type": "compound noun (noun + noun + adjective)",
+        "confidence": "high",
+        "rationale": "Literally 'circular import error'. It is the pack's importerror word erroimportacion with circular added, the adjective of the term 'importación circular', which names a closed circle of dependencies. The error element comes first, the words run together in lowercase and the accent is dropped, as in erroimportacion and erromodulononatopado."
+      }
+    },
+    "gu": {
+      "lazy": {
+        "value": "મુલતવી",
+        "separated": "મુલતવી",
+        "word_type": "adjective (invariable)",
+        "confidence": "medium",
+        "rationale": "મુલતવી means 'postponed, deferred' (મુલતવી રાખવું is 'to put off until later'), which is the computing sense: the import waits until the name is first used. It is an invariable adjective, so it stands before આયાત with no agreement change, in the same slot and form as the pack's modifier અસમકાલીન. Gujarati has no established native term for lazy loading, so a neutral 'deferred' word was chosen over આળસુ, which describes a lazy person."
+      },
+      "frozendict": {
+        "value": "સ્થિરશબ્દકોશ",
+        "separated": "સ્થિર_શબ્દકોશ",
+        "word_type": "compound noun (adjective + noun)",
+        "confidence": "high",
+        "rationale": "સ્થિર ('fixed, steady'), the frozen element of the pack's frozenset સ્થિરસમૂહ, joined to the pack's dict word શબ્દકોશ and run together as in frozenset. સ્થિર is invariable, so the noun શબ્દકોશ needs no agreement change. The pack also uses સ્થિર for 'static' in સ્થિરપદ્ધતિ; the pairing with frozenset is kept so the two frozen types read alike."
+      },
+      "sentinel": {
+        "value": "નિશાની",
+        "separated": "નિશાની",
+        "word_type": "noun",
+        "confidence": "medium",
+        "rationale": "નિશાની means 'identifying mark, sign, token': something that exists to be recognised, which is what a sentinel object is. Gujarati programmers usually say the English word and there is no established native term, so the everyday noun for a mark was chosen and a guard word was avoided. It is different from the pack's None (કંઈનહીં), object (વસ્તુ) and id (ઓળખ)."
+      },
+      "__lazy_import__": {
+        "value": "__મુલતવીઆયાત__",
+        "separated": "__મુલતવી_આયાત__",
+        "word_type": "compound noun (adjective + noun) between double underscores",
+        "confidence": "medium",
+        "rationale": "The lazy word મુલતવી followed by આયાત, the word inside the pack's __આયાત__, with two underscores on each side. Modifier before noun is the natural Gujarati order, and the words run together because every compound in this pack does. Confidence follows the lazy word it is built from."
+      },
+      "importcycleerror": {
+        "value": "આયાતચક્રભૂલ",
+        "separated": "આયાત_ચક્ર_ભૂલ",
+        "word_type": "compound noun (noun + noun + noun)",
+        "confidence": "high",
+        "rationale": "આયાત (import) + ચક્ર (cycle, wheel) + ભૂલ (error), built like the pack's આયાતભૂલ with the error element last and no separator. ચક્ર is the Gujarati word for a closed circle, as in વિષચક્ર (vicious circle), not a word for repetition. It shares nothing with the pack's recursion word પુનરાવર્તન or its loop keywords."
+      }
+    },
+    "he": {
+      "lazy": {
+        "value": "עצל",
+        "separated": "עצל",
+        "word_type": "adjective (masculine singular)",
+        "confidence": "high",
+        "rationale": "עצל is the adjective 'lazy' and it is the established Hebrew computing term: אתחול עצל (lazy initialization), טעינה עצלה (lazy loading) and חישוב עצל (lazy evaluation) are the standard phrases. It is the bare masculine singular adjective, agreeing with the masculine ייבוא and matching the form of the pack's other modifier אסינכרוני; the insulting word is the noun עצלן, which this is not. It differs in its last letter from the pack's object word עצם."
+      },
+      "frozendict": {
+        "value": "מילוןקפוא",
+        "separated": "מילון_קפוא",
+        "word_type": "compound noun (noun + adjective)",
+        "confidence": "high",
+        "rationale": "מילון, the pack's dict word, followed by קפוא, the 'frozen' adjective of the pack's frozenset קבוצהקפואה, in the masculine because מילון is masculine where קבוצה is feminine. Noun then adjective, run together with no separator, as in the pack's frozenset. The final-form nun of מילון is kept because it still ends its own word, as the pack does in שגיאתסוףקובץ."
+      },
+      "sentinel": {
+        "value": "זקיף",
+        "separated": "זקיף",
+        "word_type": "noun (masculine)",
+        "confidence": "high",
+        "rationale": "זקיף is 'sentry', and it is the term Hebrew computer science teaching uses for exactly this concept: a value that marks the end of the input is ערך זקיף, and the marker node of a linked list is a זקיף. The guard word is therefore the term programmers already use, not a literal translation. It is a bare noun like the pack's other type names and differs from the pack's None אין and object עצם."
+      },
+      "__lazy_import__": {
+        "value": "__ייבואעצל__",
+        "separated": "__ייבוא_עצל__",
+        "word_type": "compound (noun + adjective) between double underscores",
+        "confidence": "high",
+        "rationale": "ייבוא, the word inside the pack's __ייבוא__, followed by the lazy word עצל, with two underscores on each side: ייבוא עצל is 'lazy import' in Hebrew order, noun before adjective, both masculine. The words run together as in the pack's frozenset קבוצהקפואה."
+      },
+      "importcycleerror": {
+        "value": "שגיאתייבואמעגלי",
+        "separated": "שגיאת_ייבוא_מעגלי",
+        "word_type": "compound noun (construct noun + noun + adjective)",
+        "confidence": "medium",
+        "rationale": "שגיאת (construct form, 'error of') + ייבוא (the pack's import word) + מעגלי ('circular'): 'circular import error'. ייבוא מעגלי follows תלות מעגלית, the Hebrew for a circular dependency, and מעגלי means a closed circle, not a loop statement. The pack's own ImportError שגיאהבהעלאה is a defective anchor: it says 'error in uploading' and does not contain the import word ייבוא. This word therefore follows the pattern most of the pack's exceptions use, including ModuleNotFoundError שגיאתמודוללאנמצא (construct שגיאת, then the cause, run together), which is why it shares little spelling with the pack's ImportError."
+      }
+    },
+    "hi": {
+      "lazy": {
+        "value": "स्थगित",
+        "separated": "स्थगित",
+        "word_type": "adjective (invariable)",
+        "confidence": "medium",
+        "rationale": "स्थगित means 'postponed, put on hold until later' (बैठक स्थगित, the meeting is postponed), which matches the computing sense: the import waits until the name is first used. It is an invariable adjective that stands directly before the pack's import word, the same part of speech as the pack's other modifier keyword. Hindi programmers mostly say the English word for lazy loading and no native term is established, so a neutral 'deferred' word was chosen over आलसी, which describes a lazy person."
+      },
+      "frozendict": {
+        "value": "अपरिवर्तनीयडिक्शनरी",
+        "separated": "अपरिवर्तनीय_डिक्शनरी",
+        "word_type": "compound noun (adjective + noun)",
+        "confidence": "high",
+        "rationale": "अपरिवर्तनीय ('unchangeable'), the frozen element of the pack's frozenset अपरिवर्तनीयसेट, joined to the pack's dict word डिक्शनरी and run together as in frozenset. The adjective is invariable, so the feminine noun डिक्शनरी needs no agreement change."
+      },
+      "sentinel": {
+        "value": "चिह्न",
+        "separated": "चिह्न",
+        "word_type": "noun",
+        "confidence": "low",
+        "rationale": "चिह्न means 'mark, sign': a thing whose job is to be recognised (पहचान चिह्न is an identifying mark). It was chosen as a short native noun for a marker value, different from the pack's None (कुछनहीं) and object (ऑब्जेक्ट). Confidence is low because Hindi programmers say the English word and this pack's other type names (ऑब्जेक्ट, डिक्शनरी, सेट, टपल) are English loans, so a reviewer may prefer सेंटिनल."
+      },
+      "__lazy_import__": {
+        "value": "__स्थगितआयात__",
+        "separated": "__स्थगित_आयात__",
+        "word_type": "compound noun (adjective + noun) between double underscores",
+        "confidence": "medium",
+        "rationale": "The lazy word स्थगित followed by आयात, the word inside the pack's __आयात__, with two underscores on each side. Modifier before noun is the natural Hindi order, and the words run together as in the pack's frozenset and आयातत्रुटि. The pack's import keyword is the loan इंपोर्ट, but the function name follows __आयात__ so the two functions read as a pair."
+      },
+      "importcycleerror": {
+        "value": "आयातचक्रत्रुटि",
+        "separated": "आयात_चक्र_त्रुटि",
+        "word_type": "compound noun (noun + noun + noun)",
+        "confidence": "high",
+        "rationale": "आयात (import) + चक्र (cycle, wheel) + त्रुटि (error), built like the pack's आयातत्रुटि with the error element last and no separator. चक्र is the Hindi word for a closed circle, as in दुष्चक्र (vicious circle) and the cycle of a graph, not a word for repetition. It shares nothing with the pack's recursion word पुनरावृत्ति or its loop keywords."
+      }
+    },
+    "hr": {
+      "lazy": {
+        "value": "lijeno",
+        "separated": "lijeno",
+        "word_type": "adverb (same form as the neuter adjective)",
+        "confidence": "high",
+        "rationale": "Literally 'lazily'. Croatian computing uses the everyday word as the neutral established term, as in 'lijeno učitavanje' (lazy loading) and 'lijeno izračunavanje' (lazy evaluation); 'odgođeno' (deferred) is understood but is not the term. The -o form matches the pack's other modifier keyword 'asinkrono' and reads naturally before the imperative 'uvezi' and before 'iz'."
+      },
+      "frozendict": {
+        "value": "zamrznutirječnik",
+        "separated": "zamrznuti_rječnik",
+        "word_type": "compound noun (participle + noun)",
+        "confidence": "high",
+        "rationale": "'Zamrznuti rječnik', frozen dictionary: the participle 'zamrznuti' from the pack's 'zamrznutiskup' joined directly to the pack's dict word 'rječnik'. 'Rječnik' is masculine like 'skup', so the participle keeps the same ending, and the two parts run together as in the frozenset word."
+      },
+      "sentinel": {
+        "value": "stražar",
+        "separated": "stražar",
+        "word_type": "noun",
+        "confidence": "medium",
+        "rationale": "'Stražar' is a guard or sentry, and it is the word Croatian algorithm teaching uses for a sentinel, as in 'linearno traženje korištenjem stražara' and 'pretraživanje sa stražarom'. Because the guard word is the programmers' own term, it is preferred over a new coinage. Medium because that usage comes from search algorithms, and using it for a 'no value given' marker is an extension."
+      },
+      "__lazy_import__": {
+        "value": "__lijeniuvoz__",
+        "separated": "__lijeni_uvoz__",
+        "word_type": "noun phrase (adjective + noun) between double underscores",
+        "confidence": "medium",
+        "rationale": "The pack's __import__ holds the noun 'uvoz' (import), so the lazy word takes its adjective form 'lijeni' to agree with that masculine noun: 'lijeni uvoz' is 'lazy import'. The keyword's adverb form 'lijeno' cannot modify a noun, which is why the ending differs by one letter. The two words run together inside the underscores because this pack never uses an inner separator."
+      },
+      "importcycleerror": {
+        "value": "greškakružnoguvoza",
+        "separated": "greška_kružnog_uvoza",
+        "word_type": "compound noun (noun + genitive phrase)",
+        "confidence": "medium",
+        "rationale": "'Greška kružnog uvoza', error of a circular import: 'greška' first and a genitive adjective and noun after it, run together exactly like the pack's 'greškanenađenogmodula' and 'greškarekurzije'. 'Kružni' is circular in the closed-circle sense ('kružna ovisnost', 'kružna referenca'). The pack's importerror 'greškauvezu' is itself off ('uvezu' is not a form of 'uvoz', whose genitive is 'uvoza'), so its ending was not copied; 'uvoz' is the import noun in the pack's __uvoz__ and 'upozorenjeouvozu'."
+      }
+    },
+    "hu": {
+      "lazy": {
+        "value": "lustán",
+        "separated": "lustán",
+        "word_type": "adverb",
+        "confidence": "medium",
+        "rationale": "Adverb of 'lusta' (lazy), literally 'lazily'. Hungarian computing uses the everyday word as the established term ('lusta kiértékelés' for lazy evaluation, 'lusta betöltés' for lazy loading, 'lustán értékelődik ki'); 'késleltetett' (delayed) also occurs but is longer and less specific. The adverb reads naturally before the verb 'importál'. The pack's async word 'asynchron' is not a Hungarian spelling, so it gives no reliable form to follow."
+      },
+      "frozendict": {
+        "value": "befagyasztott_szótár",
+        "separated": "befagyasztott_szótár",
+        "word_type": "compound noun",
+        "confidence": "low",
+        "rationale": "befagyasztott (frozen in the sense of locked or fixed, as a frozen account) plus szótár, the pack's dict word. fagyasztott was not used: it is the deep-frozen sense used of food. The pack's frozenset is the English name with halmaz appended and has no frozen element to reuse. Joined with an underscore like the pack's other new compounds."
+      },
+      "sentinel": {
+        "value": "őrszem",
+        "separated": "őrszem",
+        "word_type": "noun",
+        "confidence": "medium",
+        "rationale": "'Őrszem' (sentry) is a guard word that Hungarian programmers do use for this concept: it is the term in Hungarian algorithm textbooks for a sentinel element in lists and searches. A second guard word, 'strázsa', is as common in school teaching ('strázsás keresés'), which is why this is medium and not high."
+      },
+      "__lazy_import__": {
+        "value": "__lustán_importál__",
+        "separated": "__lustán_importál__",
+        "word_type": "verb phrase (adverb + verb) between double underscores",
+        "confidence": "medium",
+        "rationale": "'Lustán importál', imports lazily: the keyword unchanged, in front of the verb already inside the pack's __importál__. Adverb before verb is the natural Hungarian order. An underscore separates the two words, which is the pack's most common join and the style guide's rule."
+      },
+      "importcycleerror": {
+        "value": "körkörös_importálási_hiba",
+        "separated": "körkörös_importálási_hiba",
+        "word_type": "noun phrase (adjective + adjective + noun)",
+        "confidence": "low",
+        "rationale": "'Körkörös importálási hiba', circular import error: 'körkörös' is the established word for the closed-circle sense ('körkörös hivatkozás', 'körkörös függőség'), and 'hiba' stands last after an adjective in -i with underscores, the pattern of the pack's 'keresési_hiba' and 'unicode_dekódolási_hiba'. The pack's importerror 'importálatból_származó_hibák' is a plural phrase built on a word that does not exist, so it was not copied and the two share only the stem 'importál'; 'importálási' is formed from the pack's own verb 'importál'. Low because the pack's exception names follow no single pattern."
+      }
+    },
+    "id": {
+      "lazy": {
+        "value": "tunda",
+        "separated": "tunda",
+        "word_type": "verb root (bare form, used as a modifier)",
+        "confidence": "medium",
+        "rationale": "Tunda is the root of menunda ('to postpone') and of the standard terms penundaan and eksekusi tertunda (deferred execution), so it says 'put off until later' with no judgment and no sense of slowness. As one bare word it reads as a short instruction directly before the pack's mengimpor and dari ('tunda mengimpor json': defer importing json), where the pack's other modifier asinkron is also one bare word. Indonesian has no settled term for lazy loading: developers mostly keep the English word and the literal 'malas' appears only as a calque in translated material, so the neutral deferral word is chosen at medium."
+      },
+      "frozendict": {
+        "value": "kamusbeku",
+        "separated": "kamus_beku",
+        "word_type": "compound noun (noun + adjective)",
+        "confidence": "medium",
+        "rationale": "Kamus is the pack's dict word and beku is the Indonesian adjective 'frozen', placed after the noun as Indonesian requires and run together as the pack runs its frozenset. The pack's frozenset 'setyangtidakdapatdiubah' is a four-word relative clause ('set that cannot be changed') and is not built on the pack's set word himpunan, so its 'frozen' element was not copied; beku is the word Indonesian technical writing uses for a frozen object ('membekukan objek'). It is medium because the pair will not match the existing frozenset until that word is revised."
+      },
+      "sentinel": {
+        "value": "penanda",
+        "separated": "penanda",
+        "word_type": "noun (instrument noun from tanda)",
+        "confidence": "medium",
+        "rationale": "Penanda is the noun 'marker', formed from tanda ('sign') with the instrument prefix, and it names a value whose only job is to be recognised. Indonesian textbooks usually keep the loan in 'nilai sentinel', which is spelled like the English term, so the transparent native noun is used here. It differs from the pack's tidakada (None) and objek (object) and from every other pack word."
+      },
+      "__lazy_import__": {
+        "value": "__tundaimpor__",
+        "separated": "__tunda_impor__",
+        "word_type": "function name (verb root + noun)",
+        "confidence": "medium",
+        "rationale": "Two underscores, the pack's lazy word tunda, then impor, the word inside the pack's __impor__, run together as the pack runs kesalahanimpor and its frozenset. Tunda is a verb root, so verb before object ('tunda impor': defer the import) is the natural Indonesian order and mirrors the statement 'tunda mengimpor'. Confidence follows the lazy word."
+      },
+      "importcycleerror": {
+        "value": "kesalahanimpormelingkar",
+        "separated": "kesalahan_impor_melingkar",
+        "word_type": "compound noun (error + import + circular)",
+        "confidence": "high",
+        "rationale": "Kesalahan impor is the pack's ImportError word, and melingkar ('forming a circle', from lingkar) is the Indonesian word for circular in 'impor melingkar' and 'ketergantungan melingkar' (circular dependency). The modifier follows the noun, so the name extends kesalahanimpor directly, in lower case and run together like it. Melingkar means a closed circle, not repetition, and is not one of the pack's loop words; the pack's modulenotfounderror uses another pattern ('Errormodul...'), so the importerror pattern was followed."
+      }
+    },
+    "it": {
+      "lazy": {
+        "value": "differito",
+        "separated": "differito",
+        "word_type": "past participle used as adjective (masculine singular)",
+        "confidence": "medium",
+        "rationale": "Literally 'deferred', the participle of differire, as in 'caricamento differito' (lazy loading) and 'esecuzione differita'. It is neutral, says the import happens later and not more slowly, and is masculine singular like the pack's async word asincrono. Marked medium because 'pigro' (as in 'valutazione pigra') is shorter and also established, and many Italian programmers simply say 'lazy'."
+      },
+      "frozendict": {
+        "value": "dizionariocongelato",
+        "separated": "dizionario_congelato",
+        "word_type": "compound noun (noun + participle)",
+        "confidence": "medium",
+        "rationale": "Literally 'frozen dictionary'. The pack's frozenset word setcongelato is built on the English word 'set' and not on the pack's set word insieme, so only its frozen element congelato is reused, placed after the pack's dict word dizionario and run together in lowercase. Dizionario is masculine singular, so congelato agrees. Marked medium because the frozenset model is itself irregular."
+      },
+      "sentinel": {
+        "value": "sentinella",
+        "separated": "sentinella",
+        "word_type": "noun",
+        "confidence": "high",
+        "rationale": "Sentinella is the Italian noun for a sentinel, and 'valore sentinella' is the established Italian computing term for a special marker value. It is one lowercase noun like the pack's other type names and is different from nessuno (None) and oggetto (object)."
+      },
+      "__lazy_import__": {
+        "value": "__importaredifferito__",
+        "separated": "__importare_differito__",
+        "word_type": "function name (infinitive verb + participle)",
+        "confidence": "medium",
+        "rationale": "Literally 'import deferred'. It joins importare, the word inside the pack's __importare__, with the pack's lazy word differito, head word first because Italian places a modifier after what it modifies, and run together as in the pack's frozenset word setcongelato. Marked medium because the order differs from the statement 'differito importare', where Python fixes the order, and because the name follows the lazy word."
+      },
+      "importcycleerror": {
+        "value": "errorediimportazionecircolare",
+        "separated": "errore_di_importazione_circolare",
+        "word_type": "compound noun (noun + preposition + noun + adjective)",
+        "confidence": "high",
+        "rationale": "Literally 'circular import error'. It is the pack's importerror word errorediimportazione with circolare added, the adjective of the established term 'importazione circolare', which names a closed circle of dependencies. The error element comes first with 'di', and the words run together in lowercase, as in errorediimportazione and erroredimodulonontrovato."
+      }
+    },
+    "ja": {
+      "lazy": {
+        "value": "遅延",
+        "separated": "遅延",
+        "word_type": "Sino-Japanese noun used as a prefix modifier",
+        "confidence": "high",
+        "rationale": "Literally 'delay, deferral'. It is the established Japanese computing term for lazy: 遅延評価 is lazy evaluation, 遅延読み込み is lazy loading, and Japanese writing on Python says 遅延インポート for a lazy import. It is a two-kanji noun used as a prefix modifier, the same form as the pack's async word 非同期, so it reads naturally before インポート and から. It is neutral and means later, not slower and not idle."
+      },
+      "frozendict": {
+        "value": "凍結辞書",
+        "separated": "凍結_辞書",
+        "word_type": "compound noun (modifier noun + noun)",
+        "confidence": "medium",
+        "rationale": "Literally 'frozen dictionary': 凍結 ('freezing', the word Japanese documentation uses for frozen objects) plus the pack's dict word 辞書, run together as the pack runs バイト配列 and 静的メソッド. The pack's frozenset word フロゼンスイート is a garbled katakana transliteration that is not built on the pack's set word セット and has no usable 'frozen' element, so that defect is not copied and the native element 凍結 is used. Marked medium because the two types will only read as a pair once frozenset is corrected (for example to 凍結セット)."
+      },
+      "sentinel": {
+        "value": "番兵",
+        "separated": "番兵",
+        "word_type": "noun",
+        "confidence": "high",
+        "rationale": "Literally 'sentry'. This is the term Japanese programmers and textbooks use for a sentinel value (番兵, 番兵値, and 番兵法 for the sentinel method in searching), so the guard word is the right one here. It is a short kanji noun like the pack's other type names and differs from なし (None) and オブジェクト (object)."
+      },
+      "__lazy_import__": {
+        "value": "__遅延インポート__",
+        "separated": "__遅延_インポート__",
+        "word_type": "function name (modifier noun + noun)",
+        "confidence": "high",
+        "rationale": "The pack's lazy word 遅延 joined to インポート, the word inside the pack's __インポート__, between two underscores on each side. Modifier before head is the natural Japanese order, and the two words run together as the pack runs インポートエラー and バイト配列. 遅延インポート is also the phrase Japanese writers use for a lazy import."
+      },
+      "importcycleerror": {
+        "value": "循環インポートエラー",
+        "separated": "循環_インポート_エラー",
+        "word_type": "compound noun (exception name)",
+        "confidence": "high",
+        "rationale": "Literally 'circular import error': 循環 ('circulation', a closed cycle, as in 循環参照 for a circular reference) placed before the pack's ImportError word インポートエラー. 循環インポート is the established Japanese term for a circular import, the error element エラー stays last, and the pack's whole ImportError word stays visible inside it. 循環 is neither the pack's loop word ループ nor its recursion word 再帰."
+      }
+    },
+    "kn": {
+      "lazy": {
+        "value": "ಮುಂದೂಡಿದ",
+        "separated": "ಮುಂದೂಡಿದ",
+        "word_type": "participle (past relative participle)",
+        "confidence": "medium",
+        "rationale": "ಮುಂದೂಡಿದ means 'postponed' (from ಮುಂದೂಡು, 'to put off until later'), which is the computing sense: the import waits until the name is first used. A relative participle is the normal Kannada form for a modifier before a noun, so it stands directly before ಆಮದು in the slot the pack's modifier ಅಸಮಕಾಲಿಕ fills; the pack uses the same kind of participle in ಮುರಿದಕೊಳವೆದೋಷ. Kannada has no established native term for lazy loading, so a neutral 'deferred' word was chosen over ಸೋಮಾರಿ, which describes a lazy person."
+      },
+      "frozendict": {
+        "value": "ಸ್ಥಿರನಿಘಂಟು",
+        "separated": "ಸ್ಥಿರ_ನಿಘಂಟು",
+        "word_type": "compound noun (adjective + noun)",
+        "confidence": "high",
+        "rationale": "ಸ್ಥಿರ ('fixed, steady'), the frozen element of the pack's frozenset ಸ್ಥಿರಸಂಗ್ರಹ, joined to the pack's dict word ನಿಘಂಟು and run together as in frozenset. ಸ್ಥಿರ is invariable, so no agreement change is needed. The pack also uses ಸ್ಥಿರ for 'static' in ಸ್ಥಿರವಿಧಾನ; the pairing with frozenset is kept so the two frozen types read alike."
+      },
+      "sentinel": {
+        "value": "ಚಿಹ್ನೆ",
+        "separated": "ಚಿಹ್ನೆ",
+        "word_type": "noun",
+        "confidence": "low",
+        "rationale": "ಚಿಹ್ನೆ means 'sign, mark' (ಗುರುತಿನ ಚಿಹ್ನೆ is an identifying mark): a thing whose job is to be recognised, which is what a sentinel object is. The most natural Kannada word for an identifying mark, ಗುರುತು, is already the pack's word for id, so the nearest free noun was used. Confidence is low because programmers say the English word and a reviewer may prefer ಸೂಚಕ or ಕುರುಹು."
+      },
+      "__lazy_import__": {
+        "value": "__ಮುಂದೂಡಿದಆಮದು__",
+        "separated": "__ಮುಂದೂಡಿದ_ಆಮದು__",
+        "word_type": "compound noun (participle + noun) between double underscores",
+        "confidence": "medium",
+        "rationale": "The lazy word ಮುಂದೂಡಿದ followed by ಆಮದು, the word inside the pack's __ಆಮದು__, with two underscores on each side. Modifier before noun is the natural Kannada order, and the words run together because every compound in this pack does. Confidence follows the lazy word it is built from."
+      },
+      "importcycleerror": {
+        "value": "ಆಮದುಚಕ್ರದೋಷ",
+        "separated": "ಆಮದು_ಚಕ್ರ_ದೋಷ",
+        "word_type": "compound noun (noun + noun + noun)",
+        "confidence": "medium",
+        "rationale": "ಆಮದು (import) + ಚಕ್ರ (cycle, wheel) + ದೋಷ (error), built like the pack's ಆಮದುದೋಷ with the error element last and no separator. ಚಕ್ರ is a closed circle, as in ವಿಷಚಕ್ರ (vicious circle), not a word for repetition, and it shares nothing with the pack's recursion word ಪುನರಾವರ್ತನೆ. Confidence is medium because ವರ್ತುಲ is an equally good word for the circle."
+      }
+    },
+    "ko": {
+      "lazy": {
+        "value": "지연",
+        "separated": "지연",
+        "word_type": "Sino-Korean noun used as a prefix modifier",
+        "confidence": "high",
+        "rationale": "Literally 'delay, deferral'. It is the established Korean computing term: 지연 로딩 is lazy loading, 지연 평가 is lazy evaluation, and Korean writing on Python 3.15 says 지연 임포트 for a lazy import. It is a two-syllable noun used as a prefix modifier, the same form as the pack's async word 비동기, so it reads naturally before 수입 and 에서. It means later, not slower."
+      },
+      "frozendict": {
+        "value": "불변사전",
+        "separated": "불변_사전",
+        "word_type": "compound noun",
+        "confidence": "high",
+        "rationale": "Literally 'immutable dictionary'. It joins 불변, the frozen element of the pack's frozenset word 불변집합, to the pack's dict word 사전, in the same order and run together. The frozen element is only two syllables long, which is why an automatic check may not see it; it is reused whole and unchanged."
+      },
+      "sentinel": {
+        "value": "표지",
+        "separated": "표지",
+        "word_type": "noun",
+        "confidence": "medium",
+        "rationale": "표지 (marker, sign), the word the Korean translation of the Python documentation uses for a sentinel object. The loan 센티널 also circulates, with a variant spelling 센티넬, and algorithm texts use 보초 (sentry). 표지 is also the word for a book cover, which context separates."
+      },
+      "__lazy_import__": {
+        "value": "__지연가져오기__",
+        "separated": "__지연_가져오기__",
+        "word_type": "function name (modifier noun + verbal noun)",
+        "confidence": "medium",
+        "rationale": "The pack's lazy word 지연 joined to 가져오기, the word inside the pack's __가져오기__, between two underscores on each side. Modifier before head is the natural Korean order and the words run together as in 불변집합 and 수입오류. Marked medium because the pack has two import words: the keyword is 수입 but __import__ is built on 가져오기, so the statement reads 지연 수입 while the function reads 지연가져오기."
+      },
+      "importcycleerror": {
+        "value": "순환가져오기오류",
+        "separated": "순환_가져오기_오류",
+        "word_type": "compound noun (exception name)",
+        "confidence": "medium",
+        "rationale": "Literally 'circular import error': 순환 ('circulation', a closed cycle, as in 순환 참조 for a circular reference), then 가져오기 (import), then the pack's error element 오류 in final position, run together. The pack's ImportError word 수입오류 uses 수입, which means importing goods in trade and is not what Korean programmers call a module import, so that word is not copied; 가져오기 is the pack's own sound import word, used in __가져오기__ and in 가져오기경고 (ImportWarning). That is why this word shares only 오류 with 수입오류. Marked medium for that reason."
+      }
+    },
+    "lv": {
+      "lazy": {
+        "value": "slinki",
+        "separated": "slinki",
+        "word_type": "adverb",
+        "confidence": "medium",
+        "rationale": "Adverb of 'slinks' (lazy), literally 'lazily'. Latvian software texts use the everyday word in this sense, as in 'slinkā ielāde' (lazy loading), so it is in real use; 'atliktā ielāde' (deferred loading) also occurs, and no source confirmed which one the terminology commission prefers, hence medium. The adverb form matches the pack's other modifier keyword 'asinhroni' and reads naturally before the infinitive 'importēt' and before 'no'."
+      },
+      "frozendict": {
+        "value": "iesaldētaVārdnīca",
+        "separated": "iesaldēta_Vārdnīca",
+        "word_type": "compound noun (participle + noun)",
+        "confidence": "high",
+        "rationale": "'Iesaldēta vārdnīca', frozen dictionary: the participle of the pack's 'iesaldētaKopa' joined to the pack's dict word 'vārdnīca'. 'Vārdnīca' is feminine like 'kopa', so the feminine ending -a stays. The second word takes an inner capital and there is no separator, as in the frozenset word."
+      },
+      "sentinel": {
+        "value": "marķieris",
+        "separated": "marķieris",
+        "word_type": "noun",
+        "confidence": "low",
+        "rationale": "'Marķieris' is the Latvian word for a marker, a neutral noun for a value whose only job is to be recognised. No source confirmed an established Latvian term for a sentinel value, so the literal 'sargs' (guard) was avoided. Low because 'marķieris' is also used for 'token' in Latvian computing terminology and a native reviewer may know an established term."
+      },
+      "__lazy_import__": {
+        "value": "__slinkiImportēt__",
+        "separated": "__slinki_Importēt__",
+        "word_type": "verb phrase (adverb + infinitive) between double underscores",
+        "confidence": "medium",
+        "rationale": "'Slinki importēt', to import lazily: the keyword unchanged, in front of the infinitive already inside the pack's __importēt__. Adverb before verb is the natural Latvian order. The second word takes an inner capital because that is how the pack joins its multi-word builtins ('iegūtAtribūtu', 'irInstance')."
+      },
+      "importcycleerror": {
+        "value": "ImportēšanasCiklaKļūda",
+        "separated": "Importēšanas_Cikla_Kļūda",
+        "word_type": "compound noun (genitive chain + noun)",
+        "confidence": "medium",
+        "rationale": "'Importēšanas cikla kļūda', error of the import cycle: the pack's 'Importēšanas' first and 'Kļūda' last with each word capitalised, exactly as in 'ImportēšanasKļūda', and the genitive 'Cikla' between them. 'Cikls' is the graph-theory word for a closed path, which is the sense needed. Medium because Latvian programmers also call a for or while loop 'cikls', although the pack's own loop keywords are 'katram' and 'kamēr'."
+      }
+    },
+    "mk": {
+      "lazy": {
+        "value": "одложен",
+        "separated": "одложен",
+        "word_type": "verbal adjective (masculine indefinite)",
+        "confidence": "medium",
+        "rationale": "Verbal adjective of 'одложи' (to postpone): 'deferred', which is the computing sense of lazy and carries no judgment and no sense of slowness. No source confirmed a settled Macedonian term for lazy evaluation, so the neutral 'deferred' word is preferred over the everyday 'мрзлив'. It is the masculine indefinite adjective, the same form as the pack's modifier keywords 'асинхрон', 'глобален' and 'нелокален', and it agrees with the masculine noun 'увоз' inside __lazy_import__."
+      },
+      "frozendict": {
+        "value": "замрзнатречник",
+        "separated": "замрзнат_речник",
+        "word_type": "compound noun (participle + noun)",
+        "confidence": "medium",
+        "rationale": "'Замрзнат' (frozen, masculine to agree with the masculine noun 'речник') plus the pack's dict word, run together as the pack's frozenset is. The pack's frozenset 'замрзнатомноже' is not built on the full set word 'множество' (it cuts it to 'множе'), so only its sound 'frozen' element 'замрзнат-' was reused, with the ending changed from neuter to masculine. The truncation was not copied."
+      },
+      "sentinel": {
+        "value": "маркер",
+        "separated": "маркер",
+        "word_type": "noun",
+        "confidence": "low",
+        "rationale": "'Маркер' is the Macedonian loanword for a marker, long naturalised and used by programmers for a value that marks something, as in an end marker. No source showed an established Macedonian term for a sentinel value, so a short 'marker' noun is used; it does not mean 'nothing' and it is not a guard word. Marked low because the choice between this loan and a native word needs a native programmer."
+      },
+      "__lazy_import__": {
+        "value": "__одложенувоз__",
+        "separated": "__одложен_увоз__",
+        "word_type": "dunder function name (adjective + noun)",
+        "confidence": "medium",
+        "rationale": "The lazy word 'одложен' joined to 'увоз', the noun inside the pack's '__увоз__', giving 'deferred import' with the adjective before the noun, the natural Macedonian order. The masculine adjective agrees with the masculine 'увоз', and the two words are run together as the words in the pack's frozenset and importerror are. Medium because it depends on the lazy word."
+      },
+      "importcycleerror": {
+        "value": "грешканакруженувоз",
+        "separated": "грешка_на_кружен_увоз",
+        "word_type": "compound noun (noun + preposition + adjective + noun)",
+        "confidence": "medium",
+        "rationale": "Literally 'error of circular import': the pack's 'грешканаувоз' with the adjective 'кружен' (circular, masculine to agree with 'увоз') placed before the import noun. 'Кружен' is the closed-circle word, as in 'кружна зависност' (circular dependency), not a word for repetition or for a for or while loop. Lowercase and run together like the pack's other 'грешкана...' names."
+      }
+    },
+    "ml": {
+      "lazy": {
+        "value": "മാറ്റിവച്ച",
+        "separated": "മാറ്റിവച്ച",
+        "word_type": "participle (past relative participle)",
+        "confidence": "medium",
+        "rationale": "മാറ്റിവച്ച means 'postponed, put off until later' (പരീക്ഷ മാറ്റിവച്ചു, the exam was postponed), which is the computing sense: the import waits until the name is first used. A relative participle is the normal Malayalam form for a modifier before a noun, the same kind of word the pack uses in മരവിച്ചഗണം, and it stands directly before ഇറക്കുമതി. Malayalam has no established native term for lazy loading, so a neutral 'deferred' word was chosen over അലസ. The spelling മാറ്റിവെച്ച is also common, so a reviewer should confirm which one ships."
+      },
+      "frozendict": {
+        "value": "മരവിച്ചനിഘണ്ടു",
+        "separated": "മരവിച്ച_നിഘണ്ടു",
+        "word_type": "compound noun (participle + noun)",
+        "confidence": "high",
+        "rationale": "മരവിച്ച ('frozen'), the frozen element of the pack's frozenset മരവിച്ചഗണം, joined to the pack's dict word നിഘണ്ടു and run together as in frozenset. A Malayalam participle does not change form for the noun it modifies, so no agreement change is needed."
+      },
+      "sentinel": {
+        "value": "അടയാളം",
+        "separated": "അടയാളം",
+        "word_type": "noun",
+        "confidence": "medium",
+        "rationale": "അടയാളം means 'identifying mark, sign' (തിരിച്ചറിയൽ അടയാളം is an identification mark): a thing whose job is to be recognised, which is what a sentinel object is. Malayalam programmers usually say the English word and there is no established native term, so the everyday noun for a mark was chosen and a guard word was avoided. It is different from the pack's None (ഒന്നുമില്ല), object (വസ്തു) and id (തിരിച്ചറിയൽ)."
+      },
+      "__lazy_import__": {
+        "value": "__മാറ്റിവച്ചഇറക്കുമതി__",
+        "separated": "__മാറ്റിവച്ച_ഇറക്കുമതി__",
+        "word_type": "compound noun (participle + noun) between double underscores",
+        "confidence": "medium",
+        "rationale": "The lazy word മാറ്റിവച്ച followed by ഇറക്കുമതി, the word inside the pack's __ഇറക്കുമതി__, with two underscores on each side. Modifier before noun is the natural Malayalam order, and the words run together as in the pack's frozenset and its അസമന്വിത compounds. Confidence follows the lazy word it is built from."
+      },
+      "importcycleerror": {
+        "value": "ഇറക്കുമതിവലയപിശക്",
+        "separated": "ഇറക്കുമതി_വലയ_പിശക്",
+        "word_type": "compound noun (noun + noun + noun)",
+        "confidence": "medium",
+        "rationale": "ഇറക്കുമതി (import) + വലയ (from വലയം, 'ring, closed loop') + പിശക് (error), built like the pack's ഇറക്കുമതിപിശക് with the error element last and no separator. വലയം is the word in ദൂഷിതവലയം (vicious circle), so it names a chain that closes on itself, not repetition. Its final ം drops inside the compound, as in the pack's ആവർത്തനപിശക് and മൂല്യപിശക്."
+      }
+    },
+    "mn": {
+      "lazy": {
+        "value": "хойшлуулж",
+        "separated": "хойшлуулж",
+        "word_type": "converb (adverbial verb form)",
+        "confidence": "low",
+        "rationale": "Converb of 'хойшлуулах' (to postpone), so 'хойшлуулж оруулах' reads 'to import deferred'. No source confirmed a settled Mongolian term for lazy evaluation, so a neutral 'deferred' word is used instead of 'залхуу' (idle), and it does not mean slow. A converb is how Mongolian modifies a following verb, and it still attaches to 'оруулах' when 'аас' and a module name stand between them. Marked low for native review of both the word and the form."
+      },
+      "frozendict": {
+        "value": "хөлдсөнтоль",
+        "separated": "хөлдсөн_толь",
+        "word_type": "compound noun (participle + noun)",
+        "confidence": "high",
+        "rationale": "The pack's 'frozen' element 'хөлдсөн' from 'хөлдсөнолонлог' plus the pack's dict word 'толь', modifier first and run together exactly as in the frozenset word. Mongolian has no gender agreement, so neither part changes."
+      },
+      "sentinel": {
+        "value": "дохио",
+        "separated": "дохио",
+        "word_type": "noun",
+        "confidence": "low",
+        "rationale": "'Дохио' means a signal or sign, so the type reads as a signal value: a value whose only job is to be recognized. It is not a word for 'nothing' or 'empty' ('Хоосон' is the pack's None) and it is not a guard word. Marked low because no source confirmed any established Mongolian term; programmers normally say the English word."
+      },
+      "__lazy_import__": {
+        "value": "__хойшлуулжимпортлох__",
+        "separated": "__хойшлуулж_импортлох__",
+        "word_type": "dunder function name (converb + verb)",
+        "confidence": "low",
+        "rationale": "The lazy word 'хойшлуулж' before 'импортлох', the verb inside the pack's '__импортлох__', run together as the pack's compounds are: 'to import deferred'. The pack's __import__ uses the loan verb 'импортлох' while its import keyword is 'оруулах'; this name keeps the word inside __import__ so the two functions stay a pair. Low because it inherits the doubt on the lazy word."
+      },
+      "importcycleerror": {
+        "value": "тойрогоруулахалдаа",
+        "separated": "тойрог_оруулах_алдаа",
+        "word_type": "compound noun (noun modifier + verbal noun + noun)",
+        "confidence": "low",
+        "rationale": "Literally 'circular import error': 'тойрог' (circle) placed as a modifier before the pack's 'оруулахалдаа', modifier first as Mongolian requires, lowercase and run together. 'Тойрог' is the closed-circle word, as in 'чөтгөрийн тойрог' (vicious circle), and is different from 'давталт', the pack's word for a for loop. Medium because the pattern is fixed but 'тойрог оруулах' for a circular import is a coinage. The bare noun before the verb can also read as its object; the genitive form оруулахтойргийналдаа is the alternative for a native reader to weigh."
+      }
+    },
+    "ms": {
+      "lazy": {
+        "value": "tangguh",
+        "separated": "tangguh",
+        "word_type": "verb root (bare form, used as a modifier)",
+        "confidence": "medium",
+        "rationale": "Tangguh is the Malay root for putting something off (menangguhkan, 'to postpone'; cukai tertangguh, 'deferred tax'; bayaran tangguh, 'deferred payment'), so it means deferred with no judgment and no sense of slowness. As one bare word it reads directly before the pack's mengimpor and dari ('tangguh mengimpor json': defer importing json), like the pack's other one-word modifier asinkron. Malay has no term for lazy loading in everyday programmer use; the literal 'malas' appears in translated glossaries ('penilaian malas') but reads as a character flaw, so the neutral word is chosen at medium."
+      },
+      "frozendict": {
+        "value": "daftarsiribeku",
+        "separated": "daftarsiri_beku",
+        "word_type": "compound noun (noun + adjective)",
+        "confidence": "low",
+        "rationale": "Daftarsiri is the pack's dict word and beku is the Malay adjective 'frozen', the root of the pack's frozenset 'setyangdibekukan' ('set that is frozen'), placed after the noun and run together as that word is. The pack's frozenset is a relative clause built on the loan 'set' and not on the pack's set word 'himpunan_tidak_terurut', so the clause was reduced to its root beku and not copied whole. It is low because the anchor daftarsiri is itself opaque: the Malay word for a dictionary is kamus, and a reader will not predict this name until the dict word is reviewed."
+      },
+      "sentinel": {
+        "value": "penanda",
+        "separated": "penanda",
+        "word_type": "noun (instrument noun from tanda)",
+        "confidence": "medium",
+        "rationale": "Penanda is the Malay noun 'marker' (penanda buku, 'bookmark'; penanda aras, 'benchmark'), formed from tanda ('sign'), and it names a value that exists only to be recognised. Malay computing glossaries keep the loan 'sentinel' or use pengawal ('guard'), neither of which is in general programmer use, so the transparent native noun is used. It differs from the pack's tidakada (None) and objek (object) and from every other pack word."
+      },
+      "__lazy_import__": {
+        "value": "__tangguhimpor__",
+        "separated": "__tangguh_impor__",
+        "word_type": "function name (verb root + noun)",
+        "confidence": "medium",
+        "rationale": "Two underscores, the pack's lazy word tangguh, then impor, the word inside the pack's __impor__, run together as the pack runs kesalahanimpor and its frozenset. Tangguh is a verb root, so verb before object ('tangguh impor': defer the import) is natural Malay order and mirrors the statement 'tangguh mengimpor'. Confidence follows the lazy word."
+      },
+      "importcycleerror": {
+        "value": "kesalahanimpormembulat",
+        "separated": "kesalahan_impor_membulat",
+        "word_type": "compound noun (error + import + circular)",
+        "confidence": "medium",
+        "rationale": "Kesalahan impor is the pack's ImportError word, and membulat ('circular', from bulat, 'round') is the word Malay computing terminology uses for circular structures (baris gilir membulat, 'circular queue'; senarai berpaut membulat, 'circular linked list'). The modifier follows the noun, so the name extends kesalahanimpor in lower case and run together; the pack's modulenotfounderror ('kesilapanPengimportanModul') uses another error word and casing and was not followed. Membulat means a closed circle, not repetition; it is medium because 'circular import' itself is usually said in English."
+      }
+    },
+    "my": {
+      "lazy": {
+        "value": "လိုအပ်မှ",
+        "separated": "လိုအပ်မှ",
+        "word_type": "adverbial phrase (verb + particle) used as a modifier",
+        "confidence": "low",
+        "rationale": "Literally 'only when needed' (လိုအပ် 'be necessary' plus မှ 'only when'). Burmese has no established computing term for lazy evaluation or lazy loading, so a neutral on-demand expression was chosen over ပျင်း, the everyday word for lazy, which describes a person. An adverbial before the verb is how Burmese modifies a command, so before the pack's import word it reads 'import only when needed', and it is a short clause-like modifier of the same kind as the pack's async word အချိန်မတူ. Marked low: it is a coinage, it ends in မှ, which is also the pack's from word, and a native reviewer should confirm it."
+      },
+      "frozendict": {
+        "value": "အေးခဲအဘိဓာန်",
+        "separated": "အေးခဲ_အဘိဓာန်",
+        "word_type": "compound noun (modifier + noun)",
+        "confidence": "high",
+        "rationale": "Literally 'frozen dictionary': အေးခဲ, the frozen element of the pack's frozenset word အေးခဲအစု, joined to the pack's dict word အဘိဓာန်, in the same order and run together. Nothing new is chosen here; the word follows the pack's frozenset exactly, including its 'frozen solid' image for immutability."
+      },
+      "sentinel": {
+        "value": "အမှတ်အသား",
+        "separated": "အမှတ်အသား",
+        "word_type": "noun",
+        "confidence": "low",
+        "rationale": "Literally 'mark, sign, marker'. Burmese has no established term for a sentinel value, so a plain noun meaning 'marker' was chosen, which is what the object is: a value whose only job is to be recognised. It differs from the pack's None word ဘာမှမရှိ and its object word အရာဝတ္ထု, and a guard word was avoided because there is no evidence that Burmese programmers use one for this. Marked low pending native review."
+      },
+      "__lazy_import__": {
+        "value": "__လိုအပ်မှတင်သွင်း__",
+        "separated": "__လိုအပ်မှ_တင်သွင်း__",
+        "word_type": "function name (adverbial + verb)",
+        "confidence": "low",
+        "rationale": "The lazy word လိုအပ်မှ joined to တင်သွင်း, the word inside the pack's __တင်သွင်း__, between two underscores on each side. Modifier before verb is the natural Burmese order ('import only when needed'), and the words run together because no word in this pack has an inner underscore. The pack's import keyword is သွင်းယူ while its __import__ is built on တင်သွင်း, so the statement and the function show two different import words. Marked low because the lazy word itself is low."
+      },
+      "importcycleerror": {
+        "value": "သွင်းယူစက်ဝန်းအမှား",
+        "separated": "သွင်းယူ_စက်ဝန်း_အမှား",
+        "word_type": "compound noun (exception name)",
+        "confidence": "medium",
+        "rationale": "Literally 'import cycle error': the pack's import word သွင်းယူ, then စက်ဝန်း ('circle, cycle', a closed round, as in ဘဝစက်ဝန်း 'life cycle'), then the pack's error element အမှား in final position, run together like the pack's သွင်းယူအမှား and မော်ဂျူးမတွေ့အမှား. It keeps the same import word and the same error element as the pack's ImportError, with one new element between them. စက်ဝန်း is not the pack's repetition word ထပ်ခါ and not the element of its RecursionError word ပြန်လှည့်အမှား. Marked medium because there is no established Burmese term for a circular import to confirm the choice of စက်ဝန်း."
+      }
+    },
+    "ne": {
+      "lazy": {
+        "value": "स्थगित",
+        "separated": "स्थगित",
+        "word_type": "adjective (invariable)",
+        "confidence": "medium",
+        "rationale": "स्थगित means 'postponed, put off until later' (स्थगित गर्नु; the accounting word for deferral is स्थगन), which is the computing sense: the import waits until the name is first used. It is an invariable tatsam adjective of standard written Nepali, the same form as the pack's modifier असमकालिक, and it reads naturally before आयातगर्नु because आयात is the noun object of गर्नु. No native term for lazy loading is established, so a neutral 'deferred' word was chosen over अल्छी, which describes a lazy person."
+      },
+      "frozendict": {
+        "value": "अपरिवर्तनीयशब्दकोश",
+        "separated": "अपरिवर्तनीय_शब्दकोश",
+        "word_type": "compound noun (adjective + noun)",
+        "confidence": "high",
+        "rationale": "अपरिवर्तनीय ('unchangeable'), the frozen element of the pack's frozenset अपरिवर्तनीयसमूह, joined to the pack's dict word शब्दकोश. The modifier comes first and the head noun last, and the words run together with no separator, as the style guide asks and as frozenset does. The adjective is invariable, so no agreement change is needed."
+      },
+      "sentinel": {
+        "value": "चिनो",
+        "separated": "चिनो",
+        "word_type": "noun",
+        "confidence": "medium",
+        "rationale": "चिनो is the Nepali noun for a mark or token by which something is recognised (चिनो लगाउनु, to mark), from चिन्नु, 'to recognise'. That is what a sentinel object is: a value whose only job is to be recognised. No native computing term is established, and a transparent Nepali word is preferred to a transliteration. It is different from the pack's None (केहीछैन), object (वस्तु) and id (पहिचान)."
+      },
+      "__lazy_import__": {
+        "value": "__स्थगितआयात__",
+        "separated": "__स्थगित_आयात__",
+        "word_type": "compound noun (adjective + noun) between double underscores",
+        "confidence": "medium",
+        "rationale": "The lazy word स्थगित followed by आयात, the word inside the pack's __आयात__, with two underscores on each side. Modifier before head is the Nepali compound order, and the two words run together with no separator as the style guide asks; the separated form keeps the boundary. Confidence follows the lazy word it is built from."
+      },
+      "importcycleerror": {
+        "value": "आयातचक्रत्रुटि",
+        "separated": "आयात_चक्र_त्रुटि",
+        "word_type": "compound noun (noun + noun + noun)",
+        "confidence": "high",
+        "rationale": "आयात (import) + चक्र (cycle, wheel) + त्रुटि (error), head-final and run together like the pack's आयातत्रुटि. चक्र is the Nepali word for a closed circle, as in दुष्चक्र (vicious circle), not a word for repetition. It is different from the pack's recursion word प्रत्यावर्तन and its iteration word पुनरावृत्ति."
+      }
+    },
+    "nl": {
+      "lazy": {
+        "value": "lui",
+        "separated": "lui",
+        "word_type": "adjective (uninflected, also adverb)",
+        "confidence": "medium",
+        "rationale": "Lui is the everyday adjective 'lazy' and the established Dutch computing word in 'luie evaluatie' (lazy evaluation), where it means done only when needed. In the uninflected form it also works as an adverb, so 'lui importeren' reads as 'import lazily'; this matches the uninflected form of the pack's asynchroon and stands naturally before importeren and van. It does not mean slow."
+      },
+      "frozendict": {
+        "value": "onveranderlijk_woordenboek",
+        "separated": "onveranderlijk_woordenboek",
+        "word_type": "noun phrase (adjective + noun)",
+        "confidence": "medium",
+        "rationale": "The pack's frozenset is onveranderlijke_mengset, which is not built on the pack's set word (onvolgde_collectie), but its 'frozen' element is clear: the adjective onveranderlijk ('immutable'), an underscore, then the noun. This form reuses that adjective before the pack's dict word. Woordenboek is a het-word, so in the bare indefinite form the adjective takes no -e, where the frozenset word has -e before a de-word."
+      },
+      "sentinel": {
+        "value": "markering",
+        "separated": "markering",
+        "word_type": "noun (de-word)",
+        "confidence": "low",
+        "rationale": "Markering is a Dutch noun for a mark or marker, as in 'eindmarkering' (end marker), which is the sense of a value whose only job is to be recognised. Dutch has no settled native term for a sentinel value: developers mostly say 'sentinel' or 'sentinelwaarde'. It is low for that reason and because markering can also be read as highlighting or as the act of marking."
+      },
+      "__lazy_import__": {
+        "value": "__lui_importeer__",
+        "separated": "__lui_importeer__",
+        "word_type": "function name (adverb + verb stem)",
+        "confidence": "medium",
+        "rationale": "Two underscores, the pack's lazy word lui, then importeer, the word inside the pack's __importeer__, in modifier-first order as in the statement 'lui importeren'. The two words are joined by an underscore, which is how the pack joins most multi-word names and what the style guide asks for. Confidence follows the lazy word."
+      },
+      "importcycleerror": {
+        "value": "ImportCyclusFout",
+        "separated": "Import_Cyclus_Fout",
+        "word_type": "compound noun",
+        "confidence": "medium",
+        "rationale": "The pack's importerror is ImportFout, written with an inner capital, so this form keeps Import first and Fout last with the same capital habit and puts Cyclus between them. Cyclus is the noun behind 'cyclische afhankelijkheid' (circular dependency) and names a path that closes on itself; it is not a word for a for or while loop. It is medium because cyclus can also mean a repeating period, and because the sibling modulenietgevondenfout is all lowercase, so the pack's capital habit is not uniform."
+      }
+    },
+    "no": {
+      "lazy": {
+        "value": "utsatt",
+        "separated": "utsatt",
+        "word_type": "participle",
+        "confidence": "low",
+        "rationale": "utsatt (postponed, deferred), attested in utsatt evaluering in Norwegian course material beside lat evaluering. The everyday word lat was not used because lat is also the usual name for a latitude in code, and a pack word spelled like a common variable name gets rewritten in programs that use it. utsatt can also mean exposed; before importere the postponed sense is the natural reading."
+      },
+      "frozendict": {
+        "value": "frystordningsset",
+        "separated": "fryst_ordningsset",
+        "word_type": "compound noun (participle + noun)",
+        "confidence": "low",
+        "rationale": "The pack's frozenset word 'frozensatt' keeps the English word 'frozen' and is not built on the pack's set word 'sett', so its 'frozen' element was not reused. This form joins fryst, the Norwegian participle for something deliberately frozen in place (as in 'fryste priser'), to the pack's dict word ordningsset, as one token like the frozenset word. Fryst has the same form in every gender, which avoids guessing the gender of ordningsset; it is low because that dict word is itself not a recognised Norwegian word for a dictionary."
+      },
+      "sentinel": {
+        "value": "vaktpost",
+        "separated": "vaktpost",
+        "word_type": "noun",
+        "confidence": "low",
+        "rationale": "vaktpost (sentry), the guard word for a sentinel value, parallel to the attested Swedish vaktpost. markør was not used because it is the standard Norwegian word for the screen cursor. No Norwegian source confirms a settled term."
+      },
+      "__lazy_import__": {
+        "value": "__utsattimporter__",
+        "separated": "__utsatt_importer__",
+        "word_type": "function name",
+        "confidence": "low",
+        "rationale": "The pack's lazy word utsatt joined to importer, the word inside the pack's __import__, modifier first and run together as the pack's compounds are. Inherits the doubt on the lazy word."
+      },
+      "importcycleerror": {
+        "value": "importsirkelfeil",
+        "separated": "import_sirkel_feil",
+        "word_type": "compound noun",
+        "confidence": "medium",
+        "rationale": "The pack's importfeil with sirkel ('circle') inserted: import + sirkel + feil, lowercase and run together with no linking letter, as importfeil is. Sirkel is the closed-circle word of 'ond sirkel' (vicious circle), 'sirkulær import' and 'sirkelreferanse', so it cannot be read as a bicycle or as one round of a repeating process. The pack's modulikkefunnet drops the feil element; this form keeps it, following importfeil."
+      }
+    },
+    "pl": {
+      "lazy": {
+        "value": "leniwie",
+        "separated": "leniwie",
+        "word_type": "adverb",
+        "confidence": "medium",
+        "rationale": "Literally 'lazily'. Polish computing uses the everyday word as the established neutral term ('leniwe wartościowanie' for lazy evaluation, 'leniwe ładowanie', 'leniwa inicjalizacja'); 'odroczony' (deferred) is understood but is not the term. The adverb is used because the pack's import word is the verb 'importować', and 'leniwie importować json' and 'leniwie z decimal importować Decimal' are grammatical. Medium only because the pack's async word is the adjective 'asynchroniczny' and the matching adjective 'leniwy' cannot modify a verb."
+      },
+      "frozendict": {
+        "value": "zamrożonySłownik",
+        "separated": "zamrożony_Słownik",
+        "word_type": "compound noun (participle + noun)",
+        "confidence": "high",
+        "rationale": "'Zamrożony słownik', frozen dictionary: the participle of the pack's 'zamrożonyZbiór' joined to the pack's dict word 'słownik'. 'Słownik' is masculine like 'zbiór', so the ending is unchanged. The second word takes an inner capital and there is no separator, as in the frozenset word."
+      },
+      "sentinel": {
+        "value": "wartownik",
+        "separated": "wartownik",
+        "word_type": "noun",
+        "confidence": "high",
+        "rationale": "'Wartownik' (sentry) is the established Polish computing term for a sentinel, as in 'wyszukiwanie liniowe z wartownikiem' and 'lista z wartownikiem', taught in standard algorithm courses. The guard word is therefore the programmers' own term and not a literal translation. It is one common noun and no other term in the pack uses it."
+      },
+      "__lazy_import__": {
+        "value": "__leniwieimportuj__",
+        "separated": "__leniwie_importuj__",
+        "word_type": "verb phrase (adverb + imperative) between double underscores",
+        "confidence": "medium",
+        "rationale": "'Leniwie importuj', import lazily: the keyword unchanged, in front of the imperative already inside the pack's __importuj__. Adverb before verb is the natural Polish order. The pack mixes inner capitals, underscores and run-together words for its builtin functions (for example 'ma_atrybut' and 'jestinstancja'), so the style guide's underscore rule decides the join."
+      },
+      "importcycleerror": {
+        "value": "błądimportucyklicznego",
+        "separated": "błąd_importu_cyklicznego",
+        "word_type": "compound noun (noun + genitive phrase)",
+        "confidence": "high",
+        "rationale": "'Błąd importu cyklicznego', error of a cyclic import. It begins with the pack's whole importerror word 'błądimportu' and adds the adjective after the noun, the normal Polish position for a classifying adjective ('import cykliczny', 'zależność cykliczna', 'odwołanie cykliczne'). 'Cykliczny' is the established word for circular dependencies and is not the pack's loop word 'pętla'; the name is lowercase and run together like its sibling."
+      }
+    },
+    "pt": {
+      "lazy": {
+        "value": "adiado",
+        "separated": "adiado",
+        "word_type": "past participle used as adjective (masculine singular)",
+        "confidence": "medium",
+        "rationale": "Literally 'postponed, deferred', the participle of adiar, as in 'execução adiada' (deferred execution). It is neutral, says the import happens later and not more slowly, and is masculine singular like the pack's async word assíncrono, so it reads naturally before importar and de. Marked medium because 'preguiçoso' (as in 'avaliação preguiçosa') and 'tardio' (as in 'carregamento tardio') are also in use and a native reviewer may prefer one of them."
+      },
+      "frozendict": {
+        "value": "dicionáriocongelado",
+        "separated": "dicionário_congelado",
+        "word_type": "compound noun (noun + participle)",
+        "confidence": "high",
+        "rationale": "Literally 'frozen dictionary'. It joins the pack's dict word dicionário to congelado, the frozen element of the pack's frozenset word conjuntocongelado, in the same noun then participle order and run together in lowercase. Dicionário is masculine singular like conjunto, so congelado keeps its form."
+      },
+      "sentinel": {
+        "value": "sentinela",
+        "separated": "sentinela",
+        "word_type": "noun",
+        "confidence": "high",
+        "rationale": "Sentinela is the Portuguese noun for a sentinel, and 'valor sentinela' is the established Portuguese computing term for a special marker value. It is one lowercase noun like the pack's other type names and is different from nada (None) and objeto (object)."
+      },
+      "__lazy_import__": {
+        "value": "__importaradiado__",
+        "separated": "__importar_adiado__",
+        "word_type": "function name (infinitive verb + participle)",
+        "confidence": "medium",
+        "rationale": "Literally 'import deferred'. It joins importar, the word inside the pack's __importar__, with the pack's lazy word adiado, head word first because Portuguese places a modifier after what it modifies, and run together as in the pack's frozenset word conjuntocongelado. Marked medium because the order differs from the statement 'adiado importar', where Python fixes the order, and because the name follows the lazy word."
+      },
+      "importcycleerror": {
+        "value": "errodeimportaçãocircular",
+        "separated": "erro_de_importação_circular",
+        "word_type": "compound noun (noun + preposition + noun + adjective)",
+        "confidence": "high",
+        "rationale": "Literally 'circular import error'. It is the pack's importerror word errodeimportação with circular added, the adjective of the established term 'importação circular', which names a closed circle of dependencies. The error element comes first with 'de', and the words run together in lowercase, as in errodeimportação and errodemódulonãoencontrado."
+      }
+    },
+    "ro": {
+      "lazy": {
+        "value": "amânat",
+        "separated": "amânat",
+        "word_type": "past participle used as adjective and adverb (masculine singular)",
+        "confidence": "medium",
+        "rationale": "Literally 'postponed, deferred', the participle of a amâna, as in 'evaluare amânată'. Romanian uses the masculine singular form of an adjective as an adverb, so amânat stands before the verb importă and before din in the same form as the pack's async word asincron. It is neutral and means later, not slower. Marked medium because 'leneș' (as in 'evaluare leneșă') is the more common classroom term and a native reviewer may prefer it."
+      },
+      "frozendict": {
+        "value": "dicționar_fix",
+        "separated": "dicționar_fix",
+        "word_type": "compound noun (noun + adjective)",
+        "confidence": "high",
+        "rationale": "Literally 'fixed dictionary'. The pack's frozenset word mulțime_fixă expresses 'frozen' with the adjective fix, so the same element is joined with an underscore after the pack's dict word dicționar. Dicționar is a neuter noun, which takes the masculine form in the singular, so the feminine fixă becomes fix."
+      },
+      "sentinel": {
+        "value": "santinelă",
+        "separated": "santinelă",
+        "word_type": "noun",
+        "confidence": "high",
+        "rationale": "Santinelă is the Romanian noun for a sentinel and the term Romanian algorithm teaching uses for a special marker value, as in 'valoare santinelă' and 'căutare cu santinelă'. It is one lowercase noun like the pack's other type names and is different from nimic (None) and obiect (object)."
+      },
+      "__lazy_import__": {
+        "value": "__importă_amânat__",
+        "separated": "__importă_amânat__",
+        "word_type": "function name (verb + adverb)",
+        "confidence": "medium",
+        "rationale": "Literally 'import deferred'. It joins importă, the word inside the pack's __importă__, with the pack's lazy word amânat used as an adverb, verb first as is natural in Romanian, with an underscore between the words as the pack joins all its compounds. Marked medium because the order differs from the statement 'amânat importă', where Python fixes the order, and because the name follows the lazy word."
+      },
+      "importcycleerror": {
+        "value": "eroare_import_circular",
+        "separated": "eroare_import_circular",
+        "word_type": "compound noun (noun + noun + adjective)",
+        "confidence": "high",
+        "rationale": "Literally 'circular import error'. It is the pack's importerror word eroare_import with circular added, the adjective of the established term 'import circular', which names a closed circle of dependencies. Import is a neuter noun, so circular stays in its masculine singular form, and the words are joined with underscores in lowercase as in eroare_import and eroare_modul_negăsit."
+      }
+    },
+    "ru": {
+      "lazy": {
+        "value": "ленивый",
+        "separated": "ленивый",
+        "word_type": "adjective (masculine nominative)",
+        "confidence": "high",
+        "rationale": "'Ленивый' is the established Russian computing term, as in 'ленивые вычисления' (lazy evaluation), 'ленивая загрузка' and 'ленивый импорт'; in that use it is neutral and means computed on demand, not slow. It is a masculine nominative adjective, the same form as the pack's 'асинхронный', and it agrees with the masculine noun 'импорт' that follows it."
+      },
+      "frozendict": {
+        "value": "замороженныйсловарь",
+        "separated": "замороженный_словарь",
+        "word_type": "compound noun (participle + noun)",
+        "confidence": "medium",
+        "rationale": "Literally 'frozen dictionary': the participle 'замороженный' (masculine, agreeing with 'словарь') plus the pack's dict word, run together in lowercase like the pack's 'статическийметод' and 'целоечисло'. The pack's frozenset 'фрозенсет' is a transliteration of the English name and is not built on the set word 'множество', so no 'frozen' element could be taken from it; 'замороженный' is the usual Russian rendering, as in 'замороженное множество'. Medium because the two types will not look like a pair until frozenset is corrected."
+      },
+      "sentinel": {
+        "value": "страж",
+        "separated": "страж",
+        "word_type": "noun",
+        "confidence": "medium",
+        "rationale": "'Страж' (guard) is the noun Russian programmers use for a sentinel: the standard term for a sentinel value is 'сторожевое значение', and algorithm texts speak of replacing an element with a 'страж'. So the guard word is the established computing term here; it is short and it does not mean 'nothing' ('ничто' is the pack's None). Medium because the full term is two words and the one-word form is its less formal variant."
+      },
+      "__lazy_import__": {
+        "value": "__ленивыйимпорт__",
+        "separated": "__ленивый_импорт__",
+        "word_type": "dunder function name (adjective + noun)",
+        "confidence": "high",
+        "rationale": "'Ленивый импорт' (lazy import): the keyword adjective unchanged before the masculine noun inside the pack's '__импорт__'. The two words are run together like most compounds among this pack's builtins ('фрозенсет', 'статическийметод'); the underscore in the pack's 'импорт_ошибка' is an outlier and was not followed."
+      },
+      "importcycleerror": {
+        "value": "ошибкациклическогоимпорта",
+        "separated": "ошибка_циклического_импорта",
+        "word_type": "compound noun (noun + adjective and noun in the genitive)",
+        "confidence": "medium",
+        "rationale": "Literally 'error of circular import', using 'циклический импорт', the established Russian term for a circular import, in the genitive after 'ошибка'. The pack's own importerror 'импорт_ошибка' is off pattern (English word order with an underscore), so this follows the pattern of the rest of the pack's exceptions: 'ошибка' plus a genitive, lowercase and run together ('ошибкаключа', 'ошибкамодуляненайдена'). 'Циклический' names a closed circle of dependencies, not a for or while loop."
+      }
+    },
+    "si": {
+      "lazy": {
+        "value": "විලම්බිත",
+        "separated": "විලම්බිත",
+        "word_type": "adjective",
+        "confidence": "medium",
+        "rationale": "විලම්බිත means 'deferred' (විලම්බිත බදු is deferred tax): the import is put off until the name is first used. It is a Sanskrit-derived adjective of the same form and register as the pack's modifier අසමමුහුර්ත, and it stands directly before ආයාත. Sinhala has no established native term for lazy loading, so a neutral 'deferred' word was chosen over අලස and කම්මැලි, which describe a lazy person. The spelling needs no zero-width joiner."
+      },
+      "frozendict": {
+        "value": "නොවෙනස්ශබ්දකෝෂය",
+        "separated": "නොවෙනස්_ශබ්දකෝෂය",
+        "word_type": "compound noun (adjective + noun)",
+        "confidence": "high",
+        "rationale": "නොවෙනස් ('unchanging'), the frozen element of the pack's frozenset නොවෙනස්කුලකය, joined to the pack's dict word ශබ්දකෝෂය and run together as in frozenset. The modifier is invariable, so no agreement change is needed, and the spelling needs no zero-width joiner."
+      },
+      "sentinel": {
+        "value": "සලකුණ",
+        "separated": "සලකුණ",
+        "word_type": "noun",
+        "confidence": "medium",
+        "rationale": "සලකුණ means 'mark, sign' (සලකුණු කරනවා is 'to mark'): a thing whose job is to be recognised, which is what a sentinel object is. It is a definite singular noun like the pack's type names වස්තුව and කුලකය, and its spelling needs no zero-width joiner. Sinhala programmers usually say the English word and there is no established native term, so the everyday noun for a mark was chosen; it is different from the pack's None (කිසිවක්නැත), object (වස්තුව) and id (හැඳුනුම)."
+      },
+      "__lazy_import__": {
+        "value": "__විලම්බිතආයාත__",
+        "separated": "__විලම්බිත_ආයාත__",
+        "word_type": "compound noun (adjective + noun) between double underscores",
+        "confidence": "medium",
+        "rationale": "The lazy word විලම්බිත followed by ආයාත, the word inside the pack's __ආයාත__, with two underscores on each side. Modifier before noun is the natural Sinhala order, and the words run together because every compound in this pack does. Confidence follows the lazy word it is built from."
+      },
+      "importcycleerror": {
+        "value": "ආයාතචක්‍රදෝෂය",
+        "separated": "ආයාත_චක්‍ර_දෝෂය",
+        "word_type": "compound noun (noun + noun + noun)",
+        "confidence": "low",
+        "rationale": "ආයාත (import) + චක්‍ර (stem of චක්‍රය, 'cycle, wheel') + දෝෂය (error), built like the pack's ආයාතදෝෂය with the error element last; the modifier is the noun naming the subject, as the style guide asks. චක්‍රය is the Sinhala word for a closed circle, as in විෂම චක්‍රය (vicious circle), not a word for repetition. Confidence is low for one reason: its conventional spelling needs a zero-width joiner (U+200D), which the pack's existing words use (පන්තික්‍රමය, ක්‍රියාත්මක) but the style guide marks as pending review."
+      }
+    },
+    "sr": {
+      "lazy": {
+        "value": "лењо",
+        "separated": "лењо",
+        "word_type": "adverb",
+        "confidence": "high",
+        "rationale": "'Лењо' (lazily) is the established Serbian computing word, as in 'лењо израчунавање' (lazy evaluation) and 'лењо учитавање' (lazy loading), where it is neutral and means on demand, not slow. It is the adverb form, the same form as the pack's 'асинхроно', and reads naturally before the imperative 'увези' ('лењо увези') and before 'из'."
+      },
+      "frozendict": {
+        "value": "замрзнутРечник",
+        "separated": "замрзнут_Речник",
+        "word_type": "compound noun (participle + noun)",
+        "confidence": "high",
+        "rationale": "The pack's 'frozen' element 'замрзнут' from 'замрзнутСкуп' plus the pack's dict word, with the same inner capital. 'Речник' is masculine like 'скуп', so the participle keeps the same form."
+      },
+      "sentinel": {
+        "value": "граничник",
+        "separated": "граничник",
+        "word_type": "noun",
+        "confidence": "low",
+        "rationale": "'Граничник' (boundary marker) is the word a Serbian university programming textbook uses for the sentinel technique ('претраживање са граничником'); it names a special value placed to mark a boundary, not a soldier and not 'nothing'. Marked low: Serbian has no single settled term (the encyclopedic phrase is 'контролна вредност'), 'граничник' is also used for a delimiter, and it fits an end marker better than a 'missing' marker."
+      },
+      "__lazy_import__": {
+        "value": "__лењиУвоз__",
+        "separated": "__лењи_Увоз__",
+        "word_type": "dunder function name (adjective + noun)",
+        "confidence": "medium",
+        "rationale": "'Лењи увоз' (lazy import): the lazy word joined to 'увоз', the noun inside the pack's '__увоз__'. The keyword 'лењо' is an adverb because it stands before a verb; before the masculine noun 'увоз' Serbian grammar needs the adjective form 'лењи' of the same word, so the last letter changes. The second word takes an inner capital as in the pack's 'замрзнутСкуп'."
+      },
+      "importcycleerror": {
+        "value": "ГрешкаКружногУвоза",
+        "separated": "Грешка_Кружног_Увоза",
+        "word_type": "compound noun (noun + adjective and noun in the genitive)",
+        "confidence": "medium",
+        "rationale": "Literally 'error of circular import', built like the pack's 'ГрешкаНенађеногМодула': 'Грешка', then an adjective and the import noun in the genitive, in CapWords. 'Кружни' is the closed-circle word used in 'кружна зависност' (circular dependency) and does not mean a loop statement or repetition."
+      }
+    },
+    "su": {
+      "lazy": {
+        "value": "engke",
+        "separated": "engke",
+        "word_type": "adverb",
+        "confidence": "low",
+        "rationale": "Engke (written engké with the accent, which the pack leaves off in nyaeta and sakabeh) is the Sundanese adverb 'later, in a while', so 'engke ngimpor json' reads 'import json later' and 'engke ti json ngimpor dumps' reads the same way. It is neutral, unlike kedul ('lazy', an insult), and it does not mean slow. It is low because Sundanese has no computing term for lazy loading and a reviewer may prefer tunda, which Sundanese shares with Indonesian."
+      },
+      "frozendict": {
+        "value": "kamus_beku",
+        "separated": "kamus_beku",
+        "word_type": "compound noun (noun + adjective)",
+        "confidence": "medium",
+        "rationale": "The pack's frozenset is set_beku: the head noun, an underscore, then beku ('frozen'). The same frozen element in the same position after the pack's dict word kamus gives kamus_beku. The frozenset is built on the loan 'set' and not on the pack's set word himpunan, so only its frozen element beku and its joining were reused; that mismatch in the anchor is why this is medium."
+      },
+      "sentinel": {
+        "value": "pananda",
+        "separated": "pananda",
+        "word_type": "noun (instrument noun from tanda)",
+        "confidence": "medium",
+        "rationale": "Pananda is the Sundanese instrument noun from tanda ('sign') with the prefix pa- and the nasal, on the pattern of panyapu and pamukul: a thing that marks. It names a value whose only job is to be recognised, without the soldier sense and without meaning 'nothing'. Sundanese has no established term for a sentinel value, so this is a regular native formation at medium; it differs from the pack's teuaya (None) and objek (object)."
+      },
+      "__lazy_import__": {
+        "value": "__impor_engke__",
+        "separated": "__impor_engke__",
+        "word_type": "function name (noun + adverb)",
+        "confidence": "low",
+        "rationale": "Two underscores, impor (the word inside the pack's __impor__), an underscore, then the pack's lazy word engke. The head comes first and the modifier after it, as in the pack's set_beku and metode_statis, and the underscore is the joiner the pack's builtins use (set_beku, deret_bait); 'impor engke' reads 'import later'. It is low because it inherits the open choice of the lazy word."
+      },
+      "importcycleerror": {
+        "value": "KasalahanImporNgalingkar",
+        "separated": "Kasalahan_Impor_Ngalingkar",
+        "word_type": "compound noun (error + import + circular)",
+        "confidence": "low",
+        "rationale": "KasalahanImpor is the pack's ImportError word, with its capitalised words run together as in KasalahanModulTeuKapanggih. Ngalingkar is the Sundanese active form of lingkar ('circle'), 'to form a circle', the counterpart of the word Indonesian documentation uses for a circular import, and it follows the noun as Sundanese modifiers do. It means a closed circle, not repetition. It is low because Sundanese has no attested term for a circular import and a reviewer may prefer muter or the loan siklus."
+      }
+    },
+    "sv": {
+      "lazy": {
+        "value": "uppskjuten",
+        "separated": "uppskjuten",
+        "word_type": "participle",
+        "confidence": "low",
+        "rationale": "uppskjuten (postponed, deferred), the word Swedish technical documentation uses for deferred execution (uppskjuten körning). The everyday word lat is the one in lat beräkning (lazy evaluation), but lat is also the usual name for a latitude in code, and a pack word spelled like a common variable name gets rewritten in programs that use it. Reads naturally before importera."
+      },
+      "frozendict": {
+        "value": "frystordbok",
+        "separated": "fryst_ordbok",
+        "word_type": "compound noun (participle + noun)",
+        "confidence": "medium",
+        "rationale": "The pack's frozenset word 'frozensett' keeps the English word 'frozen' and is not built on the pack's set word 'uppsat', so its 'frozen' element was not reused. Fryst is the Swedish participle for something deliberately frozen in place (as in 'frysta priser'), has the same form for both genders, and is joined to the pack's dict word ordbok as one token, like the frozenset word. It is medium because the 'frozen' element is new to the pack and will not match frozensett until that word is corrected."
+      },
+      "sentinel": {
+        "value": "vaktpost",
+        "separated": "vaktpost",
+        "word_type": "noun (common gender)",
+        "confidence": "medium",
+        "rationale": "Vaktpost ('sentry') is the term Swedish university teaching material uses for a sentinel in data structures, for example a linked list 'med en vaktpost i början'. It is a guard word, chosen because it is the attested Swedish term and not as a literal translation. It is medium because that usage is about sentinel nodes, and many developers say 'sentinel' for a marker value."
+      },
+      "__lazy_import__": {
+        "value": "__uppskjutenimportera__",
+        "separated": "__uppskjuten_importera__",
+        "word_type": "function name",
+        "confidence": "low",
+        "rationale": "The pack's lazy word uppskjuten joined to importera, the word inside the pack's __import__, modifier first and run together as the pack's compounds are. Inherits the doubt on the lazy word."
+      },
+      "importcycleerror": {
+        "value": "importcirkelfel",
+        "separated": "import_cirkel_fel",
+        "word_type": "compound noun",
+        "confidence": "medium",
+        "rationale": "Import + cirkel + fel, lowercase and run together like the pack's import errors. Cirkel is the closed-circle word of 'ond cirkel' (vicious circle) and of 'cirkelreferens' and 'cirkulärt beroende' (circular reference, circular dependency). The error element is spelled fel, the Swedish word, as in the pack's modulenotfunnetfel, rekursionsfel and syntaxfel; the pack's importfeil uses a spelling that is not Swedish, and that defect was not copied."
+      }
+    },
+    "sw": {
+      "lazy": {
+        "value": "baadaye",
+        "separated": "baadaye",
+        "word_type": "adverb",
+        "confidence": "medium",
+        "rationale": "Baadaye is the Swahili adverb 'later, afterwards', so 'baadaye agiza json' reads 'import json later'. It carries no noun-class agreement, which the style guide requires of a keyword that stands before something it cannot see, and it is an adverb like the pack's other modifier sambamba. Swahili has no established term for lazy loading and -vivu is a character flaw, so the neutral deferral word is chosen at medium. The pack already uses baadaye inside onyolabaadaye, but not as a word of its own."
+      },
+      "frozendict": {
+        "value": "kamusiiliyoganda",
+        "separated": "kamusi_iliyoganda",
+        "word_type": "compound noun (class 9 noun + relative verb form)",
+        "confidence": "high",
+        "rationale": "The pack's frozenset is setiiliyoganda: seti followed by the relative iliyoganda ('that has frozen'), which agrees with a class 9 noun. Kamusi, the pack's dict word, is also class 9, so the same relative form follows it unchanged: kamusi iliyoganda. Head noun first, modifier after, lower case and run together as the style guide requires."
+      },
+      "sentinel": {
+        "value": "kiashiria",
+        "separated": "kiashiria",
+        "word_type": "noun (class 7, from the verb ashiria)",
+        "confidence": "medium",
+        "rationale": "Kiashiria is the class 7 noun from the verb ashiria ('to signal, to indicate'): a thing that indicates, as in viashiria vya uchumi (economic indicators). It names a value whose only job is to be recognised, and it avoids mlinzi ('guard'), which Swahili programmers do not use for this, and any word for emptiness. Swahili has no established term for a sentinel value, so this native noun is medium; it differs from hakuna (None), kitu (object) and kitambulisho (id)."
+      },
+      "__lazy_import__": {
+        "value": "__agizabaadaye__",
+        "separated": "__agiza_baadaye__",
+        "word_type": "function name (verb stem + adverb)",
+        "confidence": "medium",
+        "rationale": "Two underscores, agiza (the word inside the pack's __agiza__), then the pack's lazy word baadaye, run together as the pack runs its compounds. Swahili puts the verb first and the adverb after it, so 'agiza baadaye' ('import later') is the natural order for a name. Confidence follows the lazy word."
+      },
+      "importcycleerror": {
+        "value": "hitilafuyauagizajiwamzunguko",
+        "separated": "hitilafu_ya_uagizaji_wa_mzunguko",
+        "word_type": "compound noun (error + of + importing + of + circuit)",
+        "confidence": "medium",
+        "rationale": "The pack's ImportError is hitilafuyauagizaji ('error of importing'). Mzunguko ('a going round, a circuit', from zunguka) is joined by wa, the associative particle that agrees with uagizaji (the u- class), giving 'error of circular importing', as in uchumi wa mzunguko (circular economy). The name extends the ImportError word with the head first and the particles kept, as the style guide requires. Mzunguko is a closed circuit and not kitanzi, the word for a programming loop; it is medium because mzunguko can also mean a recurring cycle."
+      }
+    },
+    "te": {
+      "lazy": {
+        "value": "వాయిదా",
+        "separated": "వాయిదా",
+        "word_type": "noun used as a modifier",
+        "confidence": "medium",
+        "rationale": "వాయిదా means 'postponement, deferral' (వాయిదా వేయు is 'to put off until later'), which is the computing sense: the import waits until the name is first used. Telugu uses the noun directly as a modifier before another noun, so it stands before దిగుమతి in the slot the pack's modifier అసమకాలిక fills, and the pack already uses it for a deferred action inside its PendingDeprecationWarning word. Telugu has no established native term for lazy loading, so a neutral 'deferred' word was chosen over సోమరి, which describes a lazy person; one doubt is that వాయిదా can also mean an instalment."
+      },
+      "frozendict": {
+        "value": "స్థిరనిఘంటువు",
+        "separated": "స్థిర_నిఘంటువు",
+        "word_type": "compound noun (adjective + noun)",
+        "confidence": "high",
+        "rationale": "స్థిర ('fixed, steady'), the frozen element of the pack's frozenset స్థిరసమితి, joined to the pack's dict word నిఘంటువు and run together as in frozenset. స్థిర is invariable, so no agreement change is needed. The pack also uses స్థిర for 'static' in స్థిరపద్ధతి; the pairing with frozenset is kept so the two frozen types read alike."
+      },
+      "sentinel": {
+        "value": "గుర్తు",
+        "separated": "గుర్తు",
+        "word_type": "noun",
+        "confidence": "medium",
+        "rationale": "గుర్తు means 'mark, sign' (గుర్తు పెట్టు is 'to mark'): a thing whose job is to be recognised, which is what a sentinel object is. Telugu programmers usually say the English word and there is no established native term, so the everyday noun for a mark was chosen and a guard word was avoided. It is related to but distinct from the pack's id word గుర్తింపు, and different from None (ఏమీలేదు) and object (వస్తువు)."
+      },
+      "__lazy_import__": {
+        "value": "__వాయిదాదిగుమతి__",
+        "separated": "__వాయిదా_దిగుమతి__",
+        "word_type": "compound noun (noun + noun) between double underscores",
+        "confidence": "medium",
+        "rationale": "The lazy word వాయిదా followed by దిగుమతి, the word inside the pack's __దిగుమతి__, with two underscores on each side. Modifier before head is the natural Telugu order, and the words run together because every compound in this pack does. Confidence follows the lazy word it is built from."
+      },
+      "importcycleerror": {
+        "value": "దిగుమతివలయదోషం",
+        "separated": "దిగుమతి_వలయ_దోషం",
+        "word_type": "compound noun (noun + noun + noun)",
+        "confidence": "medium",
+        "rationale": "దిగుమతి (import) + వలయ (from వలయం, 'ring, closed circle') + దోషం (error), built like the pack's దిగుమతిదోషం with the error element last and no separator. వలయం is the word in విషవలయం (vicious circle), so it names a chain that closes on itself, not repetition. Its final ం drops inside the compound, as in the pack's రకదోషం."
+      }
+    },
+    "th": {
+      "lazy": {
+        "value": "เลื่อน",
+        "separated": "เลื่อน",
+        "word_type": "verb used as a modifier",
+        "confidence": "low",
+        "rationale": "Literally 'to postpone, to move to a later time' (as in เลื่อนนัด, to postpone an appointment). Thai has no settled native term for lazy evaluation or lazy loading and programmers mostly keep the English word, so a neutral verb meaning 'defer' was chosen over ขี้เกียจ, the everyday word for lazy, which judges a person. Placed before the import verb it reads as 'postpone importing', and it means later, not slower. Marked low: a native reviewer should confirm it, and because the pack's import, from and async words (ยินดี 'glad', ฝัน 'dream', อันเสียง) are wrong words, the reading was judged against นำเข้า, the correct import word inside the pack's __นำเข้า__."
+      },
+      "frozendict": {
+        "value": "พจนานุกรมแช่แข็ง",
+        "separated": "พจนานุกรม_แช่แข็ง",
+        "word_type": "compound noun (noun + modifier)",
+        "confidence": "low",
+        "rationale": "Literally 'frozen dictionary': พจนานุกรม (dictionary) followed by แช่แข็ง (frozen), noun first as Thai grammar requires, run together as the pack runs its compounds. Neither pack anchor could be reused: the pack's dict word ข้อคิดเห็น means 'opinion, comment', and the frozen part of its frozenset word ฟรอสนเซต (ฟรอสน) is a misspelt transliteration that is not a Thai word. The word is therefore built from the correct native noun and the everyday Thai word for frozen, which is also used figuratively (a frozen account), and it will not visibly match the pack's dict and frozenset words until those are corrected. Marked low for that reason."
+      },
+      "sentinel": {
+        "value": "เซนทิเนล",
+        "separated": "เซนทิเนล",
+        "word_type": "noun (loanword)",
+        "confidence": "low",
+        "rationale": "A loanword. Thai has no established native term for a sentinel value; Thai programmers and course notes use the English word, either in Latin letters or transliterated as here, and this is also the spelling used for other things named Sentinel. It is a noun like the pack's loan type name เซต and is not the pack's None word ไม่มี. Marked low because the spelling varies (เซนทิเนล, เซนติเนล) and a native reviewer may prefer a native marker word."
+      },
+      "__lazy_import__": {
+        "value": "__เลื่อนนำเข้า__",
+        "separated": "__เลื่อน_นำเข้า__",
+        "word_type": "function name (verb + verb)",
+        "confidence": "low",
+        "rationale": "The lazy word เลื่อน joined to นำเข้า, the word inside the pack's __นำเข้า__, between two underscores on each side; verb before verb ('postpone importing') is natural Thai order and matches the statement. The words run together because no word in this pack has an inner underscore. นำเข้า contains SARA AM (U+0E33), which the style guide asks to avoid where possible, but it is the pack's own import word here and has to be reused. Marked low because the lazy word itself is low."
+      },
+      "importcycleerror": {
+        "value": "ข้อผิดพลาดวงจรนำเข้า",
+        "separated": "ข้อผิดพลาด_วงจร_นำเข้า",
+        "word_type": "compound noun (exception name)",
+        "confidence": "medium",
+        "rationale": "Literally 'error, cycle, import', which in Thai head-first order means 'import cycle error': the pack's error element ข้อผิดพลาด in first position as in ข้อผิดพลาดไม่พบโมดูล and ข้อผิดพลาดไวยากรณ์, then วงจร (a closed circuit or cycle, the word in วงจรอุบาทว์ 'vicious circle'), then นำเข้า (import). The pack's ImportError word ข้อผิดพลาดในการยิม ends in ยิม ('gym'), which is not a word for import, so the import element is taken from the pack's __นำเข้า__ instead. วงจร is not the pack's for word วนรอบ. นำเข้า contains SARA AM (U+0E33), which the pack already ships in __นำเข้า__."
+      }
+    },
+    "tl": {
+      "lazy": {
+        "value": "mamaya",
+        "separated": "mamaya",
+        "word_type": "adverb",
+        "confidence": "medium",
+        "rationale": "Mamaya is the standard Filipino adverb 'later', so 'mamaya angkatin json' reads 'import json later' and 'mamaya mulasa json angkatin dumps' reads the same way. It is neutral and short like the pack's other modifier kasabay, and it means later, not slow (mabagal). Filipino has no established term for lazy loading: developers say the English word, and tamad names a character flaw, so the deferral word is chosen at medium."
+      },
+      "frozendict": {
+        "value": "nakapirmingdiksiyonaryo",
+        "separated": "nakapirming_diksiyonaryo",
+        "word_type": "compound noun (stative adjective with linker + noun)",
+        "confidence": "high",
+        "rationale": "The pack's frozenset is nakapirmingpangkat: nakapirmi ('fixed in place') with the linker -ng, then the set word pangkat. The same element with the same linker before the pack's dict word diksiyonaryo gives nakapirmingdiksiyonaryo, lower case and run together as the style guide requires. The linker -ng is correct because nakapirmi ends in a vowel, and Filipino has no gender agreement to adjust."
+      },
+      "sentinel": {
+        "value": "pananda",
+        "separated": "pananda",
+        "word_type": "noun (instrument noun from tanda)",
+        "confidence": "medium",
+        "rationale": "Pananda is the Filipino noun 'marker', from tanda ('sign') with the instrument prefix pang-, and it is the word Filipino grammar uses for marker words. It names a value whose only job is to be recognised, without the guard sense of bantay or tanod and without meaning wala ('nothing'). Filipino developers have no settled term for a sentinel value, so the native noun is chosen at medium; it differs from the pack's wala (None), bagay (object) and tatak."
+      },
+      "__lazy_import__": {
+        "value": "__angkatinmamaya__",
+        "separated": "__angkatin_mamaya__",
+        "word_type": "function name (verb + adverb)",
+        "confidence": "medium",
+        "rationale": "Two underscores, angkatin (the word inside the pack's __angkatin__), then the pack's lazy word mamaya, run together as the pack runs its compounds. Filipino puts the verb first and the time adverb after it, so 'angkatin mamaya' ('import later') is the natural order for a name. Confidence follows the lazy word."
+      },
+      "importcycleerror": {
+        "value": "pagkakamalisapaikotnapagangkat",
+        "separated": "pagkakamali_sa_paikot_na_pagangkat",
+        "word_type": "compound noun (error + preposition + circular + linker + importing)",
+        "confidence": "medium",
+        "rationale": "The pack's ImportError is pagkakamalisapagangkat ('error in importing'). Paikot ('going round in a circle', from ikot) with the linker na before pagangkat gives 'error in circular importing', with the modifier before the noun as in the pack's pagkakamalisahindimakitangmodyul and pagkakamalisasirangtubo. Paikot is the closed-circle sense (paikot na pangangatwiran, circular reasoning), not repetition and not the pack's loop words bawat and habang. The name is 30 letters because the pack's error pattern is long."
+      }
+    },
+    "tr": {
+      "lazy": {
+        "value": "tembel",
+        "separated": "tembel",
+        "word_type": "adjective",
+        "confidence": "high",
+        "rationale": "Tembel is the everyday adjective 'lazy', and it is the established Turkish computing term: tembel değerlendirme (lazy evaluation) and tembel yükleme (lazy loading), where it means done only when needed, with no insult and no sense of slowness. It is a bare adjective like the pack's asenkron and stands naturally before the noun içeriaktarma ('tembel içeriaktarma json'). The 'deferred' words ertelenmiş and gecikmeli exist but are longer and are not the term used for this concept."
+      },
+      "frozendict": {
+        "value": "dondurulmuşsözlük",
+        "separated": "dondurulmuş_sözlük",
+        "word_type": "compound noun (participle + noun)",
+        "confidence": "high",
+        "rationale": "The pack's frozenset is dondurulmuşküme: the participle dondurulmuş ('frozen') run together with the set word küme. The same participle before the pack's dict word sözlük gives dondurulmuşsözlük, modifier first as Turkish requires and in the same lower-case, run-together form. Turkish has no gender agreement, so the participle is unchanged."
+      },
+      "sentinel": {
+        "value": "nöbetçi",
+        "separated": "nöbetçi",
+        "word_type": "noun",
+        "confidence": "medium",
+        "rationale": "Nöbetçi ('sentry, the one on duty') is a term Turkish programming courses use for this concept: nöbetçi değer (sentinel value) and nöbetçi kontrollü döngü (sentinel-controlled loop). It is a guard word, which is acceptable here because it is what Turkish textbooks and programmers say, and it does not mean 'nothing'. It is medium because gözcü is used for the same concept in other textbooks, and a reviewer should settle which of the two the pack keeps."
+      },
+      "__lazy_import__": {
+        "value": "__tembeliçeaktar__",
+        "separated": "__tembel_içe_aktar__",
+        "word_type": "function name (adjective + verb)",
+        "confidence": "high",
+        "rationale": "Two underscores, the pack's lazy word tembel, then içeaktar, the word inside the pack's __içeaktar__, with the modifier first as Turkish requires and run together as the pack runs dondurulmuşküme and içeriaktarmahatası. The pack's import keyword is the noun içeriaktarma while its __import__ holds the imperative içeaktar; the rule is to follow __import__, so this name uses içeaktar."
+      },
+      "importcycleerror": {
+        "value": "döngüseliçeriaktarmahatası",
+        "separated": "döngüsel_içeri_aktarma_hatası",
+        "word_type": "compound noun (adjective + import + error with possessive ending)",
+        "confidence": "high",
+        "rationale": "The pack's ImportError is içeriaktarmahatası ('import error', with the possessive ending on hata). Döngüsel is the established Turkish word for circular in exactly this sense (döngüsel bağımlılık, circular dependency; döngüsel başvuru, circular reference), and as an adjective it stands first: döngüsel içeri aktarma hatası. The pack's error element stays last, in lower case and run together like the ImportError word. The pack's loop keywords are için and sürürken, so no pack word is reused; the adjective döngüsel means cyclic, while the noun döngü alone would read as a for or while loop."
+      }
+    },
+    "uk": {
+      "lazy": {
+        "value": "ліниво",
+        "separated": "ліниво",
+        "word_type": "adverb",
+        "confidence": "high",
+        "rationale": "'Ліниво' (lazily) comes from the established Ukrainian terms 'ліниві обчислення' (lazy evaluation) and 'ліниве завантаження' (lazy loading), where the word is neutral and means on demand, not slow. It is an adverb, the same form as the pack's 'асинхронно', and reads naturally before the infinitive 'імпортувати' and before 'з'."
+      },
+      "frozendict": {
+        "value": "заморожений_словник",
+        "separated": "заморожений_словник",
+        "word_type": "compound noun (participle + noun)",
+        "confidence": "high",
+        "rationale": "'Заморожений' (frozen) from the pack's 'заморожена_множина', joined by an underscore to the pack's dict word. 'Словник' is masculine, so the participle takes the masculine ending instead of the feminine one it has with 'множина'."
+      },
+      "sentinel": {
+        "value": "вартовий",
+        "separated": "вартовий",
+        "word_type": "noun (substantivised adjective)",
+        "confidence": "low",
+        "rationale": "'Вартовий' is the Ukrainian noun for a sentinel or sentry and the word Ukrainian reference sources give for English 'sentinel'; as a type name it reads as the sentinel object, not as 'nothing' ('ніщо' is the pack's None). Marked low: no source confirmed that Ukrainian programmers say 'вартове значення' for a sentinel value, and a guard word is right only if they do."
+      },
+      "__lazy_import__": {
+        "value": "__ліниво_імпортувати__",
+        "separated": "__ліниво_імпортувати__",
+        "word_type": "dunder function name (adverb + infinitive)",
+        "confidence": "high",
+        "rationale": "'Ліниво імпортувати' (to import lazily): the keyword adverb unchanged before the infinitive inside the pack's '__імпортувати__', which is normal Ukrainian order. The words are joined with an underscore as in the pack's multiword builtins ('заморожена_множина', 'масив_байтів')."
+      },
+      "importcycleerror": {
+        "value": "ПомилкаЦиклічногоІмпорту",
+        "separated": "Помилка_Циклічного_Імпорту",
+        "word_type": "compound noun (noun + adjective and noun in the genitive)",
+        "confidence": "high",
+        "rationale": "Literally 'error of circular import', built like the pack's 'ПомилкаВідсутньогоМодуля': 'Помилка' followed by an adjective and 'імпорт' in the genitive, in CapWords. 'Циклічний імпорт' is the usual Ukrainian term for a circular import, and the adjective names a closed circle of dependencies, not a loop statement."
+      }
+    },
+    "ur": {
+      "lazy": {
+        "value": "مؤخر",
+        "separated": "مؤخر",
+        "word_type": "adjective (invariable)",
+        "confidence": "low",
+        "rationale": "مؤخر means 'deferred, put later' (مؤخر کرنا is 'to postpone'), which is the computing sense: the import is done later, at first use. Urdu has no established term for lazy loading and programmers say the English word, so this is a native choice and not an attested term. It is an invariable adjective placed before the noun درآمد, the same form as the pack's other modifier غیرہمزمان. The everyday words for lazy were avoided because سست also means slow and کاہل is a judgment of character."
+      },
+      "frozendict": {
+        "value": "منجمدلغت",
+        "separated": "منجمد_لغت",
+        "word_type": "compound noun (adjective + noun)",
+        "confidence": "high",
+        "rationale": "منجمد ('frozen'), the element the pack's frozenset منجمدمجموعہ puts before its set word مجموعہ, followed by the pack's dict word لغت. Adjective first and run together with no separator, exactly as in the pack's frozenset. منجمد does not change for the gender of the noun, so the feminine لغت needs no agreement change."
+      },
+      "sentinel": {
+        "value": "نشان",
+        "separated": "نشان",
+        "word_type": "noun",
+        "confidence": "low",
+        "rationale": "نشان means 'mark, sign': something set down so that it can be recognised, which is all a sentinel object does. Urdu programmers say the English word and there is no established native term, so a plain marker noun was chosen, and the guard words (سنتری, پہرےدار, نگہبان) were avoided because nobody uses them for this value. It differs from the pack's None کچھنہیں, object شے and id شناخت."
+      },
+      "__lazy_import__": {
+        "value": "__مؤخردرآمد__",
+        "separated": "__مؤخر_درآمد__",
+        "word_type": "compound (adjective + noun) between double underscores",
+        "confidence": "low",
+        "rationale": "The lazy word مؤخر followed by درآمد, the word inside the pack's __درآمد__, with two underscores on each side: 'deferred import'. Urdu puts the adjective before its noun, as the pack's frozenset does, and the words run together as in the pack's frozenset and ImportError. The derivation is certain; the low mark only follows the lazy word it is built from."
+      },
+      "importcycleerror": {
+        "value": "درآمدچکرغلطی",
+        "separated": "درآمد_چکر_غلطی",
+        "word_type": "compound noun (noun + noun + noun)",
+        "confidence": "medium",
+        "rationale": "درآمد (import) + چکر (cycle) + غلطی (error): the pack's ImportError درآمدغلطی with the cycle word placed between its two parts, the way the pack builds ماڈیولنہملاغلطی. چکر is the Urdu noun for a cycle that comes back to its start (آبی چکر is the water cycle, شیطانی چکر is a vicious circle); it is not تکرار (repetition), which the pack uses for recursion and iteration. Run together with the error word last. Urdu has no fixed term for a circular import, which is why this is not marked high."
+      }
+    },
+    "uz": {
+      "lazy": {
+        "value": "kechiktirib",
+        "separated": "kechiktirib",
+        "word_type": "converb",
+        "confidence": "medium",
+        "rationale": "kechiktirib (delaying, having deferred), the form in the attested Uzbek phrase for lazy loading, kechiktirib yuklash, which is exactly what the keyword reads as before the pack's import word yuklash. Shorter than the participle kechiktirilgan. The everyday word dangasa also occurs for lazy loading."
+      },
+      "frozendict": {
+        "value": "muzlatilgan_lugat",
+        "separated": "muzlatilgan_lugat",
+        "word_type": "compound noun (participle + noun)",
+        "confidence": "high",
+        "rationale": "The pack's frozenset is muzlatilgan_toplam: the participle muzlatilgan ('frozen'), an underscore, then the set word toplam. The same participle and the same underscore before the pack's dict word lugat give muzlatilgan_lugat, modifier first as Uzbek requires. Uzbek has no gender agreement, and the word keeps the pack's spelling of lugat without the turned comma."
+      },
+      "sentinel": {
+        "value": "nishon",
+        "separated": "nishon",
+        "word_type": "noun",
+        "confidence": "low",
+        "rationale": "nishon (mark, sign that identifies something), a plain marker noun. ishora was not used because in Uzbek programming it is the arithmetic sign (ishorali and ishorasiz are signed and unsigned), and belgi because the pack already uses belgilar and belgilash. No Uzbek source confirms a settled term."
+      },
+      "__lazy_import__": {
+        "value": "__kechiktirib_kiritish__",
+        "separated": "__kechiktirib_kiritish__",
+        "word_type": "function name",
+        "confidence": "medium",
+        "rationale": "The pack's lazy word kechiktirib joined with an underscore to kiritish, the word inside the pack's __import__, in modifier-first order. The pack's import keyword is yuklash while __import__ holds kiritish; that mismatch is in the existing words and is left for review."
+      },
+      "importcycleerror": {
+        "value": "doiraviy_yuklash_xatosi",
+        "separated": "doiraviy_yuklash_xatosi",
+        "word_type": "compound noun (adjective + import + error with possessive ending)",
+        "confidence": "medium",
+        "rationale": "The pack's ImportError is yuklash_xatosi ('loading error', with the possessive ending on xato). Doiraviy ('circular', from doira, 'circle', as in yopiq doira, a vicious circle) stands first as an Uzbek adjective does, joined by the pack's underscore: doiraviy yuklash xatosi. It means a closed circle, not repetition. It is medium because programmers also say siklik, from sikl, which is the Uzbek word for a for or while loop and was avoided for that reason."
+      }
+    },
+    "vi": {
+      "lazy": {
+        "value": "lười",
+        "separated": "lười",
+        "word_type": "adjective",
+        "confidence": "medium",
+        "rationale": "Literally 'lazy'. Vietnamese computing writing uses this everyday word as its term: tải lười is lazy loading, khởi tạo lười is lazy initialization and đánh giá lười is lazy evaluation, so it is the established word and is read neutrally in that setting. It is one short lowercase word, and lười nhập is grammatical before the pack's import word nhập and its from word từ (the pack's async word tựđộng means 'automatic', so there was no modifier form to match). Marked medium because before a verb it can also read as 'reluctant to', and a reviewer may prefer the neutral hoãn ('defer')."
+      },
+      "frozendict": {
+        "value": "từđiểnđóngbăng",
+        "separated": "từ_điển_đóng_băng",
+        "word_type": "compound noun (noun + modifier)",
+        "confidence": "high",
+        "rationale": "Literally 'frozen dictionary' (từ điển đóng băng): the pack's dict word từđiển followed by đóngbăng, the frozen element of the pack's frozenset word bộtậpđóngbăng, noun first and run together in lowercase as that word is. The extra tập inside the frozenset word belongs to its set part, not to the frozen element, so it is not carried over."
+      },
+      "sentinel": {
+        "value": "línhcanh",
+        "separated": "lính_canh",
+        "word_type": "compound noun",
+        "confidence": "medium",
+        "rationale": "Literally 'sentry' (lính canh). This is the term Vietnamese algorithm teaching uses for a sentinel: phần tử lính canh is a sentinel element and tìm kiếm có lính canh is a search with a sentinel, so the guard word is the programmers' own term here. It is run together in lowercase like the pack's type names đốitượng and từđiển, and it differs from khôngcó (None). Marked medium because cầm canh is also used and the term is best known from search algorithms rather than from default-argument markers."
+      },
+      "__lazy_import__": {
+        "value": "__nhậplười__",
+        "separated": "__nhập_lười__",
+        "word_type": "function name (verb + modifier)",
+        "confidence": "medium",
+        "rationale": "The word inside the pack's __nhập__ followed by the lazy word lười, between two underscores on each side. In a Vietnamese compound the head comes first and the modifier second (tải lười, khởi tạo lười), so nhập lười is the natural order for 'lazy import' as a name, even though the statement itself is written lười nhập. The two words run together as in the pack's lỗinhập and bộtậpđóngbăng. Marked medium because the order is a judgement and the lazy word is medium."
+      },
+      "importcycleerror": {
+        "value": "lỗinhậpvòng",
+        "separated": "lỗi_nhập_vòng",
+        "word_type": "compound noun (exception name)",
+        "confidence": "medium",
+        "rationale": "Literally 'circular import error' (lỗi nhập vòng): the pack's ImportError word lỗinhập, with its error element lỗi first and its import word nhập, followed by vòng ('ring, circle'). vòng is the word in tham chiếu vòng (circular reference) and phụ thuộc vòng (circular dependency), so nhập vòng reads as a circular import. It is lowercase and run together like lỗinhập, and it avoids vòng lặp, the word for a program loop. Marked medium because vòng tròn is the fuller everyday phrase and a reviewer may want it."
+      }
+    },
+    "xh": {
+      "lazy": {
+        "value": "kamva",
+        "separated": "kamva",
+        "word_type": "adverb",
+        "confidence": "medium",
+        "rationale": "Kamva is the Xhosa adverb 'later, afterwards', so 'kamva ngenisa json' reads 'import json later'. It is an adverb with no concord, like the pack's other modifier ngaxeshanye, and the pack already uses it for 'later' inside isilumkisosokuphelelwalixeshakamva, though not as a word of its own. Xhosa has no established term for lazy loading and ukonqena and ivila describe a lazy person, so the neutral deferral word is chosen at medium."
+      },
+      "frozendict": {
+        "value": "isichazimagamaesingaguqukiyo",
+        "separated": "isichazimagama_esingaguqukiyo",
+        "word_type": "compound noun (class 7 noun + relative verb form)",
+        "confidence": "high",
+        "rationale": "The pack's frozenset is isetiengaguqukiyo: iseti followed by the relative engaguqukiyo ('that does not change'), which agrees with a class 9 noun. The pack's dict word isichazimagama is class 7, so the relative takes the class 7 concord esi-: isichazimagama esingaguqukiyo, as in the pack's isiguquguquki esingenaxabiso. Head noun first, relative after, lower case and run together as the style guide requires."
+      },
+      "sentinel": {
+        "value": "umqondiso",
+        "separated": "umqondiso",
+        "word_type": "noun (class 3)",
+        "confidence": "low",
+        "rationale": "Umqondiso is the class 3 noun 'sign, signal' (imiqondiso yendlela, road signs), from qondisa ('to make understood'): something set up only to be recognised. The closer word for a mark, uphawu, is already the pack's word for property, and umlindi ('guard') is a soldier word with no programming use. It is low because Xhosa has no attested term for a sentinel value and the fit of umqondiso needs a native reader's judgment."
+      },
+      "__lazy_import__": {
+        "value": "__ngenisakamva__",
+        "separated": "__ngenisa_kamva__",
+        "word_type": "function name (verb stem + adverb)",
+        "confidence": "medium",
+        "rationale": "Two underscores, ngenisa (the word inside the pack's __ngenisa__), then the pack's lazy word kamva, run together as the pack runs its compounds. Xhosa puts the verb first and the adverb after it, so 'ngenisa kamva' ('import later') is the natural order for a name. Confidence follows the lazy word."
+      },
+      "importcycleerror": {
+        "value": "impazamoyesangqasokungenisa",
+        "separated": "impazamo_yesangqa_sokungenisa",
+        "word_type": "compound noun (error + of the circle + of importing)",
+        "confidence": "medium",
+        "rationale": "The pack's ImportError is impazamoyokungenisa ('error of importing'). Isangqa is the class 7 noun 'circle, ring', a closed circle and not a repetition: impazamo yesangqa sokungenisa is 'error of the circle of importing', with ya and isangqa written ye- and the class 7 possessive sa and ukungenisa written soku-, the same shape as the pack's impazamoyesiphelosefayile. It keeps the pack's error word first and its import word ukungenisa. It is medium because isangqa for a dependency cycle is a new use that a native reader should confirm."
+      }
+    },
+    "zh": {
+      "lazy": {
+        "value": "惰性",
+        "separated": "惰性",
+        "word_type": "modifier (attributive noun)",
+        "confidence": "high",
+        "rationale": "Literally 'inert, lazy by nature'. It is the established Chinese computing term for lazy: 惰性求值 is lazy evaluation and 惰性导入 is what Chinese writing on Python calls a lazy import. It is a two-character modifier of the same shape as the pack's async word 异步, so it reads naturally before 导入 and 从. It is a neutral technical word and does not mean slow."
+      },
+      "frozendict": {
+        "value": "冻结字典",
+        "separated": "冻结_字典",
+        "word_type": "compound noun",
+        "confidence": "high",
+        "rationale": "Literally 'frozen dictionary': 冻结, the frozen element of the pack's frozenset word 冻结集, plus the pack's dict word 字典, in the same order and run together. The pack's frozenset shortens its set word 集合 to 集, so the frozen element was identified as 冻结; 字典 has no natural one-character short form (典 alone would be opaque), so it is kept whole. 冻结字典 is also what Chinese Python writing calls this type."
+      },
+      "sentinel": {
+        "value": "哨兵",
+        "separated": "哨兵",
+        "word_type": "noun",
+        "confidence": "high",
+        "rationale": "Literally 'sentry'. This is the term Chinese programmers use for a sentinel: 哨兵值 is a sentinel value and 哨兵节点 a sentinel node, and Chinese Python documentation uses 哨兵 for sentinel objects, so the guard word is the right one here. It is a short noun like the pack's other type names and differs from 无 (None) and 对象 (object)."
+      },
+      "__lazy_import__": {
+        "value": "__惰性导入__",
+        "separated": "__惰性_导入__",
+        "word_type": "function name (modifier + verb)",
+        "confidence": "high",
+        "rationale": "The pack's lazy word 惰性 joined to 导入, the word inside the pack's __导入__, between two underscores on each side. Modifier before head is the natural Chinese order, and Han characters run together as in the pack's other compounds. 惰性导入 is the phrase Chinese writers use for a lazy import."
+      },
+      "importcycleerror": {
+        "value": "循环导入错误",
+        "separated": "循环_导入_错误",
+        "word_type": "compound noun (exception name)",
+        "confidence": "high",
+        "rationale": "Literally 'circular import error': 循环 placed before the pack's ImportError word 导入错误. 循环导入 is the established Chinese term for a circular import, the error element 错误 stays last as in 导入错误 and 模块未找到错误, and the pack's ImportError word stays visible inside it. 循环 can also mean a program loop in everyday Chinese, but it is not the pack's for word (对于) or while word (当), and inside 循环导入 it has only the circular sense."
+      }
+    }
+  }
+}

@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-ja pack_version=0.0.4 python=3.14 code=ja bcp47=ja digest=fa73695f494c -->
-# Japanese (日本語) · legesher-i18n-python-ja 0.0.4 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-ja pack_version=0.0.5 python=3.15 code=ja bcp47=ja digest=50101ed77c60 -->
+# Japanese (日本語) · legesher-i18n-python-ja 0.0.5 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-ja-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Japanese%20%28Kanji%2C%20Hiragana%2C%20Katakana%29-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Japanese. This guide shows the Japanese words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-ja` 0.0.4.
+> reserved words, as shipped in `legesher-i18n-python-ja` 0.0.5.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/ja/ja-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Japanese |
 | **Native Name** | 日本語 |
 | **Script** | Japanese (Kanji, Hiragana, Katakana) |
-| **Pack** | `legesher-i18n-python-ja` 0.0.4 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-ja` 0.0.5 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `jpn` |
 | **BCP 47 Tag** | `ja` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Japanese (39 terms).
+These are Python's reserved words translated to Japanese (40 terms).
 
-| Key | English | Japanese · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Japanese · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `そして` | 3.10+ | | |
 | `keywords.as` | `as` | `作為` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Japanese (39 terms).
 | `keywords.in` | `in` | `含む` | 3.10+ | | |
 | `keywords.is` | `is` | `である` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `ラムダ` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `遅延` | 3.15+ | | |
 | `keywords.match` | `match` | `マッチ` | 3.10+ | | |
 | `keywords.None` | `None` | `なし` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `非ローカル` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Japanese (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Japanese (73 terms).
+Python's built-in functions and types in Japanese (76 terms).
 
-| Key | English | Japanese · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Japanese · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__インポート__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__遅延インポート__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `絶対値` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `非同期イテレーター` | 3.10+ | | |
 | `builtins.all` | `all` | `すべて` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Japanese (73 terms).
 | `builtins.filter` | `filter` | `フィルタ` | 3.10+ | | |
 | `builtins.float` | `float` | `浮動小数点数` | 3.10+ | | |
 | `builtins.format` | `format` | `書式設定` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `凍結辞書` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `フロゼンスイート` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `属性を取得する` | 3.10+ | | |
 | `builtins.globals` | `globals` | `グローバル変数` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Japanese (73 terms).
 | `builtins.repr` | `repr` | `レプリケーション` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `逆順` | 3.10+ | | |
 | `builtins.round` | `round` | `丸める` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `番兵` | 3.15+ | | |
 | `builtins.set` | `set` | `セット` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `属性を設定する` | 3.10+ | | |
 | `builtins.slice` | `slice` | `スライス` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Japanese (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Japanese · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Japanese · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `算数エラー` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `アサーティブエラー` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `浮動小数点数エラー` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `将来の警告` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `ジェネレータを終了する` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `循環インポートエラー` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `インポートエラー` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `インポート警告` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `インデントエラー` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Japanese · 0.0.4 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Japanese · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `自クラス` | 3.10+ | | |
 | `implicit_params.self` | `self` | `自己` | 3.10+ | | |
@@ -321,9 +326,9 @@ Here's an example showing Japanese Python code with Legesher:
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Japanese pack for Python 3.14
+# Load the Japanese pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("ja", "python", "3.14")
+pack = loader.load("ja", "python", "3.15")
 
 # Translate code
 from legesher import translate

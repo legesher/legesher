@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-ne pack_version=0.0.1 python=3.14 code=ne bcp47=ne digest=d1fc795247d0 -->
-# Nepali (नेपाली) · legesher-i18n-python-ne 0.0.1 · Python 3.14
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-ne pack_version=0.0.2 python=3.15 code=ne bcp47=ne digest=1c6033619740 -->
+# Nepali (नेपाली) · legesher-i18n-python-ne 0.0.2 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-ne-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Devanagari-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Nepali. This guide shows the Nepali words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-ne` 0.0.1.
+> reserved words, as shipped in `legesher-i18n-python-ne` 0.0.2.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/ne/ne-<your-github-username>.md` in the
@@ -16,8 +16,8 @@ Comments columns for the terms you want to review, and open a pull request. Unto
 mean "no opinion". The full guide is
 [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
-The words shown are the Python 3.14 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.13. Where an earlier Python version uses a different word, the
+The words shown are the Python 3.15 view of this pack, its newest version file.
+The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
 "Applies to" column shows that word and its versions.
 
 ## About you
@@ -52,8 +52,8 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Nepali |
 | **Native Name** | नेपाली |
 | **Script** | Devanagari |
-| **Pack** | `legesher-i18n-python-ne` 0.0.1 |
-| **Python view** | 3.14 (version files: 3.10, 3.11, 3.12, 3.13, 3.14) |
+| **Pack** | `legesher-i18n-python-ne` 0.0.2 |
+| **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `nep` |
 | **BCP 47 Tag** | `ne` |
 | **Text Direction** | Left-to-Right (LTR) |
@@ -61,9 +61,9 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 ## Keywords
 
-These are Python's reserved words translated to Nepali (39 terms).
+These are Python's reserved words translated to Nepali (40 terms).
 
-| Key | English | Nepali · 0.0.1 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Nepali · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `र` | 3.10+ | | |
 | `keywords.as` | `as` | `रूपमा` | 3.10+ | | |
@@ -90,6 +90,7 @@ These are Python's reserved words translated to Nepali (39 terms).
 | `keywords.in` | `in` | `भित्र` | 3.10+ | | |
 | `keywords.is` | `is` | `हो` | 3.10+ | | |
 | `keywords.lambda` | `lambda` | `लम्ब्डा` | 3.10+ | | |
+| `keywords.lazy` | `lazy` | `स्थगित` | 3.15+ | | |
 | `keywords.match` | `match` | `मिलाउनु` | 3.10+ | | |
 | `keywords.None` | `None` | `केहीछैन` | 3.10+ | | |
 | `keywords.nonlocal` | `nonlocal` | `गैरस्थानीय` | 3.10+ | | |
@@ -107,11 +108,12 @@ These are Python's reserved words translated to Nepali (39 terms).
 
 ## Built-in Functions
 
-Python's built-in functions and types in Nepali (73 terms).
+Python's built-in functions and types in Nepali (76 terms).
 
-| Key | English | Nepali · 0.0.1 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Nepali · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__आयात__` | 3.10+ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__स्थगितआयात__` | 3.15+ | | |
 | `builtins.abs` | `abs` | `निरपेक्षमान` | 3.10+ | | |
 | `builtins.aiter` | `aiter` | `असमकालिकपुनरावर्तक` | 3.10+ | | |
 | `builtins.all` | `all` | `सबै` | 3.10+ | | |
@@ -139,6 +141,7 @@ Python's built-in functions and types in Nepali (73 terms).
 | `builtins.filter` | `filter` | `छान्नु` | 3.10+ | | |
 | `builtins.float` | `float` | `दशमलवसङ्ख्या` | 3.10+ | | |
 | `builtins.format` | `format` | `ढाँचामिलाउनु` | 3.10+ | | |
+| `builtins.frozendict` | `frozendict` | `अपरिवर्तनीयशब्दकोश` | 3.15+ | | |
 | `builtins.frozenset` | `frozenset` | `अपरिवर्तनीयसमूह` | 3.10+ | | |
 | `builtins.getattr` | `getattr` | `विशेषतापाउनु` | 3.10+ | | |
 | `builtins.globals` | `globals` | `वैश्विकचरहरू` | 3.10+ | | |
@@ -172,6 +175,7 @@ Python's built-in functions and types in Nepali (73 terms).
 | `builtins.repr` | `repr` | `प्रतिनिधित्व` | 3.10+ | | |
 | `builtins.reversed` | `reversed` | `उल्टो` | 3.10+ | | |
 | `builtins.round` | `round` | `निकटतममान` | 3.10+ | | |
+| `builtins.sentinel` | `sentinel` | `चिनो` | 3.15+ | | |
 | `builtins.set` | `set` | `समूह` | 3.10+ | | |
 | `builtins.setattr` | `setattr` | `विशेषताराख्नु` | 3.10+ | | |
 | `builtins.slice` | `slice` | `टुक्रा` | 3.10+ | | |
@@ -187,9 +191,9 @@ Python's built-in functions and types in Nepali (73 terms).
 
 ## Exceptions
 
-Exception classes for error handling (70 terms).
+Exception classes for error handling (71 terms).
 
-| Key | English | Nepali · 0.0.1 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Nepali · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `अङ्कगणितीयत्रुटि` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `पुष्टित्रुटि` | 3.10+ | | |
@@ -216,6 +220,7 @@ Exception classes for error handling (70 terms).
 | `exceptions.floatingpointerror` | `floatingpointerror` | `दशमलवसङ्ख्यात्रुटि` | 3.10+ | | |
 | `exceptions.futurewarning` | `futurewarning` | `भविष्यचेतावनी` | 3.10+ | | |
 | `exceptions.generatorexit` | `generatorexit` | `उत्पादकनिकास` | 3.10+ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `आयातचक्रत्रुटि` | 3.15+ | | |
 | `exceptions.importerror` | `importerror` | `आयातत्रुटि` | 3.10+ | | |
 | `exceptions.importwarning` | `importwarning` | `आयातचेतावनी` | 3.10+ | | |
 | `exceptions.indentationerror` | `indentationerror` | `हाशियात्रुटि` | 3.10+ | | |
@@ -268,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Nepali · 0.0.1 · Python 3.14 | Applies to | Suggested | Comments |
+| Key | English | Nepali · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `आफ्नोवर्ग` | 3.10+ | | |
 | `implicit_params.self` | `self` | `स्वयं` | 3.10+ | | |
@@ -321,9 +326,9 @@ Here's an example showing Nepali Python code with Legesher:
 ```python
 from legesher_i18n import LanguagePackLoader
 
-# Load the Nepali pack for Python 3.14
+# Load the Nepali pack for Python 3.15
 loader = LanguagePackLoader()
-pack = loader.load("ne", "python", "3.14")
+pack = loader.load("ne", "python", "3.15")
 
 # Translate code
 from legesher import translate

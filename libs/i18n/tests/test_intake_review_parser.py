@@ -37,11 +37,15 @@ from tests.review_fixtures import (
     review_db,
     review_path,
     row_cells,
+    pinned,
     template_text,
 )
 
 SALT = "review-parser-test-salt"
 SI = template_text("si")
+#: The release and the Python file the Sinhala template is pinned to today.
+SI_VERSION = pinned("si", "pack_version")
+SI_PYTHON = pinned("si", "python")
 ZWJ = "\u200d"
 
 
@@ -311,9 +315,9 @@ def test_a_current_word_changed_only_in_unicode_form_is_refused_and_says_so() ->
 
 
 def test_a_pin_naming_an_unknown_pack_version_is_refused_by_name() -> None:
-    text = fill(SI).replace("pack_version=0.0.3", "pack_version=9.9.9", 1)
+    text = fill(SI).replace(f"pack_version={SI_VERSION}", "pack_version=9.9.9", 1)
     problems = refusal(text)
-    assert "9.9.9" in problems and "0.0.3" in problems
+    assert "9.9.9" in problems and SI_VERSION in problems
 
 
 def test_a_duplicated_hidden_line_is_refused_with_its_line_number() -> None:
@@ -436,9 +440,12 @@ def test_a_review_after_a_version_bump_carries_the_pinned_version_in_its_name(
         fill(SI, {"keywords.and": ("", "✓")}),
         "si",
         conn,
-        path="reviews/si/si-native-reviewer-0.0.3.md",
+        path=f"reviews/si/si-native-reviewer-{SI_VERSION}.md",
     )
-    assert parsed.bundle["source"]["path"] == "reviews/si/si-native-reviewer-0.0.3.md"
+    assert (
+        parsed.bundle["source"]["path"]
+        == f"reviews/si/si-native-reviewer-{SI_VERSION}.md"
+    )
 
 
 def test_a_complete_file_reports_no_deleted_rows(conn: sqlite3.Connection) -> None:
