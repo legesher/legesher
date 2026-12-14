@@ -9,11 +9,11 @@ consistent translations across multiple languages.
 
 ## Overview
 
-- **Total Documents**: 182
+- **Total Documents**: 187
 - **Template Version**: Tier 1 (Concise Translation Brief)
 - **Target Audience**: AI translation models, human translators, localization teams
 - **Languages Covered**: Spanish, Arabic, Chinese, Hindi (with guidance for Romance, Germanic, Slavic language families)
-- **Last Updated**: 2026-07-05 (see `index.json` for the live count and per-category breakdown)
+- **Last Updated**: 2026-12-14 (see `index.json` for the live count and per-category breakdown)
 
 ## Document Structure
 
@@ -33,7 +33,7 @@ Each context document follows a standardized 11-section template:
 
 ## Coverage by Category
 
-> The per-category counts below reflect the v1.0 release (121 documents). The catalog has since grown to 182 — `index.json` is the live source for current totals and its finer-grained category taxonomy.
+> The per-category counts below reflect the v1.0 release (121 documents). The catalog has since grown to 187; `index.json` is the live source for current totals and its finer-grained category taxonomy.
 
 ### Keywords (35 documents)
 

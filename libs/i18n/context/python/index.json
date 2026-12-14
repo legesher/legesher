@@ -1,8 +1,8 @@
 {
   "version": "1.0",
   "language": "python",
-  "total_documents": 182,
-  "last_updated": "2026-07-05",
+  "total_documents": 187,
+  "last_updated": "2026-12-14",
   "documents": [
     {
       "term": "__import__",
@@ -11,6 +11,14 @@
       "type": "function",
       "difficulty": "HIGH",
       "summary": "`__import__()` is the low-level function that the `import` statement calls internally to dynamically import modules at runtime, rarely used directly except in advanced scenarios requiring programmatic..."
+    },
+    {
+      "term": "__lazy_import__",
+      "filename": "__lazy_import__.md",
+      "category": "builtin",
+      "type": "function",
+      "difficulty": "MEDIUM",
+      "summary": "`__lazy_import__()` is the low-level function behind the `lazy import` statement, as `__import__()` is the function behind `import`. It returns either the module or a placeholder that loads the module..."
     },
     {
       "term": "abs",
@@ -573,6 +581,14 @@
       "summary": "The `from` keyword is used with `import` to specify selective importing from a module - bringing specific names into the current namespace without importing the entire module. Syntax: `from module imp..."
     },
     {
+      "term": "frozendict",
+      "filename": "frozendict.md",
+      "category": "builtin_type",
+      "type": "noun (compound)",
+      "difficulty": "MEDIUM",
+      "summary": "The `frozendict` type is an immutable dictionary: a mapping from keys to values that cannot be changed after it is created. It is to `dict` what `frozenset` is to `set`. When all of its keys and value..."
+    },
+    {
       "term": "frozenset",
       "filename": "frozenset.md",
       "category": "builtin_type",
@@ -675,6 +691,14 @@
       "type": "module_system (import statement)",
       "difficulty": "EASY",
       "summary": "The `import` keyword loads external modules, packages, or specific objects into the current namespace, making their functionality available for use. It's Python's mechanism for code reuse and accessin..."
+    },
+    {
+      "term": "ImportCycleError",
+      "filename": "importcycleerror.md",
+      "category": "builtin_type",
+      "type": "exception class",
+      "difficulty": "MEDIUM",
+      "summary": "`ImportCycleError` is the exception Python raises when a lazy import produces a cycle: carrying out the deferred import leads, through other imports, back to that same import before it has finished. A..."
     },
     {
       "term": "ImportError",
@@ -811,6 +835,14 @@
       "type": "noun (Greek letter, technical term)",
       "difficulty": "MEDIUM",
       "summary": "The `lambda` keyword in Python creates anonymous functions (functions without names) using a compact single-expression syntax. Lambda functions are often used for short, throwaway functions passed as ..."
+    },
+    {
+      "term": "lazy",
+      "filename": "lazy.md",
+      "category": "keyword (soft keyword)",
+      "type": "adjective (modifier)",
+      "difficulty": "MEDIUM",
+      "summary": "The `lazy` soft keyword marks an import as deferred: `lazy import json` binds the name `json` at once, but Python loads the module only when the name is first used. It is a keyword only directly befor..."
     },
     {
       "term": "len",
@@ -1171,6 +1203,14 @@
       "type": "pronoun (reflexive)",
       "difficulty": "HARD",
       "summary": "`self` is NOT a Python keyword. It is the CONVENTIONAL name for the first parameter of instance methods, referring to the instance the method was called on - \"the object itself.\" The parser accepts any name; the convention is enforced by community practice (PEP 8), linters, and every tutorial ever written. Legesher translates it anyway because it appears in virtually every class body a learner reads: linguistically it is a reflexive pronoun, and most languages have strong native reflexive forms that beat any coined noun."
+    },
+    {
+      "term": "sentinel",
+      "filename": "sentinel.md",
+      "category": "builtin_type",
+      "type": "noun",
+      "difficulty": "HARD",
+      "summary": "The `sentinel` type creates a unique marker object with a name, for example `MISSING = sentinel(\"MISSING\")`. A sentinel is a special value that stands for \"nothing was given here\", used where `None` c..."
     },
     {
       "term": "set",

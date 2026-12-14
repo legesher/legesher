@@ -9,6 +9,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Context briefs for the five terms Python 3.15 added: `lazy`, `frozendict`,
+  `sentinel`, `__lazy_import__` and `ImportCycleError`
+  (`context/python/`, 187 briefs). The three compound names say which existing
+  words of a pack they are built from, and every code example runs on Python
+  3.15.
+  [CORE-2833]
+
 ## [0.30.1] - 2026-12-14
 
 ## [0.30.0] - 2026-12-14
