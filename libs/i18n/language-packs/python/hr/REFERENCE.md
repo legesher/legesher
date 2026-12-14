@@ -40,11 +40,21 @@ language pack. Prefer the shortest word that still reads naturally, because peop
 When an idea needs a phrase, put the short word in `Suggested` and the full phrase in `Comments`,
 the way Python shortens "else if" to `elif`.
 
-Describe a word with hashtags in `Comments`: `#established`, `#loanword`, `#coinage`,
-`#transliteration`, `#region`, `#formal`, `#informal`. A hashtag describes the word in `Suggested`
-when the row has one, and otherwise the word already in the pack. On a 🔴 row they also give the flag
-its reason: `#formal` or `#informal` for the wrong register, `#transliteration` for a
-transliteration.
+Describe a word with hashtags in `Comments`:
+
+| Hashtag | What it says about the word |
+| --- | --- |
+| `#established` | People already use it: in classrooms, textbooks or programming communities. |
+| `#loanword` | Borrowed from another language, often English, and used as it is or adapted. |
+| `#coinage` | A new word, made for this concept. |
+| `#transliteration` | A word from another language, written in your script by how it sounds. |
+| `#region` | Used in one region or dialect, not everywhere the language is spoken. |
+| `#formal` | Formal register, the language of textbooks and official writing. |
+| `#informal` | Everyday, casual register. |
+
+A hashtag describes the word in `Suggested` when the row has one, and otherwise the word already in
+the pack. On a 🔴 row they also give the flag its reason: `#formal` or `#informal` for the wrong
+register, `#transliteration` for a transliteration.
 
 Leave the `Key`, `English`, `Croatian` and `Applies to` columns as they are. They show which version
 of the language pack you are comparing against. The full guide is

@@ -104,7 +104,12 @@ except ModuleNotFoundError:  # pragma: no cover - Python 3.10
 
 from urllib.parse import quote
 
-from legesher_i18n.intake.review_parser import DESCRIPTORS, RESPONSES, UNANSWERED
+from legesher_i18n.intake.review_parser import (
+    DESCRIPTOR_MEANINGS,
+    DESCRIPTORS,
+    RESPONSES,
+    UNANSWERED,
+)
 from legesher_i18n.term_definitions import (
     NEWEST_REGISTERED_VERSION,
     TERM_TYPE_YAML_SECTIONS,
@@ -1962,7 +1967,13 @@ def _wrap(text: str) -> str:
 
 def _guidance(view: PackView) -> str:
     """What to put in `Suggested` and `Comments`, the hashtags, and the columns to leave."""
-    hashtags = ", ".join(f"`#{name}`" for name in DESCRIPTORS)
+    hashtags = "\n".join(
+        [
+            "| Hashtag | What it says about the word |",
+            "| --- | --- |",
+            *(f"| `#{name}` | {DESCRIPTOR_MEANINGS[name]} |" for name in DESCRIPTORS),
+        ]
+    )
     words = _wrap(
         "`Suggested` is open on every row, so you can endorse the current word and still "
         "offer another one there. A word in `Suggested` adds an option and never replaces "
@@ -1972,12 +1983,17 @@ def _guidance(view: PackView) -> str:
         "phrase, put the short word in `Suggested` and the full phrase in `Comments`, the "
         'way Python shortens "else if" to `elif`.'
     )
-    tags = _wrap(
-        f"Describe a word with hashtags in `Comments`: {hashtags}. A hashtag describes "
-        "the word in `Suggested` when the row has one, and otherwise the word already in "
-        f"the pack. On a {RESPONSES['flag']} row they also give the flag its reason: "
-        "`#formal` or `#informal` for the wrong register, `#transliteration` for a "
-        "transliteration."
+    tags = (
+        "Describe a word with hashtags in `Comments`:\n\n"
+        + hashtags
+        + "\n\n"
+        + _wrap(
+            "A hashtag describes the word in `Suggested` when the row has one, and "
+            "otherwise the word already in the pack. On a "
+            f"{RESPONSES['flag']} row they also give the flag its reason: `#formal` or "
+            "`#informal` for the wrong register, `#transliteration` for a "
+            "transliteration."
+        )
     )
     columns = _wrap(
         f"Leave the `Key`, `English`, `{view.name}` and `Applies to` columns as they are. "

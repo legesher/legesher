@@ -141,6 +141,7 @@ __all__ = [
     "ReviewFileRefused",
     "ReviewRow",
     "DESCRIPTORS",
+    "DESCRIPTOR_MEANINGS",
     "RESPONSES",
     "UNANSWERED",
     "check_submitter",
@@ -213,6 +214,24 @@ DESCRIPTORS: dict[str, str] = {
     "region": "regional",
     "formal": "register_formal",
     "informal": "register_informal",
+}
+#: What each descriptor hashtag says about a word, for reviewers. The
+#: template's hashtag table is rendered from this, in :data:`DESCRIPTORS`
+#: order; a test holds the two to the same keys.
+DESCRIPTOR_MEANINGS: dict[str, str] = {
+    "established": (
+        "People already use it: in classrooms, textbooks or programming communities."
+    ),
+    "loanword": (
+        "Borrowed from another language, often English, and used as it is or adapted."
+    ),
+    "coinage": "A new word, made for this concept.",
+    "transliteration": (
+        "A word from another language, written in your script by how it sounds."
+    ),
+    "region": "Used in one region or dialect, not everywhere the language is spoken.",
+    "formal": "Formal register, the language of textbooks and official writing.",
+    "informal": "Everyday, casual register.",
 }
 #: Hashtags no longer read, with what replaced them.
 _RETIRED_HASHTAGS = {"register": "#formal or #informal"}

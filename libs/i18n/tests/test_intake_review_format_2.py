@@ -1038,6 +1038,14 @@ def test_a_format_1_file_is_not_read_for_hashtags(conn: sqlite3.Connection) -> N
         assert only["annotations"] == []
 
 
+def test_every_descriptor_has_one_meaning_and_no_meaning_is_spare() -> None:
+    """The template's hashtag table is rendered from these two mappings."""
+    from legesher_i18n.intake.review_parser import DESCRIPTOR_MEANINGS
+
+    assert list(DESCRIPTOR_MEANINGS) == list(DESCRIPTORS)
+    assert all(meaning.strip() for meaning in DESCRIPTOR_MEANINGS.values())
+
+
 def test_descriptors_stay_out_of_the_published_corpus() -> None:
     from scripts.export_corpus import NEVER_EXPORT
 

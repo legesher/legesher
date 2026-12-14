@@ -63,6 +63,9 @@ _NOTES_ANCHOR = "review; they often matter more than any single word.\n"
 #: The real format 1 templates of the two packs with format 1 reviews in flight.
 FORMAT_1_SNAPSHOTS = Path(__file__).parent / "fixtures" / "review_templates"
 _FORMAT_2_TAIL = f" | {UNANSWERED} | | |"
+#: A term row starts with its key, ``section.term``, in a code span; other
+#: tables (the sign legend, the hashtag table) do not.
+_TERM_ROW_RE = re.compile(r"^\| `[a-z_]+\.[^`]+` \|")
 _FORMAT_2_SEPARATOR = " | ---------- | -------- | --------- | -------- |"
 
 
@@ -103,7 +106,7 @@ def as_format_1(text: str) -> str:
     for index, line in enumerate(lines):
         if index < first_section and line.startswith("- [ ] "):
             continue
-        match = later.search(line) if line.startswith("| `") else None
+        match = later.search(line) if _TERM_ROW_RE.match(line) else None
         if match and _version(match["since"]) > _version(newest):
             continue
         if line.startswith("| Key |"):
@@ -115,7 +118,7 @@ def as_format_1(text: str) -> str:
                 line[: -len(_FORMAT_2_SEPARATOR)]
                 + " | ---------- | --------- | -------- |"
             )
-        elif line.startswith("| `"):
+        elif _TERM_ROW_RE.match(line):
             assert line.endswith(_FORMAT_2_TAIL), line
             line = line[: -len(_FORMAT_2_TAIL)] + " | | |"
         converted.append(line)
@@ -164,7 +167,7 @@ def row_cells(text: str) -> dict[str, list[str]]:
         if line.startswith("```"):
             in_fence = not in_fence
             continue
-        if not in_fence and line.startswith("| `"):
+        if not in_fence and _TERM_ROW_RE.match(line):
             cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
             rows[cells[0].strip("`")] = cells
     return rows

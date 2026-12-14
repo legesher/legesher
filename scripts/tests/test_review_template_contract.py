@@ -908,6 +908,7 @@ def test_regenerate_hook_fires_on_every_template_input(path: str) -> None:
 
 from legesher_i18n.db.schema_v2 import apply_schema_v2  # noqa: E402
 from legesher_i18n.intake.review_parser import (  # noqa: E402
+    DESCRIPTOR_MEANINGS,
     DESCRIPTORS,
     RESPONSES,
     UNANSWERED,
@@ -1092,10 +1093,12 @@ def test_every_row_ships_unanswered_and_the_legend_lists_the_parsers_tags(
     for line in text.splitlines():
         if line.startswith("| Key |"):
             assert line.endswith("| Applies to | Response | Suggested | Comments |")
+    header = _header(text)
+    start = header.index("| Tag | Name | It means | Also fill in |")
+    end = next(i for i in range(start, len(header)) if not header[i].startswith("| "))
     legend = [
         [cell.strip() for cell in line.strip("|").split("|")]
-        for line in _header(text)
-        if line.startswith("| ")
+        for line in header[start:end]
     ]
     assert legend[0] == ["Tag", "Name", "It means", "Also fill in"]
     assert [(row[0], row[1]) for row in legend[2:]] == [
@@ -1104,8 +1107,7 @@ def test_every_row_ships_unanswered_and_the_legend_lists_the_parsers_tags(
     intro = " ".join(" ".join(_header(text)).split())
     assert "Type the sign only. Every row needs one" in intro
     assert "word alone" not in intro and "sign alone" not in intro
-    hashtags = ", ".join(f"`#{name}`" for name in DESCRIPTORS)
-    assert f"Describe a word with hashtags in `Comments`: {hashtags}." in intro
+    assert "Describe a word with hashtags in `Comments`:" in intro
     assert (
         "A hashtag describes the word in `Suggested` when the row has one, and otherwise "
         "the word already in the pack." in intro
@@ -1123,6 +1125,20 @@ def test_every_row_ships_unanswered_and_the_legend_lists_the_parsers_tags(
     assert "adds an option and never replaces the current one" in intro
     assert "shortest word" in intro and "`elif`" in intro
     assert "—" not in text and not re.search(r"\b\d+ days?\b", text)
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_the_hashtag_table_lists_every_descriptor_with_its_meaning(
+    templates, code: str
+) -> None:
+    lines = templates[code].splitlines()
+    start = lines.index("| Hashtag | What it says about the word |")
+    assert lines[start + 1] == "| --- | --- |"
+    rows = lines[start + 2 : start + 2 + len(DESCRIPTORS)]
+    assert rows == [
+        f"| `#{name}` | {DESCRIPTOR_MEANINGS[name]} |" for name in DESCRIPTORS
+    ]
+    assert not lines[start + 2 + len(DESCRIPTORS)].startswith("| ")
 
 
 # --- the template read back by the review parser (CORE-2508, CORE-3137) ----------------

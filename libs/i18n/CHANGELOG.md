@@ -48,8 +48,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   its release. [CORE-3137]
 - The template opens with its title (`<Language> Language Pack | <package>
   v<version>`), the reviewer's checklist (each step linked to its
-  section, each term section with its row count), the sign legend and a note
-  on word length: prefer the shortest word that still reads naturally, and put
+  section, each term section with its row count), the sign legend, a table of
+  the descriptor hashtags with what each says about a word, and a note on word
+  length: prefer the shortest word that still reads naturally, and put
   a phrase in Comments with its short form in Suggested. Only the boxes under
   "Before you submit" are consent. Every pack version a reader sees carries a
   `v`; the hidden first line keeps the bare number. The badges show the pack
