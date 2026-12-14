@@ -11,6 +11,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- `legesher migrate PATH --lang <code> --to <release|latest>` moves a
+  project's code to another release of a language pack's words. It lists
+  every change and every conflict, writes only with `--write` (all files or
+  none), and then sets the project's `pack_versions` entry. A conflict, a name
+  the new words would read as something else, is reported with its file,
+  line and column and a name to use instead; nothing is renamed. With no
+  `--from` and no entry, the release is found from the files.
+- `legesher run`, `legesher translate` and `legesher guard` refuse a project
+  whose `pack_versions` names a release with other words than the installed
+  pack's, and print the `legesher migrate` line that moves it. A release with
+  the same words is read as it is; one the installed packs cannot compare is
+  read with a warning.
 - `.legesher/config.yml` records the release of each language's pack the
   project's code is written in, as `pack_versions` (`sv: 0.0.5`).
   `legesher init` writes the installed release for each language it sets up,

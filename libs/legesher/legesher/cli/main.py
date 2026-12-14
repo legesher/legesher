@@ -19,6 +19,7 @@ from legesher.cli import git as git_module
 from legesher.cli import guard as guard_module
 from legesher.cli import init as init_module
 from legesher.cli import metadata as metadata_module
+from legesher.cli import migrate as migrate_module
 from legesher.cli import run as run_module
 from legesher.cli import translate
 
@@ -74,6 +75,7 @@ cli.add_command(run_module.run)
 cli.add_command(git_module.git)
 cli.add_command(guard_module.guard)
 cli.add_command(metadata_module.metadata)
+cli.add_command(migrate_module.migrate)
 cli.add_command(config_cmd.config)
 
 

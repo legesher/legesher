@@ -57,7 +57,9 @@ project with no entry for a language behaves as it always has.
 
 import copy
 import logging
+import os
 import re
+import shutil
 from pathlib import Path
 from typing import Optional, TypeGuard
 
@@ -515,6 +517,39 @@ def user_telemetry(user_data: object) -> dict:
             **telemetry_section(user_data["telemetry"]),
         }
     return dict(DEFAULT_TELEMETRY)
+
+
+def set_pack_version(config_path: Path, language: str, release: str) -> None:
+    """Record ``release`` as ``pack_versions.<language>`` in a project file.
+
+    Every other key the file holds is kept, and the entry is checked by the
+    rule every reader applies (``pack_versions_section``).
+
+    Raises:
+        ValueError: When the file is not a YAML mapping, or the entry is not
+            one the file can hold.
+    """
+    raw = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"{config_path} is not a YAML mapping")
+    entries = dict(usable_pack_versions(raw.get("pack_versions"))[0])
+    entries[language] = release
+    raw["pack_versions"] = pack_versions_section(entries)
+    # Through a temporary file and a rename, so a write that fails part way
+    # leaves the file as it was: into the file a link names, with its mode,
+    # and never past a file its owner made read-only. LF on every platform.
+    target = config_path.resolve()
+    if not os.access(target, os.W_OK):
+        raise PermissionError(f"{config_path} is not writable")
+    temporary = target.with_name(f".{target.name}.legesher-write")
+    try:
+        with open(temporary, "w", encoding="utf-8", newline="\n") as f:
+            f.write(dump_config(raw))
+        shutil.copymode(target, temporary)
+        os.replace(temporary, target)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
 
 
 class LegesherConfig:

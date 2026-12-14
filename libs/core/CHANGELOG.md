@@ -9,6 +9,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `legesher_core.migration.migrate_text` moves a file from one release of a
+  pack's words to another: only the words that changed take a new spelling,
+  and the file's English reading must not change. A name that would read as
+  something else is a conflict, reported with a name to use instead.
+- The git filter warns, and still filters, when the project's
+  `pack_versions` names a release whose words differ from the installed
+  pack's.
+
 ## [0.29.1] - 2026-12-13
 
 ## [0.29.0] - 2026-12-07
