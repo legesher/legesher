@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-14
+
 ### Added
 
 - `legesher migrate PATH --lang <code> --to <release|latest>` moves a

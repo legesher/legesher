@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-14
+
 ### Added
 
 - `legesher_i18n.word_history`: the words of every release of a pack, one
