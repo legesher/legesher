@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-14
+
 ## [0.30.0] - 2026-12-14
 
 ### Added
@@ -1944,9 +1946,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 | Package                  | Version | Changed? |
 | ------------------------ | ------- | -------- |
-| legesher-core            | 0.30.0  | Yes      |
-| legesher-i18n            | 0.30.0  | Yes      |
-| legesher (CLI)           | 0.30.0  | —        |
+| legesher-core            | 0.30.1  | Yes      |
+| legesher-i18n            | 0.30.1  | Yes      |
+| legesher (CLI)           | 0.30.1  | —        |
 | legesher-language-server | 0.3.1   | Yes      |
 | legesher-vscode          | 0.1.8   | —        |
 
