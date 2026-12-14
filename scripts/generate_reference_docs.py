@@ -1989,8 +1989,9 @@ def _guidance(view: PackView) -> str:
         + "\n\n"
         + _wrap(
             "A hashtag describes the word in `Suggested` when the row has one, and "
-            "otherwise the word already in the pack. On a "
-            f"{RESPONSES['flag']} row they also give the flag its reason: `#formal` or "
+            f"otherwise the word already in the pack. On a {RESPONSES['flag']} row, "
+            "hashtags always describe the word already in the pack, even when "
+            "`Suggested` has a word. They also give the flag its reason: `#formal` or "
             "`#informal` for the wrong register, `#transliteration` for a "
             "transliteration."
         )

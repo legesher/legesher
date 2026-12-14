@@ -562,6 +562,7 @@ def test_endorse_plus_note_records_the_limit_on_the_current_word(
             "surface_form": current_word(ML, "keywords.if"),
             "annotations": [],
             "comment": "formal writing only",
+            "limited": True,
         }
     ]
 
@@ -899,7 +900,7 @@ def test_prefer_another_describes_the_word_it_prefers(conn: sqlite3.Connection) 
     )
 
 
-@pytest.mark.parametrize("response", ["flag", "unsure"])
+@pytest.mark.parametrize("response", ["unsure"])
 def test_hashtags_on_a_word_the_row_does_not_endorse_stay_in_the_comment(
     response: str, conn: sqlite3.Connection
 ) -> None:
@@ -1102,11 +1103,168 @@ def test_a_flag_reason_from_a_hashtag_reaches_option_flags(
         "NFC", current_word(reference_text(code), "keywords.if")
     )
     assert flagged == [(current, "transliteration")]
-    # The rule for Suggested still holds: the hashtag also describes that word.
+    # On a flag row the hashtag describes the flagged word, never the suggestion.
     assert conn.execute(
         "SELECT o.surface_form, a.kind FROM option_annotations a"
         " JOIN options o ON o.uid = a.option_uid"
-    ).fetchall() == [(word, "transliteration")]
+    ).fetchall() == [(current, "transliteration")]
+
+
+# --- on a flag row, hashtags describe the flagged word only -------------------------------
+
+
+@pytest.mark.parametrize("suggested", [True, False])
+def test_hashtags_on_a_flag_describe_the_flagged_word_only(
+    suggested: bool, conn: sqlite3.Connection
+) -> None:
+    add_option(conn, "ml", "keywords.if")
+    word = FIRST_WORDS["Malayalam"]
+    cell = f"`{word}`" if suggested else ""
+    text = answer(
+        ML, {"keywords.if": (tag("flag"), cell, "too casual #informal #loanword")}
+    )
+    parsed = parse(text, "ml", conn)
+    response = response_for(parsed.bundle, "keywords.if")
+    (flag,) = response["flags"]
+    assert flag["reason"] == "register_mismatch"
+    assert flag["annotations"] == ["register_informal", "cognate_loanword"]
+    if suggested:
+        (only,) = response["endorsements"]
+        assert (only["surface_form"], only["annotations"]) == (word, [])
+    else:
+        assert response["endorsements"] == []
+    assert not any("`keywords.if`: the hashtags" in n for n in parsed.notes)
+
+
+@pytest.mark.parametrize("code", MARK_CODES)
+def test_a_flags_descriptors_reach_option_annotations_on_the_flagged_word(
+    code: str, db: Path, conn: sqlite3.Connection
+) -> None:
+    add_option(conn, code, "keywords.if")
+    template = reference_text(code)
+    word = first_word(code)
+    text = answer(template, {"keywords.if": (tag("flag"), f"`{word}`", "#region only")})
+    assert (
+        importer(db).import_bundle(parse(text, code, conn).bundle).status == "accepted"
+    )
+    current = unicodedata.normalize("NFC", current_word(template, "keywords.if"))
+    assert conn.execute(
+        "SELECT o.surface_form, a.kind FROM option_annotations a"
+        " JOIN options o ON o.uid = a.option_uid"
+    ).fetchall() == [(current, "regional")]
+    endorsed = conn.execute(
+        "SELECT o.surface_form FROM endorsements e JOIN options o ON o.uid = e.option_uid"
+        " JOIN concepts c ON c.id = o.concept_id WHERE c.slug = 'keywords-if'"
+    ).fetchall()
+    assert endorsed == [(word,)]
+
+
+# --- endorse + note is stored apart from a plain endorsement -----------------------------
+
+
+@pytest.mark.parametrize("code", MARK_CODES)
+def test_endorse_plus_note_is_stored_apart_from_a_plain_endorsement(
+    code: str, db: Path, conn: sqlite3.Connection
+) -> None:
+    template = reference_text(code)
+    limit = f"{first_word(code)} reads better in class"
+    rows = {
+        "keywords.if": (tag("endorse + note"), "", limit),
+        "keywords.or": (tag("endorse"), "", "fine"),
+    }
+    parsed = parse(answer(template, rows), code, conn)
+    assert parsed.bundle["bundle_version"] == "1.2"
+    (kept,) = response_for(parsed.bundle, "keywords.if")["endorsements"]
+    (plain,) = response_for(parsed.bundle, "keywords.or")["endorsements"]
+    assert kept["limited"] is True and "limited" not in plain
+    assert importer(db).import_bundle(parsed.bundle).status == "accepted"
+    limited = conn.execute(
+        "SELECT o.surface_form, e.comment FROM endorsement_limits l"
+        " JOIN endorsements e ON e.uid = l.endorsement_uid"
+        " JOIN options o ON o.uid = e.option_uid"
+    ).fetchall()
+    current = unicodedata.normalize("NFC", current_word(template, "keywords.if"))
+    assert limited == [(current, limit)]
+    (count,) = conn.execute("SELECT COUNT(*) FROM endorsements").fetchone()
+    assert count == len(row_cells(template)) - len(newest_rows(template))
+
+
+def test_a_format_1_keep_bundle_is_unchanged(conn: sqlite3.Connection) -> None:
+    """Format 1 bundles mint their session uid from bytes that must not move."""
+    template = format_1_snapshot("si")
+    text = fill(template, {"keywords.and": ("", "Keep: formal only")})
+    bundle = parse(text, "si", conn, template).bundle
+    assert bundle["bundle_version"] == "1.1"
+    (kept,) = response_for(bundle, "keywords.and")["endorsements"]
+    assert "limited" not in kept and kept["comment"] == "formal only"
+
+
+@pytest.mark.parametrize("field", ["limited", "flag annotations"])
+def test_a_1_1_bundle_cannot_carry_the_1_2_fields(
+    field: str, db: Path, conn: sqlite3.Connection
+) -> None:
+    add_option(conn, "ml", "keywords.or")
+    rows = {
+        "keywords.if": (tag("endorse + note"), "", "formal only"),
+        "keywords.or": (tag("flag"), "", "#informal"),
+    }
+    bundle = parse(answer(ML, rows), "ml", conn).bundle
+    bundle["bundle_version"] = "1.1"
+    if field == "limited":
+        response_for(bundle, "keywords.or")["flags"][0].pop("annotations")
+    else:
+        response_for(bundle, "keywords.if")["endorsements"][0].pop("limited")
+    result = importer(db).import_bundle(bundle)
+    assert result.status == "returned", result.report
+
+
+def test_the_endorsements_export_keeps_its_columns(
+    db: Path, conn: sqlite3.Connection
+) -> None:
+    from scripts.export_corpus import CONFIG_SQL, NEVER_EXPORT
+
+    rows = {"keywords.if": (tag("endorse + note"), "", "formal only")}
+    assert importer(db).import_bundle(
+        parse(answer(ML, rows), "ml", conn).bundle
+    ).status == ("accepted")
+    cursor = conn.execute(CONFIG_SQL["endorsements"])
+    assert [column[0] for column in cursor.description] == [
+        "uid",
+        "option_uid",
+        "contributor_id",
+        "method",
+        "rung_at_endorsement",
+        "created_at",
+        "retracted_at",
+    ]
+    assert "endorsement_limits" in NEVER_EXPORT
+
+
+def test_an_existing_database_gains_the_limits_table(tmp_path: Path) -> None:
+    from legesher_i18n.db.schema_v2 import ensure_intake_screening
+
+    path = review_db(tmp_path / "older.db", CODES)
+    connection = sqlite3.connect(path)
+    connection.execute("DROP TABLE endorsement_limits")
+    connection.commit()
+    ensure_intake_screening(connection)
+    ensure_intake_screening(connection)  # idempotent
+    names = {
+        name
+        for (name,) in connection.execute(
+            "SELECT name FROM sqlite_master WHERE tbl_name = 'endorsement_limits'"
+        )
+    }
+    connection.close()
+    assert "endorsement_limits" in names
+    assert any(name.startswith("trg_endorsement_limits") for name in names)
+    rows = {"keywords.if": (tag("endorse + note"), "", "formal only")}
+    reopened = sqlite3.connect(path)
+    try:
+        bundle = parse(answer(ML, rows), "ml", reopened).bundle
+    finally:
+        reopened.close()
+    assert importer(path).import_bundle(bundle).status == "accepted"
 
 
 def test_the_import_reply_promises_no_time(db: Path, conn: sqlite3.Connection) -> None:

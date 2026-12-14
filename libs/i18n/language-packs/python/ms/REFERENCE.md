@@ -53,8 +53,9 @@ Describe a word with hashtags in `Comments`:
 | `#informal` | Everyday, casual register. |
 
 A hashtag describes the word in `Suggested` when the row has one, and otherwise the word already in
-the pack. On a 🔴 row they also give the flag its reason: `#formal` or `#informal` for the wrong
-register, `#transliteration` for a transliteration.
+the pack. On a 🔴 row, hashtags always describe the word already in the pack, even when `Suggested`
+has a word. They also give the flag its reason: `#formal` or `#informal` for the wrong register,
+`#transliteration` for a transliteration.
 
 Leave the `Key`, `English`, `Malay` and `Applies to` columns as they are. They show which version of
 the language pack you are comparing against. The full guide is

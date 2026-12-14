@@ -55,22 +55,29 @@ another`` and ``flag`` (it contradicts them) and dropped with a note on the
 other responses. Tables in the other format's shape are one problem, said
 once.
 
-Descriptor hashtags in Comments become ``option_annotations`` rows through the
-bundle's endorsement ``annotations`` (:data:`DESCRIPTORS`: ``#established``,
-``#loanword``, ``#coinage``, ``#transliteration``, ``#region``, ``#formal``,
-``#informal``). A hashtag describes the word in Suggested when the row has
-one, otherwise the current word, and rides on that word's endorsement: on a
-flag or unsure row with no word in Suggested it stays in the comment and a
-note says so. Hashtags stay in the comment text; an unknown one is only text,
-and the retired ``#register`` gets a note. Format 1 files are not read for
-hashtags.
+Descriptor hashtags in Comments become ``option_annotations`` rows
+(:data:`DESCRIPTORS`: ``#established``, ``#loanword``, ``#coinage``,
+``#transliteration``, ``#region``, ``#formal``, ``#informal``). On a 🟢, 🟡
+or 🔵 row a hashtag describes the word in Suggested when the row has one,
+otherwise the current word, and rides on that word's endorsement. On a 🔴 row
+the hashtags describe the flagged word only, with or without a word in
+Suggested, and ride on the flag (bundle 1.2 ``flags[].annotations``); the
+suggested word is still endorsed, with no descriptors. On a 🟣 row with no
+word in Suggested they stay in the comment and a note says so. Hashtags stay
+in the comment text; an unknown one is only text, and the retired
+``#register`` gets a note. Format 1 files are not read for hashtags.
 
 On a 🔴 row the hashtags in Comments also give the flag its reason:
 ``#formal`` or ``#informal`` records ``register_mismatch``,
 ``#transliteration`` records ``transliteration``, and with neither the reason
 is ``wrong_meaning``. When Comments name both reasons, the first in reading
-order is recorded and a note says so. This holds whether or not the row has a
-word in Suggested (which still takes the descriptors, as above).
+order is recorded and a note says so.
+
+A 🟡 (endorse + note) row's endorsement carries ``limited`` (bundle 1.2), and
+the importer records it in ``endorsement_limits``, so endorsements given with
+a limit can be counted apart from plain ones. Format 1's ``Keep`` is the same
+answer but is not marked: a format 1 bundle's canonical bytes mint its session
+uid, and marking it would re-key format 1 sessions already imported.
 
 Format 1 (the template before CORE-3137): no Response column, and the verdict
 is read from the two cells a reviewer fills:
@@ -152,8 +159,12 @@ __all__ = [
     "template_words",
 ]
 
-#: Bundle 1.1 adds the pull-request source and locale-wide commentary.
+#: Bundle 1.1 adds the pull-request source and locale-wide commentary. A
+#: format 1 file keeps it, so its canonical bytes (and session uid) never move.
 BUNDLE_VERSION = "1.1"
+#: Bundle 1.2 (format 2 files) adds ``endorsements[].limited`` and
+#: ``flags[].annotations``.
+FORMAT_2_BUNDLE_VERSION = "1.2"
 
 #: ``BundleImporter`` keyword arguments for this lane.
 REVIEW_LANE: dict[str, object] = {
@@ -548,10 +559,11 @@ def _descriptors_for(
 ) -> tuple[str, ...]:
     """The annotation kinds a format 2 row records, with a note for any it cannot.
 
-    A hashtag describes the word in Suggested when the row has one, otherwise
-    the word already in the pack. A descriptor rides on an endorsement of the
-    word it describes, so on a flag or unsure row with no word in Suggested
-    it stays in the comment and a note says so.
+    On a flag row they describe the flagged word, with or without a word in
+    Suggested, and ride on the flag. On any other row a hashtag describes the
+    word in Suggested when the row has one, otherwise the word already in the
+    pack, and rides on that word's endorsement, so on an unsure row with no
+    word in Suggested it stays in the comment and a note says so.
     """
     kinds, retired = _hashtags(comments)
     for name in retired:
@@ -564,22 +576,20 @@ def _descriptors_for(
             f"`{key}`: both #formal and #informal describe the same word; both are "
             "recorded, so ask which the reviewer meant"
         )
+    if verdict == "flag":
+        return kinds
     if kinds and not suggested and current is None:
         notes.append(
             f"`{key}`: the hashtags describe no word (the pack has none for this term "
             "and `Suggested` is empty), so they stay in the comment"
         )
         return ()
-    unrecorded = [
-        kind for kind in kinds if not (verdict == "flag" and kind in _FLAG_REASONS)
-    ]
     if kinds and not suggested and verdict not in ("endorse", "keep"):
-        if unrecorded:
-            notes.append(
-                f"`{key}`: the hashtags describe the word already in the pack, which a "
-                f"{RESPONSES[response]} ({response}) row does not endorse, so they stay "
-                "in the comment and are not recorded as descriptors"
-            )
+        notes.append(
+            f"`{key}`: the hashtags describe the word already in the pack, which a "
+            f"{RESPONSES[response]} ({response}) row does not endorse, so they stay "
+            "in the comment and are not recorded as descriptors"
+        )
         return ()
     return kinds
 
@@ -1224,11 +1234,21 @@ def _concept(conn: sqlite3.Connection, key: str) -> list[str]:
 
 
 def _endorse(
-    response: dict, surface: str, comment: str | None, annotations: tuple[str, ...] = ()
+    response: dict,
+    surface: str,
+    comment: str | None,
+    annotations: tuple[str, ...] = (),
+    *,
+    limited: bool = False,
 ) -> None:
-    response["endorsements"].append(
-        {"surface_form": surface, "annotations": list(annotations), "comment": comment}
-    )
+    endorsement = {
+        "surface_form": surface,
+        "annotations": list(annotations),
+        "comment": comment,
+    }
+    if limited:
+        endorsement["limited"] = True
+    response["endorsements"].append(endorsement)
 
 
 def _record(
@@ -1245,11 +1265,16 @@ def _record(
     current word and, independently, an endorsement of the word in Suggested.
     """
     slug = response["concept"]
-    # Format 2 descriptors describe the word in Suggested, else the current word.
-    on_current = () if row.suggested else row.descriptors
-    on_suggested = row.descriptors if row.suggested else ()
+    # Format 2 descriptors describe the word in Suggested, else the current
+    # word; on a flag row they describe the flagged word only.
+    flagging = row.verdict == "flag"
+    on_current = () if row.suggested and not flagging else row.descriptors
+    on_suggested = row.descriptors if row.suggested and not flagging else ()
     if row.verdict in ("endorse", "keep"):
-        _endorse(response, row.current, row.comment, on_current)  # type: ignore[arg-type]
+        # A format 2 "endorse + note" is marked; format 1's Keep is not (its
+        # bundle bytes, and so its session uid, must not move).
+        limited = row.verdict == "keep" and row.response is not None
+        _endorse(response, row.current, row.comment, on_current, limited=limited)  # type: ignore[arg-type]
     elif row.verdict in ("suggest", "prefer"):
         _endorse(response, row.suggested, row.comment, on_suggested)
     elif row.verdict == "flag":
@@ -1259,13 +1284,14 @@ def _record(
             (option_uid(slug, locale, surface, None),),
         ).fetchone()
         if known:
-            response["flags"].append(
-                {
-                    "surface_form": row.current,
-                    "reason": row.flag_reason or _FLAG_REASON,
-                    "comment": row.comment,
-                }
-            )
+            flag = {
+                "surface_form": row.current,
+                "reason": row.flag_reason or _FLAG_REASON,
+                "comment": row.comment,
+            }
+            if on_current:
+                flag["annotations"] = list(on_current)
+            response["flags"].append(flag)
         else:
             response["commentary"].append(
                 {"topic": "general", "body": f"flag: {row.comment}"}
@@ -1273,6 +1299,7 @@ def _record(
             notes.append(
                 f"`{row.key}`: flagged, but {code_span(surface)} is not an option for "
                 f"{locale} in this database, so the flag is recorded as commentary"
+                + ("; its hashtags stay in that text" if on_current else "")
             )
     elif row.verdict == "unsure":
         response["commentary"].append(
@@ -1358,7 +1385,9 @@ def parse_review_file(
     if credit_text:
         consent["credit_text"] = credit_text
     bundle: dict = {
-        "bundle_version": BUNDLE_VERSION,
+        "bundle_version": (
+            BUNDLE_VERSION if review.meta.format == 1 else FORMAT_2_BUNDLE_VERSION
+        ),
         "kit_version": review.meta.kit_version,
         "locale": review.meta.bcp47,
         # Options are concept-wide, as the pack migration mints them.

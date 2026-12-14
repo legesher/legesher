@@ -904,6 +904,7 @@ class BundleImporter:
                 for kind in blind.get("self_annotations", []):
                     annotations.append((blind_uid, kind))
             comments: dict[str, str] = {}
+            limited_uids: list[str] = []
             for endorsement in response.get("endorsements", []):
                 uid = add(endorsement["surface_form"], self.elicited_default)
                 if uid not in endorsed_uids:
@@ -912,14 +913,16 @@ class BundleImporter:
                     annotations.append((uid, kind))
                 if endorsement.get("comment"):
                     comments[uid] = endorsement["comment"]
-            flag_rows = [
-                (
-                    add(flag["surface_form"], self.elicited_default),
-                    flag["reason"],
-                    flag.get("comment"),
-                )
-                for flag in response.get("flags", [])
-            ]
+                # Bundle 1.2: an endorsement given with a limit (CORE-3137).
+                if endorsement.get("limited") and uid not in limited_uids:
+                    limited_uids.append(uid)
+            flag_rows = []
+            for flag in response.get("flags", []):
+                uid = add(flag["surface_form"], self.elicited_default)
+                flag_rows.append((uid, flag["reason"], flag.get("comment")))
+                # Bundle 1.2: descriptors of the flagged word itself.
+                for kind in flag.get("annotations", []):
+                    annotations.append((uid, kind))
             ranking_uids = [
                 option_uid(slug, locale, normalize_surface_form(s), pl)
                 for s in response.get("ranking", [])
@@ -934,6 +937,7 @@ class BundleImporter:
                     "blind": blind,
                     "blind_uid": blind_uid,
                     "endorsed_uids": endorsed_uids,
+                    "limited_uids": limited_uids,
                     "annotations": annotations,
                     "comments": comments,
                     "flags": flag_rows,
@@ -1396,6 +1400,12 @@ class BundleImporter:
                         " endorsement_uid) VALUES (?, ?)",
                         (ses_uid, end_uid),
                     )
+                    if uid in response["limited_uids"]:
+                        conn.execute(
+                            "INSERT OR IGNORE INTO endorsement_limits(session_uid,"
+                            " endorsement_uid) VALUES (?, ?)",
+                            (ses_uid, end_uid),
+                        )
                     endorsements_linked += 1
 
                 for rank, uid in enumerate(response["ranking_uids"], start=1):

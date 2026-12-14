@@ -1112,6 +1112,10 @@ def test_every_row_ships_unanswered_and_the_legend_lists_the_parsers_tags(
         "A hashtag describes the word in `Suggested` when the row has one, and otherwise "
         "the word already in the pack." in intro
     )
+    assert (
+        f"On a {RESPONSES['flag']} row, hashtags always describe the word already in the "
+        "pack, even when `Suggested` has a word." in intro
+    )
     assert "#register" not in text
     assert (
         "Comments and suggestions are welcome on every row, whatever the tag. They help "

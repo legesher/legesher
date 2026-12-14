@@ -30,15 +30,24 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `#established`, `#loanword`, `#coinage`, `#transliteration`, `#region`,
   `#formal` and `#informal` each become an `option_annotations` row (one per
   option, contributor and kind) on the word in Suggested, or on the current
-  word when Suggested is empty. A descriptor rides on that word's
-  endorsement, so on a flag or unsure row with no word in Suggested it stays in
-  the comment and a parse note says so. Hashtags stay in the comment text; an
+  word when Suggested is empty. On a 🔴 row they describe the flagged word
+  only, with or without a word in Suggested (bundle 1.2 `flags[].annotations`);
+  on an unsure row with no word in Suggested they stay in the comment and a
+  parse note says so. Hashtags stay in the comment text; an
   unknown one is only text; `#register` is retired and gets a note. Format 1
   files are not read for hashtags, and the published corpus still leaves
   annotations out. On a 🔴 row, `#formal` or `#informal` records the flag's
   reason as `register_mismatch` and `#transliteration` as `transliteration`
   (the first in `Comments` when both appear, with a note); otherwise the
   reason is `wrong_meaning`. [CORE-3137]
+- An endorsement given with a limit (🟡 endorse + note) is stored apart from a
+  plain one: format 2 bundles are bundle 1.2, whose endorsements carry
+  `limited`, and the importer records each such endorsement in the new
+  `endorsement_limits` table (append-only, keyed to the session's
+  `session_endorsements` link; an existing database gains it on its next
+  import). The corpus export is unchanged: the table is never exported and the
+  endorsements config keeps its columns. Format 1's `Keep` is not marked, so
+  format 1 bundles and their session uids do not move. [CORE-3137]
 - The template shows the newest Python release the term inventory registers
   (3.15 today), whether or not a pack has a file for it yet. Without one, the
   words shown are those the release reads from the pack's newest file, and the
