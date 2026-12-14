@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-14
+
 ### Added
 
 - Every language pack has a `3.15.yml` with words for the five terms Python
