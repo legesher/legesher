@@ -15,8 +15,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   sign per term in a new Response column (🟢 endorse, 🟡 endorse + note,
   🔵 prefer another, 🔴 flag, 🟣 unsure), opens with a linked checklist and
   the sign legend, shows the newest Python release the term inventory
-  registers (3.15, with its new terms as rows to answer), and writes every
-  pack version as `v0.0.3`. The review check fails while a row is unanswered
+  registers (3.15), and writes every pack version as `v0.0.3`. The review check fails while a row is unanswered
   and names it. A word in Suggested is an extra option on any row, and
   hashtags in Comments (`#loanword`, `#formal` and five more) are recorded as
   descriptors of the word. Format 1 reviews still read as before. [CORE-3137]

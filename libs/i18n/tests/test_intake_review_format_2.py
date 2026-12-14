@@ -15,6 +15,7 @@ vocalised Arabic and Devanagari words.
 from __future__ import annotations
 
 import json
+import shutil
 import re
 import sqlite3
 import subprocess
@@ -693,8 +694,36 @@ FIRST_WORDS = {
 
 
 def newest_rows(template: str) -> list[str]:
-    """Keys of the rows for terms no version file of the pack carries yet."""
-    return [key for key, cells in row_cells(template).items() if cells[2] == NO_WORD]
+    """Keys of the rows for the terms the newest registered Python release added."""
+    from legesher_i18n.term_definitions import (
+        NEWEST_REGISTERED_VERSION,
+        TERM_TYPE_YAML_SECTIONS,
+        VERSION_ADDITIONS,
+    )
+
+    keys = {
+        f"{TERM_TYPE_YAML_SECTIONS[category]}.{term}"
+        for category, terms in VERSION_ADDITIONS[NEWEST_REGISTERED_VERSION].items()
+        for term in terms
+    }
+    return [key for key in row_cells(template) if key in keys]
+
+
+def blank_rows(template: str, keys: list[str]) -> str:
+    """*template* as a pack with no word for *keys* renders it: ``(no word in this pack)``.
+
+    The shape a template takes for a release the term inventory registers
+    before the packs ship its file, and for any term a pack lacks.
+    """
+    for key in keys:
+        cells = row_cells(template)[key]
+        template = template.replace(
+            f"| `{key}` | {cells[1]} | {cells[2]} |",
+            f"| `{key}` | {cells[1]} | {NO_WORD} |",
+            1,
+        )
+    assert all(row_cells(template)[key][2] == NO_WORD for key in keys)
+    return template
 
 
 def first_word(code: str) -> str:
@@ -714,12 +743,46 @@ def test_answers_on_the_newest_release_rows_pass_the_check_and_import(
     assert marks(word) >= 1 and word not in {
         cells[2].strip("`") for cells in row_cells(template).values()
     }
-    answers = {key: (tag("unsure"), "", "not used in teaching yet") for key in rows}
+    answers = {key: (tag("endorse"), "", "") for key in rows}
     answers[target] = (tag("prefer another"), f"`{word}`", "the usual word")
     text = answer(template, answers)
     report = gate(text, code)
     assert report.passed, report.to_markdown()
     parsed = parse(text, code, conn)
+    assert response_for(parsed.bundle, target)["endorsements"] == [
+        {"surface_form": word, "annotations": [], "comment": "the usual word"}
+    ]
+    result = importer(db).import_bundle(parsed.bundle, parse_notes=parsed.notes)
+    assert result.status == "accepted", result.report
+    endorsed = {
+        slug: surface
+        for slug, surface in conn.execute(
+            "SELECT c.slug, o.surface_form FROM endorsements e"
+            " JOIN options o ON o.uid = e.option_uid JOIN concepts c ON c.id = o.concept_id"
+        )
+    }
+    assert endorsed[concept_slug(target)] == word
+    for key in rows[1:]:
+        assert endorsed[concept_slug(key)] == unicodedata.normalize(
+            "NFC", current_word(template, key)
+        )
+
+
+@pytest.mark.parametrize("code", MARK_CODES)
+def test_answers_on_rows_a_pack_has_no_word_for_yet_pass_the_check_and_import(
+    code: str, db: Path, conn: sqlite3.Connection
+) -> None:
+    """The newest release's rows as a pack without its file renders them."""
+    template = blank_rows(reference_text(code), newest_rows(reference_text(code)))
+    rows = newest_rows(template)
+    target = rows[0]
+    word = first_word(code)
+    answers = {key: (tag("unsure"), "", "not used in teaching yet") for key in rows}
+    answers[target] = (tag("prefer another"), f"`{word}`", "the usual word")
+    text = answer(template, answers)
+    report = gate(text, code, template)
+    assert report.passed, report.to_markdown()
+    parsed = parse(text, code, conn, template)
     assert response_for(parsed.bundle, target)["endorsements"] == [
         {"surface_form": word, "annotations": [], "comment": "the usual word"}
     ]
@@ -736,12 +799,17 @@ def test_answers_on_the_newest_release_rows_pass_the_check_and_import(
 def test_a_database_without_the_newest_terms_refuses_the_import_and_says_why(
     tmp_path: Path,
 ) -> None:
-    # A database built from the terms the pack files carry: no 3.15 concepts.
-    older = review_db(tmp_path / "older.db", CODES, keys=row_cells(template_text("en")))
+    # A database older than the template: no concepts for the newest release.
+    rows = newest_rows(ML)
+    assert rows
+    older = review_db(
+        tmp_path / "older.db",
+        CODES,
+        keys=[key for key in row_cells(template_text("en")) if key not in rows],
+    )
     connection = sqlite3.connect(older)
     try:
         text = answer(ML)
-        rows = newest_rows(ML)
         with pytest.raises(ReviewFileRefused) as caught:
             parse(text, "ml", connection)
     finally:
@@ -775,15 +843,21 @@ def test_a_sign_with_words_before_it_says_type_the_sign_only() -> None:
 def test_the_commands_accept_a_pin_at_the_newest_registered_release(
     code: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """``--packs-root`` knows the release the template pins past the pack's files."""
+    """``--packs-root`` knows the release the template pins past the pack's files.
+
+    The pack tree is a copy without the file for the pinned release: the state
+    of every pack between a release being registered and its files shipping.
+    """
     template = reference_text(code)
     pinned = template.split("python=", 1)[1].split()[0]
+    packs_root = tmp_path / "packs"
+    shutil.copytree(PACKS_DIR / code, packs_root / code)
+    for path in (packs_root / code).glob(f"legesher_i18n_python_*/packs/{pinned}.yml"):
+        path.unlink()
     assert pinned not in {
         path.stem
-        for path in next((PACKS_DIR / code).glob("legesher_i18n_python_*/packs")).glob(
-            "3.*.yml"
-        )
-    }, "the pack has a file for the pinned release; this test needs one it lacks"
+        for path in (packs_root / code).glob("legesher_i18n_python_*/packs/3.*.yml")
+    }
     monkeypatch.setenv("LEGESHER_CONTRIBUTOR_SALT", "review-format-2-cli-salt")
     root = tmp_path / "in-your-language"
     (root / "reference").mkdir(parents=True)
@@ -799,7 +873,7 @@ def test_the_commands_accept_a_pin_at_the_newest_registered_release(
     git(root, "commit", "-q", "-m", "merge")
     merged = git(root, "rev-parse", "HEAD")
     runner = CliRunner()
-    packs = ["--packs-root", str(PACKS_DIR)]
+    packs = ["--packs-root", str(packs_root)]
     checked = runner.invoke(
         cli,
         [
@@ -960,8 +1034,9 @@ def test_hashtags_on_a_row_with_no_word_anywhere_say_so(
     conn: sqlite3.Connection,
 ) -> None:
     key = newest_rows(ML)[0]
-    text = answer(ML, {key: (tag("unsure"), "", "#coinage needed")})
-    parsed = parse(text, "ml", conn)
+    template = blank_rows(ML, [key])
+    text = answer(template, {key: (tag("unsure"), "", "#coinage needed")})
+    parsed = parse(text, "ml", conn, template)
     assert any(f"`{key}`: the hashtags describe no word" in n for n in parsed.notes)
 
 
@@ -1186,7 +1261,8 @@ def test_endorse_plus_note_is_stored_apart_from_a_plain_endorsement(
     current = unicodedata.normalize("NFC", current_word(template, "keywords.if"))
     assert limited == [(current, limit)]
     (count,) = conn.execute("SELECT COUNT(*) FROM endorsements").fetchone()
-    assert count == len(row_cells(template)) - len(newest_rows(template))
+    # Every row with a word is endorsed; a row with no word is answered unsure.
+    assert count == sum(cells[2] != NO_WORD for cells in row_cells(template).values())
 
 
 def test_a_format_1_keep_bundle_is_unchanged(conn: sqlite3.Connection) -> None:
@@ -1341,10 +1417,10 @@ def test_the_gate_counts_each_answer_kind_in_format_2() -> None:
         "unsure": 1 + no_word,
         "unanswered": 0,
     }
+    unsure = f"{1 + no_word} unsure answer" + ("s" if no_word else "")
     assert (
         f"Read: {total - 3 - no_word} endorsements, 1 preference for another word, "
-        f"1 flag, {1 + no_word} unsure answers, 1 suggestion, 0 unanswered rows over "
-        f"{total} rows."
+        f"1 flag, {unsure}, 1 suggestion, 0 unanswered rows over {total} rows."
     ) in report.to_markdown()
 
 

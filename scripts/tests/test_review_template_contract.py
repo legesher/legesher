@@ -1353,34 +1353,88 @@ def test_terms_of_a_release_no_file_carries_are_rows_with_no_word(
         assert f"from its {newest_file} version file" in paragraph
 
 
-def test_a_pack_with_a_file_for_the_newest_release_shows_its_words(
-    tmp_path: Path,
-) -> None:
-    """Devanagari vowel signs, so the word is a combining-mark word."""
-    packs_root = tmp_path / "packs"
-    shutil.copytree(PACKS_DIR / "hi", packs_root / "hi")
-    shutil.copytree(PACKS_DIR / "en", packs_root / "en")
-    newest = _version_files("hi", packs_root)[-1]
-    release = NEWEST_REGISTERED_VERSION
-    key = next(iter(_unshipped("hi")), None)
-    if key is None:
-        pytest.skip("the hi pack already carries every registered release's terms")
-    section, term = key.split(".", 1)
-    word = "\u0906\u0932\u0938\u0940"  # a Devanagari word with two vowel signs
-    (newest.parent / f"{release}.yml").write_text(
-        f"language: hi\ntarget: python\nversion: '{release}'\nextends: {newest.name}\n"
-        f"{section}:\n  {term}: {word}\n",
-        encoding="utf-8",
+def _newest_keys() -> dict[str, str]:
+    """``key -> release`` for the terms the newest registered release added."""
+    before = max(
+        (v for v in VERSION_ADDITIONS if _version_key(v) < _version_key(NEWEST_REGISTERED_VERSION)),
+        key=_version_key,
     )
+    return _inventory_after(before)
+
+
+def _without_newest_release(tmp_path: Path, codes: list[str]) -> Path:
+    """A pack tree as it stands before the newest registered release ships its files.
+
+    The packs are copied without their file for that release, and the copied
+    version index without its entry, so the generator has only the term
+    inventory to learn the release from.
+    """
+    release = NEWEST_REGISTERED_VERSION
+    packs_root = tmp_path / "packs"
+    for code in codes:
+        shutil.copytree(PACKS_DIR / code, packs_root / code)
+        for path in (packs_root / code).glob(f"legesher_i18n_python_*/packs/{release}.yml"):
+            path.unlink()
+    index = yaml.safe_load((PACKS_DIR / "version-index.yml").read_text(encoding="utf-8"))
+    index["python_versions"].pop(release, None)
+    (packs_root / "version-index.yml").write_text(
+        yaml.safe_dump(index, allow_unicode=True, sort_keys=False), encoding="utf-8"
+    )
+    return packs_root
+
+
+def test_a_release_no_pack_ships_yet_is_rows_with_no_word(tmp_path: Path) -> None:
+    """The path a future Python release takes before its pack files exist.
+
+    Devanagari, so the words around the empty rows carry combining marks.
+    """
+    release = NEWEST_REGISTERED_VERSION
+    packs_root = _without_newest_release(tmp_path, ["hi", "en"])
     view = G.load_pack_view("hi", packs_root=packs_root)
     english = G.load_pack_view("en", packs_root=packs_root)
+    assert view.python == release
+    assert set(view.lacking) == set(_newest_keys())
     text = G.render_template(view, english)
     cells = _rows(text)
-    assert cells[key][2] == f"`{word}`"
-    assert cells[key][3] == f"{release}+"
-    assert key not in view.lacking
-    assert f"Python {release} yet" not in text
-    assert f"from its {release} version file" in " ".join(text.split())
+    for key, added in _newest_keys().items():
+        assert cells[key][1] == f"`{key.split('.', 1)[1]}`"
+        assert cells[key][2] == NO_WORD and cells[key][3] == f"{added}+", key
+    flat = " ".join(text.split())
+    newest_file = _version_files("hi", packs_root)[-1].stem
+    assert (
+        f"what Python {release} reads from this pack: the words of its newest version "
+        f"file, Python {newest_file}. The pack has no file for Python {release} yet."
+        in flat
+    )
+    assert "Terms this pack has no word for yet" in flat
+    first = _version_files("hi", packs_root)[0].stem
+    assert (f"Python {first}-{release}", "Python", f"{first}-{release}") in _badges(text)
+    # The parser takes those rows: a first word, or unsure with a reason.
+    keys = list(_newest_keys())
+    rows = {key: (_tag("unsure"), "", "not taught yet") for key in keys}
+    rows[keys[0]] = (_tag("prefer another"), "`\u0906\u0932\u0938\u0940`", "the usual word")
+    review = read_review_file(_filled(text, rows), text)
+    answered = {row.key: row.verdict for row in review.answered}
+    assert answered[keys[0]] == "prefer"
+    assert all(answered[key] == "unsure" for key in keys[1:])
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_a_pack_with_a_file_for_the_newest_release_shows_its_words(
+    templates, code: str
+) -> None:
+    release = NEWEST_REGISTERED_VERSION
+    files = [path.stem for path in _version_files(code)]
+    if release not in files:
+        pytest.skip(f"{code} has no {release} file yet; the no-word path covers it")
+    cells = _rows(templates[code])
+    merged = _merged(code, upto=release)
+    for key, added in _newest_keys().items():
+        assert cells[key][2] == f"`{merged[key]}`", key
+        assert cells[key][3].startswith(f"{added}+"), key
+    flat = " ".join(templates[code].split())
+    assert f"from its {release} version file" in flat
+    assert f"Python {release} yet" not in flat
 
 
 def test_an_older_python_view_still_names_every_file_and_the_full_range() -> None:

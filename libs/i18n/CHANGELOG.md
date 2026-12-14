@@ -49,12 +49,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   endorsements config keeps its columns. Format 1's `Keep` is not marked, so
   format 1 bundles and their session uids do not move. [CORE-3137]
 - The template shows the newest Python release the term inventory registers
-  (3.15 today), whether or not a pack has a file for it yet. Without one, the
-  words shown are those the release reads from the pack's newest file, and the
-  terms it added are rows with no word, so a reviewer can offer the first word
-  or answer unsure. A review that answers those rows imports once the database
-  holds their concepts; until then the import refuses and names each row and
-  its release. [CORE-3137]
+  (3.15), and its badge range ends there. Every pack has a 3.15 file, so the
+  template shows its 3.15 words. When a later release is registered before its
+  pack files ship, a template shows the words that release reads from the
+  pack's newest file and lists the release's new terms as rows with no word,
+  so a reviewer can offer the first word or answer unsure. A review imports
+  only into a database that holds a concept for every row it answers; when
+  one is missing, the import refuses the file and names each row, its release
+  and the fix. [CORE-3137]
 - The template opens with its title (`<Language> Language Pack | <package>
   v<version>`), the reviewer's checklist (each step linked to its
   section, each term section with its row count), the sign legend, a table of
