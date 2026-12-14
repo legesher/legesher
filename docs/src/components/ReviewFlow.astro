@@ -1,0 +1,70 @@
+---
+// Draws the review page's "What happens next" steps as a flow. The steps are
+// the page's own ordered list, passed in as the slot, so the diagram and the
+// text are one thing and are translated with the page.
+//
+// CSS only: each step gets a numbered node joined to the next by a line with
+// an arrowhead. Logical properties put the nodes on the inline-start side, so
+// a right-to-left page mirrors the flow. Colours are Starlight's, so both
+// themes work.
+---
+
+<div class="lg-flow"><slot /></div>
+
+<style>
+  .lg-flow > :global(ol) {
+    --lg-flow-node: 2rem;
+    --lg-flow-line: var(--sl-color-gray-4);
+    list-style: none;
+    counter-reset: lg-flow;
+    margin: 1rem 0 0;
+    padding: 0;
+  }
+  .lg-flow > :global(ol > li) {
+    counter-increment: lg-flow;
+    position: relative;
+    min-height: var(--lg-flow-node);
+    margin: 0;
+    padding-inline-start: calc(var(--lg-flow-node) + 1rem);
+    padding-block: 0.125rem 1.75rem;
+  }
+  .lg-flow > :global(ol > li:last-child) {
+    padding-block-end: 0;
+  }
+  /* The step's number. The transparent border shows in forced-colours mode,
+     where backgrounds are dropped. */
+  .lg-flow > :global(ol > li)::before {
+    content: counter(lg-flow);
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: var(--lg-flow-node);
+    height: var(--lg-flow-node);
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: var(--sl-color-text-accent);
+    color: var(--sl-color-black);
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    line-height: 1;
+  }
+  /* The line down to the next step, ending in an arrowhead. */
+  .lg-flow > :global(ol > li:not(:last-child))::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: calc(var(--lg-flow-node) / 2 - 5px);
+    inset-block: calc(var(--lg-flow-node) + 0.375rem) 0.375rem;
+    width: 10px;
+    background:
+      linear-gradient(var(--lg-flow-line), var(--lg-flow-line)) top center / 2px calc(100% - 5px)
+        no-repeat,
+      conic-gradient(from -45deg at 50% 100%, var(--lg-flow-line) 90deg, transparent 0) bottom
+        center / 10px 6px no-repeat;
+  }
+  .lg-flow > :global(ol > li > p:first-child) {
+    margin-block-start: 0;
+  }
+</style>

@@ -1,0 +1,160 @@
+---
+title: Review a language pack
+description: How to review your language's pack by pull request, and what happens after.
+---
+
+import PackStageLadder from '../../../components/PackStageLadder.astro';
+import ReviewFlow from '../../../components/ReviewFlow.astro';
+import ReviewTable from '../../../components/ReviewTable.astro';
+import ReviewTemplates from '../../../components/ReviewTemplates.astro';
+
+Every language pack starts **experimental**: a machine proposed the words, and only people who
+speak the language can make them better. Reviewing a pack is how you shape the words your language
+codes in.
+
+Reviews arrive as pull requests in [legesher/in-your-language](https://github.com/legesher/in-your-language). You need a GitHub account and to
+be comfortable editing a file and opening a pull request. You do not need to know Python to review a
+Python pack.
+
+## Review in four steps
+
+The [`reference/`](https://github.com/legesher/in-your-language/tree/main/reference) folder holds one
+template per language, and the [`reviews/`](https://github.com/legesher/in-your-language/tree/main/reviews)
+folder holds the reviews people send.
+
+1. **Copy your language's template.** Save the copy as your own review file. The tag names your
+   language, and the username is your GitHub username. A tag can differ from the pack's code
+   (`fil` for the `tl` pack), so find yours in the table below.
+
+   ```text
+   reference/<tag>.md
+   → reviews/<tag>/<tag>-<username>.md
+   ```
+
+   <ReviewTemplates />
+
+   The template opens with a checklist of everything to complete, so you can tick items off as you
+   go.
+
+2. **Answer every term.** Every term row has a Response column that starts as `⬜`. Replace it with
+   the one tag that says what you think of the word already in the pack:
+
+   <ReviewTable>
+
+   | Tag | Name | Means | Also fill in |
+   | --- | --- | --- | --- |
+   | `🟢` | endorse | You would teach this word as it is. | Comments, if you like |
+   | `🟡` | endorse + note | You would teach it, with a limit. | Comments: the limit |
+   | `🔵` | prefer another | You would teach a different word. | Suggested: that word |
+   | `🔴` | flag | Wrong in meaning, harmful, or the wrong register. | Comments: why |
+   | `⚪` | unsure | You don't know this one well enough. | Comments: why |
+   | `⬜` | not answered | Every row starts this way. | Replace it with one of the tags above |
+
+   </ReviewTable>
+
+   Type only the emoji in Response, never its name. Suggested works with any response, so you can
+   endorse the current word and still offer another. Every row needs an answer: the review check
+   names each row still marked `⬜`.
+
+   Here is an example from the Spanish pack. The Key and Applies to columns stay as they are.
+
+   <ReviewTable>
+
+   | English | Spanish | Response | Suggested | Comments |
+   | --- | --- | --- | --- | --- |
+   | `while` | `mientras` | `🟢` | | `#established` Pseudocode courses teach «Mientras». |
+   | `print` | `imprimir` | `🟢` | `mostrar` | Both are taught; «mostrar» reads better for output on a screen. |
+   | `lambda` | `funcion_anonima` | `🟡` | | Accurate but long. Many classes keep «lambda». `#loanword` |
+   | `for` | `por` | `🔵` | `para` | Courses teach loops as «Para … Hasta»; «por» reads as "by". |
+   | `yield` | `dar` | `⚪` | | Rare in beginner courses; I would need to see it in code. |
+
+   </ReviewTable>
+
+   **What to write in Comments**
+
+   - **Localize, don't translate.** Ask how this concept would be taught if programming had started
+     in your language. What would the textbook call it?
+   - **Say where the word comes from.** Is it already used in classrooms (`#established`), borrowed
+     (`#loanword`), spelled from another language's sounds (`#transliteration`), newly coined
+     (`#coinage`), regional (`#region`), or too formal or too casual (`#register`)? Put the hashtag
+     in Comments.
+   - **Think about style.** How does it read in a line of code? Is it short enough to type often?
+     Does it sit well next to the words around it?
+   - **Keep it short.** Prefer the shortest word that still reads naturally, because it is typed
+     often. When the idea is a phrase, put the short token in Suggested and the full phrase in
+     Comments, the way Python contracts "else if" into `elif`.
+   - **Celebrate your language.** If your language has a word with its own history or image for
+     this idea, tell us. Your comments stay with the word as its background.
+
+3. **Fill in the parts about you.**
+
+   - "About you": your GitHub username and your relationship to the language.
+   - Every Required box under "Before you submit". The review check fails without them, and nobody
+     can tick them for you.
+   - One choice on the "Credit me as" line.
+
+4. **Open a pull request.**
+
+   - Sign off each commit:
+
+     ```sh
+     git commit -s
+     ```
+
+   - If AI helped you, say so in one line in the pull request. AI help with formatting is welcome;
+     the judgment on each word is yours. The
+     [AI contributions guide](https://github.com/legesher/in-your-language/blob/main/AI_CONTRIBUTIONS.md)
+     explains more.
+
+## Good to know
+
+- **A suggestion adds an option.** It never replaces the current word. Other reviewers can endorse
+  it, and a pack changes only when the evidence says so.
+- **The Required boxes are yours to tick.** The review check fails without them, and nobody can
+  tick them for you, because they record your own agreement.
+- **Your file is public as soon as you open the pull request, comments included.** Never put an
+  email address or private contact detail in it.
+
+## What happens next
+
+<ReviewFlow>
+
+1. **The review check runs** on your pull request: every row answered, the Required boxes ticked,
+   and the columns you should not change left as they are.
+
+2. **A maintainer reads every line** and replies on your pull request: either it is ready to merge,
+   or the reply names exactly what to fix. Push fixes to the same branch, each commit signed off.
+
+3. **Your review joins the corpus.** After the merge, your answers and suggestions are imported and
+   appear in the next published release of the
+   [language corpus](https://huggingface.co/datasets/legesher/language-corpus) on Hugging Face. A
+   new word you suggest is held until a maintainer clears it.
+
+4. **The pack moves up.** Endorsements add up. When a language crosses a review gate, a new pack
+   version ships, and the pack can move from experimental to reviewed and, through a ratification
+   session, to official. The reviewing guide sets out
+   [the criteria](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md#9-how-packs-become-official).
+
+   <PackStageLadder />
+
+5. **You are invited back.** When a new version of your language's pack is ready, you are invited
+   to review it too. It is optional, and one more way to shape your language's words.
+
+</ReviewFlow>
+
+## Bring your language community
+
+- **Invite other speakers.** Ask peers, students, teachers and other speakers of your language to
+  review. Every review adds to the evidence a pack needs to become reviewed and official.
+- **Create a Legesher account.** Sign up at [app.legesher.io](https://app.legesher.io) and add your
+  language to your [profile](https://app.legesher.io/profile#languages), even if it has no pack
+  yet: that is where we count which languages people want next. Then connect your GitHub account.
+
+## Read more
+
+- [Start here](https://github.com/legesher/in-your-language#start-here) in the in-your-language repository
+- [The reviewing guide](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md): how to choose a word, who can review, and how a pack becomes
+  official
+- [The AI contributions guide](https://github.com/legesher/in-your-language/blob/main/AI_CONTRIBUTIONS.md): what AI help is welcome, and what to say about it
+
+More ways to contribute are coming.

@@ -1,0 +1,75 @@
+---
+// The review page's "Find your language's tag" table, collapsed by default:
+// one row per review template, read from docs/generated/review-templates.json
+// (docs/scripts/review_page.py writes it from the registry the template
+// generator reads), never typed here. Each tag links to its template file.
+//
+// Every page shows the registry's names, English and native, in the registry's
+// order, so the table names each language as the data does. A translated page
+// labels the first column as the English name.
+import templates from '../../.astro/integrations/legesher-snippets/review-templates.json';
+import labels from '../review/labels.json';
+
+const REPOSITORY = 'https://github.com/legesher/in-your-language/blob/main/';
+
+const lang = Astro.locals.starlightRoute.lang.split('-')[0].toLowerCase();
+const label = labels[lang as keyof typeof labels]?.templates;
+if (!label) {
+  throw new Error(
+    `No review-page labels for the "${lang}" locale. Add them to src/review/labels.json.`,
+  );
+}
+---
+
+<details class="lg-templates">
+  <summary>{label.summary}</summary>
+  <p>{label.hint}</p>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">{label.language}</th>
+        <th scope="col">{label.native}</th>
+        <th scope="col">{label.tag}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        templates.map((row) => (
+          <tr>
+            <td lang="en">{row.name}</td>
+            <td>
+              <span lang={row.tag} dir={row.dir}>
+                {row.native}
+              </span>
+            </td>
+            <td>
+              <a href={REPOSITORY + row.template}>
+                <code dir="ltr">{row.tag}</code>
+              </a>
+            </td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</details>
+
+<style>
+  /* Words break between words only (a list item lets them break anywhere),
+     and the columns sit closer than Starlight's, so the three fit a phone. */
+  .lg-templates table {
+    overflow-wrap: normal;
+  }
+  .lg-templates :is(th, td) {
+    padding-inline: 0.5rem;
+  }
+  .lg-templates :is(th, td):first-child {
+    padding-inline-start: 0;
+  }
+  .lg-templates :is(th, td):last-child {
+    padding-inline-end: 0;
+  }
+  .lg-templates td > a {
+    white-space: nowrap;
+  }
+</style>

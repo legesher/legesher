@@ -1,0 +1,17 @@
+{
+  "en": {
+    "templates": { "summary": "Find your language's tag", "language": "Language", "native": "Native name", "tag": "Tag", "hint": "Each tag links to that language's template on GitHub." },
+    "ladder": { "label": "Pack stages", "via": { "reviewed": "review gate", "official": "ratification session" } },
+    "stages": { "experimental": "Experimental", "reviewed": "Reviewed", "official": "Official" }
+  },
+  "es": {
+    "templates": { "summary": "Encuentra la etiqueta de tu idioma", "language": "Nombre en inglés", "native": "Nombre en su idioma", "tag": "Etiqueta", "hint": "Cada etiqueta enlaza con la plantilla de ese idioma en GitHub." },
+    "ladder": { "label": "Etapas de un paquete", "via": { "reviewed": "umbral de revisión", "official": "sesión de ratificación" } },
+    "stages": { "experimental": "Experimental", "reviewed": "Revisado", "official": "Oficial" }
+  },
+  "ar": {
+    "templates": { "summary": "اعثر على وسم لغتك", "language": "الاسم بالإنجليزية", "native": "الاسم بلغتها", "tag": "الوسم", "hint": "كل وسم رابط إلى قالب تلك اللغة على GitHub." },
+    "ladder": { "label": "مراحل الحزمة", "via": { "reviewed": "عتبة المراجعة", "official": "جلسة الإقرار" } },
+    "stages": { "experimental": "تجريبية", "reviewed": "مُراجَعة", "official": "رسمية" }
+  }
+}

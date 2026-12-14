@@ -1,0 +1,171 @@
+---
+title: Revisar un paquete de idioma
+description: Cómo revisar el paquete de tu idioma mediante una pull request y qué ocurre después.
+sidebar:
+  badge:
+    text: revisión
+    variant: caution
+---
+
+import PackStageLadder from '../../../../components/PackStageLadder.astro';
+import ReviewFlow from '../../../../components/ReviewFlow.astro';
+import ReviewTable from '../../../../components/ReviewTable.astro';
+import ReviewTemplates from '../../../../components/ReviewTemplates.astro';
+
+Todo paquete de idioma empieza como **experimental**: una máquina propuso las palabras, y solo
+quienes hablan el idioma pueden mejorarlas. Revisar un paquete es la forma de dar forma a las
+palabras con las que se programa en tu idioma.
+
+Las revisiones llegan como pull requests en [legesher/in-your-language](https://github.com/legesher/in-your-language). Necesitas una cuenta de
+GitHub y sentirte cómodo editando un archivo y abriendo una pull request. No necesitas saber Python
+para revisar un paquete de Python.
+
+## Revisar en cuatro pasos
+
+La carpeta [`reference/`](https://github.com/legesher/in-your-language/tree/main/reference) tiene una
+plantilla por idioma, y la carpeta [`reviews/`](https://github.com/legesher/in-your-language/tree/main/reviews)
+guarda las revisiones que envía la gente.
+
+1. **Copia la plantilla de tu idioma.** Guarda la copia como tu propio archivo de revisión. La
+   etiqueta (`tag`) identifica tu idioma, y `username` es tu nombre de usuario de GitHub. Una
+   etiqueta puede ser distinta del código del paquete (`fil` para el paquete `tl`), así que busca la
+   tuya en la tabla de abajo.
+
+   ```text
+   reference/<tag>.md
+   → reviews/<tag>/<tag>-<username>.md
+   ```
+
+   <ReviewTemplates />
+
+   La plantilla empieza con una lista de comprobación de todo lo que hay que completar, para que
+   puedas ir marcando cada punto.
+
+2. **Responde a cada término.** Cada fila de término tiene una columna Response que empieza como
+   `⬜`. Sustitúyelo por la marca que dice qué opinas de la palabra que ya está en el paquete:
+
+   <ReviewTable>
+
+   | Marca | Nombre | Significa | Completa también |
+   | --- | --- | --- | --- |
+   | `🟢` | endorse | Enseñarías esta palabra tal como está. | Comments, si quieres |
+   | `🟡` | endorse + note | La enseñarías, con un límite. | Comments: el límite |
+   | `🔵` | prefer another | Enseñarías otra palabra. | Suggested: esa palabra |
+   | `🔴` | flag | Tiene un significado equivocado, es dañina o no es del registro adecuado. | Comments: por qué |
+   | `⚪` | unsure | No la conoces lo bastante bien. | Comments: por qué |
+   | `⬜` | not answered | Todas las filas empiezan así. | Sustitúyela por una de las marcas de arriba |
+
+   </ReviewTable>
+
+   Escribe solo el emoji en Response, nunca su nombre. Suggested funciona con cualquier respuesta,
+   así que puedes respaldar la palabra actual y aun así proponer otra. Cada fila necesita una
+   respuesta: la comprobación de la revisión señala cada fila que siga marcada con `⬜`.
+
+   Este es un ejemplo del paquete de español. Las columnas Key y Applies to se quedan como están.
+
+   <ReviewTable>
+
+   | English | Spanish | Response | Suggested | Comments |
+   | --- | --- | --- | --- | --- |
+   | `while` | `mientras` | `🟢` | | `#established` Los cursos de pseudocódigo enseñan «Mientras». |
+   | `print` | `imprimir` | `🟢` | `mostrar` | Se enseñan las dos; «mostrar» se entiende mejor para la salida en pantalla. |
+   | `lambda` | `funcion_anonima` | `🟡` | | Correcta pero larga. Muchas clases mantienen «lambda». `#loanword` |
+   | `for` | `por` | `🔵` | `para` | Los cursos enseñan los bucles como «Para … Hasta»; «por» se lee como «mediante». |
+   | `yield` | `dar` | `⚪` | | Poco común en cursos de iniciación; necesitaría verla en código. |
+
+   </ReviewTable>
+
+   **Qué escribir en Comments**
+
+   - **Localiza, no traduzcas.** Pregúntate cómo se enseñaría este concepto si la programación
+     hubiera nacido en tu idioma. ¿Cómo lo llamaría el libro de texto?
+   - **Di de dónde viene la palabra.** ¿Ya se usa en las aulas (`#established`), es un préstamo
+     (`#loanword`), se escribe a partir de los sonidos de otro idioma (`#transliteration`), es de
+     nueva creación (`#coinage`), es regional (`#region`) o es demasiado formal o demasiado
+     coloquial (`#register`)? Pon el hashtag en Comments.
+   - **Piensa en el estilo.** ¿Cómo se lee en una línea de código? ¿Es lo bastante corta para
+     escribirla a menudo? ¿Encaja bien con las palabras que la rodean?
+   - **Que sea corta.** Prefiere la palabra más corta que siga sonando natural, porque se escribe a
+     menudo. Cuando la idea es una frase, pon la forma corta en Suggested y la frase completa en
+     Comments, igual que Python contrae "else if" en `elif`.
+   - **Celebra tu idioma.** Si tu idioma tiene una palabra con su propia historia o imagen para esta
+     idea, cuéntanosla. Tus comentarios acompañan a la palabra como su trasfondo.
+
+3. **Completa las partes sobre ti.**
+
+   - "About you": tu nombre de usuario de GitHub y tu relación con el idioma.
+   - Cada casilla Required en "Before you submit". La comprobación de la revisión falla sin ellas,
+     y nadie puede marcarlas por ti.
+   - Una sola opción en la línea "Credit me as".
+
+4. **Abre una pull request.**
+
+   - Firma cada commit:
+
+     ```sh
+     git commit -s
+     ```
+
+   - Si te ayudó la IA, dilo en una línea en la pull request. La ayuda de la IA con el formato es
+     bienvenida; el criterio sobre cada palabra es tuyo. La
+     [guía de contribuciones con IA](https://github.com/legesher/in-your-language/blob/main/AI_CONTRIBUTIONS.md)
+     (en inglés) lo explica con más detalle.
+
+## Conviene saber
+
+- **Una sugerencia añade una opción.** Nunca reemplaza la palabra actual. Otras personas revisoras
+  pueden respaldarla, y un paquete solo cambia cuando la evidencia lo indica.
+- **Las casillas Required las marcas tú.** La comprobación de la revisión falla sin ellas, y nadie
+  puede marcarlas por ti, porque registran tu propio consentimiento.
+- **Tu archivo es público en cuanto abres la pull request, comentarios incluidos.** Nunca pongas
+  en él una dirección de correo ni datos de contacto privados.
+
+## Qué pasa después
+
+<ReviewFlow>
+
+1. **Se ejecuta la comprobación de la revisión** en tu pull request: cada fila respondida, las
+   casillas Required marcadas y las columnas que no debes cambiar tal como estaban.
+
+2. **Una persona mantenedora lee cada línea** y responde en tu pull request: o está lista para
+   fusionarse, o la respuesta indica exactamente qué corregir. Sube las correcciones a la misma
+   rama, con cada commit firmado.
+
+3. **Tu revisión entra en el corpus.** Tras la fusión, tus respuestas y sugerencias se importan y
+   aparecen en la siguiente versión publicada del
+   [corpus lingüístico](https://huggingface.co/datasets/legesher/language-corpus) en Hugging Face.
+   Una palabra nueva que sugieras queda en espera hasta que una persona mantenedora la apruebe.
+
+4. **El paquete sube de etapa.** Los respaldos se acumulan. Cuando un idioma supera un umbral de
+   revisión, se publica una nueva versión del paquete, que puede pasar de experimental a revisado
+   y, mediante una sesión de ratificación, a oficial. La guía de revisión recoge
+   [los criterios](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md#9-how-packs-become-official)
+   (en inglés).
+
+   <PackStageLadder />
+
+5. **Te invitamos a volver.** Cuando esté lista una nueva versión del paquete de tu idioma, te
+   invitaremos a revisarla también. Es opcional, y una forma más de dar forma a las palabras de tu
+   idioma.
+
+</ReviewFlow>
+
+## Suma a la comunidad de tu idioma
+
+- **Invita a otras personas que hablen tu idioma.** Pide a colegas, estudiantes, docentes y otras
+  personas que hablen tu idioma que también revisen. Cada revisión suma a la evidencia que un
+  paquete necesita para llegar a revisado y luego a oficial.
+- **Crea una cuenta de Legesher.** Regístrate en [app.legesher.io](https://app.legesher.io) y añade
+  tu idioma a tu [perfil](https://app.legesher.io/profile#languages), aunque todavía no tenga
+  paquete: ahí contamos qué idiomas pide la gente que lleguen después. Luego, conecta tu cuenta de
+  GitHub.
+
+## Más información
+
+- [Empieza aquí](https://github.com/legesher/in-your-language#start-here) en el repositorio in-your-language (en inglés)
+- [La guía de revisión](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md) (en inglés): cómo elegir una palabra, quién puede revisar y cómo un
+  paquete llega a ser oficial
+- [La guía de contribuciones con IA](https://github.com/legesher/in-your-language/blob/main/AI_CONTRIBUTIONS.md) (en inglés): qué ayuda de la IA es bienvenida y
+  qué decir sobre ella
+
+Pronto habrá más formas de contribuir.

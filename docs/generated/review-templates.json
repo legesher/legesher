@@ -1,0 +1,387 @@
+[
+ {
+  "tag": "am",
+  "name": "Amharic",
+  "native": "አማርኛ",
+  "dir": "ltr",
+  "template": "reference/am.md"
+ },
+ {
+  "tag": "ar",
+  "name": "Arabic",
+  "native": "العربية",
+  "dir": "rtl",
+  "template": "reference/ar.md"
+ },
+ {
+  "tag": "bn",
+  "name": "Bengali",
+  "native": "বাংলা",
+  "dir": "ltr",
+  "template": "reference/bn.md"
+ },
+ {
+  "tag": "bs",
+  "name": "Bosnian",
+  "native": "Bosanski",
+  "dir": "ltr",
+  "template": "reference/bs.md"
+ },
+ {
+  "tag": "my",
+  "name": "Burmese",
+  "native": "မြန်မာ",
+  "dir": "ltr",
+  "template": "reference/my.md"
+ },
+ {
+  "tag": "ca",
+  "name": "Catalan",
+  "native": "Català",
+  "dir": "ltr",
+  "template": "reference/ca.md"
+ },
+ {
+  "tag": "zh-Hans",
+  "name": "Chinese",
+  "native": "中文",
+  "dir": "ltr",
+  "template": "reference/zh-Hans.md"
+ },
+ {
+  "tag": "hr",
+  "name": "Croatian",
+  "native": "Hrvatski",
+  "dir": "ltr",
+  "template": "reference/hr.md"
+ },
+ {
+  "tag": "cs",
+  "name": "Czech",
+  "native": "Čeština",
+  "dir": "ltr",
+  "template": "reference/cs.md"
+ },
+ {
+  "tag": "da",
+  "name": "Danish",
+  "native": "Dansk",
+  "dir": "ltr",
+  "template": "reference/da.md"
+ },
+ {
+  "tag": "nl",
+  "name": "Dutch",
+  "native": "Nederlands",
+  "dir": "ltr",
+  "template": "reference/nl.md"
+ },
+ {
+  "tag": "fil",
+  "name": "Filipino",
+  "native": "Filipino",
+  "dir": "ltr",
+  "template": "reference/fil.md"
+ },
+ {
+  "tag": "fi",
+  "name": "Finnish",
+  "native": "Suomi",
+  "dir": "ltr",
+  "template": "reference/fi.md"
+ },
+ {
+  "tag": "fr",
+  "name": "French",
+  "native": "Français",
+  "dir": "ltr",
+  "template": "reference/fr.md"
+ },
+ {
+  "tag": "gl",
+  "name": "Galician",
+  "native": "Galego",
+  "dir": "ltr",
+  "template": "reference/gl.md"
+ },
+ {
+  "tag": "de",
+  "name": "German",
+  "native": "Deutsch",
+  "dir": "ltr",
+  "template": "reference/de.md"
+ },
+ {
+  "tag": "el",
+  "name": "Greek",
+  "native": "Ελληνικά",
+  "dir": "ltr",
+  "template": "reference/el.md"
+ },
+ {
+  "tag": "gu",
+  "name": "Gujarati",
+  "native": "ગુજરાતી",
+  "dir": "ltr",
+  "template": "reference/gu.md"
+ },
+ {
+  "tag": "he",
+  "name": "Hebrew",
+  "native": "עברית",
+  "dir": "rtl",
+  "template": "reference/he.md"
+ },
+ {
+  "tag": "hi",
+  "name": "Hindi",
+  "native": "हिन्दी",
+  "dir": "ltr",
+  "template": "reference/hi.md"
+ },
+ {
+  "tag": "hu",
+  "name": "Hungarian",
+  "native": "Magyar",
+  "dir": "ltr",
+  "template": "reference/hu.md"
+ },
+ {
+  "tag": "id",
+  "name": "Indonesian",
+  "native": "Bahasa Indonesia",
+  "dir": "ltr",
+  "template": "reference/id.md"
+ },
+ {
+  "tag": "ga",
+  "name": "Irish",
+  "native": "Gaeilge",
+  "dir": "ltr",
+  "template": "reference/ga.md"
+ },
+ {
+  "tag": "it",
+  "name": "Italian",
+  "native": "Italiano",
+  "dir": "ltr",
+  "template": "reference/it.md"
+ },
+ {
+  "tag": "ja",
+  "name": "Japanese",
+  "native": "日本語",
+  "dir": "ltr",
+  "template": "reference/ja.md"
+ },
+ {
+  "tag": "kn",
+  "name": "Kannada",
+  "native": "ಕನ್ನಡ",
+  "dir": "ltr",
+  "template": "reference/kn.md"
+ },
+ {
+  "tag": "ko",
+  "name": "Korean",
+  "native": "한국어",
+  "dir": "ltr",
+  "template": "reference/ko.md"
+ },
+ {
+  "tag": "lv",
+  "name": "Latvian",
+  "native": "Latviešu",
+  "dir": "ltr",
+  "template": "reference/lv.md"
+ },
+ {
+  "tag": "mk",
+  "name": "Macedonian",
+  "native": "Македонски",
+  "dir": "ltr",
+  "template": "reference/mk.md"
+ },
+ {
+  "tag": "ms",
+  "name": "Malay",
+  "native": "Bahasa Melayu",
+  "dir": "ltr",
+  "template": "reference/ms.md"
+ },
+ {
+  "tag": "ml",
+  "name": "Malayalam",
+  "native": "മലയാളം",
+  "dir": "ltr",
+  "template": "reference/ml.md"
+ },
+ {
+  "tag": "mn-Cyrl",
+  "name": "Mongolian",
+  "native": "Монгол",
+  "dir": "ltr",
+  "template": "reference/mn-Cyrl.md"
+ },
+ {
+  "tag": "ne",
+  "name": "Nepali",
+  "native": "नेपाली",
+  "dir": "ltr",
+  "template": "reference/ne.md"
+ },
+ {
+  "tag": "nb",
+  "name": "Norwegian",
+  "native": "Norsk",
+  "dir": "ltr",
+  "template": "reference/nb.md"
+ },
+ {
+  "tag": "fa",
+  "name": "Persian",
+  "native": "فارسی",
+  "dir": "rtl",
+  "template": "reference/fa.md"
+ },
+ {
+  "tag": "pl",
+  "name": "Polish",
+  "native": "Polski",
+  "dir": "ltr",
+  "template": "reference/pl.md"
+ },
+ {
+  "tag": "pt",
+  "name": "Portuguese",
+  "native": "Português",
+  "dir": "ltr",
+  "template": "reference/pt.md"
+ },
+ {
+  "tag": "ro",
+  "name": "Romanian",
+  "native": "Română",
+  "dir": "ltr",
+  "template": "reference/ro.md"
+ },
+ {
+  "tag": "ru",
+  "name": "Russian",
+  "native": "Русский",
+  "dir": "ltr",
+  "template": "reference/ru.md"
+ },
+ {
+  "tag": "gd",
+  "name": "Scottish Gaelic",
+  "native": "Gàidhlig",
+  "dir": "ltr",
+  "template": "reference/gd.md"
+ },
+ {
+  "tag": "sr-Cyrl",
+  "name": "Serbian",
+  "native": "Српски",
+  "dir": "ltr",
+  "template": "reference/sr-Cyrl.md"
+ },
+ {
+  "tag": "si",
+  "name": "Sinhala",
+  "native": "සිංහල",
+  "dir": "ltr",
+  "template": "reference/si.md"
+ },
+ {
+  "tag": "es",
+  "name": "Spanish",
+  "native": "Español",
+  "dir": "ltr",
+  "template": "reference/es.md"
+ },
+ {
+  "tag": "su",
+  "name": "Sundanese",
+  "native": "Basa Sunda",
+  "dir": "ltr",
+  "template": "reference/su.md"
+ },
+ {
+  "tag": "sw",
+  "name": "Swahili",
+  "native": "Kiswahili",
+  "dir": "ltr",
+  "template": "reference/sw.md"
+ },
+ {
+  "tag": "sv",
+  "name": "Swedish",
+  "native": "Svenska",
+  "dir": "ltr",
+  "template": "reference/sv.md"
+ },
+ {
+  "tag": "te",
+  "name": "Telugu",
+  "native": "తెలుగు",
+  "dir": "ltr",
+  "template": "reference/te.md"
+ },
+ {
+  "tag": "th",
+  "name": "Thai",
+  "native": "ไทย",
+  "dir": "ltr",
+  "template": "reference/th.md"
+ },
+ {
+  "tag": "tr",
+  "name": "Turkish",
+  "native": "Türkçe",
+  "dir": "ltr",
+  "template": "reference/tr.md"
+ },
+ {
+  "tag": "uk",
+  "name": "Ukrainian",
+  "native": "Українська",
+  "dir": "ltr",
+  "template": "reference/uk.md"
+ },
+ {
+  "tag": "ur",
+  "name": "Urdu",
+  "native": "اردو",
+  "dir": "rtl",
+  "template": "reference/ur.md"
+ },
+ {
+  "tag": "uz-Latn",
+  "name": "Uzbek",
+  "native": "O'zbek",
+  "dir": "ltr",
+  "template": "reference/uz-Latn.md"
+ },
+ {
+  "tag": "vi",
+  "name": "Vietnamese",
+  "native": "Tiếng Việt",
+  "dir": "ltr",
+  "template": "reference/vi.md"
+ },
+ {
+  "tag": "cy",
+  "name": "Welsh",
+  "native": "Cymraeg",
+  "dir": "ltr",
+  "template": "reference/cy.md"
+ },
+ {
+  "tag": "xh",
+  "name": "Xhosa",
+  "native": "isiXhosa",
+  "dir": "ltr",
+  "template": "reference/xh.md"
+ }
+]
