@@ -16,10 +16,11 @@ How each docs language names the stages is held by ``test_docs_pack_status_words
 
 The page also lists the hashtags a reviewer can put in ``Comments``, one table row each. Every
 docs language lists the same hashtags in the same order, and they are the ones the review
-importer records (``DESCRIPTORS`` in ``legesher_i18n.intake.review_parser``). That module
-gains ``DESCRIPTORS`` with CORE-3137, so until this branch is rebased onto it the second check
+importer reads: the descriptors (``DESCRIPTORS`` in ``legesher_i18n.intake.review_parser``),
+then the hashtags that only give a flag its reason (``FLAG_HASHTAGS``: ``#harmful``). That
+module gains both with CORE-3137, so until this branch is rebased onto it the second check
 is a strict expected failure on ``ImportError`` alone: any other failure, and a pass, fail
-the run.
+the run. Every page also says which hashtags give a flag its reason, ``#harmful`` among them.
 
 Step 1 of the page shows where a review file goes: the format 2 name,
 ``reviews/<tag>/<tag>-v<pack-version>-<username>.md``, the same in every docs language. The
@@ -204,19 +205,50 @@ def test_page_says_a_flag_rows_hashtags_describe_the_word_in_the_pack(
     )
 
 
+#: The page's sentence naming the hashtags that give a flag its reason, ``#harmful``
+#: among them (CORE-3137), in each page language.
+FLAG_REASONS = {
+    "en": (
+        "They also give the flag its reason: `#formal` or `#informal` for the wrong "
+        "register, `#transliteration` for a transliteration, `#harmful` for a harmful word."
+    ),
+    "es": (
+        "También dan el motivo de la marca: `#formal` o `#informal` para un registro "
+        "equivocado, `#transliteration` para una transliteración, `#harmful` para una "
+        "palabra dañina."
+    ),
+    "ar": (
+        "وتحدد الهاشتاغات أيضًا سبب الإبلاغ: `#formal` أو `#informal` لمستوى لغوي غير "
+        "مناسب، و`#transliteration` للنقل الصوتي، و`#harmful` لكلمة ضارة."
+    ),
+}
+
+
+@pytest.mark.parametrize("locale", sorted(LABELS))
+def test_page_says_which_hashtags_give_a_flag_its_reason(locale: str) -> None:
+    page = DOCS / ("" if locale == "en" else locale) / PAGE
+    text = " ".join(page.read_text(encoding="utf-8").split())
+    assert FLAG_REASONS[locale] in text, (
+        f"{page.relative_to(ROOT)} does not name the hashtags that give a flag its reason"
+    )
+    assert "harmful" in _page_hashtags(page), (
+        f"{page.relative_to(ROOT)} has no `#harmful` row in its hashtag table"
+    )
+
+
 @pytest.mark.xfail(
     strict=True,
     raises=ImportError,
-    reason="CORE-3137: review_parser.DESCRIPTORS is not on main yet; remove this mark "
-    "once the branch is rebased onto it",
+    reason="CORE-3137: review_parser.DESCRIPTORS and FLAG_HASHTAGS are not on main yet; "
+    "remove this mark once the branch is rebased onto it",
 )
-def test_page_hashtags_are_the_importers_descriptors() -> None:
-    from legesher_i18n.intake.review_parser import DESCRIPTORS
+def test_page_hashtags_are_the_importers_hashtags() -> None:
+    from legesher_i18n.intake.review_parser import DESCRIPTORS, FLAG_HASHTAGS
 
+    expected = [*DESCRIPTORS, *FLAG_HASHTAGS]
     found = _page_hashtags(ENGLISH_PAGE)
-    assert found == list(DESCRIPTORS), (
-        f"{ENGLISH_PAGE.relative_to(ROOT)} lists {found}; the importer reads "
-        f"{list(DESCRIPTORS)}"
+    assert found == expected, (
+        f"{ENGLISH_PAGE.relative_to(ROOT)} lists {found}; the importer reads {expected}"
     )
 
 
