@@ -18,7 +18,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   registers (3.15), and writes every pack version as `v0.0.3`. The review check fails while a row is unanswered
   and names it. A word in Suggested is an extra option on any row, and
   hashtags in Comments (`#loanword`, `#formal` and five more) are recorded as
-  descriptors of the word. Format 1 reviews still read as before. [CORE-3137]
+  descriptors of the word. A format 2 review file is named
+  `reviews/<tag>/<tag>-v<pack-version>-<github-username>.md`, and the check
+  refuses any other name. Format 1 reviews still read as before. [CORE-3137]
 
 ## [0.31.0] - 2026-12-14
 

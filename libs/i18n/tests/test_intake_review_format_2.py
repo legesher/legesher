@@ -37,6 +37,7 @@ from legesher_i18n.intake.review_parser import (
     UNANSWERED,
     PullRequest,
     ReviewFileRefused,
+    check_submitter,
     parse_review_file,
     read_review,
     read_review_file,
@@ -44,6 +45,8 @@ from legesher_i18n.intake.review_parser import (
 from legesher_i18n.intake.review_template import (
     known_pack_versions,
     known_python_versions,
+    parse_metadata_line,
+    review_file_name,
 )
 from legesher_i18n.surface_validation import allowed_scripts_for
 from tests.review_fixtures import (
@@ -60,7 +63,7 @@ from tests.review_fixtures import (
     format_1_snapshot,
     reference_text,
     review_db,
-    review_path,
+    review_path_for,
     row_cells,
     template_text,
 )
@@ -118,7 +121,7 @@ def parse(text: str, code: str, conn: sqlite3.Connection, template: str | None =
     return parse_review_file(
         text,
         template_text=template or reference_text(code),
-        path=review_path(code),
+        path=review_path_for(template or reference_text(code), code),
         pull_request=pr(),
         conn=conn,
     )
@@ -164,7 +167,7 @@ def gate(text: str, code: str = "ml", template: str | None = None):
     return gate_review_file(
         text,
         template_text=template or reference_text(code),
-        path=review_path(code),
+        path=review_path_for(template or reference_text(code), code),
         author=PR_AUTHOR,
         known_versions=known_pack_versions(PACKS_DIR / code, use_git=False),
         python_versions=known_python_versions(PACKS_DIR / code),
@@ -866,10 +869,10 @@ def test_the_commands_accept_a_pin_at_the_newest_registered_release(
     git(root, "add", "reference")
     git(root, "commit", "-q", "-m", "templates")
     base = git(root, "rev-parse", "HEAD")
-    review = root / review_path(code)
+    review = root / review_path_for(template, code)
     review.parent.mkdir(parents=True)
     review.write_text(answer(template), encoding="utf-8")
-    git(root, "add", review_path(code))
+    git(root, "add", review_path_for(template, code))
     git(root, "commit", "-q", "-m", "merge")
     merged = git(root, "rev-parse", "HEAD")
     runner = CliRunner()
@@ -900,7 +903,7 @@ def test_the_commands_accept_a_pin_at_the_newest_registered_release(
                 "mergeCommit": {"oid": merged},
                 "baseRefOid": base,
                 "headRefOid": merged,
-                "files": [{"path": review_path(code)}],
+                "files": [{"path": review_path_for(template, code)}],
             }
         ),
         encoding="utf-8",
@@ -1091,7 +1094,7 @@ def test_descriptors_reach_option_annotations_once_per_option_contributor_and_ki
     other = parse_review_file(
         answer(template, rows, notes="second pass"),
         template_text=template,
-        path=review_path(code),
+        path=review_path_for(template, code),
         pull_request=pr(url="https://github.com/legesher/in-your-language/pull/401"),
         conn=conn,
     )
@@ -1355,6 +1358,95 @@ def test_the_import_reply_promises_no_time(db: Path, conn: sqlite3.Connection) -
     ), reply
 
 
+# --- the format 2 file name: <tag>-v<pack-version>-<username>.md ---------------------
+
+#: A username with hyphens and digits, as GitHub allows.
+HYPHENATED_USER = "rev-2-ana9"
+
+
+def _meta(code: str):
+    return parse_metadata_line(reference_text(code))
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_a_format_2_review_is_named_with_its_pinned_version_first(code: str) -> None:
+    meta = _meta(code)
+    tag = bcp47(code)
+    name = f"{tag}-v{meta.pack_version}-{HYPHENATED_USER}.md"
+    assert review_file_name(tag, HYPHENATED_USER, meta.pack_version, format=2) == name
+    assert (
+        check_submitter(
+            meta, None, path=f"reviews/{tag}/{name}", author=HYPHENATED_USER
+        )
+        == []
+    )
+
+
+def _named(code: str, name: str) -> list[str]:
+    tag = bcp47(code)
+    return check_submitter(
+        _meta(code), None, path=f"reviews/{tag}/{name}", author=HYPHENATED_USER
+    )
+
+
+@pytest.mark.parametrize("code", CODES)
+@pytest.mark.parametrize(
+    "shape",
+    ["version missing", "version after the username", "no v before the version"],
+)
+def test_a_format_2_review_in_another_shape_is_refused_with_the_full_path(
+    code: str, shape: str
+) -> None:
+    tag, version = bcp47(code), _meta(code).pack_version
+    name = {
+        "version missing": f"{tag}-{HYPHENATED_USER}.md",
+        "version after the username": f"{tag}-{HYPHENATED_USER}-{version}.md",
+        "no v before the version": f"{tag}-{version}-{HYPHENATED_USER}.md",
+    }[shape]
+    (problem,) = _named(code, name)
+    assert f"reviews/{tag}/{tag}-v{version}-{HYPHENATED_USER}.md" in problem
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_a_format_2_review_named_for_another_version_is_refused(code: str) -> None:
+    tag, version = bcp47(code), _meta(code).pack_version
+    (problem,) = _named(code, f"{tag}-v9.9.9-{HYPHENATED_USER}.md")
+    assert "9.9.9" in problem and version in problem
+    assert f"reviews/{tag}/{tag}-v{version}-{HYPHENATED_USER}.md" in problem
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_a_format_2_review_named_for_someone_else_is_refused(code: str) -> None:
+    tag, version = bcp47(code), _meta(code).pack_version
+    (problem,) = _named(code, f"{tag}-v{version}-someone-else.md")
+    assert "`someone-else`" in problem and HYPHENATED_USER in problem
+
+
+@pytest.mark.parametrize("code", CODES)
+@pytest.mark.parametrize("bumped", [False, True])
+def test_a_format_1_review_keeps_both_of_its_names(code: str, bumped: bool) -> None:
+    meta = parse_metadata_line(template_text(code))
+    assert meta.format == 1
+    tag = bcp47(code)
+    name = (
+        f"{tag}-{HYPHENATED_USER}-{meta.pack_version}.md"
+        if bumped
+        else f"{tag}-{HYPHENATED_USER}.md"
+    )
+    assert (
+        review_file_name(
+            tag, HYPHENATED_USER, meta.pack_version if bumped else None, format=1
+        )
+        == name
+    )
+    assert (
+        check_submitter(
+            meta, None, path=f"reviews/{tag}/{name}", author=HYPHENATED_USER
+        )
+        == []
+    )
+
+
 # --- the checklist at the top is never consent ----------------------------------------
 
 
@@ -1470,7 +1562,7 @@ def test_a_review_of_a_real_format_1_template_imports_as_before(
     report = gate_review_file(
         text,
         template_text=template,
-        path=review_path(code),
+        path=review_path_for(template, code),
         author=PR_AUTHOR,
         known_versions={template.split("pack_version=", 1)[1].split()[0]},
         python_versions={template.split("python=", 1)[1].split()[0]},
@@ -1557,7 +1649,7 @@ def test_a_format_1_gate_report_reads_exactly_as_before() -> None:
     report = gate_review_file(
         text,
         template_text=template,
-        path=review_path("si"),
+        path=review_path_for(template, "si"),
         author=PR_AUTHOR,
         known_versions={meta.split("pack_version=", 1)[1].split()[0]},
         python_versions={meta.split("python=", 1)[1].split()[0]},
@@ -1606,7 +1698,7 @@ def test_check_review_files_reads_each_file_against_the_format_it_was_copied_fro
     in_flight = reviews / f"ml-{PR_AUTHOR}.md"
     in_flight.write_text(fill(old, {"keywords.and": ("", "✓")}), encoding="utf-8")
     version = new.split("pack_version=", 1)[1].split()[0]
-    current = reviews / f"ml-{PR_AUTHOR}-{version}.md"
+    current = reviews / f"ml-v{version}-{PR_AUTHOR}.md"
 
     def check(*paths: Path) -> tuple[int, dict[str, dict]]:
         out = tmp_path / "gate.json"

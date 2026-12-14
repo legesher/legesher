@@ -40,6 +40,17 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   reason as `register_mismatch` and `#transliteration` as `transliteration`
   (the first in `Comments` when both appear, with a note); otherwise the
   reason is `wrong_meaning`. [CORE-3137]
+- A format 2 review file is named
+  `reviews/<tag>/<tag>-v<pack-version>-<github-username>.md`, the version
+  being the template's `pack_version` pin (`REVIEW_FILE_VERSION_PREFIX` holds
+  the `v`). `check-review-files` and `import-review-file` refuse a format 2
+  file under any other name, a version in the name that differs from the pin,
+  and a username that is not the pull request's author; each message gives
+  the full expected path. The name is read from the known folder and the
+  version, so hyphenated tags and usernames split correctly. The template's
+  checklist and "How to submit this review" print the name with the pack's
+  version. A format 1 file keeps `<tag>-<github-username>.md` and
+  `<tag>-<github-username>-<pack-version>.md`. [CORE-3137]
 - An endorsement given with a limit (🟡 endorse + note) is stored apart from a
   plain one: format 2 bundles are bundle 1.2, whose endorsements carry
   `limited`, and the importer records each such endorsement in the new

@@ -1,9 +1,10 @@
 """Markdown review lane: a filled review template → canonical review bundle.
 
 A reviewer copies a pack's generated ``REFERENCE.md`` (``reference/<tag>.md`` in
-the in-your-language repository) to ``reviews/<tag>/<tag>-<github-username>.md``,
-answers the term rows, ticks the boxes under "Before you submit" and opens a
-pull request. Once it merges, this module turns the file into the SAME bundle
+the in-your-language repository) to
+``reviews/<tag>/<tag>-v<pack-version>-<github-username>.md`` (format 1:
+``reviews/<tag>/<tag>-<github-username>.md``), answers the term rows, ticks the
+boxes under "Before you submit" and opens a pull request. Once it merges, this module turns the file into the SAME bundle
 every other lane produces, so one pipeline imports it.
 
 The reader keys on structure, never on prose: the hidden first line, the
@@ -136,6 +137,8 @@ from legesher_i18n.intake.review_template import (
     code_span,
     TemplateMetadata,
     parse_metadata_line,
+    REVIEW_FILE_VERSION_PREFIX,
+    review_file_name,
     review_folder,
 )
 
@@ -1183,29 +1186,23 @@ def check_submitter(
     """Problems with where the file sits and who it names, against the PR author."""
     problems: list[str] = []
     folder = review_folder(meta.code, meta.bcp47)
-    expected = f"reviews/{folder}/{folder}-{author}.md"
     parts = PurePosixPath(path).parts
     name = parts[-1] if parts else ""
-    named: str | None = None
+    rest: str | None = None
     if (
         len(parts) == 3
         and parts[:2] == ("reviews", folder)
         and name.startswith(f"{folder}-")
         and name.endswith(".md")
     ):
-        named = name[len(folder) + 1 : -len(".md")]
-        suffix = f"-{meta.pack_version}"
-        if named.endswith(suffix):
-            named = named[: -len(suffix)]
-    if named is None:
-        problems.append(
-            f"{code_span(path)} is not where a review of this pin lives: expected {expected} "
-            f"(or {expected[:-3]}-{meta.pack_version}.md after a pack version bump)"
+        rest = name[len(folder) + 1 : -len(".md")]
+    if meta.format >= 2:
+        problems += _format_2_name_problems(
+            meta, rest, folder, path=path, author=author
         )
-    elif named.casefold() != author.casefold():
-        problems.append(
-            f"{code_span(path)}: the file name names {code_span(named)}, but the pull request was opened by "
-            f"{author}. The username in the name must be the account that opens it."
+    else:
+        problems += _format_1_name_problems(
+            meta, rest, folder, path=path, author=author
         )
     if username is not None and username.casefold() != author.casefold():
         problems.append(
@@ -1213,6 +1210,69 @@ def check_submitter(
             f"was opened by {author}"
         )
     return problems
+
+
+#: The part of a format 2 name after ``<tag>-``: the prefix, a dotted version, the
+#: username. Read from the left, so hyphens in the username never move the split.
+_FORMAT_2_REST_RE = re.compile(
+    rf"{re.escape(REVIEW_FILE_VERSION_PREFIX)}(?P<version>\d+(?:\.\d+)*)-(?P<user>.+)"
+)
+
+
+def _format_2_name_problems(
+    meta: TemplateMetadata, rest: str | None, folder: str, *, path: str, author: str
+) -> list[str]:
+    """``reviews/<tag>/<tag>-v<pin>-<author>.md``, the version being the pin."""
+    expected = f"reviews/{folder}/" + review_file_name(
+        folder, author, meta.pack_version, format=meta.format
+    )
+    pinned = f"{REVIEW_FILE_VERSION_PREFIX}{meta.pack_version}-"
+    if rest is not None and rest.startswith(pinned) and len(rest) > len(pinned):
+        version, named = meta.pack_version, rest[len(pinned) :]
+    else:
+        match = _FORMAT_2_REST_RE.fullmatch(rest or "")
+        if match is None:
+            return [
+                f"{code_span(path)} is not where a review of this pin lives: expected {expected}"
+            ]
+        version, named = match["version"], match["user"]
+    problems = []
+    if version != meta.pack_version:
+        problems.append(
+            f"{code_span(path)}: the file name names pack version {code_span(version)}, but the "
+            f"template it was copied from pins {code_span(meta.pack_version)}. The version in "
+            f"the name must be the pin: expected {expected}"
+        )
+    if named.casefold() != author.casefold():
+        problems.append(
+            f"{code_span(path)}: the file name names {code_span(named)}, but the pull request "
+            f"was opened by {author}. The username in the name must be the account that opens "
+            f"it: expected {expected}"
+        )
+    return problems
+
+
+def _format_1_name_problems(
+    meta: TemplateMetadata, rest: str | None, folder: str, *, path: str, author: str
+) -> list[str]:
+    """``<tag>-<author>.md``, or ``<tag>-<author>-<pin>.md`` after a bump."""
+    expected = f"reviews/{folder}/" + review_file_name(folder, author, format=1)
+    named = rest
+    if named is not None:
+        suffix = f"-{meta.pack_version}"
+        if named.endswith(suffix):
+            named = named[: -len(suffix)]
+    if named is None:
+        return [
+            f"{code_span(path)} is not where a review of this pin lives: expected {expected} "
+            f"(or {expected[:-3]}-{meta.pack_version}.md after a pack version bump)"
+        ]
+    if named.casefold() != author.casefold():
+        return [
+            f"{code_span(path)}: the file name names {code_span(named)}, but the pull request was "
+            f"opened by {author}. The username in the name must be the account that opens it."
+        ]
+    return []
 
 
 # --- the bundle ------------------------------------------------------------------
@@ -1325,7 +1385,8 @@ def parse_review_file(
         text: the review file as it is on the merged branch.
         template_text: the template it was copied from (same hidden first line).
         path: its path in the in-your-language repository
-            (``reviews/<tag>/<tag>-<user>.md``).
+            (``reviews/<tag>/<tag>-v<pack-version>-<user>.md``; format 1:
+            ``reviews/<tag>/<tag>-<user>.md``).
         pull_request: the pull request that carried it; identity comes from here.
         conn: the target v2 database, used only to resolve row keys to concepts.
 

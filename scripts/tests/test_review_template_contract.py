@@ -584,15 +584,30 @@ def test_sections_are_the_same_in_every_language(templates, code: str) -> None:
     ]
 
 
+def _review_file(text: str, code: str) -> str:
+    """The format 2 review path, spelled out: ``reviews/<tag>/<tag>-v<pin>-<user>.md``."""
+    bcp47 = REGISTRY[code]["bcp47"]
+    version = parse_metadata_line(text).pack_version
+    return f"`reviews/{bcp47}/{bcp47}-v{version}-<your-github-username>.md`"
+
+
 @pytest.mark.parametrize("code", CODES)
 def test_footer_points_at_in_your_language_not_the_yaml(templates, code: str) -> None:
     text = templates[code]
     assert "Edit `legesher_i18n_python_" not in text
     assert "https://github.com/legesher/in-your-language/blob/main/REVIEWING.md" in text
-    bcp47 = REGISTRY[code]["bcp47"]
-    assert f"`reviews/{bcp47}/{bcp47}-<your-github-username>.md`" in text
+    # Step 1 names the format 2 file: the version is the pin on line 1.
+    assert f"1. Copy this file to {_review_file(text, code)} in the" in text
     # Phrases are matched across line breaks: the generator wraps its prose.
     flat = " ".join(text.split())
+    # Step 4: a second review of the same version edits the file; a bump starts
+    # a new one, whose name carries the new version (no format 1 bump name).
+    assert (
+        "A second review of the same pack version updates your existing file. After a "
+        "pack version bump, start a new file from the regenerated template, whose name "
+        "carries the new version." in flat
+    )
+    assert "-<pack-version>.md" not in text
     assert "leave the first line of the file and" in flat
     # The footer says what the reviewing guide says: a suggestion adds an option,
     # and only the Required boxes must be ticked.
@@ -1055,8 +1070,7 @@ def test_the_checklist_opens_the_file_and_links_every_step(
     for box in boxes:
         for fragment in re.findall(r"\]\(#([^)]+)\)", box):
             assert fragment in anchors, (box, fragment)
-    bcp47 = REGISTRY[code]["bcp47"]
-    assert f"`reviews/{bcp47}/{bcp47}-<your-github-username>.md`" in boxes[0]
+    assert f"Copy this file to {_review_file(text, code)} in the" in boxes[0]
     assert any("[About you](#about-you)" in box for box in boxes)
     assert any("Required boxes" in box and "#before-you-submit" in box for box in boxes)
     assert any("Credit me as" in box for box in boxes)
@@ -1252,7 +1266,7 @@ def _dialect_bundle(tmp_path: Path, template: str, text: str):
     return parse_review_file(
         text,
         template_text=template,
-        path="reviews/es-MX/es-MX-reviewer.md",
+        path=f"reviews/es-MX/es-MX-v{parse_metadata_line(template).pack_version}-reviewer.md",
         pull_request=PullRequest("https://github.com/legesher/in-your-language/pull/9", 9, "reviewer"),
         conn=conn,
     )

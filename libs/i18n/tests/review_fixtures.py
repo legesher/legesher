@@ -155,8 +155,24 @@ def bcp47(code: str) -> str:
 
 
 def review_path(code: str, username: str = PR_AUTHOR) -> str:
+    """Where a format 1 review of *code* sits: ``reviews/<tag>/<tag>-<username>.md``."""
     tag = bcp47(code)
     return f"reviews/{tag}/{tag}-{username}.md"
+
+
+def review_path_for(template: str, code: str, username: str = PR_AUTHOR) -> str:
+    """Where a review copied from *template* sits, by the format and pin on its line 1.
+
+    Format 2: ``reviews/<tag>/<tag>-v<pack-version>-<username>.md``, the version
+    being the template's ``pack_version``. Format 1: :func:`review_path`.
+    """
+    fields = dict(
+        part.split("=", 1) for part in template.split("\n", 1)[0].split() if "=" in part
+    )
+    if fields["format"] == "1":
+        return review_path(code, username)
+    tag = bcp47(code)
+    return f"reviews/{tag}/{tag}-v{fields['pack_version']}-{username}.md"
 
 
 def row_cells(text: str) -> dict[str, list[str]]:

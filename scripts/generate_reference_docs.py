@@ -3,7 +3,7 @@
 Each ``libs/i18n/language-packs/python/<code>/REFERENCE.md`` is both the
 readable reference for a pack and the markdown review template for it: a
 reviewer copies the file into the in-your-language repository as
-``reviews/<bcp47>/<bcp47>-<github-username>.md``, gives every row one tag in
+``reviews/<bcp47>/<bcp47>-v<pack-version>-<github-username>.md``, gives every row one tag in
 the Response column (filling Suggested and Comments where the tag asks), and
 opens a pull request. The same bytes are mirrored to the preview repository
 (``languages/<code>/REFERENCE.md``) and in-your-language
@@ -1763,8 +1763,9 @@ def render_template(view: PackView, english_view: PackView) -> str:
 
     name, native, code = view.name, view.native, view.code
     folder = review_folder(code, view.bcp47)
-    first_file = review_file_name(folder, "<your-github-username>")
-    bumped_file = review_file_name(folder, "<your-github-username>", "<pack-version>")
+    first_file = review_file_name(
+        folder, "<your-github-username>", view.pack_version, format=FORMAT_VERSION
+    )
 
     words = {
         section: {
@@ -1919,7 +1920,7 @@ review; they often matter more than any single word.
 3. Fill in "About you", tick the Required boxes under "Before you submit", and open a pull request
    with one language per pull request. Sign your commits off (`git commit -s`).
 4. A second review of the same pack version updates your existing file. After a pack version bump,
-   start a new file named `{bumped_file}` from the regenerated template.
+   start a new file from the regenerated template, whose name carries the new version.
 
 The guide is [`REVIEWING.md`]({IN_YOUR_LANGUAGE_URL}/blob/main/REVIEWING.md); the folder rules are
 in [`reviews/README.md`]({IN_YOUR_LANGUAGE_URL}/blob/main/reviews/README.md).

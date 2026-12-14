@@ -28,9 +28,11 @@ monorepo :func:`known_pack_versions` derives them from a pack directory
 runs where no pack tree exists supplies them from whatever index it has.
 
 File placement follows the registry's BCP 47 tag (:func:`review_folder`,
-:func:`review_file_name`): ``reviews/<bcp47>/<bcp47>-<github-username>.md``
-for the first review of a pack version and ``<bcp47>-<github-username>-<pack-version>.md``
-for a review after a version bump.
+:func:`review_file_name`). A format 2 review is
+``reviews/<bcp47>/<bcp47>-v<pack-version>-<github-username>.md``, the version
+being the template's ``pack_version`` pin. A format 1 review keeps its two
+names: ``<bcp47>-<github-username>.md`` for the first review of a pack version
+and ``<bcp47>-<github-username>-<pack-version>.md`` after a version bump.
 """
 
 from __future__ import annotations
@@ -407,10 +409,31 @@ def review_folder(code: str, bcp47: str) -> str:
     return bcp47
 
 
+#: What comes before the pack version in a format 2 file name (``am-v0.0.3-<user>.md``).
+#: The one place to change it; the check and the generated templates read it.
+REVIEW_FILE_VERSION_PREFIX = "v"
+
+
 def review_file_name(
-    folder: str, github_username: str, pack_version: str | None = None
+    folder: str,
+    github_username: str,
+    pack_version: str | None = None,
+    *,
+    format: int = FORMAT_VERSION,
 ) -> str:
-    """``<folder>-<username>.md``, or ``<folder>-<username>-<pack_version>.md`` after a bump."""
+    """The file name of one review, in ``reviews/<folder>/``.
+
+    Format 2 and later: ``<folder>-v<pack_version>-<username>.md``, the version
+    being the template's ``pack_version`` pin, so it is required. Format 1:
+    ``<folder>-<username>.md``, or ``<folder>-<username>-<pack_version>.md`` after
+    a bump.
+    """
+    if format >= 2:
+        if pack_version is None:
+            raise ValueError("a format 2 review file name carries the pack version")
+        return (
+            f"{folder}-{REVIEW_FILE_VERSION_PREFIX}{pack_version}-{github_username}.md"
+        )
     if pack_version is None:
         return f"{folder}-{github_username}.md"
     return f"{folder}-{github_username}-{pack_version}.md"

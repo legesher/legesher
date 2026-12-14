@@ -175,12 +175,23 @@ def test_review_folder_is_the_bcp47_tag(code: str) -> None:
     assert review_folder(code, REGISTRY[code]["bcp47"]) == REGISTRY[code]["bcp47"]
 
 
-def test_review_file_name_first_review_and_after_a_bump() -> None:
-    assert review_file_name("si", "supunTE") == "si-supunTE.md"
+def test_review_file_name_format_1_first_review_and_after_a_bump() -> None:
+    assert review_file_name("si", "supunTE", format=1) == "si-supunTE.md"
     assert (
-        review_file_name("si", "supunTE", pack_version="0.0.4") == "si-supunTE-0.0.4.md"
+        review_file_name("si", "supunTE", pack_version="0.0.4", format=1)
+        == "si-supunTE-0.0.4.md"
     )
-    assert review_file_name("zh-Hans", "madiedgar") == "zh-Hans-madiedgar.md"
+    assert review_file_name("zh-Hans", "madiedgar", format=1) == "zh-Hans-madiedgar.md"
+
+
+def test_review_file_name_format_2_carries_the_version_first() -> None:
+    assert review_file_name("si", "supunTE", "0.0.4") == "si-v0.0.4-supunTE.md"
+    assert (
+        review_file_name("zh-Hans", "rev-2-ana9", "0.1.0", format=2)
+        == "zh-Hans-v0.1.0-rev-2-ana9.md"
+    )
+    with pytest.raises(ValueError, match="pack version"):
+        review_file_name("si", "supunTE", format=2)
 
 
 def test_parse_tolerates_a_byte_order_mark() -> None:

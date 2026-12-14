@@ -10,7 +10,7 @@ Write Python code in Swahili. This file lists the Swahili words Legesher underst
 programming language (keywords, built-in functions, exceptions and reserved words). To review the
 terminology shipped in the latest release `legesher-i18n-python-sw v0.0.2`, please continue.
 
-- [ ] Copy this file to `reviews/sw/sw-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
+- [ ] Copy this file to `reviews/sw/sw-v0.0.2-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
 - [ ] Fill in [About you](#about-you).
 - [ ] Answer every row of [Keywords](#keywords) (40 rows).
 - [ ] Answer every row of [Built-in Functions](#built-in-functions) (76 rows).
@@ -387,7 +387,7 @@ review; they often matter more than any single word.
 
 ## How to submit this review
 
-1. Copy this file to `reviews/sw/sw-<your-github-username>.md` in the
+1. Copy this file to `reviews/sw/sw-v0.0.2-<your-github-username>.md` in the
    [in-your-language repository](https://github.com/legesher/in-your-language). The username in the name must be the
    account that opens the pull request.
 2. Give every row one sign in its `Response` column (the tags are listed at the top of this
@@ -397,7 +397,7 @@ review; they often matter more than any single word.
 3. Fill in "About you", tick the Required boxes under "Before you submit", and open a pull request
    with one language per pull request. Sign your commits off (`git commit -s`).
 4. A second review of the same pack version updates your existing file. After a pack version bump,
-   start a new file named `sw-<your-github-username>-<pack-version>.md` from the regenerated template.
+   start a new file from the regenerated template, whose name carries the new version.
 
 The guide is [`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md); the folder rules are
 in [`reviews/README.md`](https://github.com/legesher/in-your-language/blob/main/reviews/README.md).
