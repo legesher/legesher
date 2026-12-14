@@ -1,5 +1,7 @@
 # legesher-packs
 
+> **Audience:** Users, who install and use Legesher.
+
 Legesher's language packs as one package: what each natural language calls Python's keywords, builtins and
 exceptions, for every language Legesher supports. `legesher-i18n` finds the installed package and loads its files.
 The package holds data only and has no dependencies.
@@ -29,6 +31,8 @@ own release number, which is the one to read when asking whether a language's wo
 
 ## Building
 
+> **Audience:** Contributors, who change the code, tests and docs, or offer and review the words in a language pack.
+
 From the repository root:
 
 ```bash
@@ -51,6 +55,8 @@ The tests build the package and a clean environment, so they run serially, from 
 `uv run pytest libs/packs/tests` (`make test-packs`).
 
 ## Releasing
+
+> **Audience:** Maintainers, who run releases, regenerate packs and write to the translations database.
 
 One run of `.github/workflows/release-packs.yml` publishes this package and the dataset revision from the same
 commit. `.github/RELEASE_CHECKLIST.md` ("legesher-packs and the dataset") walks a release.
