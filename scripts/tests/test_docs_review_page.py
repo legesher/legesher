@@ -20,6 +20,12 @@ importer records (``DESCRIPTORS`` in ``legesher_i18n.intake.review_parser``). Th
 gains ``DESCRIPTORS`` with CORE-3137, so until this branch is rebased onto it the second check
 is a strict expected failure on ``ImportError`` alone: any other failure, and a pass, fail
 the run.
+
+Step 1 of the page shows where a review file goes: the format 2 name,
+``reviews/<tag>/<tag>-v<pack-version>-<username>.md``, the same in every docs language. The
+library spells that name in ``review_file_name`` (``legesher_i18n.intake.review_template``),
+which gains it with CORE-3137; until this branch is rebased onto it, the check against the
+library is a strict expected failure on ``AssertionError`` alone.
 """
 
 from __future__ import annotations
@@ -211,4 +217,37 @@ def test_page_hashtags_are_the_importers_descriptors() -> None:
     assert found == list(DESCRIPTORS), (
         f"{ENGLISH_PAGE.relative_to(ROOT)} lists {found}; the importer reads "
         f"{list(DESCRIPTORS)}"
+    )
+
+
+#: Where a review file goes, as step 1 of the page shows it: the format 2 name
+#: (CORE-3137), the same in every docs language.
+REVIEW_FILE = "reviews/<tag>/<tag>-v<pack-version>-<username>.md"
+
+
+@pytest.mark.parametrize(
+    "page", PAGES, ids=[str(path.relative_to(DOCS)) for path in PAGES]
+)
+def test_page_names_the_format_2_review_file(page: Path) -> None:
+    text = page.read_text(encoding="utf-8")
+    assert f"\u2192 {REVIEW_FILE}" in text, (
+        f"{page.relative_to(ROOT)} does not show {REVIEW_FILE} in step 1"
+    )
+    assert "<tag>-<username>.md" not in text, (
+        f"{page.relative_to(ROOT)} still shows the format 1 name"
+    )
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="CORE-3137: review_file_name does not write the format 2 name on main yet; "
+    "remove this mark once the branch is rebased onto it",
+)
+def test_page_review_file_is_the_library_name() -> None:
+    from legesher_i18n.intake.review_template import review_file_name
+
+    name = review_file_name("<tag>", "<username>", "<pack-version>")
+    assert f"reviews/<tag>/{name}" == REVIEW_FILE, (
+        f"the library names a review reviews/<tag>/{name}; the page shows {REVIEW_FILE}"
     )
