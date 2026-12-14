@@ -168,6 +168,36 @@ def test_page_lists_the_same_hashtags_as_the_english_page(page: Path) -> None:
     )
 
 
+#: The page's sentence that on a 🔴 row the hashtags describe the word already in
+#: the pack, even when `Suggested` has a word (CORE-3137), in each page language.
+FLAG_ROW_RULE = {
+    "en": (
+        "On a 🔴 row, hashtags always describe the word already in the pack, even when "
+        "`Suggested` has a word."
+    ),
+    "es": (
+        "En una fila 🔴, los hashtags siempre describen la palabra que ya está en el "
+        "paquete, aunque `Suggested` tenga una palabra."
+    ),
+    "ar": (
+        "وفي صف يحمل 🔴، تصف الهاشتاغات دائمًا الكلمة الموجودة في الحزمة، حتى لو كانت في "
+        "`Suggested` كلمة."
+    ),
+}
+
+
+@pytest.mark.parametrize("locale", sorted(LABELS))
+def test_page_says_a_flag_rows_hashtags_describe_the_word_in_the_pack(
+    locale: str,
+) -> None:
+    page = DOCS / ("" if locale == "en" else locale) / PAGE
+    text = " ".join(page.read_text(encoding="utf-8").split())
+    assert FLAG_ROW_RULE[locale] in text, (
+        f"{page.relative_to(ROOT)} does not say that a 🔴 row's hashtags describe "
+        "the word already in the pack"
+    )
+
+
 @pytest.mark.xfail(
     strict=True,
     raises=ImportError,
