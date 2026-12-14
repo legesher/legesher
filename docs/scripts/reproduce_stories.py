@@ -14,6 +14,8 @@ page data, and a test fails while any record is missing.
 Each language's copy text and expected output are fingerprinted separately. When a
 pack or story change alters one language, the page drops that language's result
 until this is run again; run it after each release that ships such a change.
+A Python added to the packs since the last run has no result on the page either,
+until this is run with a release that supports it.
 Runs use an empty HOME, so the maintainer's ~/.legesher config is never read.
 
 Usage:
@@ -45,12 +47,10 @@ from stories import (
     load_stories,
     runs_on,
     story_variants,
+    supported_pythons,
 )
 
 DOCS = REPO_ROOT / "docs"
-EN_PACKS = (
-    REPO_ROOT / "libs/i18n/language-packs/python/en/legesher_i18n_python_en/packs"
-)
 # Languages that must match on every supported Python: Arabic first, then the
 # other page languages. Every other language needs at least one match.
 FULL_SUPPORT = ("ar", "en", "es")
@@ -126,15 +126,6 @@ class RunResult:
 
 class ReproductionFailed(Exception):
     """A language's copied code did not print its expected output where the policy requires it."""
-
-
-def supported_pythons(repo_root: Path = REPO_ROOT) -> list[str]:
-    """The Python versions Legesher's packs cover: the tiers of the English pack."""
-    packs = repo_root / EN_PACKS.relative_to(REPO_ROOT)
-    return sorted(
-        (p.stem for p in packs.glob("*.yml")),
-        key=lambda v: tuple(int(x) for x in v.split(".")),
-    )
 
 
 def run_copy(
