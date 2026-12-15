@@ -91,10 +91,8 @@ def test_the_format_1_shape_rendered_from_the_library_is_the_shipped_block(
     def block(text: str) -> list[str]:
         lines = text.split("\n")
         start = lines.index("## About you")
-        end = next(
-            i for i, line in enumerate(lines) if line.startswith("Do not put an email")
-        )
-        return lines[start:end]
+        end = next(i for i, line in enumerate(lines) if line.startswith("Credit me as"))
+        return lines[start : end + 1]
 
     assert block(as_format_1(reference_text(code))) == block(format_1_snapshot(code))
 

@@ -57,7 +57,7 @@ _RELATIONSHIP_TAIL = "(keep one): native speaker · fluent · professional · le
 _CREDIT_LINE = (
     "Credit me as (keep one): anonymous · my GitHub handle · this name: `<name>`"
 )
-_NOTES_ANCHOR = "review; they often matter more than any single word.\n"
+_NOTES_ANCHOR = "published in the language corpus.\n"
 
 
 #: The real format 1 templates of the two packs with format 1 reviews in flight.
@@ -172,12 +172,18 @@ def as_format_1(text: str) -> str:
             line = line[: -len(_FORMAT_2_TAIL)] + " | | |"
         converted.append(line)
     if "## About you" not in converted:
-        email = next(
-            i
-            for i, line in enumerate(converted)
-            if line.startswith("Do not put an email")
+        # Where format 1 templates carried them: just before Language Details.
+        details = converted.index("## Language Details")
+        converted[details:details] = format_1_declarations(REGISTRY[code]["name"])
+    if "## How to submit this review" not in converted:
+        # Format 1 templates ended with this section; the parser reads only its
+        # heading, so its steps are the shipped format 1 template's, by tag.
+        tag = REGISTRY[code]["bcp47"]
+        footer = format_1_snapshot("ml").split("\n## How to submit this review\n", 1)[1]
+        footer = footer.replace("reviews/ml/ml-", f"reviews/{tag}/{tag}-").replace(
+            "`ml-<your-github-username>", f"`{tag}-<your-github-username>"
         )
-        converted[email:email] = format_1_declarations(REGISTRY[code]["name"])
+        converted += ["## How to submit this review", *footer.rstrip("\n").split("\n")]
     return "\n".join(converted)
 
 

@@ -961,30 +961,30 @@ def _response(cell: str) -> tuple[str | None, str | None]:
     tag = _WORDS.get(words)
     if tag is None and any(char in _SIGNS for char in text):
         return None, (
-            f"reads {_echo(cell)}: type the sign only, first in the cell (for example "
+            f"reads {_echo(cell)}: type the emoji only, first in the cell (for example "
             f"{RESPONSES['endorse']} for endorse); a word you would teach goes in "
             "Suggested and anything else in Comments"
         )
     if tag is None:
         return None, (
-            f"reads {_echo(cell)}, which is not a Response tag. Write one sign: "
+            f"reads {_echo(cell)}, which is not a Response tag. Write one emoji: "
             f"{_TAG_LIST}. A word you would teach goes in Suggested and anything else "
             "in Comments"
         )
     if sign is None:
         return None, (
-            f"reads {_echo(cell)}: write the sign, not the name. Use {RESPONSES[tag]} "
+            f"reads {_echo(cell)}: write the emoji, not the name. Use {RESPONSES[tag]} "
             f"for {tag}"
         )
     if _SIGNS[sign] != tag:
         if _SIGNS[sign] is None:
             return None, (
-                f"reads {_echo(cell)}: the sign {sign} means not answered yet, but the "
+                f"reads {_echo(cell)}: the emoji {sign} means not answered yet, but the "
                 f"words say {tag}. Replace the cell with {RESPONSES[tag]}"
             )
         return None, (
-            f"reads {_echo(cell)}: the sign {sign} means {_SIGNS[sign]} but the words "
-            f"say {tag}. Keep one sign: {RESPONSES[tag]} for {tag} or {sign} for "
+            f"reads {_echo(cell)}: the emoji {sign} means {_SIGNS[sign]} but the words "
+            f"say {tag}. Keep one emoji: {RESPONSES[tag]} for {tag} or {sign} for "
             f"{_SIGNS[sign]}"
         )
     return tag, None
@@ -1350,7 +1350,7 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
     if unanswered:
         problems.append(
             f"{len(unanswered)} row(s) have no answer yet: the Response cell still reads "
-            f"{UNANSWERED} or is empty. Every term needs one sign, one of {_TAG_LIST}. "
+            f"{UNANSWERED} or is empty. Every term needs one emoji, one of {_TAG_LIST}. "
             "Put one in " + ", ".join(unanswered)
         )
     if form != 1 and absent:
