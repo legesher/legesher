@@ -105,6 +105,38 @@ without a word in Suggested, `endorse + note`, `flag` or `unsure` without
 Comments). A format 1 review is read against its own format 1 template, where
 an untouched row is no opinion.
 
+A format 2 review's declarations (relationship, credit, the five Required
+statements) are in the pull request description, so the check reads the
+description too. Fetch it and who saved it last in one query, so the two
+agree, and pass both:
+
+```bash
+gh api graphql \
+  -f query='query($owner: String!, $name: String!, $number: Int!) {
+    repository(owner: $owner, name: $name) {
+      pullRequest(number: $number) { body editor { login } lastEditedAt } } }' \
+  -f owner=legesher -f name=in-your-language -F number=<number> \
+  --jq '.data.repository.pullRequest' > pull.json
+jq -j '.body // ""' pull.json > description.md
+jq -j --arg author <pull-request-author> \
+  'if .editor.login then .editor.login elif .lastEditedAt then "" else $author end' \
+  pull.json > editor.txt
+uv run legesher-i18n check-review-files <checkout>/reviews/<tag>/<file>.md \
+  --author <pull-request-author> --base-ref origin/main --report review-check.md \
+  --description-file description.md --description-editor "$(cat editor.txt)"
+```
+
+GitHub's `editor` is null when the description was never edited (the author
+wrote it) and also when the account that last edited it is gone;
+`lastEditedAt` tells the two apart, and an empty `--description-editor` is
+that unknown editor. The declarations count only as the author saved them, so
+the check fails a description last saved by anyone else or by no named
+account, and names each Required statement that is missing, unticked,
+reworded or moved out of the block. It also fails a pull request whose
+format 2 reviews cover more than one language: the one description speaks for
+one language. When the description has none of the declarations, the report
+prints the block to paste, once.
+
 A format 2 template shows the newest Python release the term inventory
 registers, so a review also answers the terms a release added before the packs
 have a file for it. `import-review-file` places those answers only when the
@@ -157,6 +189,27 @@ dry run: it cannot reply or sync, and it refuses a database that carries a salt
 fingerprint. To dry-run against real data, copy the database, delete the
 `salt_fingerprint` row from the copy's `build_meta`, and export a throwaway
 salt; never do either to the operational database.
+
+For a format 2 review the import reads the declarations from the pull request
+description. Given the pull request's URL, it fetches `body`, `editor { login }`
+and `lastEditedAt` with `gh api graphql`, in the query above. A pull request
+JSON file passed instead must carry those three keys from that query beside
+the `gh pr view --json` fields, `editor` and `lastEditedAt` as GitHub returns
+them (null included); a missing key is refused. The import refuses, and
+imports nothing, when:
+
+- the description was last saved by anyone other than the author, or by an
+  account GitHub no longer names;
+- the pull request changes review files for more than one language;
+- the description was edited after the merge (`lastEditedAt` later than
+  `mergedAt`): its declarations may not be the ones the merge accepted. Read
+  the description on the pull request. If its declarations still stand,
+  import again with `--accept-description-edited-after-merge`; the session's
+  report records that the description was edited after the merge and read
+  before the import.
+
+The import keeps its own copy of the description with the session, in
+`session_declarations`, which nothing exports.
 
 Read the per-stage report each run prints. Three outcomes need a decision:
 

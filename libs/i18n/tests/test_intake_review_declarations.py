@@ -482,7 +482,9 @@ def merged_review(tmp_path: Path) -> tuple[Path, dict]:
     return review, payload
 
 
-def run_import(tmp_path: Path, review: Path, payload: dict, database: Path):
+def run_import(
+    tmp_path: Path, review: Path, payload: dict, database: Path, *extra: str
+):
     file = tmp_path / "pr.json"
     file.write_text(json.dumps(payload), encoding="utf-8")
     return CliRunner().invoke(
@@ -494,6 +496,7 @@ def run_import(tmp_path: Path, review: Path, payload: dict, database: Path):
             str(file),
             "--db",
             str(database),
+            *extra,
         ],
     )
 
@@ -577,3 +580,271 @@ def test_the_description_is_fetched_with_its_last_editor_in_one_query(
         and "number=400" in argv
     )
     assert any("body editor { login } lastEditedAt" in part for part in argv)
+
+
+# --- review of #119: edits after the merge, unknown editors, one language (F2, F3, F4) ---
+
+
+def test_a_description_edited_after_the_merge_is_refused_until_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LEGESHER_CONTRIBUTOR_SALT", SALT)
+    review, payload = merged_review(tmp_path)
+    payload["lastEditedAt"] = (
+        "2026-10-30T09:00:00Z"  # the merge was 2026-10-29T09:00:00Z
+    )
+    payload["editor"] = {"login": PR_AUTHOR}
+    database = review_db(tmp_path / "review.db", CODES)
+    refused = run_import(tmp_path, review, payload, database)
+    assert refused.exit_code == 1, refused.output
+    assert "edited after the merge" in refused.output
+    assert "--accept-description-edited-after-merge" in refused.output
+    assert stored(database) == []
+    accepted = run_import(
+        tmp_path, review, payload, database, "--accept-description-edited-after-merge"
+    )
+    assert accepted.exit_code == 0, accepted.output
+    connection = sqlite3.connect(database)
+    try:
+        (report,) = connection.execute(
+            "SELECT verification_report FROM review_sessions"
+        ).fetchone()
+    finally:
+        connection.close()
+    assert "edited after the merge" in report and "read it" in report
+
+
+def test_a_description_edited_before_the_merge_needs_no_flag(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LEGESHER_CONTRIBUTOR_SALT", SALT)
+    review, payload = merged_review(tmp_path)
+    payload["lastEditedAt"] = "2026-10-28T10:00:00Z"
+    payload["editor"] = {"login": PR_AUTHOR}
+    database = review_db(tmp_path / "review.db", CODES)
+    result = run_import(tmp_path, review, payload, database)
+    assert result.exit_code == 0, result.output
+
+
+def test_a_dry_run_before_the_merge_reads_the_description_as_it_is(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An open pull request has no merge time to compare an edit with."""
+    monkeypatch.setenv("LEGESHER_CONTRIBUTOR_SALT", SALT)
+    review, payload = merged_review(tmp_path)
+    payload.update(state="OPEN", mergedAt=None, mergeCommit=None)
+    payload["lastEditedAt"] = "2026-10-30T09:00:00Z"
+    payload["editor"] = {"login": PR_AUTHOR}
+    database = review_db(tmp_path / "review.db", CODES)
+    result = run_import(tmp_path, review, payload, database, "--before-merge")
+    assert result.exit_code == 0, result.output
+
+
+@pytest.mark.parametrize(
+    "field, value",
+    [("lastEditedAt", "yesterday"), ("mergedAt", None)],
+    ids=["edited", "merged"],
+)
+def test_an_unreadable_time_is_refused_with_a_message(
+    field: str, value, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LEGESHER_CONTRIBUTOR_SALT", SALT)
+    review, payload = merged_review(tmp_path)
+    payload["lastEditedAt"] = "2026-10-30T09:00:00Z"
+    payload["editor"] = {"login": PR_AUTHOR}
+    payload[field] = value
+    database = review_db(tmp_path / "review.db", CODES)
+    result = run_import(tmp_path, review, payload, database)
+    assert result.exit_code == 1
+    assert isinstance(result.exception, SystemExit), result.exception
+    assert field in result.output, result.output
+    assert stored(database) == []
+
+
+@pytest.mark.parametrize("editor", [None, {}], ids=["null", "no-login"])
+def test_an_edited_description_with_no_named_editor_is_refused(
+    editor, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """GitHub names no editor when the account that last edited is gone."""
+    monkeypatch.setenv("LEGESHER_CONTRIBUTOR_SALT", SALT)
+    review, payload = merged_review(tmp_path)
+    payload["lastEditedAt"] = "2026-10-28T10:00:00Z"
+    payload["editor"] = editor
+    database = review_db(tmp_path / "review.db", CODES)
+    result = run_import(tmp_path, review, payload, database)
+    assert result.exit_code == 1 and "last editor is unknown" in result.output, (
+        result.output
+    )
+    assert stored(database) == []
+
+
+@pytest.mark.parametrize(
+    "editor", ["x", 7, {"login": 7}], ids=["string", "number", "number-login"]
+)
+def test_a_malformed_editor_is_refused_with_a_message(
+    editor, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LEGESHER_CONTRIBUTOR_SALT", SALT)
+    review, payload = merged_review(tmp_path)
+    payload["editor"] = editor
+    database = review_db(tmp_path / "review.db", CODES)
+    result = run_import(tmp_path, review, payload, database)
+    assert result.exit_code == 1
+    assert isinstance(result.exception, SystemExit), result.exception
+    assert "editor" in result.output
+
+
+def test_the_check_refuses_an_empty_editor_for_an_edited_description() -> None:
+    report = gate(answer(ML), description=description(), description_editor="")
+    (finding,) = [f for f in report.findings if f.severity == "fail"]
+    assert "last editor is unknown" in finding.detail
+
+
+def two_language_repo(tmp_path: Path) -> tuple[Path, list[str], str, str]:
+    root = tmp_path / "in-your-language"
+    (root / "reference").mkdir(parents=True)
+    git(root, "init", "-q", "-b", "main")
+    for code in ("ml", "si"):
+        (root / "reference" / f"{bcp47(code)}.md").write_text(
+            reference_text(code), encoding="utf-8"
+        )
+    git(root, "add", "reference")
+    git(root, "commit", "-q", "-m", "templates")
+    base = git(root, "rev-parse", "HEAD")
+    paths = []
+    for code in ("ml", "si"):
+        template = reference_text(code)
+        relative = review_path_for(template, code)
+        (root / relative).parent.mkdir(parents=True, exist_ok=True)
+        (root / relative).write_text(answer(template), encoding="utf-8")
+        paths.append(relative)
+    git(root, "add", "reviews")
+    git(root, "commit", "-q", "-m", "two languages")
+    return root, paths, base, git(root, "rev-parse", "HEAD")
+
+
+def check(tmp_path: Path, files: list[Path], base: str, body: str):
+    description_file = tmp_path / "description.md"
+    description_file.write_text(body, encoding="utf-8")
+    report_md, report_json = tmp_path / "report.md", tmp_path / "report.json"
+    result = CliRunner().invoke(
+        cli,
+        [
+            "check-review-files",
+            *map(str, files),
+            "--author",
+            PR_AUTHOR,
+            "--base-ref",
+            base,
+            "--report",
+            str(report_md),
+            "--json-report",
+            str(report_json),
+            "--description-file",
+            str(description_file),
+            "--description-editor",
+            PR_AUTHOR,
+        ],
+    )
+    return (
+        result,
+        report_md.read_text(encoding="utf-8"),
+        json.loads(report_json.read_text(encoding="utf-8")),
+    )
+
+
+def test_the_check_refuses_two_languages_in_one_pull_request(tmp_path: Path) -> None:
+    root, paths, base, _ = two_language_repo(tmp_path)
+    result, _, reports = check(tmp_path, [root / p for p in paths], base, description())
+    assert result.exit_code == 1
+    for entry in reports:
+        details = [f["detail"] for f in entry["findings"] if f["severity"] == "fail"]
+        assert any("one language" in d and "ml" in d and "si" in d for d in details), (
+            details
+        )
+
+
+def test_the_paste_block_is_printed_once_per_pull_request(tmp_path: Path) -> None:
+    root, paths, base, _ = two_language_repo(tmp_path)
+    _, markdown, reports = check(
+        tmp_path, [root / p for p in paths], base, "Adds my reviews."
+    )
+    assert markdown.count("Paste this into the pull request description") == 1
+    assert sum("paste" in entry for entry in reports) == 1
+
+
+def test_the_import_refuses_two_languages_in_one_pull_request(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LEGESHER_CONTRIBUTOR_SALT", SALT)
+    root, paths, base, merged = two_language_repo(tmp_path)
+    payload = pull_request(merge_commit=merged, head=merged, base=base, files=paths)
+    database = review_db(tmp_path / "review.db", CODES)
+    result = run_import(tmp_path, root / paths[0], payload, database)
+    assert result.exit_code == 1 and "one language" in result.output, result.output
+    assert stored(database) == []
+
+
+# --- review of #119: the pipeline's own guards (F9) -----------------------------------
+
+
+def test_a_withdrawn_replay_stores_no_text(db: Path, conn: sqlite3.Connection) -> None:
+    """History replayed for a withdrawn contributor keeps the digest only."""
+    body = description(name="Ana")
+    bundle = parse(answer(ML), conn, body).bundle
+    cid = contributor_id(PR_AUTHOR, salt=SALT)
+    connection = sqlite3.connect(db)
+    connection.execute(
+        "INSERT INTO contributors(id, current_rung) VALUES (?, 'contributor')", (cid,)
+    )
+    connection.execute(
+        "INSERT INTO contributor_identities(contributor_id, withdrawn_at)"
+        " VALUES (?, '2026-12-30')",
+        (cid,),
+    )
+    connection.commit()
+    connection.close()
+    result = importer(db).import_bundle(bundle, description=copy(body))
+    assert result.status == "accepted" and result.withdrawn_replay, result.report
+    ((_, _, text, sha, *_),) = stored(db)
+    assert text is None and sha == hashlib.sha256(body.encode("utf-8")).hexdigest()
+
+
+def test_an_earlier_import_counts_only_for_its_own_language(
+    db: Path, conn: sqlite3.Connection
+) -> None:
+    """The same pull request URL for another language is not an earlier import of it."""
+    body = description()
+    ml = parse(answer(ML), conn, body).bundle
+    assert importer(db).import_bundle(ml, description=copy(body)).status == "accepted"
+    si_template = reference_text("si")
+    si = parse_review_file(
+        answer(si_template),
+        template_text=si_template,
+        path=review_path_for(si_template, "si"),
+        pull_request=pr(description(credit="my GitHub handle")),
+        conn=conn,
+    ).bundle
+    result = importer(db).import_bundle(
+        si, description=copy(description(credit="my GitHub handle"))
+    )
+    assert result.status == "accepted"
+    assert len(stored(db)) == 2
+
+
+# --- review of #119: the moderation runbook documents the declarations (F6) -------------
+
+
+def test_the_moderation_runbook_documents_the_declarations() -> None:
+    runbook = (
+        Path(__file__).resolve().parents[1] / "docs" / "intake-moderation-runbook.md"
+    ).read_text(encoding="utf-8")
+    for needed in (
+        "--description-file",
+        "--description-editor",
+        "--accept-description-edited-after-merge",
+        "lastEditedAt",
+        "editor { login }",
+        "body",
+    ):
+        assert needed in runbook, needed

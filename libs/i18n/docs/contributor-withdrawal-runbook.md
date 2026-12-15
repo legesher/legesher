@@ -86,6 +86,21 @@ The entry **stays**; only the person leaves. Two failure modes this avoids:
 The opaque id is safe to keep in source: it is already published, and with the username gone it
 leads nowhere.
 
+## 2b. Erase their pull request descriptions
+
+A format 2 review keeps the pull request description its declarations were read from, in
+`session_declarations`, and that text can carry a typed credit name. It lives in the durable
+database in the data home (`db/translations_v2.db`), which the rebuild does not write. Erase the
+text there; the digest stays, so what was declared stays provable:
+
+```sql
+UPDATE session_declarations SET pr_description = NULL WHERE edited_by = 'c_...' AND pr_description IS NOT NULL;
+```
+
+The table refuses every other change, so this is the one statement that works. Commit and push the
+data repository with step 2. A rebuild's carry-forward writes no text for a withdrawn contributor
+either, so a durable copy taken before this step cannot bring the text back.
+
 ## 3. Rebuild and verify
 
 ```bash
@@ -96,7 +111,7 @@ uv run python scripts/migrate_to_v2.py \
     --publish --acknowledge-message-rows-not-migrated
 ```
 
-Three checks. All three must pass before you reply to the person.
+Four checks. All four must pass before you reply to the person.
 
 ```sql
 -- 1. Nothing identifying survives, and the tombstone is set.
@@ -112,12 +127,19 @@ SELECT COUNT(*) FROM contributor_identities WHERE source_key = '<github-username
 --    pack ships, for everyone, on the strength of one privacy request.
 SELECT COUNT(*) FROM endorsements WHERE contributor_id = 'c_...';
 -- expect: the same count as before
+
+-- 4. No pull request description of theirs keeps its text. Run this one on
+--    the durable database in the data home, where step 2b erased it.
+SELECT COUNT(*) FROM session_declarations WHERE edited_by = 'c_...' AND pr_description IS NOT NULL;
+-- expect: 0
 ```
 
-`test_a_withdrawn_contributor_keeps_their_endorsements_and_loses_their_identity` asserts all three
-against a map entry it substitutes in, so it guards the *mechanism*, not this particular withdrawal.
-`test_the_shipped_map_only_withdraws_published_ids` is the one that reads the real map. Run the
-three checks above anyway: a recorded withdrawal reverted by a bad merge would not fail the suite.
+`test_a_withdrawn_contributor_keeps_their_endorsements_and_loses_their_identity` asserts the first
+three against a map entry it substitutes in, so it guards the *mechanism*, not this particular
+withdrawal; `test_the_withdrawal_runbook_erases_a_stored_description` runs step 2b's statement and
+the fourth check as written here. `test_the_shipped_map_only_withdraws_published_ids` is the one
+that reads the real map. Run the four checks above anyway: a recorded withdrawal reverted by a bad
+merge would not fail the suite.
 
 **Do not re-push the corpus.** Running the publish sequence to "apply" a withdrawal would be a
 misunderstanding of where the data lives. Nothing published changed.
@@ -163,6 +185,8 @@ Two things the implementation adds, both erring toward the tombstone:
 - **A halted import posts no reply.** The reason names the withdrawal, and posting it on the
   contributor's own public issue would re-associate that account with the erasure they asked for.
   Write to them yourself; do not quote the report.
+- **A replay keeps no description text.** A format 2 review's pull request description can carry a
+  typed credit name, so a replayed session stores only the description's digest.
 
 ## Reinstatement
 
@@ -180,7 +204,7 @@ Their historical endorsements reattach automatically, because the opaque id neve
 The write path has landed, but the cutover has not: `migrate_to_v2.py` still rebuilds the database
 from scratch on every run, so the identity map remains the durable store and steps 2–3 above are
 still the procedure. When the v2 database becomes the operational store rather than a build
-artifact, the tombstone moves from the map to a row update — the same columns, the same three
+artifact, the tombstone moves from the map to a row update — the same columns, the same four
 checks, without the rebuild. Revisit this document at that cutover.
 
 ## What this procedure does not cover

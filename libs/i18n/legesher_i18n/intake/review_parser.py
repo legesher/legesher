@@ -409,7 +409,8 @@ class PullRequest:
     #: declarations are read from it (CORE-3167).
     description: str | None = None
     #: The login of whoever saved the description last (the author when it was
-    #: never edited), and when.
+    #: never edited; ``None`` when GitHub names no account for the last edit),
+    #: and when.
     description_editor: str | None = None
     description_edited_at: str | None = None
 
