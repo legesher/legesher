@@ -165,7 +165,9 @@ def test_text_around_the_block_and_html_comments_are_not_read() -> None:
     )
     read = read_declarations(text)
     assert not any(read.ticked[field] for field in REQUIRED)
+    # Each statement is read once, from the block: unticked, never "listed twice".
     assert len(read.problems) == len(REQUIRED)
+    assert all("is not ticked" in problem for problem in read.problems)
 
 
 def test_a_box_inside_a_code_fence_is_not_read() -> None:
