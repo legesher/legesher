@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-15
+
 ### Added
 
 - `term_definitions.get_soft_keywords_for_version(version)` lists the soft

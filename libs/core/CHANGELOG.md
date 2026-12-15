@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-15
+
 ### Changed
 
 - `name_positions.SOFT_KEYWORDS` holds `lazy`. A test compares the set with
