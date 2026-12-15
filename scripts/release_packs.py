@@ -91,8 +91,8 @@ I18N_BUNDLED = "legesher_i18n/bundled_packs/"
 #: (CORE-1893). Without ``legesher-packs`` installed, the release recorded is
 #: the one ``legesher-i18n`` bundles. So the first release of
 #: ``legesher-packs`` starts its word history from the packs inside every
-#: ``legesher-i18n`` release from this one on that pip installs by default:
-#: final releases and post-releases, yanked ones included, since they may
+#: ``legesher-i18n`` release from this one on: final releases and
+#: post-releases, yanked ones included, since they may
 #: have been installed before the yank. Pre-releases and development releases
 #: are left out. A project set up under any of them names a release the
 #: history holds, and ``legesher migrate`` can move it (CORE-3152). A release
@@ -188,7 +188,7 @@ def release_order(version: str) -> tuple[int, int, int, int]:
     """
     match = INSTALLABLE.fullmatch(version)
     if not match:
-        return (sys.maxsize,) * 4
+        return (sys.maxsize, sys.maxsize, sys.maxsize, sys.maxsize)
     post = match["post"]
     return (
         int(match["x"]),
@@ -654,8 +654,8 @@ def bundled_packs(version: str, release: dict, root: Path, net: Net) -> None:
 def fetch_history_seeds(baseline: str, work: Path, net: Net) -> list[dict[str, str]]:
     """Download the packs of every ``legesher-i18n`` release a project may name.
 
-    For the first release only. Every release on PyPI from
-    ``PACK_VERSIONS_SINCE`` on that pip installs by default, oldest first, but
+    For the first release only. Every final release or post-release on PyPI
+    from ``PACK_VERSIONS_SINCE`` on, yanked ones included, oldest first, but
     for ``baseline``, PyPI's latest, which ``fetch_baseline`` has downloaded.
 
     The releases come from PyPI's listing, and the ones ``I18N_WHEELS`` names

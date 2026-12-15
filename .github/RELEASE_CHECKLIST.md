@@ -246,12 +246,12 @@ the push refuses.
 Since 0.30.0 the `legesher` CLI records each pack's release in a project's
 `pack_versions`; without `legesher-packs` installed, that is the release `legesher-i18n`
 bundles. So the first release's word history starts from the packs inside every
-`legesher-i18n` from 0.30.0 on that pip installs by default: final releases and
-post-releases, yanked ones included, and no pre-release or development release. A project
-set up under one of them names a release the history holds, so `legesher migrate` can move
-it. The plan job's summary lists the releases it starts from, oldest first. A later
-release starts from the history of the release before: it keeps those entries, and adds
-no `legesher-i18n` published since (CORE-3201).
+`legesher-i18n` from 0.30.0 on: final releases and post-releases, yanked ones included (a
+yanked release may have been installed before the yank), and no pre-release or development
+release. A project set up under one of them names a release the history holds, so
+`legesher migrate` can move it. The plan job's summary lists the releases it starts from,
+oldest first. A later release starts from the history of the release before: it keeps
+those entries, and adds no `legesher-i18n` published since (CORE-3201).
 
 ### Cutting a release
 
