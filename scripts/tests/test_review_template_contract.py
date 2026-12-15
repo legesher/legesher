@@ -546,32 +546,28 @@ def test_shipped_packs_inherit_nothing(views, code: str) -> None:
 # --- the template as a whole -----------------------------------------------------------
 
 
-REQUIRED_CONSENT_LINES = [
-    "- [ ] These suggestions and comments are my own work. AI help with formatting is fine; the",
-    "      linguistic judgment is mine.",
-    "- [ ] I sign off under the Developer Certificate of Origin.",
-    "- [ ] I license my suggestions and comments under Apache-2.0.",
-    "- [ ] I agree to the Code of Conduct.",
-    '- [ ] I have read "Your contributions and your data" (CONTRIBUTOR_PRIVACY.md, version 1.0) and agree.',
-    "- [ ] My contribution data may appear in research datasets and publications (never my identity).",
-    "Credit me as (keep one): anonymous · my GitHub handle · this name: `<name>`",
-]
-
-
 @pytest.mark.parametrize("code", CODES)
-def test_consent_block_matches_the_decision_record(templates, code: str) -> None:
+def test_the_declarations_are_in_the_pull_request_not_the_template(
+    templates, code: str
+) -> None:
+    """CORE-3167: the statements, relationship and credit are in the pull request block."""
     text = templates[code]
-    for line in REQUIRED_CONSENT_LINES:
-        assert line in text, line
+    block = pull_request_block()
+    for statement in REQUIRED.values():
+        assert statement not in text and f"- [ ] {statement}" in block
+    for gone in ("Credit me as", "(keep one)", "GitHub username:", "## About you"):
+        assert gone not in text, gone
+    assert "research" not in text.casefold()
     assert "- [x]" not in text
+    assert "Do not put an email address in this file. It is public." in " ".join(
+        text.split()
+    )
 
 
 @pytest.mark.parametrize("code", CODES)
 def test_sections_are_the_same_in_every_language(templates, code: str) -> None:
     headings = [line for line in templates[code].splitlines() if line.startswith("## ")]
     assert headings == [
-        "## About you",
-        "## Before you submit",
         "## Language Details",
         "## Keywords",
         "## Built-in Functions",
@@ -613,7 +609,11 @@ def test_footer_points_at_in_your_language_not_the_yaml(templates, code: str) ->
     # and only the Required boxes must be ticked.
     assert "adds an option and never replaces the current one" in flat
     assert "proposes a replacement" not in flat
-    assert "tick the Required boxes" in flat
+    assert (
+        "Its description opens already filled in with the pull request template: keep "
+        "that text and tick its boxes." in flat
+    )
+    assert "Required boxes" not in flat and "About you" not in flat
     assert "—" not in text
 
 
@@ -622,7 +622,12 @@ def test_generator_writes_exactly_the_registry(tmp_path: Path) -> None:
     G.main(["--out", str(out)])
     written = {path.parent.name for path in out.glob("*/REFERENCE.md")}
     assert written == set(REGISTRY)
-    assert {path.name for path in out.iterdir()} == set(REGISTRY)
+    assert {path.name for path in out.iterdir()} == set(REGISTRY) | {
+        Path(DECLARATIONS_FILE).name
+    }
+    assert (out / Path(DECLARATIONS_FILE).name).read_text(
+        encoding="utf-8"
+    ) == pull_request_block()
 
 
 def test_generator_can_write_one_language(tmp_path: Path) -> None:
@@ -922,6 +927,11 @@ def test_regenerate_hook_fires_on_every_template_input(path: str) -> None:
 
 
 from legesher_i18n.db.schema_v2 import apply_schema_v2  # noqa: E402
+from legesher_i18n.intake.review_declarations import (  # noqa: E402
+    REQUIRED,
+    TEMPLATE_FILE as DECLARATIONS_FILE,
+    pull_request_block,
+)
 from legesher_i18n.intake.review_parser import (  # noqa: E402
     DESCRIPTOR_MEANINGS,
     FLAG_HASHTAG_MEANINGS,
@@ -1072,10 +1082,11 @@ def test_the_checklist_opens_the_file_and_links_every_step(
         for fragment in re.findall(r"\]\(#([^)]+)\)", box):
             assert fragment in anchors, (box, fragment)
     assert f"Copy this file to {_review_file(text, code)} in the" in boxes[0]
-    assert any("[About you](#about-you)" in box for box in boxes)
-    assert any("Required boxes" in box and "#before-you-submit" in box for box in boxes)
-    assert any("Credit me as" in box for box in boxes)
+    for box in boxes:
+        assert "#about-you" not in box and "#before-you-submit" not in box, box
+        assert "Credit me as" not in box and "Required boxes" not in box, box
     assert "git commit -s" in boxes[-1] and "pull request" in boxes[-1]
+    assert "keep that text and tick its boxes" in boxes[-1]
 
 
 @pytest.mark.parametrize("code", CODES)
@@ -1272,13 +1283,29 @@ def _dialect_template(tmp_path: Path) -> str:
     return G.render_template(view, english)
 
 
+def _described() -> str:
+    """A pull request description: the generated block, every Required box ticked."""
+    text = pull_request_block()
+    for statement in REQUIRED.values():
+        text = text.replace(f"- [ ] {statement}", f"- [x] {statement}", 1)
+    return text.replace("- [ ] native speaker", "- [x] native speaker", 1).replace(
+        "- [ ] anonymous", "- [x] anonymous", 1
+    )
+
+
 def _dialect_bundle(tmp_path: Path, template: str, text: str):
     conn = _concept_db(tmp_path, "es-MX", template)
     return parse_review_file(
         text,
         template_text=template,
         path=f"reviews/es-MX/es-MX-v{parse_metadata_line(template).pack_version}-reviewer.md",
-        pull_request=PullRequest("https://github.com/legesher/in-your-language/pull/9", 9, "reviewer"),
+        pull_request=PullRequest(
+            "https://github.com/legesher/in-your-language/pull/9",
+            9,
+            "reviewer",
+            description=_described(),
+            description_editor="reviewer",
+        ),
         conn=conn,
     )
 

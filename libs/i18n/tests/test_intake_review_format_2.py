@@ -60,6 +60,7 @@ from tests.review_fixtures import (
     bcp47,
     concept_slug,
     current_word,
+    description,
     fill,
     format_1_snapshot,
     reference_text,
@@ -99,12 +100,17 @@ def marks(word: str) -> int:
     return sum(unicodedata.category(char) in {"Mn", "Mc"} for char in word)
 
 
-def pr(author: str = PR_AUTHOR, url: str = PR_URL) -> PullRequest:
+def pr(
+    author: str = PR_AUTHOR, url: str = PR_URL, body: str | None = None
+) -> PullRequest:
+    """The pull request, its description ticked throughout and last saved by its author."""
     return PullRequest(
         url=url,
         number=int(url.rsplit("/", 1)[1]),
         author=author,
         created_at="2026-12-14T09:00:00Z",
+        description=description() if body is None else body,
+        description_editor=author,
     )
 
 
@@ -173,6 +179,8 @@ def gate(text: str, code: str = "ml", template: str | None = None):
         known_versions=known_pack_versions(PACKS_DIR / code, use_git=False),
         python_versions=known_python_versions(PACKS_DIR / code),
         registry_entry=REGISTRY[code],
+        description=description(),
+        description_editor=PR_AUTHOR,
     )
 
 
@@ -878,6 +886,8 @@ def test_the_commands_accept_a_pin_at_the_newest_registered_release(
     merged = git(root, "rev-parse", "HEAD")
     runner = CliRunner()
     packs = ["--packs-root", str(packs_root)]
+    body = tmp_path / "description.md"
+    body.write_text(description(), encoding="utf-8")
     checked = runner.invoke(
         cli,
         [
@@ -888,6 +898,10 @@ def test_the_commands_accept_a_pin_at_the_newest_registered_release(
             "--base-ref",
             base,
             *packs,
+            "--description-file",
+            str(body),
+            "--description-editor",
+            PR_AUTHOR,
         ],
     )
     assert checked.exit_code == 0, checked.output
@@ -905,6 +919,9 @@ def test_the_commands_accept_a_pin_at_the_newest_registered_release(
                 "baseRefOid": base,
                 "headRefOid": merged,
                 "files": [{"path": review_path_for(template, code)}],
+                "body": description(),
+                "editor": None,
+                "lastEditedAt": None,
             }
         ),
         encoding="utf-8",
@@ -1751,13 +1768,27 @@ def test_a_format_1_review_keeps_both_of_its_names(code: str, bumped: bool) -> N
 
 def checklist_ticked(text: str) -> str:
     head, marker, tail = text.partition("\n## ")
-    assert head.count("- [ ] ") >= 9, "the template lost its top checklist"
+    assert head.count("- [ ] ") >= 6, "the template lost its top checklist"
     return head.replace("- [ ] ", "- [x] ") + marker + tail
 
 
-def test_ticking_the_whole_checklist_and_no_required_box_fails_consent() -> None:
-    text = checklist_ticked(answer(ML, ticked=()))
-    found = problems(text)
+def test_ticking_the_whole_checklist_and_no_required_box_fails_consent(
+    conn: sqlite3.Connection,
+) -> None:
+    text = checklist_ticked(answer(ML))
+    unticked = description(required=())
+    report = gate_review_file(
+        text,
+        template_text=ML,
+        path=review_path_for(ML, "ml"),
+        author=PR_AUTHOR,
+        known_versions=known_pack_versions(PACKS_DIR / "ml", use_git=False),
+        python_versions=known_python_versions(PACKS_DIR / "ml"),
+        registry_entry=REGISTRY["ml"],
+        description=unticked,
+        description_editor=PR_AUTHOR,
+    )
+    found = "\n".join(f.detail for f in report.findings if f.severity == "fail")
     for name in (
         "own work",
         "Developer Certificate of Origin",
@@ -1765,8 +1796,16 @@ def test_ticking_the_whole_checklist_and_no_required_box_fails_consent() -> None
         "Code of Conduct",
         "CONTRIBUTOR_PRIVACY.md",
     ):
-        assert "the required box '" in found and name in found
-    assert gate(text).passed is False
+        assert "Required: the box '" in found and name in found
+    assert report.passed is False
+    with pytest.raises(ReviewFileRefused):
+        parse_review_file(
+            text,
+            template_text=ML,
+            path=review_path_for(ML, "ml"),
+            pull_request=pr(body=unticked),
+            conn=conn,
+        )
 
 
 def test_the_required_boxes_alone_pass_with_the_checklist_unticked(
@@ -1774,10 +1813,10 @@ def test_the_required_boxes_alone_pass_with_the_checklist_unticked(
 ) -> None:
     text = answer(ML)
     assert "- [x]" not in text.partition("\n## ")[0]
-    review = read_review_file(text, ML)
-    assert all(review.ticked.values())
     assert gate(text).passed
-    assert parse(text, "ml", conn).bundle["attestations"]["dco"] is True
+    parsed = parse(text, "ml", conn)
+    assert parsed.bundle["attestations"]["dco"] is True
+    assert parsed.declarations is not None and all(parsed.declarations.ticked.values())
 
 
 # --- the gate report --------------------------------------------------------------------
@@ -1999,8 +2038,12 @@ def test_check_review_files_reads_each_file_against_the_format_it_was_copied_fro
     version = new.split("pack_version=", 1)[1].split()[0]
     current = reviews / f"ml-v{version}-{PR_AUTHOR}.md"
 
-    def check(*paths: Path) -> tuple[int, dict[str, dict]]:
+    body = tmp_path / "description.md"
+    body.write_text(description(), encoding="utf-8")
+
+    def check(*paths: Path, described: bool = True) -> tuple[int, dict[str, dict]]:
         out = tmp_path / "gate.json"
+        given = ["--description-file", str(body), "--description-editor", PR_AUTHOR]
         result = CliRunner().invoke(
             cli,
             [
@@ -2012,10 +2055,14 @@ def test_check_review_files_reads_each_file_against_the_format_it_was_copied_fro
                 "main",
                 "--json-report",
                 str(out),
+                *(given if described else []),
             ],
         )
         reports = json.loads(out.read_text(encoding="utf-8"))
         return result.exit_code, {Path(r["path"]).name: r for r in reports}
+
+    # A format 1 file carries its declarations: no description is needed.
+    assert check(in_flight, described=False)[0] == 0
 
     current.write_text(answer(new), encoding="utf-8")
     code, reports = check(in_flight, current)

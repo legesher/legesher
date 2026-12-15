@@ -3,14 +3,17 @@
 A reviewer copies a pack's generated ``REFERENCE.md`` (``reference/<tag>.md`` in
 the in-your-language repository) to
 ``reviews/<tag>/<tag>-v<pack-version>-<github-username>.md`` (format 1:
-``reviews/<tag>/<tag>-<github-username>.md``), answers the term rows, ticks the
-boxes under "Before you submit" and opens a pull request. Once it merges, this module turns the file into the SAME bundle
-every other lane produces, so one pipeline imports it.
+``reviews/<tag>/<tag>-<github-username>.md``), answers the term rows and opens a
+pull request. A format 2 review's declarations (relationship, credit, the
+Required and Optional statements) are in the pull request description
+(CORE-3167, :mod:`review_declarations`); a format 1 file carries them under
+"About you" and "Before you submit". Once it merges, this module turns the file
+into the SAME bundle every other lane produces, so one pipeline imports it.
 
 The reader keys on structure, never on prose: the hidden first line, the
-checkbox lines under "Before you submit" (a checklist anywhere else in the file
-is the reviewer's own and never consent), the column positions and the row
-keys. Every cell a reviewer is not meant to touch is compared with the template
+checkbox lines under "Before you submit" in format 1 (a checklist anywhere else
+in the file is the reviewer's own and never consent), the column positions and
+the row keys. Every cell a reviewer is not meant to touch is compared with the template
 the file was copied from, byte for byte, so a review always says which exact
 words it judged. Wording the reviewer is meant to change (the About-you answers,
 the credit line) is read against the template's own options by position.
@@ -120,9 +123,11 @@ Two row kinds need a decision, recorded here and tested:
   unsure`` with the reason in Comments; ``endorse``, ``endorse + note`` and
   ``flag`` are refused by key.
 
-Identity comes from the pull request, never from the file: the username typed
-under About you and the one in the file name are checks against the PR author
-and are refused on a mismatch (GitHub logins compare case-insensitively). A
+Identity comes from the pull request, never from the file: the username in
+the file name (and, in format 1, the one typed under About you) is checked
+against the PR author and refused on a mismatch (GitHub logins compare
+case-insensitively). A format 2 review's pull request description counts only
+when its author saved it last. A
 submission may assert its own words, never facts about a person (CORE-1688).
 
 The lane's importer parameters are :data:`REVIEW_LANE`: ``method='github'``,
@@ -141,6 +146,13 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
 from legesher_i18n.db.schema_v2 import normalize_surface_form, option_uid
+from legesher_i18n.intake.review_declarations import (
+    CREDIT_KEYS,
+    REQUIRED,
+    Declarations,
+    editor_problems,
+    read_declarations,
+)
 from legesher_i18n.intake.review_template import (
     METADATA_PREFIX,
     ReviewTemplateError,
@@ -154,6 +166,7 @@ from legesher_i18n.intake.review_template import (
 
 __all__ = [
     "BUNDLE_VERSION",
+    "description_problems",
     "REVIEW_LANE",
     "ParsedReview",
     "PullRequest",
@@ -306,16 +319,11 @@ _FIXED_COLUMNS = ("Key", "English", "current word", "Applies to")
 #: Columns per term row, by template format.
 _COLUMNS = {1: 6, 2: 7}
 
-#: The boxes under "Before you submit", in template order: five required, one optional.
-_CONSENT_FIELDS = (
-    "original_work",
-    "dco",
-    "license_grant",
-    "coc_agreed",
-    "privacy",
-    "research_use",
-)
-_REQUIRED_BOXES = 5
+#: The boxes under a format 1 file's "Before you submit", in template order:
+#: the five Required statements :mod:`review_declarations` holds, then the
+#: Optional research box, which only format 1 asks.
+_CONSENT_FIELDS = (*REQUIRED, "research_use")
+_REQUIRED_BOXES = len(REQUIRED)
 
 #: The About-you relationship options, in template order: (rung, native_or_fluent).
 #: Only a native claim earns ``native_claimed``: the rung is a published weight,
@@ -328,7 +336,7 @@ _RELATIONSHIPS = (
 )
 
 #: The credit options, in template order. The third carries a name in a code span.
-_CREDITS = ("anonymous", "handle", "name")
+_CREDITS = CREDIT_KEYS
 _NAME_PLACEHOLDER = "<name>"
 _USERNAME_PLACEHOLDER = "<your-github-username>"
 
@@ -365,6 +373,13 @@ class PullRequest:
     number: int
     author: str
     created_at: str | None = None
+    #: The pull request description, as GitHub returns it. A format 2 review's
+    #: declarations are read from it (CORE-3167).
+    description: str | None = None
+    #: The login of whoever saved the description last (the author when it was
+    #: never edited), and when.
+    description_editor: str | None = None
+    description_edited_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -420,6 +435,8 @@ class ParsedReview:
     bundle: dict
     notes: list[str]
     review: ReviewFile
+    #: What the pull request description declared (format 2), else ``None``.
+    declarations: Declarations | None = None
 
 
 # --- reading ---------------------------------------------------------------------
@@ -894,66 +911,21 @@ def _response(cell: str) -> tuple[str | None, str | None]:
     return tag, None
 
 
-def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[str]]:
-    """Read *text* against *template_text*; the file (when readable) and every problem.
+def _format_1_declarations(
+    lines: list[str],
+    spans: dict[str, tuple[int, int]],
+    template_lines: list[str],
+    template_spans: dict[str, tuple[int, int]],
+    problems: list[str],
+    notes: list[str],
+) -> tuple[
+    str | None, int | None, dict[str, bool], str | None, tuple[str, str | None] | None
+]:
+    """A format 1 file's About you and Before you submit, read against its template.
 
-    The gate wants both halves: a report of what is wrong AND the rows it could
-    still check. :func:`read_review_file` is the refusing form the importer uses.
+    ``(username, relationship, ticked, consent_version, credit)``; problems and
+    notes are appended to the caller's lists.
     """
-    problems: list[str] = []
-    notes: list[str] = []
-    template_lines = _lines(template_text)
-    lines = _lines(text)
-    template_meta = parse_metadata_line(template_text)
-
-    try:
-        meta = parse_metadata_line(text)
-    except ReviewTemplateError as error:
-        return None, [f"line 1: {error}"]
-    if lines[0] != template_lines[0]:
-        problems.append(
-            "line 1: the hidden first line pins "
-            + ", ".join(
-                code_span(v)
-                for v in (meta.pack, meta.pack_version, meta.python, meta.digest)
-            )
-            + "; the template it is checked against pins "
-            + ", ".join(
-                code_span(v)
-                for v in (
-                    template_meta.pack,
-                    template_meta.pack_version,
-                    template_meta.python,
-                    template_meta.digest,
-                )
-            )
-            + " (pack, version, Python, digest)"
-            + (
-                f", and format={meta.format} where the template has "
-                f"format={template_meta.format}"
-                if meta.format != template_meta.format
-                else ""
-            )
-            + ". A review is read only against the exact template it was copied from."
-        )
-    for number, line in enumerate(lines[1:], start=2):
-        if METADATA_PREFIX in line:
-            problems.append(
-                f"line {number}: a second {METADATA_PREFIX} line; a review file "
-                "carries exactly one, on line 1"
-            )
-
-    titles = _headings(template_lines)
-    spans, missing = _sections(lines, titles)
-    template_spans, _ = _sections(template_lines, titles)
-    for title in missing:
-        problems.append(f"the section '## {title}' is missing; it is in the template")
-    found = _headings(lines)
-    for title in sorted({title for title in titles if found.count(title) > 1}):
-        notes.append(
-            f"the heading '## {title}' appears {found.count(title)} times; the section "
-            "was read from the first, so text after a repeat may belong elsewhere"
-        )
 
     def body(
         source: list[str], span_map: dict[str, tuple[int, int]], title: str
@@ -1048,6 +1020,90 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
         notes.append(
             "the credit line does not keep exactly one choice (or names no name): "
             "recorded as 'anonymous', the default; ask in the reply"
+        )
+
+    return username, relationship, ticked, consent_version, credit
+
+
+def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[str]]:
+    """Read *text* against *template_text*; the file (when readable) and every problem.
+
+    The gate wants both halves: a report of what is wrong AND the rows it could
+    still check. :func:`read_review_file` is the refusing form the importer uses.
+    """
+    problems: list[str] = []
+    notes: list[str] = []
+    template_lines = _lines(template_text)
+    lines = _lines(text)
+    template_meta = parse_metadata_line(template_text)
+
+    try:
+        meta = parse_metadata_line(text)
+    except ReviewTemplateError as error:
+        return None, [f"line 1: {error}"]
+    if lines[0] != template_lines[0]:
+        problems.append(
+            "line 1: the hidden first line pins "
+            + ", ".join(
+                code_span(v)
+                for v in (meta.pack, meta.pack_version, meta.python, meta.digest)
+            )
+            + "; the template it is checked against pins "
+            + ", ".join(
+                code_span(v)
+                for v in (
+                    template_meta.pack,
+                    template_meta.pack_version,
+                    template_meta.python,
+                    template_meta.digest,
+                )
+            )
+            + " (pack, version, Python, digest)"
+            + (
+                f", and format={meta.format} where the template has "
+                f"format={template_meta.format}"
+                if meta.format != template_meta.format
+                else ""
+            )
+            + ". A review is read only against the exact template it was copied from."
+        )
+    for number, line in enumerate(lines[1:], start=2):
+        if METADATA_PREFIX in line:
+            problems.append(
+                f"line {number}: a second {METADATA_PREFIX} line; a review file "
+                "carries exactly one, on line 1"
+            )
+
+    titles = _headings(template_lines)
+    spans, missing = _sections(lines, titles)
+    template_spans, _ = _sections(template_lines, titles)
+    for title in missing:
+        problems.append(f"the section '## {title}' is missing; it is in the template")
+    found = _headings(lines)
+    for title in sorted({title for title in titles if found.count(title) > 1}):
+        notes.append(
+            f"the heading '## {title}' appears {found.count(title)} times; the section "
+            "was read from the first, so text after a repeat may belong elsewhere"
+        )
+
+    def body(
+        source: list[str], span_map: dict[str, tuple[int, int]], title: str
+    ) -> list[str]:
+        start, end = span_map.get(title, (0, 0))
+        return source[start:end]
+
+    # The declarations: a format 1 file carries them; a format 2 review's are
+    # in the pull request description, read by parse_review_file.
+    username: str | None = None
+    relationship: int | None = None
+    ticked: dict[str, bool] = {}
+    consent_version: str | None = None
+    credit: tuple[str, str | None] | None = None
+    if template_meta.format == 1:
+        username, relationship, ticked, consent_version, credit = (
+            _format_1_declarations(
+                lines, spans, template_lines, template_spans, problems, notes
+            )
         )
 
     # Term tables. The notes section is free text: a table pasted there is prose.
@@ -1467,6 +1523,24 @@ def _record(
         _endorse(response, row.suggested, None, on_suggested)
 
 
+def description_problems(
+    pull_request: PullRequest,
+) -> tuple[Declarations, list[str]]:
+    """What a format 2 review's pull request description declares, and what it still needs.
+
+    The description is read only as its author saved it last; a description
+    GitHub did not return is refused, never read as empty.
+    """
+    if pull_request.description is None:
+        return read_declarations(None), [
+            "the pull request description was not read: a format 2 review's "
+            "declarations are in it, so fetch it with the pull request"
+        ]
+    declarations = read_declarations(pull_request.description)
+    said = editor_problems(pull_request.description_editor, pull_request.author)
+    return declarations, said + list(declarations.problems)
+
+
 def parse_review_file(
     text: str,
     *,
@@ -1483,7 +1557,8 @@ def parse_review_file(
         path: its path in the in-your-language repository
             (``reviews/<tag>/<tag>-v<pack-version>-<user>.md``; format 1:
             ``reviews/<tag>/<tag>-<user>.md``).
-        pull_request: the pull request that carried it; identity comes from here.
+        pull_request: the pull request that carried it; identity comes from here,
+            and a format 2 review's declarations come from its description.
         conn: the target v2 database, used only to resolve row keys to concepts.
 
     Raises:
@@ -1495,6 +1570,15 @@ def parse_review_file(
     problems += check_submitter(
         review.meta, review.username, path=path, author=pull_request.author
     )
+    declarations: Declarations | None = None
+    if review.meta.format >= 2:
+        declarations, said = description_problems(pull_request)
+        problems += said
+        review.relationship = declarations.relationship
+        review.ticked = dict(declarations.ticked)
+        review.consent_version = declarations.consent_version
+        review.credit = declarations.credit
+        review.notes.extend(declarations.notes)
 
     responses: dict[str, dict] = {}
     for row in review.answered:
@@ -1562,7 +1646,13 @@ def parse_review_file(
             "license_grant": "Apache-2.0",
             "coc_agreed": review.ticked["coc_agreed"],
             "dco": review.ticked["dco"],
-            "research_use": review.ticked["research_use"],
+            # Only format 1 asks the research question; a format 2 bundle
+            # (1.2) carries no answer.
+            **(
+                {"research_use": review.ticked["research_use"]}
+                if review.meta.format == 1
+                else {}
+            ),
         },
         "responses": [responses[slug] for slug in sorted(responses)],
         "source": {
@@ -1577,4 +1667,9 @@ def parse_review_file(
         bundle["locale_commentary"] = [
             {"topic": "general", "body": review.locale_notes}
         ]
-    return ParsedReview(bundle=bundle, notes=list(review.notes), review=review)
+    return ParsedReview(
+        bundle=bundle,
+        notes=list(review.notes),
+        review=review,
+        declarations=declarations,
+    )

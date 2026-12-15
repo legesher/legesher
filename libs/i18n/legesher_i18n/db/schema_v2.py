@@ -430,7 +430,10 @@ def ensure_format_char_net(conn: sqlite3.Connection) -> None:
 #: Intake tables added after the first operational databases were built.
 #: :func:`ensure_intake_screening` creates each one, with its indexes and
 #: triggers, on a database that predates it.
-LATER_INTAKE_TABLES = ("endorsement_limits",)
+LATER_INTAKE_TABLES = (
+    "endorsement_limits",
+    "session_declarations",
+)
 
 
 def ensure_later_intake_tables(conn: sqlite3.Connection) -> None:
