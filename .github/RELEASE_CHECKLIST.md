@@ -243,6 +243,12 @@ workflow names: a Hugging Face token that can write to `legesher/language-packs`
 nothing else, and the push's approval key as an environment variable. Without either,
 the push refuses.
 
+The first release's word history starts from the packs inside every `legesher-i18n`
+release since 0.30.0, the first to record a pack's release in a project's
+`pack_versions`. A project set up under one of them names a release the history holds, so
+`legesher migrate` can move it. The plan job's summary lists the releases it starts from.
+A later release starts from the history of the release before, which carries them on.
+
 ### Cutting a release
 
 1. In a pull request, set the package's new version and add its changelog entry. If any
@@ -272,6 +278,7 @@ tests them; the dataset push's own are in `export_packs.py` and its tests.
 | Nothing to release | the package version is on PyPI and the dataset version is on the Hub |
 | Patch release | the words of a pack differ from the release before, a language was added or removed, or the file format changed |
 | Word change | the words of a pack differ from the release before while `libs/packs/tests/migration_checks.json` does not say `pass`. The first release compares with the packs inside the latest `legesher-i18n` on PyPI |
+| Word history | on the first release, a pack release that a `legesher-i18n` since 0.30.0 bundled is missing from the history or comes again under the same number with other words, or a `legesher-i18n` wheel the script names by checksum is not the file PyPI serves |
 | Gates | the pack audit, the collision audit, the every-pack round trip, the package suite, and when the dataset moves, the corpus freshness check |
 | Build | the package is not the tree at the commit: a pack file, a release number, the word history, the dataset revision or the licence differs |
 | Pairing | the dataset does not move while its pack files changed since its tag, or the Hub's revision does not state this package's fingerprint |
