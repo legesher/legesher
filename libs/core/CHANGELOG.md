@@ -9,6 +9,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `legesher_core.types.TranslationCoverage` and `LLMTranslator.last_coverage`:
+  how many items the last `translate_code` call sent to the backend, and how
+  many came back untranslated. [CORE-2659]
+
+### Changed
+
+- `TextTranslationBackend.translate_batch` may answer `None` for an item it
+  could not translate. `LLMTranslator` keeps that item's original text and
+  writes no identifier-map entry for it, so a later run asks for it again.
+  [CORE-2659]
+
 ## [0.31.1] - 2026-12-15
 
 ### Changed

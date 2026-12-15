@@ -511,6 +511,36 @@ class TranslationScope:
     translate_strings: bool = True
 
 
+@dataclass(frozen=True)
+class TranslationCoverage:
+    """What one full translation sent to its backend, and what it got back.
+
+    ``LLMTranslator`` sets one after every ``translate_code`` call, so a caller
+    can tell a translation that worked from one where the backend translated
+    little or nothing and the original text was kept.
+
+    Attributes:
+        requested: Items sent to the backend: names not already in the
+            identifier map, plus comments, docstrings and strings.
+        untranslated: Items the backend returned ``None`` for. Each kept its
+            original text, and no identifier-map entry was written for it.
+
+    Example:
+        >>> TranslationCoverage(requested=4, untranslated=4).translated_nothing
+        True
+        >>> TranslationCoverage(requested=0, untranslated=0).translated_nothing
+        False
+    """
+
+    requested: int = 0
+    untranslated: int = 0
+
+    @property
+    def translated_nothing(self) -> bool:
+        """True when items were sent and the backend translated none of them."""
+        return self.requested > 0 and self.untranslated >= self.requested
+
+
 @runtime_checkable
 class TextTranslationBackend(Protocol):
     """Protocol for LLM-based text translation backends.
@@ -564,7 +594,7 @@ class TextTranslationBackend(Protocol):
         items: list[dict[str, Any]],
         source_lang: str,
         target_lang: str,
-    ) -> list[str]:
+    ) -> list[str | None]:
         """Translate a batch of items for efficiency.
 
         Each item is a dict with at least a "text" key and optional "context" key.
@@ -577,6 +607,10 @@ class TextTranslationBackend(Protocol):
             target_lang: Target language code
 
         Returns:
-            List of translated strings in the same order as input items
+            One entry per input item, in the same order. An entry is the
+            translated text, or ``None`` when the backend could not translate
+            that item. Never return the original text in place of a failure:
+            the translator cannot tell it from a name the model chose to keep,
+            and would record it in the identifier map as a translation.
         """
         ...

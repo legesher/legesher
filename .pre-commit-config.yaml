@@ -150,7 +150,7 @@ repos:
   # style-guide edits AND languages.json edits (a change to the case/rtl source
   # of truth must re-check every guide's derived flags).
   - entry: uv run python -m legesher_i18n.scripts.validate_style_guides
-    files: ^libs/i18n/(style-guides/.*\.yml|legesher_i18n/languages\.json)$
+    files: ^libs/i18n/legesher_i18n/(style-guides/.*\.yml|languages\.json)$
     id: validate-style-guides
     language: system
     name: Validate Style Guides

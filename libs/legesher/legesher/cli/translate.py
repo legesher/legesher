@@ -333,6 +333,40 @@ def _note_keyword_names(
         click.echo(line, err=True)
 
 
+class _NothingTranslated(TranslationError):
+    """``--full`` sent names and texts to the model and got none of them back."""
+
+
+def _model_coverage(translator, label: str) -> str:
+    """Check what the model did in the ``--full`` translation just made.
+
+    Raises :class:`_NothingTranslated` when it translated none of the names and
+    texts it was sent: the result would be the keyword-only translation, and
+    writing it under a success line is the failure this guards against.
+    Returns the note for the summary line when it translated only some of them
+    (empty when it translated all), and prints why the rest were kept.
+    """
+    coverage = getattr(translator, "last_coverage", None)
+    take_failures = getattr(getattr(translator, "backend", None), "take_failures", None)
+    reasons = take_failures() if callable(take_failures) else []
+    if coverage is None or not coverage.untranslated:
+        return ""
+    because = "".join(f"\n  Reason: {reason}" for reason in reasons)
+    if coverage.translated_nothing:
+        raise _NothingTranslated(
+            f"--full translated none of the {coverage.requested} names and texts "
+            f"in {label}, so nothing was written.{because}"
+        )
+    if because:
+        click.echo(
+            f"  {label}: some names and texts were not translated.{because}", err=True
+        )
+    return (
+        f" ({coverage.untranslated} of {coverage.requested} names and texts "
+        "were not translated and are kept as written)"
+    )
+
+
 def _create_llm_backend(
     llm_backend: str,
     llm_base_url: str | None,
@@ -620,6 +654,7 @@ def translate(
                 note_fstrings=note_fstrings,
                 note_keyword_names=note_keyword_names,
                 fail_on_collision=fail_on_collision,
+                full_mode=full,
             )
         elif Path(input).is_file():
             # Single file mode
@@ -633,6 +668,7 @@ def translate(
                 note_fstrings=note_fstrings,
                 note_keyword_names=note_keyword_names,
                 fail_on_collision=fail_on_collision,
+                full_mode=full,
             )
         elif Path(input).is_dir():
             # Directory mode
@@ -647,6 +683,7 @@ def translate(
                 note_fstrings=note_fstrings,
                 note_keyword_names=note_keyword_names,
                 fail_on_collision=fail_on_collision,
+                full_mode=full,
             )
         else:
             click.echo(f"Error: Invalid input: {input}", err=True)
@@ -684,6 +721,7 @@ def _handle_stdin(
     note_fstrings: bool = False,
     note_keyword_names: bool = False,
     fail_on_collision: bool = False,
+    full_mode: bool = False,
 ):
     """Handle translation from stdin.
 
@@ -692,9 +730,10 @@ def _handle_stdin(
         source_lang: Source language code
         target_lang: Target language code
         output: Optional output file path
+        full_mode: The translator is ``--full``'s; check what the model did
 
     Raises:
-        TranslationError: If translation fails
+        TranslationError: If translation fails, or ``--full`` translated nothing
     """
     # Read from stdin
     source_code = sys.stdin.read()
@@ -705,6 +744,7 @@ def _handle_stdin(
 
     # Translate
     translated_code = translator.translate_code(source_code, source_lang, target_lang)
+    model_note = _model_coverage(translator, "<stdin>") if full_mode else ""
 
     if note_fstrings:
         _note_unread_fstring_words(
@@ -735,10 +775,12 @@ def _handle_stdin(
         output_file.parent.mkdir(parents=True, exist_ok=True)
 
         output_file.write_text(translated_code, encoding="utf-8")
-        click.echo(f"✓ Translated to {output}")
+        click.echo(f"✓ Translated to {output}{model_note}")
     else:
         # Write to stdout
         sys.stdout.write(translated_code)
+        if model_note:
+            click.echo(f"Translated{model_note}", err=True)
 
 
 def _handle_file(
@@ -751,6 +793,7 @@ def _handle_file(
     note_fstrings: bool = False,
     note_keyword_names: bool = False,
     fail_on_collision: bool = False,
+    full_mode: bool = False,
 ):
     """Handle single file translation.
 
@@ -760,9 +803,10 @@ def _handle_file(
         source_lang: Source language code
         target_lang: Target language code
         output_path: Optional output file path
+        full_mode: The translator is ``--full``'s; check what the model did
 
     Raises:
-        TranslationError: If translation fails
+        TranslationError: If translation fails, or ``--full`` translated nothing
     """
     input_file = Path(input_path)
 
@@ -779,6 +823,7 @@ def _handle_file(
 
     # Translate
     translated_code = translator.translate_code(source_code, source_lang, target_lang)
+    model_note = _model_coverage(translator, input_path) if full_mode else ""
 
     if note_fstrings:
         _note_unread_fstring_words(
@@ -804,6 +849,8 @@ def _handle_file(
     if output_path is None:
         # Write to stdout
         sys.stdout.write(translated_code)
+        if model_note:
+            click.echo(f"Translated {input_path}{model_note}", err=True)
     else:
         output_file = Path(output_path)
 
@@ -825,7 +872,7 @@ def _handle_file(
             # (e.g., on Windows or with different filesystems)
             pass
 
-        click.echo(f"✓ Translated {input_path} → {output_path}")
+        click.echo(f"✓ Translated {input_path} → {output_path}{model_note}")
 
 
 def _handle_directory(
@@ -839,6 +886,7 @@ def _handle_directory(
     note_fstrings: bool = False,
     note_keyword_names: bool = False,
     fail_on_collision: bool = False,
+    full_mode: bool = False,
 ):
     """Handle recursive directory translation.
 
@@ -848,6 +896,8 @@ def _handle_directory(
         source_lang: Source language code
         target_lang: Target language code
         output_dir: Optional output directory path
+        full_mode: The translator is ``--full``'s; a file the model translated
+            nothing of fails, and the summary counts what it left as written
 
     Raises:
         TranslationError: If translation fails
@@ -887,6 +937,10 @@ def _handle_directory(
     success_count = 0
     error_count = 0
     skipped_count = 0
+    # --full: names and texts the model was sent, and those it left as written,
+    # across the files that were written.
+    requested_total = 0
+    untranslated_total = 0
 
     for i, py_file in enumerate(py_files, 1):
         # Calculate relative path
@@ -912,6 +966,7 @@ def _handle_directory(
             translated_code = translator.translate_code(
                 source_code, source_lang, target_lang
             )
+            model_note = _model_coverage(translator, str(rel_path)) if full_mode else ""
 
             collisions = (
                 collision_check.find(source_code, translated_code)
@@ -941,8 +996,12 @@ def _handle_directory(
                 # If permission copying fails, continue anyway
                 pass
 
-            click.echo(" ✓")
+            click.echo(f" ✓{model_note}")
             success_count += 1
+            if full_mode:
+                coverage = translator.last_coverage
+                requested_total += coverage.requested
+                untranslated_total += coverage.untranslated
             if note_fstrings:
                 _note_unread_fstring_words(
                     translator, source_code, str(py_file), source_lang, target_lang
@@ -971,9 +1030,15 @@ def _handle_directory(
             error_count += 1
             continue
 
-    # Summary
+    # Summary. The check mark is for a run with no failed file.
     total = len(py_files)
-    click.echo(f"\n✓ Translated {success_count}/{total} files")
+    mark = "✗" if error_count else "✓"
+    click.echo(f"\n{mark} Translated {success_count}/{total} files")
+    if untranslated_total:
+        click.echo(
+            f"  {untranslated_total} of {requested_total} names and texts were "
+            "not translated and are kept as written"
+        )
     if skipped_count > 0:
         click.echo(f"  Skipped {skipped_count} (already completed)")
     if error_count > 0:

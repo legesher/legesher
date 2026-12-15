@@ -19,6 +19,20 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `pyproject.toml` the pack exporter writes for a new pack carries the same
   requirement. [CORE-2028]
 
+### Fixed
+
+- The style guides moved from `libs/i18n/style-guides/` into the package, at
+  `legesher_i18n/style-guides/`, so the wheel and the sdist carry them and
+  `StyleGuideLoader()` finds them from an installed package.
+  `legesher_i18n.style_guides.STYLE_GUIDES_DIR` names the folder for every
+  reader. [CORE-2659]
+
+### Changed
+
+- `ProviderBackendAdapter.translate_batch` answers `None` for an item it could
+  not translate, not the item's original text, and `take_failures()` returns
+  the reasons. [CORE-2659]
+
 ## [0.31.1] - 2026-12-15
 
 ### Added

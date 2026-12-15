@@ -23,7 +23,8 @@ the repository root, which is said where it applies.
 - `scripts/` (this package's): DB writers, the regen gate, migrations, exporters. `scripts/translate/`: the
   generation pipeline, `yaml_exporter.py`, prompts. Root `scripts/` holds the REFERENCE.md and README-count
   generators.
-- `style-guides/<lang>.yml`: per-language naming and register guidance. Suggestions, not rules.
+- `legesher_i18n/style-guides/<lang>.yml`: per-language naming and register guidance. Suggestions, not rules. They
+  sit inside the package so the wheel carries them; read the folder through `STYLE_GUIDES_DIR` (`style_guides.py`).
 - `docs/quality-gates.md` is the inventory of every pack gate. `docs/translation-selection.md` is the selection
   rule. `docs/pack-maturity-ladder.md` defines `experimental`, `reviewed`, `official`.
 

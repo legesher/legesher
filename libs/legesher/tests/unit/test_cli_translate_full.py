@@ -1,0 +1,278 @@
+"""`legesher translate --full` reports what the model did, failures included.
+
+When every model call failed (the installed wheel had no style guides), the
+command printed `✓ Translated`, exited 0, wrote the keyword-only file and
+saved every name as its own translation in the identifier map. These tests
+run the real command, translator and backend adapter over a stand-in
+provider, and check that:
+
+- a run where the model translated nothing exits 1, prints no success line,
+  says why, and writes neither the output nor the identifier map;
+- a run where it translated only some items writes the file and says how
+  many were kept as written, in the summary line;
+- no failed item is ever stored in the identifier map.
+
+The translations are vocalised Arabic, checked byte for byte.
+"""
+
+from __future__ import annotations
+
+import json
+import unicodedata
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+from click.testing import CliRunner
+
+from legesher.cli.main import cli
+from legesher_i18n.api.backends import ProviderBackendAdapter
+from legesher_i18n.api.cache import CacheBackend
+from legesher_i18n.api.coordinator import TranslationCoordinator
+from legesher_i18n.api.providers.base import (
+    TranslationError,
+    TranslationProvider,
+    TranslationResult,
+)
+
+SOURCE = """def average(scores):
+    # Add up the scores
+    total = sum(scores)
+    return total / len(scores)
+"""
+
+NAMES = {
+    "average": unicodedata.normalize("NFC", "مُتَوَسِّط"),
+    "scores": unicodedata.normalize("NFC", "دَرَجَات"),
+    "total": unicodedata.normalize("NFC", "مَجْمُوع"),
+}
+COMMENT = "Add up the scores"
+ANSWERS = {**NAMES, COMMENT: unicodedata.normalize("NFC", "اِجْمَعِ الدَّرَجَات")}
+
+MISSING_GUIDE = (
+    "Base style guide not found: /venv/site-packages/style-guides/python.yml. "
+    "The python.yml file is required."
+)
+
+
+class _Memory(CacheBackend):
+    def __init__(self) -> None:
+        self.store: dict[str, str] = {}
+
+    def get(self, text, source_lang, target_lang, context_hash=None):
+        return self.store.get(
+            self._make_key(text, source_lang, target_lang, context_hash)
+        )
+
+    def set(
+        self, text, source_lang, target_lang, translation, provider, context_hash=None
+    ):
+        self.store[self._make_key(text, source_lang, target_lang, context_hash)] = (
+            translation
+        )
+
+    def clear(self):
+        self.store.clear()
+        return 0
+
+    def get_stats(self):
+        return {}
+
+
+class _Provider(TranslationProvider):
+    """Answers from ``ANSWERS``, or fails the way ``mode`` names.
+
+    ``missing-guide`` raises what the installed wheel raised; ``refused`` fails
+    every call the way a server answering 500 does; ``texts`` refuses every
+    comment, docstring and string batch and answers the names.
+    """
+
+    name = "stand_in"
+    requires_api_key = False
+
+    def __init__(self, mode: str = "ok") -> None:
+        self.mode = mode
+
+    def is_available(self) -> bool:
+        return True
+
+    def supports(self, source_lang, target_lang) -> bool:
+        return True
+
+    async def translate(self, text, source_lang, target_lang, context=None):
+        raise AssertionError("--full batches every call")
+
+    async def translate_batch_with_context(self, items, source_lang, target_lang):
+        if self.mode == "missing-guide":
+            raise FileNotFoundError(MISSING_GUIDE)
+        if self.mode == "refused":
+            raise TranslationError("API error 500: stub failure")
+        if self.mode == "texts" and any(i["context"].get("kind") for i in items):
+            raise TranslationError("API error 500: stub failure")
+        return [
+            TranslationResult(
+                text=ANSWERS.get(item["text"], ""),
+                source_lang=source_lang,
+                target_lang=target_lang,
+                provider=self.name,
+            )
+            for item in items
+        ]
+
+    async def get_usage(self):
+        return None
+
+
+def _backend(mode: str) -> ProviderBackendAdapter:
+    coordinator = TranslationCoordinator(
+        providers=[_Provider(mode)], cache=_Memory(), usage_tracker=None
+    )
+    return ProviderBackendAdapter(coordinator, preferred_provider="stand_in")
+
+
+@pytest.fixture
+def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "average.py").write_text(SOURCE, encoding="utf-8")
+    return tmp_path
+
+
+def _run(mode: str, *args: str, **kwargs):
+    with patch(
+        "legesher.cli.translate._create_llm_backend", return_value=_backend(mode)
+    ):
+        return CliRunner().invoke(
+            cli,
+            [
+                "translate",
+                *args,
+                "--to",
+                "ar",
+                "--full",
+                "--llm-backend",
+                "openai-compat",
+            ],
+            **kwargs,
+        )
+
+
+IDENTIFIER_MAP = Path(".legesher") / "identifier_map.json"
+
+
+def _code(text: str) -> str:
+    """The lines that are not comments: a kept comment may name a name."""
+    return "\n".join(
+        line for line in text.splitlines() if not line.lstrip().startswith("#")
+    )
+
+
+def _stored(project: Path) -> dict[str, str]:
+    data = json.loads((project / IDENTIFIER_MAP).read_text(encoding="utf-8"))
+    return {name: langs["ar"] for name, langs in data["identifiers"].items()}
+
+
+# -- the model translated nothing ---------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("mode", "reason"),
+    [("missing-guide", MISSING_GUIDE), ("refused", "API error 500: stub failure")],
+)
+def test_nothing_translated_fails_and_writes_nothing(
+    project: Path, mode: str, reason: str
+) -> None:
+    result = _run(mode, "average.py", "--output", "average_ar.py")
+
+    assert result.exit_code == 1, result.output
+    assert "✓" not in result.output
+    assert "none of the 4 names and texts in average.py" in result.stderr
+    assert reason in result.stderr
+    assert not (project / "average_ar.py").exists()
+    assert not (project / IDENTIFIER_MAP).exists()
+
+
+def test_nothing_translated_from_stdin_prints_no_code(project: Path) -> None:
+    result = _run("missing-guide", input=SOURCE)
+    assert result.exit_code == 1, result.output
+    assert result.stdout == ""
+    assert "none of the 4 names and texts in <stdin>" in result.stderr
+
+
+def test_nothing_translated_to_stdout_prints_no_code(project: Path) -> None:
+    result = _run("missing-guide", "average.py")
+    assert result.exit_code == 1, result.output
+    assert result.stdout == ""
+
+
+def test_a_failed_file_in_a_directory_is_counted_as_failed(project: Path) -> None:
+    source = project / "src"
+    source.mkdir()
+    (source / "average.py").write_text(SOURCE, encoding="utf-8")
+    result = _run("missing-guide", str(source), "--output", "out")
+
+    assert result.exit_code == 1, result.output
+    assert "✓" not in result.output
+    assert "✗ Translated 0/1 files" in result.output
+    assert not (project / "out" / "average.py").exists()
+
+
+# -- the model translated some items --------------------------------------------
+
+
+def test_some_items_kept_are_counted_in_the_summary_line(project: Path) -> None:
+    result = _run("texts", "average.py", "--output", "average_ar.py")
+
+    assert result.exit_code == 0, result.output
+    summary = next(
+        line for line in result.stdout.splitlines() if line.startswith("✓ Translated")
+    )
+    assert "1 of 4 names and texts were not translated" in summary
+    assert "API error 500" in result.stderr
+
+    out = (project / "average_ar.py").read_text(encoding="utf-8")
+    for english, arabic in NAMES.items():
+        assert arabic in out and english not in _code(out)
+    assert f"# {COMMENT}" in out
+    assert _stored(project) == NAMES
+
+
+def test_some_items_kept_are_counted_for_a_directory(project: Path) -> None:
+    source = project / "src"
+    source.mkdir()
+    (source / "average.py").write_text(SOURCE, encoding="utf-8")
+    result = _run("texts", str(source), "--output", "out")
+
+    assert result.exit_code == 0, result.output
+    assert "✓ Translated 1/1 files" in result.stdout
+    assert "1 of 4 names and texts were not translated" in result.stdout
+
+
+# -- the model translated everything --------------------------------------------
+
+
+def test_everything_translated(project: Path) -> None:
+    result = _run("ok", "average.py", "--output", "average_ar.py")
+
+    assert result.exit_code == 0, result.output
+    assert "✓ Translated average.py → average_ar.py\n" in result.stdout
+    out = (project / "average_ar.py").read_text(encoding="utf-8")
+    for english, arabic in NAMES.items():
+        assert arabic in out and english not in out
+    assert ANSWERS[COMMENT] in out
+    assert unicodedata.is_normalized("NFC", out)
+    assert _stored(project) == NAMES
+
+
+def test_a_failed_run_leaves_an_existing_map_as_it_was(project: Path) -> None:
+    """The map from a good run survives a failed one unchanged."""
+    assert _run("ok", "average.py", "--output", "first.py").exit_code == 0
+    before = (project / IDENTIFIER_MAP).read_bytes()
+    (project / "more.py").write_text(
+        "def median(values):\n    pass\n", encoding="utf-8"
+    )
+
+    result = _run("missing-guide", "more.py", "--output", "more_ar.py")
+
+    assert result.exit_code == 1, result.output
+    assert (project / IDENTIFIER_MAP).read_bytes() == before
+    assert "median" not in _stored(project)

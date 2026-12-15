@@ -19,6 +19,22 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   speakers. These packs now require `legesher-i18n` 0.28.0 or later, the first
   release that reads the section. [CORE-2028]
 
+### Fixed
+
+- **legesher-i18n**: the style guides ship inside the package, so
+  `legesher translate --full` can build its model prompts from an installed
+  wheel. The wheel did not carry them, and every model call failed with
+  `Base style guide not found: .../site-packages/style-guides/python.yml`.
+  **legesher**: `--full` no longer reports that failure as a success. When the
+  model translates none of the names and texts in a file, the command exits 1,
+  prints the reason and writes neither the file nor the identifier map. When it
+  translates only some, the file is written and the summary line says how many
+  were kept as written. **legesher-core**: an item the model could not translate
+  is never stored in the identifier map. A map written after a failed run by an
+  earlier release can hold names mapped to themselves (`"total": {"ar": "total"}`);
+  delete those entries, or the file, so those names are translated again.
+  [CORE-2659]
+
 ## [0.31.1] - 2026-12-15
 
 ### Fixed

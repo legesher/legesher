@@ -9,6 +9,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- `translate --full` exits 1, says why and writes nothing when the model
+  translated none of a file's names and texts. When it translated only some,
+  the file is written and the summary line says how many were kept as written.
+  In a directory run such a file counts as failed, and the summary line carries
+  `✗` when any file failed. [CORE-2659]
+
 ## [0.31.1] - 2026-12-15
 
 ## [0.31.0] - 2026-12-14

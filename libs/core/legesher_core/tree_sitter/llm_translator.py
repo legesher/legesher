@@ -20,6 +20,7 @@ from ..types import (
     CulturalCommentMetadata,
     TextTranslationBackend,
     TranslatableElement,
+    TranslationCoverage,
     TranslationScope,
 )
 from .extractor import TranslatableExtractor
@@ -118,6 +119,12 @@ class LLMTranslator:
         self.python_version = python_version
         self.translation_logger = translation_logger
         self.forbidden_identifier_values = forbidden_identifier_values
+        #: What the last ``translate_code`` call sent to the backend and how
+        #: many items came back untranslated (``None``). A caller reads it to
+        #: tell a full translation from one that kept the original text.
+        self.last_coverage = TranslationCoverage()
+        self._requested = 0
+        self._untranslated = 0
 
     def translate_code(
         self,
@@ -144,8 +151,13 @@ class LLMTranslator:
             return_metadata: If True, return tuple with cultural comment metadata
 
         Returns:
-            Translated Python source code, or tuple if return_metadata=True
+            Translated Python source code, or tuple if return_metadata=True.
+            Items the backend returned ``None`` for keep their original text;
+            :attr:`last_coverage` says how many there were.
         """
+        self._requested = 0
+        self._untranslated = 0
+        self.last_coverage = TranslationCoverage()
         if not source_code or not source_code.strip():
             if return_metadata:
                 return source_code, CulturalCommentMetadata()
@@ -193,6 +205,25 @@ class LLMTranslator:
         except Exception as e:
             logger.error("LLM translation failed: %s", e)
             raise InvalidCodeError("Failed to translate code") from e
+        finally:
+            self.last_coverage = TranslationCoverage(
+                requested=self._requested, untranslated=self._untranslated
+            )
+
+    def _count_backend_answers(
+        self, sent: int, translations: list[str | None]
+    ) -> list[str | None]:
+        """Record what one backend batch returned, and align it with what was sent.
+
+        An entry of ``None`` is an item the backend could not translate. A
+        batch shorter than what was sent is treated the same way for the
+        missing tail, so every item sent is counted exactly once.
+        """
+        answers = list(translations)[:sent]
+        answers.extend([None] * (sent - len(answers)))
+        self._requested += sent
+        self._untranslated += sum(1 for answer in answers if answer is None)
+        return answers
 
     def _translate_identifiers(
         self,
@@ -230,10 +261,19 @@ class LLMTranslator:
                 items.append({"text": text, "context": context})
 
             # Batch translate
-            translations = self.backend.translate_batch(items, source_lang, target_lang)
+            translations = self._count_backend_answers(
+                len(items),
+                self.backend.translate_batch(items, source_lang, target_lang),
+            )
 
             # Validate and store
             for text, translation in zip(untranslated, translations):
+                if translation is None:
+                    # The backend could not translate it. The name stays as
+                    # written, and nothing goes into the identifier map, so a
+                    # later run asks for it again instead of reusing the
+                    # original as if it were a translation.
+                    continue
                 valid = self.validator.is_valid(translation)
                 if not valid:
                     raw_attempt = translation  # Preserve for logging
@@ -332,9 +372,12 @@ class LLMTranslator:
             }
             for elem in to_translate
         ]
-        translations = self.backend.translate_batch(items, source_lang, target_lang)
+        translations = self._count_backend_answers(
+            len(items), self.backend.translate_batch(items, source_lang, target_lang)
+        )
 
         for elem, translation in zip(to_translate, translations):
+            # ``None``: the backend could not translate it; the text stays.
             if translation and translation != elem.text:
                 if elem.kind == "comment":
                     # Reconstruct comment with # prefix from extractor context

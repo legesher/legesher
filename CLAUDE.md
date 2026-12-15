@@ -63,9 +63,12 @@ tests stopped being collected, so find out why.
 - scripts/tests: `1924 passed, 118 skipped`
 
 The deselected tests are the `scheduled` release-tier suites, which have their own targets:
-`make test-mcp-scheduled` (every-pack round-trip sweep and a clean-environment wheel spawn) and
-`make test-language-server-scheduled` (wheel install plus a live LSP session). Both build wheels. The release
-workflows run them as gates, so run the matching one green before a release of either package.
+`make test-mcp-scheduled` (every-pack round-trip sweep and a clean-environment wheel spawn),
+`make test-language-server-scheduled` (wheel install plus a live LSP session) and `make test-legesher-scheduled`
+(the four foundation wheels in a fresh venv, `translate --full` against a stand-in model server on localhost).
+All three build wheels. The MCP and language-server release workflows run theirs as gates, so run the matching one
+green before a release of either package; no workflow runs the CLI suite yet, so run it before a foundation
+release.
 
 `make test-mcp-docker` is a third opt-in tier: it builds `libs/mcp/Dockerfile` and drives a session against the
 image. It needs a running Docker daemon and fails without one; no workflow runs it.
