@@ -13,15 +13,20 @@ The template is review file format 2 (``FORMAT_VERSION``, CORE-3137). It
 opens with the reviewer's checklist (each item links to its section; the term
 sections carry their row counts), the tag legend and the word-length
 guidance, so the instructions sit above the tables. The checklist is the
-reviewer's own: the parser reads consent only from the boxes under "Before you
-submit". A reviewer answers a row with a sign alone (``🟢``); the legend names
+reviewer's own and never consent. The declarations (relationship, credit, the
+Required and Optional statements) are not in the file: they are in the pull
+request description (CORE-3167), whose block this script also writes, from
+``legesher_i18n.intake.review_declarations``, to ``libs/i18n/templates/``. A
+reviewer answers a row with a sign alone (``🟢``); the legend names
 each sign. The badges carry the pack's name and version (``v0.0.3``, as every
 human-readable pack version in the file is written), the Python range from its
 oldest version file to the newest release the term inventory registers, its
 script and its status.
 
-By default the files are written in place, next to each pack. ``--out DIR``
-writes ``DIR/<code>/REFERENCE.md`` instead, which is how
+By default the files are written in place, next to each pack, and the pull
+request block to ``libs/i18n/templates/pull-request-declarations.md``. ``--out
+DIR`` writes ``DIR/<code>/REFERENCE.md`` and ``DIR/pull-request-declarations.md``
+instead, which is how
 ``make check-generated-reference`` regenerates into a temporary tree and diffs
 against the committed files (CORE-2415). ``--languages si,ja`` restricts the
 run; ``--python-version 3.11`` renders the view at that Python version instead
@@ -116,6 +121,10 @@ from legesher_i18n.term_definitions import (
     NEWEST_REGISTERED_VERSION,
     TERM_TYPE_YAML_SECTIONS,
     VERSION_ADDITIONS,
+)
+from legesher_i18n.intake.review_declarations import (
+    TEMPLATE_FILE as DECLARATIONS_FILE,
+    pull_request_block,
 )
 from legesher_i18n.intake.review_template import (
     FORMAT_VERSION,
@@ -1673,18 +1682,15 @@ def _checklist(view: PackView, folder: str, first_file: str) -> str:
     items = [
         f"Copy this file to `reviews/{folder}/{first_file}` in the "
         f"[in-your-language repository]({IN_YOUR_LANGUAGE_URL}).",
-        "Fill in [About you](#about-you).",
         *(
             f"Answer every row of [{SECTION_TITLES[section]}]"
             f"(#{heading_anchor(SECTION_TITLES[section])}) "
             f"({len(view.section_rows(section))} rows)."
             for section in SECTIONS
         ),
-        "Tick the Required boxes in [Before you submit](#before-you-submit).",
-        "Choose one answer on the `Credit me as` line in "
-        "[Before you submit](#before-you-submit).",
         "Open a pull request for this one language, with signed-off commits "
-        "(`git commit -s`).",
+        "(`git commit -s`). Its description opens already filled in: keep that text "
+        "and tick its boxes.",
     ]
     return "\n".join(f"- [ ] {item}" for item in items)
 
@@ -1849,28 +1855,6 @@ fails while any row still shows {UNANSWERED}.
 
 {coverage}{rtl_note}{base_note}{lacking_note}
 
-## About you
-
-- GitHub username: `<your-github-username>` (must be the account that opens the pull request)
-- Your relationship to {name} (keep one): native speaker · fluent · professional · learning
-
-## Before you submit
-
-Required:
-
-- [ ] These suggestions and comments are my own work. AI help with formatting is fine; the
-      linguistic judgment is mine.
-- [ ] I sign off under the Developer Certificate of Origin.
-- [ ] I license my suggestions and comments under Apache-2.0.
-- [ ] I agree to the Code of Conduct.
-- [ ] I have read "Your contributions and your data" (CONTRIBUTOR_PRIVACY.md, version 1.0) and agree.
-
-Optional:
-
-- [ ] My contribution data may appear in research datasets and publications (never my identity).
-
-Credit me as (keep one): anonymous · my GitHub handle · this name: `<name>`
-
 Do not put an email address in this file. It is public. To reach us privately, write to
 <contribute@legesher.com>.
 
@@ -1924,8 +1908,9 @@ review; they often matter more than any single word.
    file), fill in `Suggested` and `Comments` where the tag asks for them, and
    leave the first line of the file and the `Key`, `English`, `{name}` and `Applies to` columns
    as they are: the importer reads them.
-3. Fill in "About you", tick the Required boxes under "Before you submit", and open a pull request
-   with one language per pull request. Sign your commits off (`git commit -s`).
+3. Open a pull request with one language per pull request, and sign your commits off
+   (`git commit -s`). Its description opens already filled in with the pull request template:
+   keep that text and tick its boxes.
 4. A second review of the same pack version updates your existing file. After a pack version bump,
    start a new file from the regenerated template, whose name carries the new version.
 
@@ -2100,6 +2085,14 @@ def main(argv: list[str] | None = None) -> None:
             )
         except Exception as e:  # noqa: BLE001 - every language is reported, then the run fails
             errors.append(f"  {lang_code}: Error - {e}")
+
+    block_path = (
+        args.out / Path(DECLARATIONS_FILE).name
+        if args.out is not None
+        else ROOT / DECLARATIONS_FILE
+    )
+    block_path.parent.mkdir(parents=True, exist_ok=True)
+    block_path.write_text(pull_request_block(), encoding="utf-8")
 
     print(f"Generated {len(generated)} REFERENCE.md files:")
     for g in generated:

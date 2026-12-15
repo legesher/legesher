@@ -11,14 +11,11 @@ programming language (keywords, built-in functions, exceptions and reserved word
 terminology shipped in the latest release `legesher-i18n-python-tl v0.0.2`, please continue.
 
 - [ ] Copy this file to `reviews/fil/fil-v0.0.2-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
-- [ ] Fill in [About you](#about-you).
 - [ ] Answer every row of [Keywords](#keywords) (40 rows).
 - [ ] Answer every row of [Built-in Functions](#built-in-functions) (76 rows).
 - [ ] Answer every row of [Exceptions](#exceptions) (71 rows).
 - [ ] Answer every row of [Reserved Words](#reserved-words) (2 rows).
-- [ ] Tick the Required boxes in [Before you submit](#before-you-submit).
-- [ ] Choose one answer on the `Credit me as` line in [Before you submit](#before-you-submit).
-- [ ] Open a pull request for this one language, with signed-off commits (`git commit -s`).
+- [ ] Open a pull request for this one language, with signed-off commits (`git commit -s`). Its description opens already filled in: keep that text and tick its boxes.
 
 To answer a row, replace the ⬜ in its `Response` column with the sign of one tag below,
 about the word already in the pack. Type the sign only. Every row needs one, and the review check
@@ -65,28 +62,6 @@ They show which version of the language pack you are comparing against. The full
 The words shown are this pack's words for Python 3.15, from its 3.15 version file. It also covers
 Python 3.10 to 3.14. Where an earlier Python version uses a different word, the `Applies to` column
 shows that word and its versions.
-
-## About you
-
-- GitHub username: `<your-github-username>` (must be the account that opens the pull request)
-- Your relationship to Filipino (keep one): native speaker · fluent · professional · learning
-
-## Before you submit
-
-Required:
-
-- [ ] These suggestions and comments are my own work. AI help with formatting is fine; the
-      linguistic judgment is mine.
-- [ ] I sign off under the Developer Certificate of Origin.
-- [ ] I license my suggestions and comments under Apache-2.0.
-- [ ] I agree to the Code of Conduct.
-- [ ] I have read "Your contributions and your data" (CONTRIBUTOR_PRIVACY.md, version 1.0) and agree.
-
-Optional:
-
-- [ ] My contribution data may appear in research datasets and publications (never my identity).
-
-Credit me as (keep one): anonymous · my GitHub handle · this name: `<name>`
 
 Do not put an email address in this file. It is public. To reach us privately, write to
 <contribute@legesher.com>.
@@ -395,8 +370,9 @@ review; they often matter more than any single word.
    file), fill in `Suggested` and `Comments` where the tag asks for them, and
    leave the first line of the file and the `Key`, `English`, `Filipino` and `Applies to` columns
    as they are: the importer reads them.
-3. Fill in "About you", tick the Required boxes under "Before you submit", and open a pull request
-   with one language per pull request. Sign your commits off (`git commit -s`).
+3. Open a pull request with one language per pull request, and sign your commits off
+   (`git commit -s`). Its description opens already filled in with the pull request template:
+   keep that text and tick its boxes.
 4. A second review of the same pack version updates your existing file. After a pack version bump,
    start a new file from the regenerated template, whose name carries the new version.
 

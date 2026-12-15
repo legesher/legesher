@@ -1132,6 +1132,43 @@ tables:
       created_at: |
         When the importer recorded it.
 
+  session_declarations:
+    description: |
+      The pull request description a format 2 review's declarations were read
+      from (CORE-3167): the importer's own copy, because a description can be
+      edited after the merge. One row per accepted session. PRIVATE: the text
+      can hold a typed credit name and anything else the reviewer wrote, so the
+      table is in the export's NEVER_EXPORT set and its text and URL columns
+      are forbidden in every published file. No GitHub login is stored: the
+      author is the salted contributor id.
+    columns:
+      session_uid: |
+        The session the declarations belong to.
+      pull_request_url: |
+        The pull request that carried the review file. With the session's
+        locale it finds an earlier import of the same review: a second import
+        whose declarations differ is refused rather than recorded as a new
+        session. The review file's path is not stored, because its name
+        carries the reviewer's GitHub login.
+      pr_description: |
+        The description, exactly as GitHub returned it. NULL only after an
+        erasure (a contributor's withdrawal); the digest stays.
+      pr_description_sha256: |
+        SHA-256 of the description's UTF-8 bytes, so what was declared stays
+        provable after the text is erased.
+      edited_by: |
+        The contributor who saved the description last: always the session's
+        contributor, because the import refuses a description last saved by
+        anyone else.
+      edited_at: |
+        When GitHub says the description was last edited, or when the pull
+        request was opened if it never was.
+      created_at: |
+        When the importer recorded it.
+    indexes:
+      idx_session_declarations_source: |
+        Finds an earlier import of the same pull request.
+
   session_rankings:
     description: |
       Session-scoped preference order. Separate from endorsements on purpose:
@@ -1611,6 +1648,14 @@ triggers:
     A recorded limit is never edited.
   trg_endorsement_limits_no_delete: |
     A recorded limit is never deleted.
+  trg_session_declarations_same_contributor: |
+    The stored description belongs to the session's own contributor, the only
+    editor the import accepts.
+  trg_session_declarations_erase_only: |
+    A stored description is never edited. The one change allowed is erasing its
+    text (NULL), for a withdrawal; the digest and everything else stay.
+  trg_session_declarations_no_delete: |
+    A stored description is never deleted.
   # -- session_rankings ------------------------------------------------------
   trg_ranking_requires_endorsement: |
     You may only rank a word you endorsed (live, yours). The importer enforces

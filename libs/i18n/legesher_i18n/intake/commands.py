@@ -41,7 +41,12 @@ import click
 from legesher_i18n.db import schema_v2
 from legesher_i18n.intake.issue_parser import parse_issue
 from legesher_i18n.intake.moderation import AUTO_SCREEN_VERSION, AUTO_SCREENED_BY
-from legesher_i18n.intake.pipeline import SCREEN_VERSION, BundleImporter, ImportResult
+from legesher_i18n.intake.pipeline import (
+    SCREEN_VERSION,
+    BundleImporter,
+    ImportResult,
+    PullRequestDescription,
+)
 from legesher_i18n.intake.review_gate import Finding, GateReport, gate_review_file
 from legesher_i18n.intake.review_parser import (
     REVIEW_LANE,
@@ -616,6 +621,8 @@ def _check_review_markdown(
     template: Path | None,
     base_ref: str,
     packs_root: Path | None,
+    description: str | None = None,
+    description_editor: str | None = None,
 ) -> GateReport:
     root, relative = _checkout(path)
     text = path.read_text(encoding="utf-8")
@@ -650,6 +657,8 @@ def _check_review_markdown(
         known_versions=versions,
         python_versions=pythons,
         registry_entry=_registry_entry(meta.code),
+        description=description,
+        description_editor=description_editor,
     )
 
 
@@ -694,6 +703,19 @@ _CHECKERS = {".md": _check_review_markdown}
     help="Write the markdown report here (the local-runner artifact).",
 )
 @click.option("--json-report", type=click.Path(path_type=Path), default=None)
+@click.option(
+    "--description-file",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    default=None,
+    help="The pull request description, as a file. A format 2 review's "
+    "declarations are read from it; without it a format 2 file fails.",
+)
+@click.option(
+    "--description-editor",
+    default=None,
+    help="GitHub login of whoever saved the description last (the author when "
+    "it was never edited). Required with --description-file.",
+)
 def check_review_files(
     paths: tuple[Path, ...],
     author: str,
@@ -702,11 +724,24 @@ def check_review_files(
     packs_root: Path | None,
     report_path: Path | None,
     json_report: Path | None,
+    description_file: Path | None,
+    description_editor: str | None,
 ) -> None:
     """Run the mechanical gate over review files; exit 1 if any row fails.
 
-    No database, no salt, no identity: safe in a pull-request check.
+    No database, no salt, no identity, no network: safe in a pull-request
+    check. The workflow supplies the description and its last editor.
     """
+    if (description_file is None) != (description_editor is None):
+        raise click.UsageError(
+            "--description-file and --description-editor go together: the "
+            "description counts only as its last editor saved it"
+        )
+    description = (
+        description_file.read_text(encoding="utf-8")
+        if description_file is not None
+        else None
+    )
     reports: list[GateReport] = []
     for path in paths:
         checker = _CHECKERS.get(path.suffix)
@@ -734,6 +769,8 @@ def check_review_files(
                     template=template,
                     base_ref=base_ref,
                     packs_root=packs_root,
+                    description=description,
+                    description_editor=description_editor,
                 )
             )
         except (click.ClickException, ValueError) as error:
@@ -765,6 +802,71 @@ def check_review_files(
 _PR_FIELDS = (
     "number,url,author,createdAt,state,mergedAt,mergeCommit,baseRefOid,headRefOid,files"
 )
+
+
+#: The description and who saved it last, in one query so the two agree. ``gh
+#: pr view --json`` has no last editor.
+_DESCRIPTION_QUERY = (
+    "query($owner: String!, $name: String!, $number: Int!) {"
+    " repository(owner: $owner, name: $name) {"
+    " pullRequest(number: $number) { body editor { login } lastEditedAt } } }"
+)
+_PR_PARTS_RE = re.compile(r"^https://github\.com/([^/]+)/([^/]+)/pull/(\d+)$")
+
+
+def _pull_request_description(target: str) -> dict:
+    """``{"body", "editor", "lastEditedAt"}`` of a pull request, fetched with ``gh api graphql``."""
+    owner, name, number = _PR_PARTS_RE.fullmatch(target).groups()  # type: ignore[union-attr]
+    try:
+        fetched = subprocess.run(  # nosec B603 B607 - fixed gh argv, no shell
+            [
+                "gh",
+                "api",
+                "graphql",
+                "-f",
+                f"query={_DESCRIPTION_QUERY}",
+                "-f",
+                f"owner={owner}",
+                "-f",
+                f"name={name}",
+                "-F",
+                f"number={number}",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+    except FileNotFoundError:
+        raise click.ClickException(
+            "gh CLI not found; fetch the pull request JSON yourself and pass the file"
+        )
+    except subprocess.CalledProcessError as error:
+        raise click.ClickException(f"gh api graphql failed: {error.stderr.strip()}")
+    pull = json.loads(fetched)["data"]["repository"]["pullRequest"]
+    return {
+        "body": pull.get("body"),
+        "editor": pull.get("editor"),
+        "lastEditedAt": pull.get("lastEditedAt"),
+    }
+
+
+def _description_fields(payload: dict, target: str | None) -> dict:
+    """The description, its last editor and when, from the payload or fetched.
+
+    A file must carry all three keys (``editor`` is ``null`` when the
+    description was never edited); a missing key is refused, never read as
+    "not edited".
+    """
+    if target is not None:
+        return _pull_request_description(target)
+    missing = [key for key in ("body", "editor", "lastEditedAt") if key not in payload]
+    if missing:
+        raise click.ClickException(
+            "a format 2 review's declarations are in the pull request description, "
+            f"and the pull request JSON has no {', '.join(missing)}. Add them from "
+            "`gh api graphql` (pullRequest { body editor { login } lastEditedAt })"
+        )
+    return {key: payload[key] for key in ("body", "editor", "lastEditedAt")}
 
 
 def _pull_request_payload(value: str) -> tuple[dict, str | None]:
@@ -800,7 +902,9 @@ def _pull_request_payload(value: str) -> tuple[dict, str | None]:
     "pull_request",
     required=True,
     help="The merged pull request: its URL (fetched with gh) or a `gh pr view "
-    f"--json {_PR_FIELDS}` file. Identity comes from here, never from the review file.",
+    f"--json {_PR_FIELDS}` file, which for a format 2 review also carries body, "
+    "editor and lastEditedAt. Identity and a format 2 review's declarations come "
+    "from here, never from the review file.",
 )
 @click.option(
     "--template",
@@ -930,11 +1034,31 @@ def import_review_file(
             f"{relative}: the pin is not one this importer knows:\n- "
             + "\n- ".join(pin_problems)
         )
+    author = payload["author"]["login"]
+    description: PullRequestDescription | None = None
+    described: dict = {}
+    if meta.format >= 2:
+        # The declarations are in the description; read as its last editor
+        # left it, with the editor and the time it was saved.
+        described = _description_fields(payload, reply_target)
+        if described["body"] is not None:
+            description = PullRequestDescription(
+                text=described["body"],
+                pull_request_url=payload["url"],
+                edited_at=described["lastEditedAt"] or payload.get("createdAt"),
+            )
     pr = PullRequest(
         url=payload["url"],
         number=int(payload["number"]),
-        author=payload["author"]["login"],
+        author=author,
         created_at=payload.get("createdAt"),
+        description=described.get("body"),
+        description_editor=(
+            (described["editor"] or {}).get("login") or author
+            if "editor" in described
+            else None
+        ),
+        description_edited_at=described.get("lastEditedAt"),
     )
     conn = schema_v2.connect(db_path)
     try:
@@ -957,7 +1081,9 @@ def import_review_file(
             conduct_wordlist=_load_wordlist(wordlist),
             **REVIEW_LANE,  # type: ignore[arg-type]
         )
-        result = importer.import_bundle(parsed.bundle, parse_notes=parsed.notes)
+        result = importer.import_bundle(
+            parsed.bundle, parse_notes=parsed.notes, description=description
+        )
     except ValueError as error:
         raise click.ClickException(str(error))
     except sqlite3.IntegrityError as error:

@@ -84,14 +84,63 @@ def newest_pack_file(code: str) -> str:
     return max((path.stem for path in packs.glob("3.*.yml")), key=_version)
 
 
+#: The Optional research box format 1 templates carried. Format 2 asks no
+#: research question (CORE-3167), so the library no longer holds these words.
+FORMAT_1_RESEARCH_STATEMENT = (
+    "My contribution data may appear in research datasets and publications "
+    "(never my identity)."
+)
+
+
+def format_1_declarations(name: str) -> list[str]:
+    """The About you and Before you submit blocks of a format 1 template, from the library.
+
+    The Required statements and the choices come from
+    ``legesher_i18n.intake.review_declarations``; the lines are wrapped as the
+    format 1 generator wrapped them, and a test holds the result to a shipped
+    format 1 template, byte for byte.
+    """
+    from legesher_i18n.intake.review_declarations import (
+        CREDITS,
+        RELATIONSHIPS,
+        REQUIRED,
+    )
+
+    boxes = [f"- [ ] {statement}" for statement in REQUIRED.values()]
+    first = boxes[0].replace(" linguistic judgment", "\n      linguistic judgment", 1)
+    assert first != boxes[0], "the first statement no longer wraps where format 1 did"
+    boxes[0] = first
+    return [
+        "## About you",
+        "",
+        "- GitHub username: `<your-github-username>` (must be the account that opens the "
+        "pull request)",
+        f"- Your relationship to {name} (keep one): " + " · ".join(RELATIONSHIPS),
+        "",
+        "## Before you submit",
+        "",
+        "Required:",
+        "",
+        *"\n".join(boxes).split("\n"),
+        "",
+        "Optional:",
+        "",
+        f"- [ ] {FORMAT_1_RESEARCH_STATEMENT}",
+        "",
+        "Credit me as (keep one): " + " · ".join(CREDITS),
+        "",
+    ]
+
+
 def as_format_1(text: str) -> str:
     """*text*, a format 2 template, in the format 1 shape it replaced.
 
     The parser reads structure, never prose, so this is the whole difference it
     sees: no Response column, no checklist above the first section,
-    ``format=1``, and the pin and rows of the pack's newest version file, as
-    format 1 templates were rendered (no rows for a release the pack has no
-    file for). Every term row must convert, or this raises.
+    ``format=1``, the declarations back in the file (:func:`format_1_declarations`),
+    and the pin and rows of the pack's newest version file, as format 1
+    templates were rendered (no rows for a release the pack has no file for).
+    Every term row must convert, or this raises.
     """
     lines = text.split("\n")
     assert " format=2 " in lines[0], lines[0]
@@ -122,6 +171,13 @@ def as_format_1(text: str) -> str:
             assert line.endswith(_FORMAT_2_TAIL), line
             line = line[: -len(_FORMAT_2_TAIL)] + " | | |"
         converted.append(line)
+    if "## About you" not in converted:
+        email = next(
+            i
+            for i, line in enumerate(converted)
+            if line.startswith("Do not put an email")
+        )
+        converted[email:email] = format_1_declarations(REGISTRY[code]["name"])
     return "\n".join(converted)
 
 
@@ -250,15 +306,20 @@ def answer(
     rows: Mapping[str, tuple[str, str, str]] | None = None,
     *,
     rest: tuple[str, str, str] | None = ENDORSE,
-    **kwargs,
+    notes: str | None = None,
 ) -> str:
     """A format 2 review of *template*: ``rows`` maps key -> (Response, Suggested, Comments).
 
     Every other row gets *rest* (a ``(no word in this pack)`` row gets
     :data:`UNSURE_NO_WORD`, since nothing there can be endorsed), or keeps its
-    ``⬜`` when *rest* is ``None``. The other keywords are :func:`fill`'s.
+    ``⬜`` when *rest* is ``None``. *notes* is added under Notes for Future
+    Updates. The declarations are not in a format 2 file: see :func:`description`.
     """
-    lines = fill(template, **kwargs).split("\n")
+    text = template
+    if notes is not None:
+        assert _NOTES_ANCHOR in text
+        text = text.replace(_NOTES_ANCHOR, f"{_NOTES_ANCHOR}\n{notes}\n", 1)
+    lines = text.split("\n")
     filled: set[str] = set()
     for index, line in enumerate(lines):
         match = _ROW_KEY_RE.match(line)
@@ -278,6 +339,43 @@ def answer(
     missing = sorted(set(rows or ()) - filled)
     assert not missing, missing
     return "\n".join(lines)
+
+
+def description(
+    *,
+    relationship: str | tuple[str, ...] | None = "native speaker",
+    credit: str | tuple[str, ...] | None = "anonymous",
+    name: str | None = None,
+    required: Iterable[str] | None = None,
+) -> str:
+    """A pull request description: the generated block with its boxes ticked.
+
+    *relationship* and *credit* name the choices to tick (a tuple ticks
+    several, ``None`` none). *name* ticks the name choice with that name typed
+    in its code span. *required* names the Required fields to tick (every one
+    by default).
+    """
+    from legesher_i18n.intake.review_declarations import REQUIRED, pull_request_block
+
+    text = pull_request_block()
+
+    def tick(label: str) -> None:
+        nonlocal text
+        assert f"- [ ] {label}\n" in text, label
+        text = text.replace(f"- [ ] {label}\n", f"- [x] {label}\n", 1)
+
+    picks = (relationship,) if isinstance(relationship, str) else relationship or ()
+    for choice in picks:
+        tick(choice)
+    if name is not None:
+        text = text.replace("this name: `<name>`", f"this name: `{name}`", 1)
+        tick(f"this name: `{name}`")
+    else:
+        for choice in (credit,) if isinstance(credit, str) else credit or ():
+            tick(choice)
+    for field in REQUIRED if required is None else required:
+        tick(REQUIRED[field])
+    return text
 
 
 def pull_request(
@@ -303,6 +401,11 @@ def pull_request(
         "headRefOid": head,
         "baseRefOid": base,
         "files": [{"path": path} for path in files],
+        # The description and its last editor, as `gh api graphql` returns
+        # them; `editor` is null when the description was never edited.
+        "body": description(),
+        "editor": None,
+        "lastEditedAt": None,
     }
 
 

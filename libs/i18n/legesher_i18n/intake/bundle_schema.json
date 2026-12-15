@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://legesher.io/schemas/review-bundle-1.0.json",
   "title": "Legesher review bundle",
-  "description": "One completed review sitting, in the canonical wire shape every intake lane shares (CORE-1688; contract from the CORE-1538 intake architecture, section 4). The canonical-JSON bytes of this document mint the session uid, so the shape is append-only: fields may be ADDED in a later bundle_version, never changed or removed within one. 1.1 adds the pull-request source (source.kind 'github_pull_request' and source.path) and locale_commentary; a 1.0 bundle may use neither, so no 1.0 session uid moves. 1.2 (review file format 2, CORE-3137) adds endorsements[].limited and flags[].annotations; a 1.0 or 1.1 bundle may use neither. The bundle is a PUBLIC artifact: no email address, no private contact detail, ever — contact rides the private channel (CORE-1568) and only contact_captured (a boolean) is asserted here.",
+  "description": "One completed review sitting, in the canonical wire shape every intake lane shares (CORE-1688; contract from the CORE-1538 intake architecture, section 4). The canonical-JSON bytes of this document mint the session uid, so the shape is append-only: fields may be ADDED in a later bundle_version, never changed or removed within one. 1.1 adds the pull-request source (source.kind 'github_pull_request' and source.path) and locale_commentary; a 1.0 bundle may use neither, so no 1.0 session uid moves. 1.2 (review file format 2, CORE-3137) adds endorsements[].limited and flags[].annotations; a 1.0 or 1.1 bundle may use neither. A 1.2 bundle carries no attestations.research_use: a format 2 review asks no research question (CORE-3167). The bundle is a PUBLIC artifact: no email address, no private contact detail, ever — contact rides the private channel (CORE-1568) and only contact_captured (a boolean) is asserted here.",
   "type": "object",
   "additionalProperties": false,
   "required": ["bundle_version", "kit_version", "locale", "track", "contributor", "attestations", "responses"],
@@ -30,6 +30,10 @@
           }
         }
       }
+    },
+    {
+      "if": { "properties": { "bundle_version": { "const": "1.2" } } },
+      "then": { "properties": { "attestations": { "properties": { "research_use": false } } } }
     }
   ],
   "properties": {

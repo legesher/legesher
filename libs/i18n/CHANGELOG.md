@@ -78,6 +78,27 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   checklist and "How to submit this review" print the name with the pack's
   version. A format 1 file keeps `<tag>-<github-username>.md` and
   `<tag>-<github-username>-<pack-version>.md`. [CORE-3137]
+- A format 2 review's declarations are in the pull request description, not
+  the file. The relationship to the language and the credit choice are
+  tick-one boxes, followed by the five Required statements, word for word as
+  before; `legesher_i18n.intake.review_declarations` holds them once, and the
+  reference generator writes the block to
+  `libs/i18n/templates/pull-request-declarations.md`, which
+  `make check-generated-reference` keeps current. The template loses About
+  you, Before you submit, the GitHub username line and the to-do boxes that
+  pointed at them; the email warning stays. `check-review-files` takes
+  `--description-file` and `--description-editor`: it names each Required
+  statement that is missing, unticked or reworded, refuses a description last
+  saved by anyone but the pull request's author, and prints the block to
+  paste when it is missing; a relationship or credit left open is a note.
+  `import-review-file` fetches the description and its last editor with the
+  pull request, applies the same rules, and keeps its own copy in the new
+  `session_declarations` table, which the corpus export never reads (no login
+  is stored: the editor is the salted contributor id; the text can be erased,
+  its digest stays). A second import of the same pull request that would
+  record another session is refused. A format 2 review asks no research
+  question, so a 1.2 bundle carries no `attestations.research_use`. Format 1
+  files keep their declarations in the file. [CORE-3167]
 - An endorsement given with a limit (🟡 endorse + note) is stored apart from a
   plain one: format 2 bundles are bundle 1.2, whose endorsements carry
   `limited` (with the limit required in `comment`), and the importer records

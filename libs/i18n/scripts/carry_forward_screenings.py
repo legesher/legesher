@@ -177,6 +177,7 @@ INTAKE_ONLY_TABLES: tuple[str, ...] = (
     "session_options",
     "session_endorsements",
     "endorsement_limits",
+    "session_declarations",
     "session_rankings",
     "option_annotations",
     "option_expansions",

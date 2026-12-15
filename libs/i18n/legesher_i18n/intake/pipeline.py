@@ -35,6 +35,7 @@ stages, in order, each recorded in ``review_sessions.verification_report``:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -112,6 +113,27 @@ class _Stage:
 
     def as_dict(self) -> dict[str, Any]:
         return {"stage": self.stage, "status": self.status, "details": self.details}
+
+
+@dataclass(frozen=True)
+class PullRequestDescription:
+    """A format 2 review's pull request description, kept with its session (CORE-3167).
+
+    The declarations were read from it before the import; the importer keeps
+    its own copy because a description can change after the merge. It carries
+    no login: the editor was checked to be the author, so the stored editor
+    is the session's salted contributor id.
+    """
+
+    text: str
+    pull_request_url: str
+    #: GitHub's ``lastEditedAt``, or the pull request's creation when the
+    #: description was never edited.
+    edited_at: str | None = None
+
+    @property
+    def sha256(self) -> str:
+        return hashlib.sha256(self.text.encode("utf-8")).hexdigest()
 
 
 @dataclass
@@ -347,7 +369,18 @@ class BundleImporter:
         bundle: dict | bytes | str | Path,
         source_ref: str | None = None,
         parse_notes: list[str] | None = None,
+        description: PullRequestDescription | None = None,
     ) -> ImportResult:
+        """Import one bundle; *description* is a format 2 review's pull request description.
+
+        A description is stored with the session when it is accepted. A pull
+        request already imported for this locale under another session is
+        refused (``ValueError``, nothing written): its bundle can differ only
+        because its description changed, and a second session would count
+        the same review twice. The same bundle again is a duplicate, as ever;
+        when its description has changed since, the duplicate's report says
+        so and the stored copy stays the one first read.
+        """
         obj = self._parse(bundle)
         canonical = canonicalize(obj)
         ses_uid = session_uid(canonical)
@@ -373,6 +406,9 @@ class BundleImporter:
                 # that disappears on the second run is a note they cannot go
                 # back and find.
                 stages.append(_Stage("parse", "warn", list(parse_notes)))
+
+            if description is not None:
+                stages += self._earlier_import(conn, obj, ses_uid, description)
 
             existing = conn.execute(
                 "SELECT status FROM review_sessions WHERE uid = ?", (ses_uid,)
@@ -586,6 +622,7 @@ class BundleImporter:
                 source_ref,
                 resuming,
                 verdicts=outcome.verdicts,
+                description=description,
             )
             result.needs_human_eyes = bool(findings) or outcome.escalated
             result.withdrawn_replay = replay
@@ -1248,6 +1285,7 @@ class BundleImporter:
         source_ref: str | None,
         resuming: bool = False,
         verdicts: dict[str, tuple[str, str]] | None = None,
+        description: PullRequestDescription | None = None,
     ) -> ImportResult:
         now = _now_iso()
         verdicts = verdicts or {}
@@ -1592,6 +1630,22 @@ class BundleImporter:
                     ],
                 )
             )
+            if description is not None:
+                # A replay of withdrawn history keeps no identity: the text can
+                # hold a typed credit name, so only its digest is kept.
+                conn.execute(
+                    "INSERT INTO session_declarations(session_uid, pull_request_url,"
+                    " pr_description, pr_description_sha256, edited_by, edited_at)"
+                    " VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        ses_uid,
+                        description.pull_request_url,
+                        None if replay else description.text,
+                        description.sha256,
+                        cid,
+                        description.edited_at,
+                    ),
+                )
             if kept_comments:
                 stages.append(_Stage("endorsements", "warn", kept_comments))
             report = self._report(stages)
@@ -1617,6 +1671,47 @@ class BundleImporter:
             endorsements_linked=endorsements_linked,
             source_ref=source_ref,
         )
+
+    @staticmethod
+    def _earlier_import(
+        conn: sqlite3.Connection,
+        obj: dict,
+        ses_uid: str,
+        description: PullRequestDescription,
+    ) -> list[_Stage]:
+        """An earlier import of the same pull request: refused, noted, or nothing."""
+        prior = conn.execute(
+            "SELECT d.session_uid, d.pr_description_sha256 FROM session_declarations d"
+            " JOIN review_sessions s ON s.uid = d.session_uid"
+            " WHERE d.pull_request_url = ? AND s.locale = ?"
+            " AND s.status IN ('accepted', 'rejected')",
+            (description.pull_request_url, obj.get("locale")),
+        ).fetchone()
+        if prior is None:
+            return []
+        changed = prior[1] != description.sha256
+        if prior[0] != ses_uid:
+            raise ValueError(
+                f"{description.pull_request_url} was imported already, as {prior[0]}, "
+                "and this import would record the same review again as another "
+                "session"
+                + (" because its description has changed since" if changed else "")
+                + ". Nothing was imported. Changing a review's declarations after "
+                "its import is a maintainer action, not a second import."
+            )
+        if not changed:
+            return []
+        return [
+            _Stage(
+                "declarations",
+                "warn",
+                [
+                    "the pull request description has changed since this session was "
+                    "imported; the stored copy is the one read then, and nothing was "
+                    "changed"
+                ],
+            )
+        ]
 
     @staticmethod
     def _blind_field(plan: dict[str, Any], uid: str, key: str) -> str | None:
