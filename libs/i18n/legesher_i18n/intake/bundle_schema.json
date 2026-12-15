@@ -137,6 +137,11 @@
               "type": "object",
               "additionalProperties": false,
               "required": ["surface_form"],
+              "if": { "required": ["limited"] },
+              "then": {
+                "required": ["comment"],
+                "properties": { "comment": { "type": "string", "pattern": "\\S" } }
+              },
               "properties": {
                 "surface_form": { "type": "string", "minLength": 1 },
                 "annotations": {
@@ -146,7 +151,7 @@
                 "comment": { "type": ["string", "null"] },
                 "limited": {
                   "const": true,
-                  "description": "Bundle 1.2: the reviewer would teach the word only within a limit, stated in comment (a review file's 'endorse + note'). Recorded in endorsement_limits. Absent on a plain endorsement."
+                  "description": "Bundle 1.2: the reviewer would teach the word only within a limit, stated in comment (a review file's 'endorse + note'), which is then required. Recorded, with its text, in endorsement_limits. Absent on a plain endorsement."
                 }
               }
             }

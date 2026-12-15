@@ -889,6 +889,7 @@ END;
 CREATE TABLE endorsement_limits (
     session_uid     TEXT NOT NULL,
     endorsement_uid TEXT NOT NULL,
+    limit_text      TEXT NOT NULL CHECK (length(trim(limit_text)) > 0),
     created_at      TEXT NOT NULL DEFAULT (datetime('now')),
     PRIMARY KEY (session_uid, endorsement_uid),
     FOREIGN KEY (session_uid, endorsement_uid)

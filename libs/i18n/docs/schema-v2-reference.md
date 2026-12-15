@@ -3017,12 +3017,15 @@ PRIMARY KEY (session_uid, endorsement_uid)
 *`WITHOUT ROWID` table.*
 
 Endorsements given with a limit (CORE-3137): the reviewer would teach the
-word, but only within a limit they state, which is the endorsement's
-[`endorsements.comment`](#endorsements). A review file's 🟡 (endorse + note) answer lands
-here; a plain endorsement has no row, so a count of qualified endorsements
-is a join. One row per session and endorsement it qualifies, keyed to the
-[`session_endorsements`](#session_endorsements) link, so a limit always belongs to the session
-that said it. Storage only: the corpus export never reads it.
+word, but only within a limit they state. A review file's 🟡 (endorse +
+note) answer lands here; a plain endorsement has no row, so a count of
+qualified endorsements is a join. One row per session and endorsement it
+qualifies, keyed to the [`session_endorsements`](#session_endorsements) link, so a limit always
+belongs to the session that said it, with the limit's own text: when a
+reviewer updates their file, the live endorsement is reused and keeps its
+first [`endorsements.comment`](#endorsements), so the limit given later is only here.
+Storage only: the corpus export never reads it, and `limit_text` is a
+forbidden column in every published file.
 
 **Columns**
 
@@ -3033,6 +3036,11 @@ that said it. Storage only: the corpus export never reads it.
 - **`endorsement_uid`** · `TEXT` · part of the primary key · not null
 
   The endorsement the limit qualifies.
+
+- **`limit_text`** · `TEXT` · not null · check `length(trim(limit_text)) > 0`
+
+  The limit as the reviewer wrote it in that session's Comments. Free
+  text, so never exported.
 
 - **`created_at`** · `TEXT` · not null · default `(datetime('now'))`
 

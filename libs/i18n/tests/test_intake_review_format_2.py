@@ -1000,10 +1000,13 @@ def test_hashtags_on_a_word_the_row_does_not_endorse_stay_in_the_comment(
     [
         "#regional",
         "#slang",
-        "a word#loanword",
         "<!-- #loanword -->",
         "#loanwords",
         "#loanword-ish",
+        # A Latin letter or a combining mark after the name makes another word.
+        "#formal\u00e9",
+        "#formal\u0301",
+        "#formal2",
     ],
 )
 def test_an_unknown_hashtag_is_only_text(
@@ -1130,6 +1133,138 @@ def test_descriptors_stay_out_of_the_published_corpus() -> None:
     from scripts.export_corpus import NEVER_EXPORT
 
     assert "option_annotations" in NEVER_EXPORT
+
+
+# --- hashtags glued to a word, and URLs (CORE-3137 review: F1, F8) ------------------------
+
+#: A word written straight before a hashtag, with no space: ``(pack, word)``. The
+#: reading must not depend on the script, or on whether the word ends in a letter,
+#: a vowel sign or a vowel mark.
+GLUED = {
+    "thai": ("th", "\u0e04\u0e33\u0e2b\u0e22\u0e32\u0e1a"),
+    "chinese": ("zh", "\u8fd9\u4e2a\u8bcd\u5f88\u5192\u72af"),
+    "japanese": ("ja", "\u5931\u793c\u306a\u8a00\u8449"),
+    "arabic": ("ar", "\u0643\u0644\u0645\u0629 \u0645\u0633\u064a\u0626\u0629"),
+    "arabic with harakat": (
+        "ar",
+        "\u0643\u064e\u0644\u0650\u0645\u064e\u0629\u064c \u0645\u064f\u0633\u0650\u064a\u0626\u064e\u0629\u064c",
+    ),
+    "hebrew with points": (
+        "he",
+        "\u05de\u05b4\u05dc\u05b8\u05bc\u05d4 \u05e4\u05bc\u05d5\u05b9\u05d2\u05b7\u05e2\u05b7\u05ea",
+    ),
+    "devanagari ending in a consonant": (
+        "hi",
+        "\u0905\u092a\u092e\u093e\u0928\u091c\u0928\u0915 \u0936\u092c\u094d\u0926",
+    ),
+    "devanagari ending in a vowel sign": (
+        "hi",
+        "\u092c\u0941\u0930\u0940 \u092d\u093e\u0937\u093e",
+    ),
+    "malayalam": (
+        "ml",
+        "\u0d2e\u0d4b\u0d36\u0d2e\u0d3e\u0d2f \u0d35\u0d3e\u0d15\u0d4d\u0d15\u0d41\u0d15\u0d7e",
+    ),
+    "latin": ("es", "insulto"),
+}
+#: Links whose ``#fragment`` is a hashtag name: never read as a hashtag.
+URLS = {
+    "a path ending in a slash": "https://example.org/page/#{name}",
+    "a path with brackets": "https://en.wikipedia.org/wiki/Register_(sociolinguistics)#{name}",
+}
+
+
+def read_row(text: str, template: str, key: str = "keywords.if"):
+    review, problems = read_review(text, template)
+    return {r.key: r for r in review.rows}[key], problems
+
+
+@pytest.mark.parametrize("label", sorted(GLUED))
+def test_a_descriptor_glued_to_a_word_is_recorded(
+    label: str, conn: sqlite3.Connection
+) -> None:
+    code, word = GLUED[label]
+    template = reference_text(code)
+    text = answer(
+        template, {"keywords.if": (tag("endorse"), "", f"{word}#established")}
+    )
+    (only,) = response_for(parse(text, code, conn).bundle, "keywords.if")[
+        "endorsements"
+    ]
+    assert only["annotations"] == ["established_term"]
+
+
+@pytest.mark.parametrize("label", sorted(GLUED))
+@pytest.mark.parametrize(
+    ("hashtag", "reason"),
+    [("harmful", "offensive"), ("formal", "register_mismatch")],
+)
+def test_a_reason_glued_to_a_word_gives_the_flag_its_reason(
+    label: str, hashtag: str, reason: str
+) -> None:
+    code, word = GLUED[label]
+    template = reference_text(code)
+    text = answer(template, {"keywords.if": (tag("flag"), "", f"{word}#{hashtag}")})
+    row, problems = read_row(text, template)
+    assert problems == [] and row.flag_reason == reason
+
+
+@pytest.mark.parametrize("label", sorted(GLUED))
+@pytest.mark.parametrize("response", ["endorse", "unsure"])
+def test_harmful_glued_to_a_word_on_another_tag_is_refused(
+    label: str, response: str
+) -> None:
+    code, word = GLUED[label]
+    template = reference_text(code)
+    text = answer(template, {"keywords.if": (tag(response), "", f"{word}#harmful")})
+    assert any(
+        "`keywords.if` (line" in p and "#harmful" in p
+        for p in read_review(text, template)[1]
+    )
+
+
+@pytest.mark.parametrize(
+    "after", ["\u8fd9\u4e2a\u8bcd", "\u0643\u0644\u0645\u0629", ".", ")"]
+)
+def test_a_hashtag_followed_by_another_script_or_punctuation_is_read(
+    after: str, conn: sqlite3.Connection
+) -> None:
+    text = answer(ML, {"keywords.if": (tag("endorse"), "", f"#established{after}")})
+    (only,) = response_for(parse(text, "ml", conn).bundle, "keywords.if")[
+        "endorsements"
+    ]
+    assert only["annotations"] == ["established_term"]
+
+
+@pytest.mark.parametrize("shape", sorted(URLS))
+def test_a_url_fragment_is_never_a_hashtag(
+    shape: str, conn: sqlite3.Connection
+) -> None:
+    url = URLS[shape]
+    # A descriptor in a link records nothing.
+    text = answer(
+        ML,
+        {"keywords.if": (tag("endorse"), "", f"see {url.format(name='established')}")},
+    )
+    (only,) = response_for(parse(text, "ml", conn).bundle, "keywords.if")[
+        "endorsements"
+    ]
+    assert only["annotations"] == []
+    # A reason in a link gives a flag no reason.
+    for name in ("harmful", "formal"):
+        text = answer(
+            ML, {"keywords.if": (tag("flag"), "", f"see {url.format(name=name)}")}
+        )
+        row, problems = read_row(text, ML)
+        assert problems == [] and row.flag_reason == "wrong_meaning", name
+    # #harmful in a link on another tag is not a harmful report.
+    text = answer(ML, {"keywords.if": (tag("endorse"), "", url.format(name="harmful"))})
+    assert read_review(text, ML)[1] == []
+    # The same hashtag after the link, spaced, is read.
+    text = answer(
+        ML, {"keywords.if": (tag("flag"), "", f"{url.format(name='formal')} #harmful")}
+    )
+    assert read_row(text, ML)[0].flag_reason == "offensive"
 
 
 # --- a flag's reason comes from its hashtags --------------------------------------------
@@ -1896,3 +2031,167 @@ def test_check_review_files_reads_each_file_against_the_format_it_was_copied_fro
     assert reports[in_flight.name]["passed"] is True
     details = "\n".join(f["detail"] for f in reports[current.name]["findings"])
     assert "`keywords.while` (line" in details and "no answer yet" in details
+
+
+# --- a limit given when a reviewer updates their own file (CORE-3137 review: F3) -----------
+
+SECOND_PR = "https://github.com/legesher/in-your-language/pull/401"
+
+
+def parse_from(text: str, conn: sqlite3.Connection, url: str):
+    """A review of the Malayalam template carried by the pull request at *url*."""
+    return parse_review_file(
+        text,
+        template_text=ML,
+        path=review_path_for(ML, "ml"),
+        pull_request=pr(url=url),
+        conn=conn,
+    )
+
+
+def limits(conn: sqlite3.Connection) -> list[tuple]:
+    return conn.execute(
+        "SELECT l.session_uid, l.limit_text, e.comment FROM endorsement_limits l"
+        " JOIN endorsements e ON e.uid = l.endorsement_uid ORDER BY l.session_uid"
+    ).fetchall()
+
+
+def test_a_limit_given_on_an_update_is_kept_on_its_limit_row(
+    db: Path, conn: sqlite3.Connection
+) -> None:
+    """A reviewer's second file for the same pack version: 🟢 first, then 🟡 with a limit."""
+    limit = "\u0d15\u0d4d\u0d32\u0d3e\u0d38\u0d4d\u0d38\u0d3f\u0d7d \u0d2e\u0d3e\u0d24\u0d4d\u0d30\u0d02"
+    first = parse_from(
+        answer(ML, {"keywords.if": (tag("endorse"), "", "")}), conn, PR_URL
+    )
+    assert importer(db).import_bundle(first.bundle).status == "accepted"
+    second = parse_from(
+        answer(ML, {"keywords.if": (tag("endorse + note"), "", limit)}), conn, SECOND_PR
+    )
+    result = importer(db).import_bundle(second.bundle)
+    assert result.status == "accepted", result.report
+    # The live endorsement is reused and keeps its first comment; the limit is
+    # on the limit row of the session that gave it.
+    ((session, text, comment),) = limits(conn)
+    assert (session, text, comment) == (result.session_uid, limit, None)
+    report = json.dumps(result.report, ensure_ascii=False)
+    assert "keeps its earlier comment" in report and "keywords-if" in report
+
+
+def test_a_changed_limit_is_kept_per_session(
+    db: Path, conn: sqlite3.Connection
+) -> None:
+    old, new = (
+        "\u0d14\u0d2a\u0d1a\u0d3e\u0d30\u0d3f\u0d15\u0d02 \u0d2e\u0d3e\u0d24\u0d4d\u0d30\u0d02",
+        "\u0d15\u0d4d\u0d32\u0d3e\u0d38\u0d4d\u0d38\u0d3f\u0d7d \u0d2e\u0d3e\u0d24\u0d4d\u0d30\u0d02",
+    )
+    first = parse_from(
+        answer(ML, {"keywords.if": (tag("endorse + note"), "", old)}), conn, PR_URL
+    )
+    one = importer(db).import_bundle(first.bundle)
+    second = parse_from(
+        answer(ML, {"keywords.if": (tag("endorse + note"), "", new)}), conn, SECOND_PR
+    )
+    two = importer(db).import_bundle(second.bundle)
+    assert (one.status, two.status) == ("accepted", "accepted")
+    assert sorted(limits(conn)) == sorted(
+        [(one.session_uid, old, old), (two.session_uid, new, old)]
+    )
+
+
+def test_an_update_with_the_same_comment_gives_no_note(
+    db: Path, conn: sqlite3.Connection
+) -> None:
+    rows = {"keywords.if": (tag("endorse"), "", "fine")}
+    assert (
+        importer(db)
+        .import_bundle(parse_from(answer(ML, rows), conn, PR_URL).bundle)
+        .status
+        == "accepted"
+    )
+    again = importer(db).import_bundle(
+        parse_from(answer(ML, rows), conn, SECOND_PR).bundle
+    )
+    assert again.status == "accepted"
+    assert "keeps its earlier comment" not in json.dumps(again.report)
+
+
+def test_a_limited_endorsement_without_its_limit_is_returned(
+    db: Path, conn: sqlite3.Connection
+) -> None:
+    bundle = parse(
+        answer(ML, {"keywords.if": (tag("endorse + note"), "", "formal only")}),
+        "ml",
+        conn,
+    ).bundle
+    (kept,) = response_for(bundle, "keywords.if")["endorsements"]
+    kept["comment"] = None
+    assert importer(db).import_bundle(bundle).status == "returned"
+
+
+def test_the_limit_text_is_never_exported() -> None:
+    from scripts.export_corpus import FORBIDDEN_COLUMNS, NEVER_EXPORT
+
+    assert "endorsement_limits" in NEVER_EXPORT and "limit_text" in FORBIDDEN_COLUMNS
+
+
+# --- emoji spellings the check accepts, and how it lists them (CORE-3137 review: F7) ---------
+
+#: GitHub's shortcodes for the six emoji (``gh api emojis``, 15 Dec 2026).
+SHORTCODES = {
+    "endorse": ":green_circle:",
+    "endorse + note": ":yellow_circle:",
+    "prefer another": ":large_blue_circle:",
+    "flag": ":red_circle:",
+    "unsure": ":purple_circle:",
+}
+UNANSWERED_SHORTCODE = ":white_large_square:"
+
+
+def response_cell(cell: str, reason: str = "a reason") -> tuple[object, list[str]]:
+    """The row read from *cell* (``None`` when the cell is refused) and every problem."""
+    text = answer(ML, {"keywords.if": (cell, "`x`", reason)})
+    review, problems = read_review(text, ML)
+    return {r.key: r for r in review.rows}.get("keywords.if"), problems
+
+
+@pytest.mark.parametrize("name", list(RESPONSES))
+def test_an_emoji_with_its_name_in_brackets_reads(name: str) -> None:
+    row, problems = response_cell(f"{RESPONSES[name]} ({name})")
+    assert row.response == name
+    assert not any("`keywords.if` (line" in p and "Response" in p for p in problems)
+
+
+@pytest.mark.parametrize("name", list(RESPONSES))
+@pytest.mark.parametrize("spelling", ["{code}", "{code} {name}", "{code} ({name})"])
+def test_a_github_shortcode_reads_as_its_emoji(name: str, spelling: str) -> None:
+    row, problems = response_cell(spelling.format(code=SHORTCODES[name], name=name))
+    assert row.response == name
+    assert not any("`keywords.if` (line" in p and "Response" in p for p in problems)
+
+
+def test_the_unanswered_shortcode_is_not_answered() -> None:
+    row, problems = response_cell(UNANSWERED_SHORTCODE)
+    assert row.response is None
+    assert any(
+        "have no answer yet" in p and "`keywords.if` (line" in p for p in problems
+    )
+
+
+def test_an_unknown_shortcode_is_refused() -> None:
+    row, problems = response_cell(":smile:")
+    assert row is None
+    assert any(
+        "`keywords.if` (line" in p and "not a Response tag" in p for p in problems
+    )
+
+
+def test_a_refusal_lists_each_emoji_alone() -> None:
+    _, problems = response_cell("yes")
+    (said,) = [p for p in problems if "`keywords.if` (line" in p]
+    assert ", ".join(RESPONSES.values()) in said
+    assert not any(f"({name})" in said for name in RESPONSES)
+    unanswered = answer(ML, {"keywords.if": (UNANSWERED, "", "")})
+    (said,) = [p for p in read_review(unanswered, ML)[1] if "have no answer yet" in p]
+    assert ", ".join(RESPONSES.values()) in said
+    assert not any(f"({name})" in said for name in RESPONSES)

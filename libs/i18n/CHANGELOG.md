@@ -16,8 +16,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `⬜`. The reviewer answers each row about the word already in the pack by
   typing one sign: 🟢 endorse, 🟡 endorse + note (the limit in Comments),
   🔵 prefer another (the word in Suggested), 🔴 flag (why in Comments) or
-  🟣 unsure (why in Comments). The sign may be followed by its own name; a
-  name without its sign is refused with the sign to write.
+  🟣 unsure (why in Comments). The sign may be followed by its own name, bare
+  or in brackets, and GitHub's shortcodes (`:green_circle:`, `:yellow_circle:`,
+  `:large_blue_circle:`, `:red_circle:`, `:purple_circle:` and
+  `:white_large_square:` for ⬜) read as their signs; a name without its sign
+  is refused with the sign to write, and a refusal lists the signs alone.
   `check-review-files` and `import-review-file` fail a format 2 file while any
   row is unanswered or missing, naming each row by key and line, and name a
   sign that is unknown, contradicts its name, or lacks what it asks for.
@@ -34,7 +37,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   only, with or without a word in Suggested (bundle 1.2 `flags[].annotations`);
   on an unsure row with no word in Suggested they stay in the comment and a
   parse note says so. Hashtags stay in the comment text; an
-  unknown one is only text; `#register` is retired and gets a note. Format 1
+  unknown one is only text; `#register` is retired and gets a note. A hashtag
+  is read straight after a word in any script (`insulto#harmful`,
+  `คำหยาบ#harmful`) as after a space; a name that runs on into Latin letters,
+  digits, `_` or `-` is another word, and text inside a link (a URL or a
+  Markdown link target) is never a hashtag. The descriptors, the flag reason
+  and the `#harmful` rule all come from that one reading. Format 1
   files are not read for hashtags, and the published corpus still leaves
   annotations out. On a 🔴 row, `#formal` or `#informal` records the flag's
   reason as `register_mismatch` and `#transliteration` as `transliteration`
@@ -63,10 +71,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `<tag>-<github-username>-<pack-version>.md`. [CORE-3137]
 - An endorsement given with a limit (🟡 endorse + note) is stored apart from a
   plain one: format 2 bundles are bundle 1.2, whose endorsements carry
-  `limited`, and the importer records each such endorsement in the new
+  `limited` (with the limit required in `comment`), and the importer records
+  each such endorsement, with the limit's own text, in the new
   `endorsement_limits` table (append-only, keyed to the session's
   `session_endorsements` link; an existing database gains it on its next
-  import). The corpus export is unchanged: the table is never exported and the
+  import). When a reviewer updates their own file, their live endorsement is
+  reused and keeps its first comment, so a limit given later is kept only on
+  its limit row, and the import report notes every reused endorsement whose
+  earlier comment differs from the new one. The corpus export is unchanged: the
+  table is never exported, `limit_text` is a forbidden column, and the
   endorsements config keeps its columns. Format 1's `Keep` is not marked, so
   format 1 bundles and their session uids do not move. [CORE-3137]
 - The template shows the newest Python release the term inventory registers
@@ -83,7 +96,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   section, each term section with its row count), the sign legend, a table of
   the descriptor hashtags with what each says about a word, and a note on word
   length: prefer the shortest word that still reads naturally, and put
-  a phrase in Comments with its short form in Suggested. Only the boxes under
+  a phrase in Comments with its short form in Suggested. The columns to leave
+  as they are name the pack's column as its header shows it
+  (`Hindi · v0.0.6 · Python 3.15`). Only the boxes under
   "Before you submit" are consent. Every pack version a reader sees carries a
   `v`; the hidden first line keeps the bare number. The badges show the pack
   and its version, the Python range (`3.10-3.15`), its script and its status;
@@ -95,10 +110,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The import reply no longer states how often the screening queue is read:
   it says a maintainer screens the options before they compete for the
   pack. [CORE-3141]
-- Format 1 review files still parse, check and import exactly as before,
-  each against the format 1 template it was copied from, and keep their kit
-  version. The template metadata reads `format=1` and `format=2`.
-  [CORE-3137]
+- Format 1 review files still parse, check and import as before, each
+  against the format 1 template it was copied from, and keep their kit version
+  and bundle bytes. Three things they meet differ on purpose: a parse note
+  when a format 1 row's Comments start with a format 2 tag emoji (the row
+  stays commentary); one problem, not one per row, when a table has the other
+  format's shape; and the refusal text when a format 1 file's first line is
+  edited to `format=2`, which now names both formats. The template metadata
+  reads `format=1` and `format=2`. [CORE-3137]
 
 ## [0.31.0] - 2026-12-14
 

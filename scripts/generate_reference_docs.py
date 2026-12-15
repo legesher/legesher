@@ -1614,8 +1614,13 @@ def _applies_to(row: TermRow) -> str:
     return cell
 
 
+def _word_column(view: PackView) -> str:
+    """The header of the column with the pack's words, as every term table shows it."""
+    return f"{view.name} · v{view.pack_version} · Python {view.python}"
+
+
 def _term_table(view: PackView, section: str) -> str:
-    column = f"{view.name} · v{view.pack_version} · Python {view.python}"
+    column = _word_column(view)
     lines = [
         f"| Key | English | {column} | Applies to | Response | Suggested | Comments |",
         f"| --- | ------- | {'-' * len(column)} | ---------- | -------- | --------- | -------- |",
@@ -2002,7 +2007,8 @@ def _guidance(view: PackView) -> str:
         )
     )
     columns = _wrap(
-        f"Leave the `Key`, `English`, `{view.name}` and `Applies to` columns as they are. "
+        f"Leave the `Key`, `English`, `{_word_column(view)}` and `Applies to` columns as "
+        "they are. "
         "They show which version of the language pack you are comparing against. The full "
         f"guide is [`REVIEWING.md`]({IN_YOUR_LANGUAGE_URL}/blob/main/REVIEWING.md)."
     )

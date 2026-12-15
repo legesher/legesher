@@ -58,8 +58,8 @@ the pack. On a 🔴 row, hashtags always describe the word already in the pack, 
 has a word. They also give the flag its reason: `#formal` or `#informal` for the wrong register,
 `#transliteration` for a transliteration, `#harmful` for a harmful word.
 
-Leave the `Key`, `English`, `Czech` and `Applies to` columns as they are. They show which version of
-the language pack you are comparing against. The full guide is
+Leave the `Key`, `English`, `Czech · v0.0.4 · Python 3.15` and `Applies to` columns as they are.
+They show which version of the language pack you are comparing against. The full guide is
 [`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
 The words shown are this pack's words for Python 3.15, from its 3.15 version file. It also covers

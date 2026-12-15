@@ -21,7 +21,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   descriptors of the word. `#harmful` on a 🔴 row records the flag as
   offensive, ahead of any other reason, and fails the check on any other row. A format 2 review file is named
   `reviews/<tag>/<tag>-v<pack-version>-<github-username>.md`, and the check
-  refuses any other name. Format 1 reviews still read as before. [CORE-3137]
+  refuses any other name. Format 1 reviews still read, check and import as
+  before, apart from three messages: a note when a format 1 comment starts
+  with a tag emoji, one problem for a table in the other format's shape, and
+  the refusal when a format 1 file's first line is edited to `format=2`.
+  [CORE-3137]
 
 ## [0.31.0] - 2026-12-14
 

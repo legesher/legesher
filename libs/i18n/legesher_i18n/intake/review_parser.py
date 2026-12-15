@@ -66,7 +66,13 @@ Suggested, and ride on the flag (bundle 1.2 ``flags[].annotations``); the
 suggested word is still endorsed, with no descriptors. On a 🟣 row with no
 word in Suggested they stay in the comment and a note says so. Hashtags stay
 in the comment text; an unknown one is only text, and the retired
-``#register`` gets a note. Format 1 files are not read for hashtags.
+``#register`` gets a note. A hashtag is read wherever it stands: straight
+after a word in any script (``insulto#harmful``, ``คำหยาบ#harmful``) as after a
+space; a name that runs on into Latin letters, digits, ``_`` or ``-``
+(``#regional``) is another word, and text inside a link (a URL, or a Markdown
+link target) is never a hashtag. The descriptors, the flag reason and the
+``#harmful`` rule all come from that one reading (:func:`_hashtags`). Format 1
+files are not read for hashtags.
 
 On a 🔴 row the hashtags in Comments also give the flag its reason:
 ``#harmful`` records ``offensive``, ``#formal`` or ``#informal`` records
@@ -213,7 +219,19 @@ _UNANSWERED_NAME = "not answered"
 _SIGNS = {sign: tag for tag, sign in RESPONSES.items()} | {UNANSWERED: None}
 #: The tag's words, spaces folded and ``+`` closed up: ``Endorse  + note``.
 _WORDS = {tag.replace(" + ", "+"): tag for tag in RESPONSES}
-_TAG_LIST = ", ".join(f"{sign} ({tag})" for tag, sign in RESPONSES.items())
+#: The signs a message lists: alone, so none reads as a spelling to copy.
+_TAG_LIST = ", ".join(RESPONSES.values())
+#: GitHub's shortcodes for the signs (``gh api emojis``): a cell typed as
+#: ``:green_circle:`` renders as 🟢 on GitHub and reads as it here.
+_SHORTCODES = {
+    "green_circle": RESPONSES["endorse"],
+    "yellow_circle": RESPONSES["endorse + note"],
+    "large_blue_circle": RESPONSES["prefer another"],
+    "red_circle": RESPONSES["flag"],
+    "purple_circle": RESPONSES["unsure"],
+    "white_large_square": UNANSWERED,
+}
+_SHORTCODE_RE = re.compile(r":([a-z0-9_+-]+):", re.IGNORECASE)
 #: The ``ReviewRow.verdict`` each format 2 tag records. ``endorse + note``
 #: is format 1's ``keep``: an endorsement whose comment is its limit.
 _RESPONSE_VERDICTS = {
@@ -265,7 +283,13 @@ FLAG_HASHTAG_MEANINGS: dict[str, str] = {
 }
 #: Hashtags no longer read, with what replaced them.
 _RETIRED_HASHTAGS = {"register": "#formal or #informal"}
-_HASHTAG_RE = re.compile(r"(?<![\w#])#([A-Za-z]+)(?![\w-])")
+#: ``#`` and a name. What comes before the ``#`` does not matter: a reviewer may
+#: type a hashtag straight after a word, in any script. Whether the name stops
+#: there is checked after the match (:func:`_runs_on`).
+_HASHTAG_RE = re.compile(r"#([A-Za-z]+)")
+#: A link: a URL with a scheme or a ``www.`` address up to the next space, or a
+#: Markdown link target. Its ``#fragment`` is never a hashtag.
+_LINK_RE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://\S+|www\.\S+|\]\([^)\s]*\)")
 
 #: A flag's reason when its Comments name none: the tag covers a wrong
 #: meaning, a harmful word and a wrong register, and Comments says which.
@@ -539,19 +563,42 @@ def _verdict(suggested: str, comments: str) -> tuple[str, str | None]:
     return "comment", comments
 
 
+def _runs_on(text: str, end: int) -> bool:
+    """Whether the hashtag name ending at *end* continues as the same word.
+
+    It does when the next character is a Latin letter, a digit, ``_`` or
+    ``-`` (``#regional``, ``#loanword-ish``, ``#formal2``), or a mark that
+    changes the name's last letter. A letter of another script, punctuation,
+    a space or the end of the cell stops it.
+    """
+    if end >= len(text):
+        return False
+    char = text[end]
+    if char in "_-" or char.isdigit():
+        return True
+    category = unicodedata.category(char)
+    if category.startswith("M"):
+        return True
+    return category.startswith("L") and unicodedata.name(char, "").startswith("LATIN")
+
+
 def _hashtags(comments: str) -> tuple[tuple[str, ...], list[str], list[str]]:
     """``(annotation kinds, retired hashtags, flag-only hashtags)`` in a Comments cell.
 
     Each in order, once each. Case aside, and NFKC first, so a full-width
-    ``＃`` reads as ``#``. A hashtag inside a longer word (``#regional``,
-    ``#loanword-ish``) or an HTML comment is not one. Unknown hashtags are left
-    as comment text.
+    ``＃`` reads as ``#``. A hashtag is read after a space or straight after a
+    word in any script; one whose name runs on (:func:`_runs_on`) is another
+    word. Links (:data:`_LINK_RE`) and HTML comments are never read. Unknown
+    hashtags are left as comment text.
     """
     kinds: list[str] = []
     retired: list[str] = []
     flag_only: list[str] = []
     text = unicodedata.normalize("NFKC", _HTML_COMMENT_RE.sub("", comments))
+    text = _LINK_RE.sub(" ", text)
     for match in _HASHTAG_RE.finditer(text):
+        if _runs_on(text, match.end()):
+            continue
         name = match.group(1).casefold()
         if name in DESCRIPTORS and DESCRIPTORS[name] not in kinds:
             kinds.append(DESCRIPTORS[name])
@@ -786,11 +833,13 @@ def _unwrap(cell: str) -> str:
 def _response(cell: str) -> tuple[str | None, str | None]:
     """A format 2 Response cell: ``(tag, None)``, ``(None, None)`` when not answered yet, or ``(None, why)``.
 
-    The answer is a sign (``🟢``). An optional U+FE0F (or U+FE0E) may follow
-    it, and so may the tag's own name (``🟢 endorse``), case and spacing aside
-    (NFKC first, so a full-width letter or plus reads as its ASCII form). A
-    name that is not the sign's is ambiguous, and a name without its sign is
-    refused with the sign to write.
+    The answer is a sign (``🟢``), or GitHub's shortcode for it
+    (``:green_circle:``, :data:`_SHORTCODES`). An optional U+FE0F (or U+FE0E)
+    may follow it, and so may the tag's own name, bare or in brackets
+    (``🟢 endorse``, ``🟢 (endorse)``), case and spacing aside (NFKC first, so a
+    full-width letter or plus reads as its ASCII form). A name that is not the
+    sign's is ambiguous, and a name without its sign is refused with the sign
+    to write.
     """
     # Format characters (a bidi mark from a right-to-left keyboard, U+200B)
     # carry nothing in a cell of fixed signs and names, so they are dropped.
@@ -802,9 +851,15 @@ def _response(cell: str) -> tuple[str | None, str | None]:
     if not text:
         return None, None
     sign: str | None = None
-    if text[0] in _SIGNS:
+    shortcode = _SHORTCODE_RE.match(text)
+    if shortcode and shortcode.group(1).casefold() in _SHORTCODES:
+        sign, text = _SHORTCODES[shortcode.group(1).casefold()], text[shortcode.end() :]
+    elif text[0] in _SIGNS:
         sign, text = text[0], text[1:].lstrip("\ufe0e\ufe0f")
     words = re.sub(r"\s*\+\s*", "+", " ".join(text.split())).casefold()
+    bracketed = re.fullmatch(r"\(\s*(.*?)\s*\)", words)
+    if sign is not None and bracketed:
+        words = bracketed.group(1)
     if not words or (sign == UNANSWERED and words == _UNANSWERED_NAME):
         return _SIGNS[sign] if sign is not None else None, None
     tag = _WORDS.get(words)

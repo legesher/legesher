@@ -1369,16 +1369,33 @@ class BundleImporter:
                     (ses_uid, uid, info["elicited"]),
                 )
 
+            kept_comments: list[str] = []
             for response in plan["responses"]:
                 # Endorsements (blind suggestion is pre-endorsed).
                 for uid in response["endorsed_uids"]:
                     live = conn.execute(
-                        "SELECT uid FROM endorsements WHERE option_uid = ? AND"
-                        " contributor_id = ? AND retracted_at IS NULL",
+                        "SELECT uid, comment FROM endorsements WHERE option_uid = ?"
+                        " AND contributor_id = ? AND retracted_at IS NULL",
                         (uid, cid),
                     ).fetchone()
                     if live:
+                        # The reviewer's live endorsement is reused, and keeps
+                        # the comment it was given first: a later review's
+                        # comment reaches the corpus only as its own record
+                        # (a limit, below), so the report says so.
                         end_uid = live[0]
+                        if live[1] != response["comments"].get(uid):
+                            kept_comments.append(
+                                f"{response['slug']}: this reviewer's earlier "
+                                f"endorsement of {plan['options'][uid]['surface']} "
+                                "keeps its earlier comment; this review's comment "
+                                "differs and is not stored on it"
+                                + (
+                                    " (its limit is stored on endorsement_limits)"
+                                    if uid in response["limited_uids"]
+                                    else ""
+                                )
+                            )
                     else:
                         end_uid = endorsement_uid(uid, cid, self.method, now)
                         conn.execute(
@@ -1401,10 +1418,12 @@ class BundleImporter:
                         (ses_uid, end_uid),
                     )
                     if uid in response["limited_uids"]:
+                        # The limit's own text, from this session: a reused
+                        # endorsement keeps its first comment.
                         conn.execute(
                             "INSERT OR IGNORE INTO endorsement_limits(session_uid,"
-                            " endorsement_uid) VALUES (?, ?)",
-                            (ses_uid, end_uid),
+                            " endorsement_uid, limit_text) VALUES (?, ?, ?)",
+                            (ses_uid, end_uid, response["comments"].get(uid)),
                         )
                     endorsements_linked += 1
 
@@ -1564,6 +1583,8 @@ class BundleImporter:
                     ],
                 )
             )
+            if kept_comments:
+                stages.append(_Stage("endorsements", "warn", kept_comments))
             report = self._report(stages)
             conn.execute(
                 "UPDATE review_sessions SET status = 'accepted',"

@@ -1136,10 +1136,13 @@ def test_every_row_ships_unanswered_and_the_legend_lists_the_parsers_tags(
         "Comments and suggestions are welcome on every row, whatever the tag. They help "
         "us bring each term into the language pack." in intro
     )
-    name = REGISTRY[code]["name"]
+    # The pack's column is named as its header shows it (CORE-3137 review: F9).
+    (header,) = {line for line in text.splitlines() if line.startswith("| Key |")}
+    column = header.strip("|").split("|")[2].strip()
+    assert column.startswith(REGISTRY[code]["name"] + " · v")
     assert (
-        f"Leave the `Key`, `English`, `{name}` and `Applies to` columns as they are. They "
-        "show which version of the language pack you are comparing against." in intro
+        f"Leave the `Key`, `English`, `{column}` and `Applies to` columns as they are. "
+        "They show which version of the language pack you are comparing against." in intro
     )
     assert "adds an option and never replaces the current one" in intro
     assert "shortest word" in intro and "`elif`" in intro
