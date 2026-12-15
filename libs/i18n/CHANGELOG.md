@@ -78,23 +78,38 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `make check-generated-reference` keeps current. The template loses About
   you, Before you submit, the GitHub username line and the to-do boxes that
   pointed at them; the email warning stays. `check-review-files` takes
-  `--description-file` and `--description-editor`: it names each Required
-  statement that is missing, unticked or reworded, refuses a description last
-  saved by anyone but the pull request's author, and prints the block to
-  paste when it is missing; a relationship or credit left open is a note.
-  `import-review-file` fetches the description and its last editor with the
-  pull request, applies the same rules, and keeps its own copy in the new
-  `session_declarations` table, which the corpus export never reads (no login
-  is stored: the editor is the salted contributor id; the text can be erased,
-  its digest stays). A second import of the same pull request that would
-  record another session is refused. A format 2 review asks no research
+  `--description-file` and `--description-editor` and reads the description
+  as GitHub renders it: fenced code (CommonMark's fence rules), `<pre>`
+  blocks and HTML comments (`<!-->` included) are not read, and a statement
+  wrapped onto the next line, a backslash escape and a character reference
+  read as they render. It names each Required statement that is missing,
+  unticked, reworded (a change of case included) or moved into a quote, a
+  numbered list or an indented list; refuses a description last saved by
+  anyone but the pull request's author or by an account GitHub no longer
+  names (an empty `--description-editor`), and a pull request whose format 2
+  reviews cover more than one language; and prints the block to paste once
+  per pull request when it is missing. A relationship or credit left open is
+  a note. The reader reads at most the 65,536 characters GitHub keeps of a
+  description. `import-review-file` fetches the description, its last editor
+  and `lastEditedAt` with the pull request and applies the same rules; a
+  description edited after the merge is refused until a maintainer has read
+  it and passes `--accept-description-edited-after-merge`, which the
+  session's report records. It keeps its own copy in the new
+  `session_declarations` table, which the corpus export never reads (no column
+  holds a login: the editor is the salted contributor id). The text can be
+  erased and its digest stays: a withdrawn contributor's description is
+  stored on a replay, and carried forward on a rebuild, without its text, and
+  the withdrawal runbook erases it in the durable database and checks it. A
+  second import of the same pull request that would record another session is
+  refused. A format 2 review asks no research
   question, so a 1.2 bundle carries no `attestations.research_use`. Format 1
   files keep their declarations in the file. [CORE-3167]
 - The format 2 template opens with the four steps every reviewer text uses:
   copy your language's template and save it under the name it gives, answer
   every row, open a pull request for that one language with each commit
   signed off (on github.com in-your-language adds the sign-off), and in the
-  pull request description keep the text and tick the declarations. The
+  pull request description, which opens already filled in from the pull
+  request template, keep the text and tick the declarations. The
   second-review rule, the links to the reviewing guide and the email warning
   follow. The footer "How to submit this review" is gone; its rule on leaving
   the first line and the fixed columns sits beside the tag legend. The

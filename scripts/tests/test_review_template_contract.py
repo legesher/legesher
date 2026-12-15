@@ -594,8 +594,9 @@ STEPS = (
     "Open a pull request for that one language, with each commit signed off "
     "(`git commit -s`; on github.com, the in-your-language repository adds the "
     "sign-off for you).",
-    "In the pull request description, keep the text and tick the declarations. If "
-    "the description opens empty, the review check prints the text to paste.",
+    "In the pull request description, keep the text and tick the declarations. It "
+    "opens already filled in from the pull request template. If the description "
+    "opens empty, the review check prints the text to paste.",
 )
 
 
@@ -945,6 +946,7 @@ HOOK_PATHS = [
     "libs/i18n/legesher_i18n/languages.json",
     "libs/i18n/legesher_i18n/intake/review_template.py",
     "libs/i18n/legesher_i18n/intake/review_parser.py",
+    "libs/i18n/legesher_i18n/intake/review_declarations.py",
     "libs/i18n/legesher_i18n/term_definitions.py",
     "scripts/generate_reference_docs.py",
 ]

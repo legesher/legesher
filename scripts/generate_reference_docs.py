@@ -1699,7 +1699,8 @@ def _checklist(view: PackView, folder: str, first_file: str) -> str:
             "(`git commit -s`; on github.com, the in-your-language repository adds the "
             "sign-off for you).",
             "- [ ] In the pull request description, keep the text and tick the declarations. "
-            "If the description opens empty, the review check prints the text to paste.",
+            "It opens already filled in from the pull request template. If the description "
+            "opens empty, the review check prints the text to paste.",
         ]
     )
 
