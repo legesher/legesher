@@ -282,7 +282,7 @@ def test_a_name_without_its_sign_is_refused_with_the_sign_to_write(name: str) ->
         found = problems(answer(ML, {"keywords.if": (cell, suggested, comments)}))
         assert "`keywords.if` (line" in found
         assert (
-            f"write the sign, not the name. Use {RESPONSES[name]} for {name}" in found
+            f"write the emoji, not the name. Use {RESPONSES[name]} for {name}" in found
         )
 
 
@@ -311,13 +311,13 @@ def test_a_sign_that_contradicts_its_word_is_refused_as_ambiguous(
         return
     found = problems(text)
     assert "`keywords.if` (line" in found
-    assert f"the sign {RESPONSES[sign]} means {sign} but the words say {word}" in found
+    assert f"the emoji {RESPONSES[sign]} means {sign} but the words say {word}" in found
 
 
 def test_the_unanswered_sign_with_a_word_is_refused_as_ambiguous() -> None:
     text = answer(ML, {"keywords.if": (f"{UNANSWERED} endorse", "", "")})
     found = problems(text)
-    assert f"the sign {UNANSWERED} means not answered yet" in found
+    assert f"the emoji {UNANSWERED} means not answered yet" in found
     assert "`keywords.if` (line" in found
 
 
@@ -848,7 +848,7 @@ def test_a_sign_with_words_before_it_says_type_the_sign_only() -> None:
         "\U0001f7e2\U0001f7e2",
     ):
         found = problems(answer(ML, {"keywords.if": (cell, "", "a reason")}))
-        assert "type the sign only, first in the cell" in found, cell
+        assert "type the emoji only, first in the cell" in found, cell
 
 
 @pytest.mark.parametrize("code", ["si", "ml"])

@@ -1678,21 +1678,30 @@ def heading_anchor(title: str) -> str:
 
 
 def _checklist(view: PackView, folder: str, first_file: str) -> str:
-    """The reviewer's to-do list at the top: every step, each linked to its section."""
-    items = [
-        f"Copy this file to `reviews/{folder}/{first_file}` in the "
-        f"[in-your-language repository]({IN_YOUR_LANGUAGE_URL}).",
-        *(
-            f"Answer every row of [{SECTION_TITLES[section]}]"
-            f"(#{heading_anchor(SECTION_TITLES[section])}) "
-            f"({len(view.section_rows(section))} rows)."
-            for section in SECTIONS
-        ),
-        "Open a pull request for this one language, with signed-off commits "
-        "(`git commit -s`). Its description opens already filled in: keep that text "
-        "and tick its boxes.",
-    ]
-    return "\n".join(f"- [ ] {item}" for item in items)
+    """The reviewer's to-do list at the top: the four steps every reviewer text uses.
+
+    Step 2 carries one box per term section, linked, with its row count.
+    """
+    sections = "\n".join(
+        f"  - [ ] [{SECTION_TITLES[section]}](#{heading_anchor(SECTION_TITLES[section])}) "
+        f"({len(view.section_rows(section))} rows)"
+        for section in SECTIONS
+    )
+    return "\n".join(
+        [
+            f"- [ ] Copy your language's template and save it under the name "
+            f"`reviews/{folder}/{first_file}` in the "
+            f"[in-your-language repository]({IN_YOUR_LANGUAGE_URL}), where `<username>` is "
+            "the account that opens the pull request.",
+            "- [ ] Answer every row.",
+            sections,
+            "- [ ] Open a pull request for that one language, with each commit signed off "
+            "(`git commit -s`; on github.com, the in-your-language repository adds the "
+            "sign-off for you).",
+            "- [ ] In the pull request description, keep the text and tick the declarations. "
+            "If the description opens empty, the review check prints the text to paste.",
+        ]
+    )
 
 
 def shield_part(text: str) -> str:
@@ -1777,7 +1786,7 @@ def render_template(view: PackView, english_view: PackView) -> str:
     name, native, code = view.name, view.native, view.code
     folder = review_folder(code, view.bcp47)
     first_file = review_file_name(
-        folder, "<your-github-username>", view.pack_version, format=FORMAT_VERSION
+        folder, "<username>", view.pack_version, format=FORMAT_VERSION
     )
 
     words = {
@@ -1845,18 +1854,24 @@ terminology shipped in the latest release `{view.pack_name} v{view.pack_version}
 
 {_checklist(view, folder, first_file)}
 
-To answer a row, replace the {UNANSWERED} in its `Response` column with the sign of one tag below,
-about the word already in the pack. Type the sign only. Every row needs one, and the review check
-fails while any row still shows {UNANSWERED}.
+A second review of the same pack version updates your existing file. After a pack version bump,
+start a new file from the regenerated template, whose name carries the new version. The
+[reviewing guide]({IN_YOUR_LANGUAGE_URL}/blob/main/REVIEWING.md) has the full rules, and
+[`reviews/README.md`]({IN_YOUR_LANGUAGE_URL}/blob/main/reviews/README.md) the rules for the file name.
+
+Do not put an email address in this file. It is public. To reach us privately, write to
+<contribute@legesher.com>.
+
+To answer a row, replace the {UNANSWERED} in its `Response` column with the emoji of one tag below,
+about the word already in the pack. Type the emoji only. Every row needs one. The review check
+fails while any row still shows {UNANSWERED}, and while a row lacks what its tag's `Also fill in`
+column asks for.
 
 {_tag_legend()}
 
 {_guidance(view)}
 
 {coverage}{rtl_note}{base_note}{lacking_note}
-
-Do not put an email address in this file. It is public. To reach us privately, write to
-<contribute@legesher.com>.
 
 ## Language Details
 
@@ -1897,25 +1912,8 @@ english_code = translate(your_{code.replace("-", "_")}_code, from_lang="{code}",
 ## Notes for Future Updates
 
 Language-wide observations: word order, register, how compounds join. Write them here when you
-review; they often matter more than any single word.
-
-## How to submit this review
-
-1. Copy this file to `reviews/{folder}/{first_file}` in the
-   [in-your-language repository]({IN_YOUR_LANGUAGE_URL}). The username in the name must be the
-   account that opens the pull request.
-2. Give every row one sign in its `Response` column (the tags are listed at the top of this
-   file), fill in `Suggested` and `Comments` where the tag asks for them, and
-   leave the first line of the file and the `Key`, `English`, `{name}` and `Applies to` columns
-   as they are: the importer reads them.
-3. Open a pull request with one language per pull request, and sign your commits off
-   (`git commit -s`). Its description opens already filled in with the pull request template:
-   keep that text and tick its boxes.
-4. A second review of the same pack version updates your existing file. After a pack version bump,
-   start a new file from the regenerated template, whose name carries the new version.
-
-The guide is [`REVIEWING.md`]({IN_YOUR_LANGUAGE_URL}/blob/main/REVIEWING.md); the folder rules are
-in [`reviews/README.md`]({IN_YOUR_LANGUAGE_URL}/blob/main/reviews/README.md).
+review; they often matter more than any single word. They stay with your review and are not
+published in the language corpus.
 """
 
 
@@ -1988,16 +1986,17 @@ def _guidance(view: PackView) -> str:
             "hashtags always describe the word already in the pack, even when "
             "`Suggested` has a word. They also give the flag its reason: `#formal` or "
             "`#informal` for the wrong register, `#transliteration` for a "
-            "transliteration, `#harmful` for a harmful word."
+            "transliteration, `#harmful` for a harmful word. A "
+            f"{RESPONSES['flag']} row with none of these is recorded as a wrong meaning."
         )
     )
     columns = _wrap(
-        f"Leave the `Key`, `English`, `{_word_column(view)}` and `Applies to` columns as "
-        "they are. "
-        "They show which version of the language pack you are comparing against. The full "
-        f"guide is [`REVIEWING.md`]({IN_YOUR_LANGUAGE_URL}/blob/main/REVIEWING.md)."
+        f"Leave the first line of this file and the `Key`, `English`, "
+        f"`{_word_column(view)}` and `Applies to` columns as they are: the review check "
+        "reads them. They show which version of the language pack you are comparing "
+        "against."
     )
-    return f"{words}\n\n{tags}\n\n{columns}"
+    return f"{columns}\n\n{words}\n\n{tags}"
 
 
 def _section_intro(section: str, name: str, view: PackView) -> str:

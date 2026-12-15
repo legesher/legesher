@@ -90,6 +90,21 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   record another session is refused. A format 2 review asks no research
   question, so a 1.2 bundle carries no `attestations.research_use`. Format 1
   files keep their declarations in the file. [CORE-3167]
+- The format 2 template opens with the four steps every reviewer text uses:
+  copy your language's template and save it under the name it gives, answer
+  every row, open a pull request for that one language with each commit
+  signed off (on github.com in-your-language adds the sign-off), and in the
+  pull request description keep the text and tick the declarations. The
+  second-review rule, the links to the reviewing guide and the email warning
+  follow. The footer "How to submit this review" is gone; its rule on leaving
+  the first line and the fixed columns sits beside the tag legend. The
+  template and the check's messages say "emoji", not "sign", and the file name
+  placeholder is `<username>`. The template says that the check fails while a
+  row lacks what its tag's `Also fill in` column asks for, that a 🔴 row with
+  no reason hashtag is recorded as a wrong meaning, and that Notes for Future
+  Updates are not published. Pack READMEs point to the template and the
+  reviewing guide instead of listing how to choose a word, and
+  `libs/i18n/REVIEWING.md` is two links. [CORE-3167]
 - An endorsement given with a limit (🟡 endorse + note) is stored apart from a
   plain one: format 2 bundles are bundle 1.2, whose endorsements carry
   `limited` (with the limit required in `comment`), and the importer records

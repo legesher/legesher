@@ -10,16 +10,27 @@ Write Python code in Hebrew. This file lists the Hebrew words Legesher understan
 programming language (keywords, built-in functions, exceptions and reserved words). To review the
 terminology shipped in the latest release `legesher-i18n-python-he v0.0.6`, please continue.
 
-- [ ] Copy this file to `reviews/he/he-v0.0.6-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
-- [ ] Answer every row of [Keywords](#keywords) (40 rows).
-- [ ] Answer every row of [Built-in Functions](#built-in-functions) (76 rows).
-- [ ] Answer every row of [Exceptions](#exceptions) (71 rows).
-- [ ] Answer every row of [Reserved Words](#reserved-words) (2 rows).
-- [ ] Open a pull request for this one language, with signed-off commits (`git commit -s`). Its description opens already filled in: keep that text and tick its boxes.
+- [ ] Copy your language's template and save it under the name `reviews/he/he-v0.0.6-<username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language), where `<username>` is the account that opens the pull request.
+- [ ] Answer every row.
+  - [ ] [Keywords](#keywords) (40 rows)
+  - [ ] [Built-in Functions](#built-in-functions) (76 rows)
+  - [ ] [Exceptions](#exceptions) (71 rows)
+  - [ ] [Reserved Words](#reserved-words) (2 rows)
+- [ ] Open a pull request for that one language, with each commit signed off (`git commit -s`; on github.com, the in-your-language repository adds the sign-off for you).
+- [ ] In the pull request description, keep the text and tick the declarations. If the description opens empty, the review check prints the text to paste.
 
-To answer a row, replace the ⬜ in its `Response` column with the sign of one tag below,
-about the word already in the pack. Type the sign only. Every row needs one, and the review check
-fails while any row still shows ⬜.
+A second review of the same pack version updates your existing file. After a pack version bump,
+start a new file from the regenerated template, whose name carries the new version. The
+[reviewing guide](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md) has the full rules, and
+[`reviews/README.md`](https://github.com/legesher/in-your-language/blob/main/reviews/README.md) the rules for the file name.
+
+Do not put an email address in this file. It is public. To reach us privately, write to
+<contribute@legesher.com>.
+
+To answer a row, replace the ⬜ in its `Response` column with the emoji of one tag below,
+about the word already in the pack. Type the emoji only. Every row needs one. The review check
+fails while any row still shows ⬜, and while a row lacks what its tag's `Also fill in`
+column asks for.
 
 | Tag | Name | It means | Also fill in |
 | --- | ---- | -------- | ------------ |
@@ -29,6 +40,10 @@ fails while any row still shows ⬜.
 | 🔴 | flag | Wrong meaning, harmful or wrong register. | `Comments`: why |
 | 🟣 | unsure | I don't know this one well enough. | `Comments`: why |
 | ⬜ | not answered | Not answered yet. Every row starts this way. | Replace it with one sign |
+
+Leave the first line of this file and the `Key`, `English`, `Hebrew · v0.0.6 · Python 3.15` and
+`Applies to` columns as they are: the review check reads them. They show which version of the
+language pack you are comparing against.
 
 `Suggested` is open on every row, so you can endorse the current word and still offer another one
 there. A word in `Suggested` adds an option and never replaces the current one. Comments and
@@ -53,11 +68,8 @@ Describe a word with hashtags in `Comments`:
 A hashtag describes the word in `Suggested` when the row has one, and otherwise the word already in
 the pack. On a 🔴 row, hashtags always describe the word already in the pack, even when `Suggested`
 has a word. They also give the flag its reason: `#formal` or `#informal` for the wrong register,
-`#transliteration` for a transliteration, `#harmful` for a harmful word.
-
-Leave the `Key`, `English`, `Hebrew · v0.0.6 · Python 3.15` and `Applies to` columns as they are.
-They show which version of the language pack you are comparing against. The full guide is
-[`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
+`#transliteration` for a transliteration, `#harmful` for a harmful word. A 🔴 row with none of these
+is recorded as a wrong meaning.
 
 The words shown are this pack's words for Python 3.15, from its 3.15 version file. It also covers
 Python 3.10 to 3.14. Where an earlier Python version uses a different word, the `Applies to` column
@@ -66,9 +78,6 @@ shows that word and its versions.
 **Note:** This is a right-to-left (RTL) language. RTL support is a work in
 progress; the words below render in the same order a Python source line shows
 them.
-
-Do not put an email address in this file. It is public. To reach us privately, write to
-<contribute@legesher.com>.
 
 ## Language Details
 
@@ -363,22 +372,5 @@ english_code = translate(your_he_code, from_lang="he", to_lang="en")
 ## Notes for Future Updates
 
 Language-wide observations: word order, register, how compounds join. Write them here when you
-review; they often matter more than any single word.
-
-## How to submit this review
-
-1. Copy this file to `reviews/he/he-v0.0.6-<your-github-username>.md` in the
-   [in-your-language repository](https://github.com/legesher/in-your-language). The username in the name must be the
-   account that opens the pull request.
-2. Give every row one sign in its `Response` column (the tags are listed at the top of this
-   file), fill in `Suggested` and `Comments` where the tag asks for them, and
-   leave the first line of the file and the `Key`, `English`, `Hebrew` and `Applies to` columns
-   as they are: the importer reads them.
-3. Open a pull request with one language per pull request, and sign your commits off
-   (`git commit -s`). Its description opens already filled in with the pull request template:
-   keep that text and tick its boxes.
-4. A second review of the same pack version updates your existing file. After a pack version bump,
-   start a new file from the regenerated template, whose name carries the new version.
-
-The guide is [`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md); the folder rules are
-in [`reviews/README.md`](https://github.com/legesher/in-your-language/blob/main/reviews/README.md).
+review; they often matter more than any single word. They stay with your review and are not
+published in the language corpus.

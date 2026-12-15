@@ -129,8 +129,8 @@ def test_no_template_carries_the_declarations(code: str) -> None:
     flat = " ".join(text.split())
     assert "Do not put an email address in this file. It is public." in flat
     assert (
-        "Its description opens already filled in with the pull request template: keep "
-        "that text and tick its boxes." in flat
+        "In the pull request description, keep the text and tick the declarations."
+        in flat
     )
 
 
