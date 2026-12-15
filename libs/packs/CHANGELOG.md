@@ -23,10 +23,11 @@ number is in its pack's `__init__.py`.
 - A `3.15.yml` for every language, with words for the five terms Python 3.15 added (`lazy`, `frozendict`, `sentinel`,
   `__lazy_import__`, `ImportCycleError`). Each language's own release number moved with it. No existing word changed.
   [CORE-2833]
-- The first release's word history starts from the packs inside every `legesher-i18n` release since 0.30.0, the first
-  to record a pack's release in a project's `pack_versions`. A project set up under one of them names a release the
-  history holds, so `legesher run` reports the difference and `legesher migrate` moves the project. A later release
-  carries those entries on. [CORE-3152]
+- The first release's word history starts from the packs inside every `legesher-i18n` from 0.30.0 on that pip installs
+  by default. Since 0.30.0 the `legesher` CLI records each pack's release in a project's `pack_versions`, so a project
+  set up under one of them names a release the history holds: `legesher run` stops and names the difference, and
+  `legesher migrate` moves the project. Later releases keep those entries; a `legesher-i18n` published after the first
+  release is not added (CORE-3201). [CORE-3152]
 
 ### Changed
 

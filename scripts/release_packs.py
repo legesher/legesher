@@ -46,6 +46,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess  # nosec B404 - git and the history writer, fixed arguments
 import sys
 import tarfile
@@ -90,16 +91,20 @@ I18N_BUNDLED = "legesher_i18n/bundled_packs/"
 #: (CORE-1893). Without ``legesher-packs`` installed, the release recorded is
 #: the one ``legesher-i18n`` bundles. So the first release of
 #: ``legesher-packs`` starts its word history from the packs inside every
-#: ``legesher-i18n`` release from this one on: a project set up under any of
-#: them names a release the history holds, and ``legesher migrate`` can move
-#: it (CORE-3152). A release after the first starts from the history of the
-#: release before, which carries these on.
+#: ``legesher-i18n`` release from this one on that pip installs by default:
+#: final releases and post-releases, yanked ones included, since they may
+#: have been installed before the yank. Pre-releases and development releases
+#: are left out. A project set up under any of them names a release the
+#: history holds, and ``legesher migrate`` can move it (CORE-3152). A release
+#: after the first starts from the history of the release before and adds no
+#: ``legesher-i18n`` published since (CORE-3201).
 PACK_VERSIONS_SINCE = "0.30.0"
 
 #: The wheels of those releases that were on PyPI when this was written, each
 #: by its own SHA-256. A release named here is checked against this line and
-#: not against the checksum the index states. A release published later is
-#: taken by the index's checksum, as the baseline always was.
+#: not against the checksum the index states, and PyPI must still list it. A
+#: release published later is taken by the index's checksum, as the baseline
+#: always was.
 I18N_WHEELS = {
     "0.30.0": "0381d87492a4b718f2ae557369e70657b6bd79a207ccb0e50ff99f0c193332f3",
     "0.30.1": "ae4eac0979afe2544a4228ff1d909c3106a4b42b0df73dae067e096dc8b0614b",
@@ -134,6 +139,8 @@ RELEASE = re.compile(rf"(?P<x>{_NUMBER})\.(?P<y>{_NUMBER})\.(?P<z>{_NUMBER})")
 #: A rehearsal on TestPyPI may use a development release, so that the real
 #: version stays unused there until the release itself.
 REHEARSAL = re.compile(rf"{RELEASE.pattern}(?:\.dev(?P<dev>{_NUMBER}))?")
+#: What pip installs by default: a final release, or a post-release of one.
+INSTALLABLE = re.compile(rf"{RELEASE.pattern}(?:\.post(?P<post>{_NUMBER}))?")
 
 
 class ReleaseRefused(SystemExit):
@@ -171,6 +178,24 @@ class Version:
 
     def same_minor(self, other: Version) -> bool:
         return (self.x, self.y) == (other.x, other.y)
+
+
+def release_order(version: str) -> tuple[int, int, int, int]:
+    """Sort key for the ``legesher-i18n`` releases a word history starts from.
+
+    Final releases and post-releases in the order PEP 440 gives them; any
+    other version after them all, so nothing is lost by sorting.
+    """
+    match = INSTALLABLE.fullmatch(version)
+    if not match:
+        return (sys.maxsize,) * 4
+    post = match["post"]
+    return (
+        int(match["x"]),
+        int(match["y"]),
+        int(match["z"]),
+        -1 if post is None else int(post),
+    )
 
 
 def package_version(pyproject: Path = PACKS_PYPROJECT) -> str:
@@ -629,20 +654,36 @@ def bundled_packs(version: str, release: dict, root: Path, net: Net) -> None:
 def fetch_history_seeds(baseline: str, work: Path, net: Net) -> list[dict[str, str]]:
     """Download the packs of every ``legesher-i18n`` release a project may name.
 
-    For the first release only. Every final release on PyPI from
-    ``PACK_VERSIONS_SINCE`` on, oldest first, but for ``baseline``, the latest
-    one, which ``fetch_baseline`` has downloaded and ``words`` adds last.
+    For the first release only. Every release on PyPI from
+    ``PACK_VERSIONS_SINCE`` on that pip installs by default, oldest first, but
+    for ``baseline``, PyPI's latest, which ``fetch_baseline`` has downloaded.
+
+    The releases come from PyPI's listing, and the ones ``I18N_WHEELS`` names
+    must be in it (or be the baseline): a listing that lacks them, or a
+    project page without one, would otherwise start the history from nothing
+    and ship the gap this closes.
     """
     pypi = INDEXES["pypi"]
     project = net.release(pypi, I18N_PACKAGE) or {}
-    since = Version.parse(PACK_VERSIONS_SINCE)
+    listed = list(project.get("releases") or {})
+    unlisted = sorted(
+        (v for v in I18N_WHEELS if v not in listed and v != baseline),
+        key=release_order,
+    )
+    if unlisted:
+        raise ReleaseRefused(
+            f"PyPI does not list {I18N_PACKAGE} {', '.join(unlisted)}, which "
+            f"{Path(__file__).name} names as releases a project may have recorded. "
+            "Without them the word history would miss their packs."
+        )
+    since = release_order(PACK_VERSIONS_SINCE)
     versions = sorted(
         (
             v
-            for v in (project.get("releases") or {})
-            if RELEASE.fullmatch(v) and v != baseline and Version.parse(v) >= since
+            for v in listed
+            if INSTALLABLE.fullmatch(v) and v != baseline and release_order(v) >= since
         ),
-        key=Version.parse,
+        key=release_order,
     )
     seeds: list[dict[str, str]] = []
     for version in versions:
@@ -657,10 +698,42 @@ def fetch_history_seeds(baseline: str, work: Path, net: Net) -> list[dict[str, s
     return seeds
 
 
+def history_sources(seeds: list[dict[str, str]], baseline: str) -> list[str]:
+    """The ``legesher-i18n`` releases a first history starts from, oldest first.
+
+    The baseline is PyPI's latest, which is not the newest when the newest
+    was yanked, so it takes its place among the others.
+    """
+    return sorted([seed["version"] for seed in seeds] + [baseline], key=release_order)
+
+
 # -- words -------------------------------------------------------------------
 
 
-def write_history(packs_root: Path, history_dir: Path, previous: Path | None) -> None:
+#: The history writer's refusal of a release number that comes again with
+#: other words (``legesher_i18n.word_history.add_release``).
+OTHER_WORDS = re.compile(
+    r"(?P<language>\S+) (?P<release>\S+) is already in the history with other words"
+)
+
+
+def write_history(
+    packs_root: Path,
+    history_dir: Path,
+    previous: Path | None,
+    *,
+    release: str | None = None,
+    earlier: list[tuple[str, Path]] | None = None,
+) -> None:
+    """Add the packs under ``packs_root`` to the history ``previous`` holds.
+
+    The packs are the tree's, or with ``release`` the packs inside that
+    published release, which a refusal names. When the tree's packs reuse a
+    release number with other words, the refusal says to raise it. When a
+    published release does, it also names the ``earlier`` ones, each
+    ``(release, packs root)``, that carry the same number: none of them can
+    change now, and the run cannot tell which one a project recorded.
+    """
     if not HISTORY_WRITER.is_file():
         raise ReleaseRefused(
             f"{HISTORY_WRITER.relative_to(REPO).as_posix()} is not on this commit, and a "
@@ -680,10 +753,49 @@ def write_history(packs_root: Path, history_dir: Path, previous: Path | None) ->
     result = subprocess.run(
         command, cwd=REPO, capture_output=True, text=True, check=False
     )  # nosec B603
-    if result.returncode != 0:
-        raise ReleaseRefused(
-            f"the word history writer stopped (exit {result.returncode}): {result.stderr.strip()}"
+    if result.returncode == 0:
+        return
+    detail = result.stderr.strip()
+    adding = "the tree's packs" if release is None else f"the packs inside {release}"
+    message = (
+        f"the word history writer stopped (exit {result.returncode}) while adding "
+        f"{adding}: {detail}"
+    )
+    clash = OTHER_WORDS.search(detail)
+    if clash and release is None:
+        message += (
+            f". Raise the {clash['language']} pack's release number in the tree: "
+            f"{clash['release']} already stands for other words in a published release."
         )
+    elif clash:
+        named = [
+            name
+            for name, root in earlier or []
+            if release_numbers(root).get(clash["language"]) == clash["release"]
+        ] or ["an earlier release"]
+        message += (
+            f". {', '.join(named)} and {release} carry {clash['language']} "
+            f"{clash['release']} with different words, so the run cannot tell which "
+            "one a project recorded. None of them can change now; deciding what the "
+            "history holds is the maintainers' call."
+        )
+    raise ReleaseRefused(message)
+
+
+def carry_forward(previous: Path | None, written: Path) -> None:
+    """Copy each history file of ``previous`` that ``written`` lacks.
+
+    The writer writes a file only for a pack the tree it reads holds, so a
+    language that one ``legesher-i18n`` lacked would lose what the releases
+    before it carried.
+    """
+    if previous is None:
+        return
+    for source in sorted(previous.rglob("*.json")):
+        destination = written / source.relative_to(previous)
+        if not destination.exists():
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, destination)
 
 
 def history_digest(
@@ -791,18 +903,30 @@ def words(work: Path) -> dict[str, Any]:
         }
         format_changed = manifest.get("format") != build_hook().MANIFEST_FORMAT
     else:
-        # The first release. Its history starts from the packs legesher-i18n
-        # bundled, oldest first and the baseline last, each written on top of
-        # the one before; the tree's releases go on top of them all. The
-        # writer refuses a release number that comes again with other words.
-        bundled = [
-            (Path(seed["dir"]), work / "seed-history" / seed["version"])
-            for seed in the_plan.history_seeds
-        ]
-        bundled.append((base_dir, work / "baseline-history"))
+        # The first release. Its history starts from the packs each
+        # legesher-i18n bundled, oldest first, the baseline among them: each
+        # is written on top of the ones before and keeps the languages it
+        # lacked. The tree's releases go on top of them all. The writer
+        # refuses a release number that comes again with other words.
+        bundled = sorted(
+            [
+                (
+                    seed["version"],
+                    Path(seed["dir"]),
+                    work / "seed-history" / seed["version"],
+                )
+                for seed in the_plan.history_seeds
+            ]
+            + [(baseline["version"], base_dir, work / "baseline-history")],
+            key=lambda stage: release_order(stage[0]),
+        )
         carried: Path | None = None
-        for packs, written in bundled:
-            write_history(packs, written, carried)
+        added: list[tuple[str, Path]] = []
+        for version, packs, written in bundled:
+            name = f"{I18N_PACKAGE} {version}"
+            write_history(packs, written, carried, release=name, earlier=added)
+            carry_forward(carried, written)
+            added.append((name, packs))
             carried = written
         write_history(PACK_TREE, history, carried)
         base_history = work / "baseline-history"
@@ -814,7 +938,7 @@ def words(work: Path) -> dict[str, Any]:
         # What a project may have recorded is in the history this release
         # ships, whatever the writer did. A language no longer in the tree
         # has no history file to be in.
-        for packs, _ in bundled:
+        for _, packs, _ in bundled:
             for code, number in release_numbers(packs).items():
                 if code in numbers:
                     history_digest(history, code, number)
@@ -1117,8 +1241,7 @@ def notes(work: Path, hub_commit: str | None) -> str:
             f"The first release of {PACKAGE}. Its words are compared with the packs "
             f"inside {report['baseline']}."
         )
-        versions = [seed["version"] for seed in the_plan.history_seeds]
-        versions.append(the_plan.baseline["version"])
+        versions = history_sources(the_plan.history_seeds, the_plan.baseline["version"])
         listed = (
             f"{', '.join(versions[:-1])} and {versions[-1]}"
             if len(versions) > 1
@@ -1345,8 +1468,7 @@ def main(argv: list[str] | None = None, net: Net | None = None) -> int:
             + (
                 f"- Word history: starts from the packs inside {I18N_PACKAGE} "
                 + ", ".join(
-                    [s["version"] for s in result.history_seeds]
-                    + [result.baseline["version"]]
+                    history_sources(result.history_seeds, result.baseline["version"])
                 )
                 + "\n"
                 if result.baseline["kind"] == I18N_PACKAGE
