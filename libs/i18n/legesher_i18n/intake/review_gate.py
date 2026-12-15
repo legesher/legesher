@@ -265,7 +265,8 @@ def gate_review_file(
             declarations are (CORE-3167); ``None`` when it was not given, which
             fails a format 2 file.
         description_editor: the login that saved the description last (the
-            author when it was never edited).
+            author when it was never edited); ``None`` or empty when GitHub
+            names no account for the last edit, which fails a format 2 file.
     """
     review, problems = read_review(text, template_text)
     report = GateReport(

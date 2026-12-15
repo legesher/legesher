@@ -18,9 +18,13 @@ home has never held one — so this script carries the layer itself, wholesale.
 **Carried wholesale** — tables the migration never writes, so every row in
 them is intake-layer and a fresh build holds none (verified against the
 migration's insert sites): ``review_sessions``, ``session_options``,
-``session_endorsements``, ``endorsement_limits``, ``session_rankings``,
-``option_annotations``, ``option_expansions``, ``option_flags``,
-``concept_commentary``, ``commentary_moderation``, ``style_ratifications``.
+``session_endorsements``, ``endorsement_limits``, ``session_declarations``,
+``session_rankings``, ``option_annotations``, ``option_expansions``,
+``option_flags``, ``concept_commentary``, ``commentary_moderation``,
+``style_ratifications``. One change on the way: a stored pull request
+description of a withdrawn contributor (``withdrawn_at`` set on either side)
+travels without its text, digest kept, because the text can hold a typed
+credit name and a rebuild must not bring back what a withdrawal erased.
 
 **Carried by difference** — tables both the migration and the intake path
 write; only rows the rebuild did not reproduce travel:
@@ -552,6 +556,21 @@ def carry_forward(
     for table in CARRY_ORDER:  # an older source without a table has no rows
         src.setdefault(table, [])
         tgt.setdefault(table, [])
+
+    # -- a withdrawn contributor's description travels without its text ------
+    # The text can hold a typed credit name (CORE-3167); the digest keeps what
+    # was declared provable. Either side's tombstone counts: the rebuild
+    # re-derives withdrawals from the identity map, the durable copy records
+    # them too.
+    withdrawn = {
+        row["contributor_id"]
+        for side in (src, tgt)
+        for row in side["contributor_identities"]
+        if row.get("withdrawn_at")
+    }
+    for row in src["session_declarations"]:
+        if row.get("edited_by") in withdrawn:
+            row["pr_description"] = None
     source_screenings = _screening_rows(source)
     before_screenings = _screening_rows(target)
 

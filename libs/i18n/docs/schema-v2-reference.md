@@ -3101,8 +3101,10 @@ from (CORE-3167): the importer's own copy, because a description can be
 edited after the merge. One row per accepted session. PRIVATE: the text
 can hold a typed credit name and anything else the reviewer wrote, so the
 table is in the export's NEVER_EXPORT set and its text and URL columns
-are forbidden in every published file. No GitHub login is stored: the
-author is the salted contributor id.
+are forbidden in every published file. No column holds a GitHub login
+(the editor is the salted contributor id), but the text can name one and
+the pull request URL leads to the author's account, which is why both
+are private.
 
 **Columns**
 
@@ -3120,8 +3122,10 @@ author is the salted contributor id.
 
 - **`pr_description`** · `TEXT`
 
-  The description, exactly as GitHub returned it. NULL only after an
-  erasure (a contributor's withdrawal); the digest stays.
+  The description, exactly as GitHub returned it. NULL once a withdrawal
+  erased it, for a replay of a withdrawn contributor's history, and when
+  a rebuild carries a withdrawn contributor's row forward; the digest
+  stays.
 
 - **`pr_description_sha256`** · `TEXT` · not null
 
