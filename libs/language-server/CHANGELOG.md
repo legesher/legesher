@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-15
+
 ### Fixed
 
 - The enhanced-intelligence proxy reads a lazy import whose `lazy` is typed
