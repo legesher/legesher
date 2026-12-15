@@ -424,6 +424,14 @@ def test_the_stored_text_can_be_erased_and_nothing_else_changes(
     assert text is None and sha == hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
+def test_the_stored_copy_is_never_exported() -> None:
+    """The table is never read by the export, and its text and URL may never be written."""
+    from scripts.export_corpus import FORBIDDEN_COLUMNS, NEVER_EXPORT
+
+    assert "session_declarations" in NEVER_EXPORT
+    assert {"pr_description", "pull_request_url"} <= FORBIDDEN_COLUMNS
+
+
 def test_a_format_1_import_stores_no_description(
     db: Path, conn: sqlite3.Connection
 ) -> None:

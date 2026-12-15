@@ -145,8 +145,11 @@ def test_a_ticked_block_reads_every_answer() -> None:
 
 
 @pytest.mark.parametrize("mark", ["x", "X"])
-def test_crlf_line_endings_and_either_tick_read_the_same(mark: str) -> None:
-    text = description().replace("- [x]", f"- [{mark}]").replace("\n", "\r\n")
+@pytest.mark.parametrize("ending", ["\r\n", "\r"], ids=["crlf", "cr"])
+def test_crlf_line_endings_and_either_tick_read_the_same(
+    mark: str, ending: str
+) -> None:
+    text = description().replace("- [x]", f"- [{mark}]").replace("\n", ending)
     read = read_declarations(text)
     assert read.problems == () and all(read.ticked.values())
 
@@ -169,8 +172,13 @@ def test_a_box_inside_a_code_fence_is_not_read() -> None:
     text = (
         description(required=())
         + "\n\n```markdown\n- [x] I agree to the Code of Conduct.\n```\n"
+        + "\n~~~\n- [x] I sign off under the Developer Certificate of Origin.\n~~~\n"
     )
-    assert read_declarations(text).ticked["coc_agreed"] is False
+    read = read_declarations(text)
+    assert read.ticked["coc_agreed"] is False and read.ticked["dco"] is False
+    # Each statement is read once, from the block: unticked, never "listed twice".
+    assert len(read.problems) == len(REQUIRED)
+    assert all("is not ticked" in problem for problem in read.problems)
 
 
 def test_an_unterminated_html_comment_hides_the_rest() -> None:
