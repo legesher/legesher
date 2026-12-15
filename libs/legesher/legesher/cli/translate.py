@@ -337,33 +337,46 @@ class _NothingTranslated(TranslationError):
     """``--full`` sent names and texts to the model and got none of them back."""
 
 
-def _model_coverage(translator, label: str) -> str:
+@dataclass(frozen=True)
+class _ModelOutcome:
+    """What the model did in one ``--full`` translation, for the summary line."""
+
+    #: Appended to the summary line when some items were kept as written.
+    note: str = ""
+    #: Why they were kept, as the backend reported it.
+    reasons: tuple[str, ...] = ()
+
+    def echo_reasons(self) -> None:
+        for reason in self.reasons:
+            click.echo(f"  Reason: {reason}", err=True)
+
+
+def _model_outcome(translator, label: str) -> _ModelOutcome:
     """Check what the model did in the ``--full`` translation just made.
 
     Raises :class:`_NothingTranslated` when it translated none of the names and
     texts it was sent: the result would be the keyword-only translation, and
     writing it under a success line is the failure this guards against.
-    Returns the note for the summary line when it translated only some of them
-    (empty when it translated all), and prints why the rest were kept.
+    Otherwise returns the note for the summary line (empty when every item was
+    translated) and the reasons to print after it.
     """
     coverage = getattr(translator, "last_coverage", None)
     take_failures = getattr(getattr(translator, "backend", None), "take_failures", None)
-    reasons = take_failures() if callable(take_failures) else []
+    reasons = tuple(take_failures()) if callable(take_failures) else ()
     if coverage is None or not coverage.untranslated:
-        return ""
-    because = "".join(f"\n  Reason: {reason}" for reason in reasons)
+        return _ModelOutcome()
     if coverage.translated_nothing:
+        because = "".join(f"\n  Reason: {reason}" for reason in reasons)
         raise _NothingTranslated(
             f"--full translated none of the {coverage.requested} names and texts "
             f"in {label}, so nothing was written.{because}"
         )
-    if because:
-        click.echo(
-            f"  {label}: some names and texts were not translated.{because}", err=True
-        )
-    return (
-        f" ({coverage.untranslated} of {coverage.requested} names and texts "
-        "were not translated and are kept as written)"
+    return _ModelOutcome(
+        note=(
+            f" ({coverage.untranslated} of {coverage.requested} names and texts "
+            "were not translated and are kept as written)"
+        ),
+        reasons=reasons,
     )
 
 
@@ -744,7 +757,7 @@ def _handle_stdin(
 
     # Translate
     translated_code = translator.translate_code(source_code, source_lang, target_lang)
-    model_note = _model_coverage(translator, "<stdin>") if full_mode else ""
+    outcome = _model_outcome(translator, "<stdin>") if full_mode else _ModelOutcome()
 
     if note_fstrings:
         _note_unread_fstring_words(
@@ -775,12 +788,13 @@ def _handle_stdin(
         output_file.parent.mkdir(parents=True, exist_ok=True)
 
         output_file.write_text(translated_code, encoding="utf-8")
-        click.echo(f"✓ Translated to {output}{model_note}")
+        click.echo(f"✓ Translated to {output}{outcome.note}")
     else:
         # Write to stdout
         sys.stdout.write(translated_code)
-        if model_note:
-            click.echo(f"Translated{model_note}", err=True)
+        if outcome.note:
+            click.echo(f"Translated{outcome.note}", err=True)
+    outcome.echo_reasons()
 
 
 def _handle_file(
@@ -823,7 +837,7 @@ def _handle_file(
 
     # Translate
     translated_code = translator.translate_code(source_code, source_lang, target_lang)
-    model_note = _model_coverage(translator, input_path) if full_mode else ""
+    outcome = _model_outcome(translator, input_path) if full_mode else _ModelOutcome()
 
     if note_fstrings:
         _note_unread_fstring_words(
@@ -849,8 +863,9 @@ def _handle_file(
     if output_path is None:
         # Write to stdout
         sys.stdout.write(translated_code)
-        if model_note:
-            click.echo(f"Translated {input_path}{model_note}", err=True)
+        if outcome.note:
+            click.echo(f"Translated {input_path}{outcome.note}", err=True)
+        outcome.echo_reasons()
     else:
         output_file = Path(output_path)
 
@@ -872,7 +887,8 @@ def _handle_file(
             # (e.g., on Windows or with different filesystems)
             pass
 
-        click.echo(f"✓ Translated {input_path} → {output_path}{model_note}")
+        click.echo(f"✓ Translated {input_path} → {output_path}{outcome.note}")
+        outcome.echo_reasons()
 
 
 def _handle_directory(
@@ -966,7 +982,11 @@ def _handle_directory(
             translated_code = translator.translate_code(
                 source_code, source_lang, target_lang
             )
-            model_note = _model_coverage(translator, str(rel_path)) if full_mode else ""
+            outcome = (
+                _model_outcome(translator, str(rel_path))
+                if full_mode
+                else _ModelOutcome()
+            )
 
             collisions = (
                 collision_check.find(source_code, translated_code)
@@ -996,7 +1016,8 @@ def _handle_directory(
                 # If permission copying fails, continue anyway
                 pass
 
-            click.echo(f" ✓{model_note}")
+            click.echo(f" ✓{outcome.note}")
+            outcome.echo_reasons()
             success_count += 1
             if full_mode:
                 coverage = translator.last_coverage
