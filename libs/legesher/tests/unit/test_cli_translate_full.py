@@ -84,7 +84,8 @@ class _Provider(TranslationProvider):
 
     ``missing-guide`` raises what the installed wheel raised; ``refused`` fails
     every call the way a server answering 500 does; ``texts`` refuses every
-    comment, docstring and string batch and answers the names.
+    comment, docstring and string batch and answers the names; ``total``
+    answers everything except the name ``total``, which comes back empty.
     """
 
     name = "stand_in"
@@ -109,9 +110,10 @@ class _Provider(TranslationProvider):
             raise TranslationError("API error 500: stub failure")
         if self.mode == "texts" and any(i["context"].get("kind") for i in items):
             raise TranslationError("API error 500: stub failure")
+        skip = "total" if self.mode == "total" else None
         return [
             TranslationResult(
-                text=ANSWERS.get(item["text"], ""),
+                text="" if item["text"] == skip else ANSWERS.get(item["text"], ""),
                 source_lang=source_lang,
                 target_lang=target_lang,
                 provider=self.name,
@@ -234,6 +236,18 @@ def test_some_items_kept_are_counted_in_the_summary_line(project: Path) -> None:
         assert arabic in out and english not in _code(out)
     assert f"# {COMMENT}" in out
     assert _stored(project) == NAMES
+
+
+def test_a_name_left_untranslated_is_not_saved_as_itself(project: Path) -> None:
+    """The saved map holds no ``"total" -> "total"`` entry, so a later run asks again."""
+    result = _run("total", "average.py", "--output", "average_ar.py")
+
+    assert result.exit_code == 0, result.output
+    assert "1 of 4 names and texts were not translated" in result.stdout
+    stored = _stored(project)
+    assert "total" not in stored, stored
+    assert stored == {k: v for k, v in NAMES.items() if k != "total"}
+    assert "total" in _code((project / "average_ar.py").read_text(encoding="utf-8"))
 
 
 def test_some_items_kept_are_counted_for_a_directory(project: Path) -> None:
