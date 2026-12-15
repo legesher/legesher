@@ -27,9 +27,9 @@ The [`reference/`](https://github.com/legesher/in-your-language/tree/main/refere
 template per language, and the [`reviews/`](https://github.com/legesher/in-your-language/tree/main/reviews)
 folder holds the reviews people send.
 
-1. **Copy your language's template.** Save the copy as your own review file. `<tag>` names your
-   language, `v<pack-version>` is the pack version in the template's title, and `<username>` is
-   your GitHub username. The template's checklist gives the exact name. A tag can differ from the
+1. **Copy your language's template and save it under the name its checklist gives.** The copy is
+   your review file. `<tag>` is your language tag, `v<pack-version>` is the pack version in the
+   template's title, and `<username>` is your GitHub username. A language tag can differ from the
    pack's code (`fil` for the `tl` pack), so find yours in the table below.
 
    ```text wrap
@@ -42,12 +42,13 @@ folder holds the reviews people send.
    The template opens with a checklist of everything to complete, so you can tick items off as you
    go.
 
-2. **Answer every term.** Every term row has three columns for you:
+2. **Answer every row.** Every term row has three columns for you:
 
    - `Response`: your answer about the word already in the pack, as one emoji. Every row needs one.
-   - `Suggested`: another word you would offer. It works on any row, whatever your response.
+   - `Suggested`: another word you would offer. It works on any row, whatever your answer.
    - `Comments`: why, and anything else that helps: how the word is used, where it comes from, how
-     you would teach it.
+     you would teach it. A note about the whole language goes under `Notes for Future Updates`
+     instead.
 
    Add as many comments and suggestions as you can, whatever tag you choose. They help us bring each
    term into the language pack.
@@ -78,7 +79,8 @@ folder holds the reviews people send.
    </ReviewTable>
 
    Type only the emoji in `Response`, never its name. Every row needs an answer: the review check
-   names each row still marked `⬜`.
+   names each row still marked `⬜`. The review check also fails a row that is missing what its
+   tag asks for under **Also fill in**.
 
    Leave the `Key`, `English`, `<language>` and `Applies to` columns as they are. They show which
    version of the language pack you are comparing against.
@@ -122,7 +124,7 @@ folder holds the reviews people send.
      otherwise the word already in the pack. On a 🔴 row, hashtags always describe the word already
      in the pack, even when `Suggested` has a word. They also give the flag its reason: `#formal` or
      `#informal` for the wrong register, `#transliteration` for a transliteration, `#harmful` for a
-     harmful word.
+     harmful word. A 🔴 row with none of these hashtags is recorded as wrong in meaning.
 
    - **Think about style.** How does it read in a line of code? Is it short enough to type often?
      Does it sit well next to the words around it?
@@ -132,47 +134,63 @@ folder holds the reviews people send.
    - **Celebrate your language.** If your language has a word with its own history or image for
      this idea, tell us. Your comments stay with the word as its background.
 
-3. **Fill in the parts about you.**
+3. **Open a pull request for that one language, with each commit signed off.** Send one language
+   per pull request.
 
-   - `About you`: your GitHub username and your relationship to the language.
-   - Every `Required` box under `Before you submit`. The review check fails without them, and
-     nobody can tick them for you.
-   - One choice on the `Credit me as` line.
-
-4. **Open a pull request.**
-
-   - Sign off each commit:
+   - On github.com, the repository adds the sign-off to each commit you make there.
+   - On your own computer, sign off each commit yourself:
 
      ```sh
      git commit -s
      ```
 
-   - If AI helped you, say so in one line in the pull request. AI help with formatting is welcome;
-     the judgment on each word is yours. The
-     [AI contributions guide](https://github.com/legesher/in-your-language/blob/main/AI_CONTRIBUTIONS.md)
-     explains more.
+4. **In the pull request description, keep the text and tick the declarations.** Use the pull
+   request template provided: the description opens already filled in with it. Keep that text.
+   The declarations are its boxes, and once the pull request is open you can click them:
+
+   - Your relationship to the language: tick exactly one. The
+     [reviewing guide](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md#4-who-can-review)
+     explains what each relationship counts for.
+   - `Credit me as`: tick exactly one.
+   - `Required`: tick all five statements. Read the
+     [privacy notice](https://github.com/legesher/in-your-language/blob/main/CONTRIBUTOR_PRIVACY.md)
+     before you tick the fifth.
+
+   Ticking a box edits the description, and the review check runs again. The review check fails
+   while a `Required` statement is unticked. It refuses a description that someone other than you
+   edited last, so nobody can tick the boxes for you. If the description does not show the
+   template, because the pull request was opened another way, the review check prints the block
+   to paste.
+
+   If AI helped you, say so in one line in the pull request. AI help with formatting is welcome;
+   the judgment on each word is yours. The
+   [AI contributions guide](https://github.com/legesher/in-your-language/blob/main/AI_CONTRIBUTIONS.md)
+   explains more.
 
 ## Good to know
 
 - **A suggestion adds an option.** It never replaces the current word. Other reviewers can endorse
   it, and a pack changes only when the evidence says so.
-- **The `Required` boxes are yours to tick.** The review check fails without them, and nobody can
-  tick them for you, because they record your own agreement.
-- **Your file is public as soon as you open the pull request, comments included.** Never put an
-  email address or private contact detail in it.
+- **Your review file is public as soon as you open the pull request, comments included.** Your
+  comments, flags and hashtags are kept with the word. They are not published in the
+  [language corpus](https://huggingface.co/datasets/legesher/language-corpus).
+- **Never put an email address or private contact detail in the file.** To reach us privately,
+  write to [contribute@legesher.com](mailto:contribute@legesher.com).
 
 ## What happens next
 
 <ReviewFlow>
 
-1. **The review check runs** on your pull request: every row answered, the `Required` boxes ticked,
-   and the columns you should not change left as they are.
+1. **The review check runs** on your pull request: every row answered with what its tag asks for,
+   the `Required` boxes in the pull request description ticked, and the columns you should not
+   change left as they are. The pull request lists it as `Review files`. On your first pull
+   request, it starts after a maintainer approves the run.
 
 2. **A maintainer reads every line** and replies on your pull request: either it is ready to merge,
    or the reply names exactly what to fix. Push fixes to the same branch, each commit signed off.
 
-3. **Your review joins the corpus.** After the merge, your answers and suggestions are imported and
-   appear in the next published release of the
+3. **Your review joins the corpus.** After the merge, your review is imported. Your endorsements
+   and the words you suggest appear in the next published release of the
    [language corpus](https://huggingface.co/datasets/legesher/language-corpus) on Hugging Face. A
    new word you suggest is held until a maintainer clears it.
 
@@ -184,7 +202,8 @@ folder holds the reviews people send.
    <PackStageLadder />
 
 5. **You are invited back.** When a new version of your language's pack is ready, you are invited
-   to review it too. It is optional, and one more way to shape your language's words.
+   to review it too. It is optional, and one more way to shape your language's words. Start a new
+   file from the new template. For the same pack version, you can update your own review file.
 
 </ReviewFlow>
 

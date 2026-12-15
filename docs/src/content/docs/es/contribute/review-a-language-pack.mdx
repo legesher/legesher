@@ -31,10 +31,10 @@ La carpeta [`reference/`](https://github.com/legesher/in-your-language/tree/main
 plantilla por idioma, y la carpeta [`reviews/`](https://github.com/legesher/in-your-language/tree/main/reviews)
 guarda las revisiones que envía la gente.
 
-1. **Copia la plantilla de tu idioma.** Guarda la copia como tu propio archivo de revisión. `<tag>`
-   identifica tu idioma, `v<pack-version>` es la versión del paquete que aparece en el título de la
-   plantilla, y `<username>` es tu nombre de usuario de GitHub. La lista de comprobación de la
-   plantilla da el nombre exacto. Una etiqueta puede ser distinta del código del paquete (`fil` para
+1. **Copia la plantilla de tu idioma y guárdala con el nombre que indica su lista de comprobación.**
+   La copia es tu archivo de revisión. `<tag>` es la etiqueta de tu idioma, `v<pack-version>` es la
+   versión del paquete que aparece en el título de la plantilla, y `<username>` es tu nombre de
+   usuario de GitHub. Una etiqueta de idioma puede ser distinta del código del paquete (`fil` para
    el paquete `tl`), así que busca la tuya en la tabla de abajo.
 
    ```text wrap
@@ -47,13 +47,14 @@ guarda las revisiones que envía la gente.
    La plantilla empieza con una lista de comprobación de todo lo que hay que completar, para que
    puedas ir marcando cada punto.
 
-2. **Responde a cada término.** Cada fila de término tiene tres columnas para ti:
+2. **Responde a cada fila.** Cada fila de término tiene tres columnas para ti:
 
    - `Response`: tu respuesta sobre la palabra que ya está en el paquete, con un solo emoji. Cada
      fila necesita una.
    - `Suggested`: otra palabra que propondrías. Sirve en cualquier fila, sea cual sea tu respuesta.
    - `Comments`: por qué, y cualquier otra cosa que ayude: cómo se usa la palabra, de dónde viene,
-     cómo la enseñarías.
+     cómo la enseñarías. Una nota sobre el idioma en su conjunto va, en cambio, en
+     `Notes for Future Updates`.
 
    Añade todos los comentarios y sugerencias que puedas, elijas la marca que elijas. Nos ayudan a
    incorporar cada término al paquete de idioma.
@@ -83,7 +84,8 @@ guarda las revisiones que envía la gente.
    </ReviewTable>
 
    Escribe solo el emoji en `Response`, nunca su nombre. Cada fila necesita una respuesta: la
-   comprobación de la revisión señala cada fila que siga marcada con `⬜`.
+   comprobación de la revisión señala cada fila que siga marcada con `⬜`. La comprobación también
+   falla si a una fila le falta lo que su marca pide en **Completa también**.
 
    Deja las columnas `Key`, `English`, `<language>` y `Applies to` como están. Indican con qué
    versión del paquete de idioma estás comparando.
@@ -127,7 +129,8 @@ guarda las revisiones que envía la gente.
      una y, si no, la palabra que ya está en el paquete. En una fila 🔴, los hashtags siempre
      describen la palabra que ya está en el paquete, aunque `Suggested` tenga una palabra. También
      dan el motivo de la marca: `#formal` o `#informal` para un registro equivocado,
-     `#transliteration` para una transliteración, `#harmful` para una palabra dañina.
+     `#transliteration` para una transliteración, `#harmful` para una palabra dañina. Una fila 🔴
+     sin ninguno de estos hashtags se registra como de significado equivocado.
 
    - **Piensa en el estilo.** ¿Cómo se lee en una línea de código? ¿Es lo bastante corta para
      escribirla a menudo? ¿Encaja bien con las palabras que la rodean?
@@ -137,48 +140,65 @@ guarda las revisiones que envía la gente.
    - **Celebra tu idioma.** Si tu idioma tiene una palabra con su propia historia o imagen para esta
      idea, cuéntanosla. Tus comentarios acompañan a la palabra como su trasfondo.
 
-3. **Completa las partes sobre ti.**
+3. **Abre una pull request para ese único idioma, con cada commit firmado.** Envía un solo idioma
+   por pull request.
 
-   - `About you`: tu nombre de usuario de GitHub y tu relación con el idioma.
-   - Cada casilla `Required` en `Before you submit`. La comprobación de la revisión falla sin
-     ellas, y nadie puede marcarlas por ti.
-   - Una sola opción en la línea `Credit me as`.
-
-4. **Abre una pull request.**
-
-   - Firma cada commit:
+   - En github.com, el repositorio añade la firma a cada commit que hagas allí.
+   - En tu propio equipo, firma tú cada commit:
 
      ```sh
      git commit -s
      ```
 
-   - Si te ayudó la IA, dilo en una línea en la pull request. La ayuda de la IA con el formato es
-     bienvenida; el criterio sobre cada palabra es tuyo. La
-     [guía de contribuciones con IA](https://github.com/legesher/in-your-language/blob/main/AI_CONTRIBUTIONS.md)
-     (en inglés) lo explica con más detalle.
+4. **En la descripción de la pull request, conserva el texto y marca las declaraciones.** Usa la
+   plantilla de pull request que se ofrece: la descripción se abre ya rellenada con ella. Conserva
+   ese texto. Las declaraciones son sus casillas y, una vez abierta la pull request, puedes hacer
+   clic en ellas:
+
+   - Tu relación con el idioma: marca exactamente una. La
+     [guía de revisión](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md#4-who-can-review)
+     (en inglés) explica cómo cuenta cada relación.
+   - `Credit me as`: marca exactamente una.
+   - `Required`: marca las cinco afirmaciones. Lee el
+     [aviso de privacidad](https://github.com/legesher/in-your-language/blob/main/CONTRIBUTOR_PRIVACY.md)
+     (en inglés) antes de marcar la quinta.
+
+   Marcar una casilla edita la descripción, y la comprobación de la revisión se ejecuta de nuevo.
+   La comprobación de la revisión falla mientras quede sin marcar una afirmación de `Required`.
+   Rechaza una descripción cuya última edición sea de otra persona, así que nadie puede marcar las
+   casillas por ti. Si la descripción no muestra la plantilla, porque la pull request se abrió de
+   otra forma, la comprobación de la revisión muestra el bloque que debes pegar.
+
+   Si te ayudó la IA, dilo en una línea en la pull request. La ayuda de la IA con el formato es
+   bienvenida; el criterio sobre cada palabra es tuyo. La
+   [guía de contribuciones con IA](https://github.com/legesher/in-your-language/blob/main/AI_CONTRIBUTIONS.md)
+   (en inglés) lo explica con más detalle.
 
 ## Conviene saber
 
 - **Una sugerencia añade una opción.** Nunca reemplaza la palabra actual. Otras personas revisoras
   pueden respaldarla, y un paquete solo cambia cuando la evidencia lo indica.
-- **Las casillas `Required` las marcas tú.** La comprobación de la revisión falla sin ellas, y
-  nadie puede marcarlas por ti, porque registran tu propio consentimiento.
-- **Tu archivo es público en cuanto abres la pull request, comentarios incluidos.** Nunca pongas
-  en él una dirección de correo ni datos de contacto privados.
+- **Tu archivo de revisión es público en cuanto abres la pull request, comentarios incluidos.** Tus
+  comentarios, tus marcas 🔴 y tus hashtags se guardan junto a la palabra. No se publican en el
+  [corpus lingüístico](https://huggingface.co/datasets/legesher/language-corpus).
+- **Nunca pongas en el archivo una dirección de correo ni datos de contacto privados.** Para
+  escribirnos en privado, usa [contribute@legesher.com](mailto:contribute@legesher.com).
 
 ## Qué pasa después
 
 <ReviewFlow>
 
-1. **Se ejecuta la comprobación de la revisión** en tu pull request: cada fila respondida, las
-   casillas `Required` marcadas y las columnas que no debes cambiar tal como estaban.
+1. **Se ejecuta la comprobación de la revisión** en tu pull request: cada fila respondida con lo que
+   pide su marca, las casillas `Required` de la descripción de la pull request marcadas y las
+   columnas que no debes cambiar tal como estaban. En la pull request aparece como `Review files`.
+   En tu primera pull request, empieza cuando una persona mantenedora aprueba la ejecución.
 
 2. **Una persona mantenedora lee cada línea** y responde en tu pull request: o está lista para
    fusionarse, o la respuesta indica exactamente qué corregir. Sube las correcciones a la misma
    rama, con cada commit firmado.
 
-3. **Tu revisión entra en el corpus.** Tras la fusión, tus respuestas y sugerencias se importan y
-   aparecen en la siguiente versión publicada del
+3. **Tu revisión entra en el corpus.** Tras la fusión, tu revisión se importa. Tus respaldos y las
+   palabras que sugieras aparecen en la siguiente versión publicada del
    [corpus lingüístico](https://huggingface.co/datasets/legesher/language-corpus) en Hugging Face.
    Una palabra nueva que sugieras queda en espera hasta que una persona mantenedora la apruebe.
 
@@ -193,7 +213,8 @@ guarda las revisiones que envía la gente.
 
 5. **Te invitamos a volver.** Cuando esté lista una nueva versión del paquete de tu idioma, te
    invitaremos a revisarla también. Es opcional, y una forma más de dar forma a las palabras de tu
-   idioma.
+   idioma. Empieza un archivo nuevo a partir de la plantilla nueva. Para la misma versión del
+   paquete, puedes actualizar tu propio archivo de revisión.
 
 </ReviewFlow>
 

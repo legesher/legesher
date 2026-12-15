@@ -27,6 +27,13 @@ Step 1 of the page shows where a review file goes: the format 2 name,
 library spells that name in ``review_file_name`` (``legesher_i18n.intake.review_template``),
 which gains it with CORE-3137; until this branch is rebased onto it, the check against the
 library is a strict expected failure on ``AssertionError`` alone.
+
+The page lists four steps, and every docs language opens each with the same sentence
+(``STEPS``). A reviewer's declarations (the relationship to the language, ``Credit me as`` and
+the five ``Required`` statements) are in the pull request description, never in the review
+file. So no page names the file sections that held them or a research box, step 3 shows both
+ways to sign off, step 4 names the pull request template, its boxes and the privacy notice,
+and every item that mentions ``Required`` says the pull request description.
 """
 
 from __future__ import annotations
@@ -282,4 +289,210 @@ def test_page_review_file_is_the_library_name() -> None:
     name = review_file_name("<tag>", "<username>", "<pack-version>")
     assert f"reviews/<tag>/{name}" == REVIEW_FILE, (
         f"the library names a review reviews/<tag>/{name}; the page shows {REVIEW_FILE}"
+    )
+
+
+#: The four steps every reviewer text lists, as each page words them: the bold
+#: sentence that opens each step, in order.
+STEPS = {
+    "en": [
+        "Copy your language's template and save it under the name its checklist gives.",
+        "Answer every row.",
+        "Open a pull request for that one language, with each commit signed off.",
+        "In the pull request description, keep the text and tick the declarations.",
+    ],
+    "es": [
+        "Copia la plantilla de tu idioma y guárdala con el nombre que indica su lista "
+        "de comprobación.",
+        "Responde a cada fila.",
+        "Abre una pull request para ese único idioma, con cada commit firmado.",
+        "En la descripción de la pull request, conserva el texto y marca las "
+        "declaraciones.",
+    ],
+    "ar": [
+        "انسخ قالب لغتك واحفظه بالاسم الذي تذكره قائمة التحقق فيه.",
+        "أجب عن كل صف.",
+        "افتح طلب سحب لتلك اللغة وحدها، مع توقيع كل commit.",
+        "في وصف طلب السحب، أبقِ النص ثم ضع علامة على التصريحات.",
+    ],
+}
+
+#: The heading over the steps. Its number is the number of steps.
+STEPS_HEADING = {
+    "en": "Review in four steps",
+    "es": "Revisar en cuatro pasos",
+    "ar": "المراجعة في أربع خطوات",
+}
+
+#: A step: a top-level numbered item that opens with a bold sentence.
+STEP = re.compile(r"^(\d+)\. \*\*(.+?)\*\*", re.M | re.S)
+
+#: A list item inside a step: an indented bullet, up to the next one or a blank line.
+BULLET = re.compile(r"^ +- (.+?)(?=\n +- |\n[ \t]*\n|\Z)", re.M | re.S)
+
+#: What a page said while the declarations were in the review file (the two file
+#: sections that held them), and the research box format 2 does not have.
+RETIRED_DECLARATIONS = re.compile(
+    r"About you|Before you submit|`Optional`"
+    r"|(?i:research)|(?i:investigaci[oó]n)|أبحاث|بحوث|بحثي|البحث"
+)
+
+#: How step 4 names the pull request template, the relationship box and the rule
+#: for the two tick-one boxes, in each page language.
+DECLARATIONS_STEP = {
+    "en": ("pull request template", "relationship to the language", "exactly one"),
+    "es": ("plantilla de pull request", "relación con el idioma", "exactamente una"),
+    "ar": ("قالب طلب السحب", "علاقتك باللغة", "واحد بالضبط"),
+}
+
+#: Where the declarations are, in each page language.
+DESCRIPTION = {
+    "en": "pull request description",
+    "es": "descripción de la pull request",
+    "ar": "وصف طلب السحب",
+}
+
+PRIVACY_NOTICE = (
+    "https://github.com/legesher/in-your-language/blob/main/CONTRIBUTOR_PRIVACY.md"
+)
+
+
+def _page(locale: str) -> Path:
+    return DOCS / ("" if locale == "en" else locale) / PAGE
+
+
+def _flat(text: str) -> str:
+    """*text* on one line, so a sentence that wraps still matches."""
+    return " ".join(text.split())
+
+
+def _steps_section(page: Path) -> tuple[str, str]:
+    """The heading and body of the section that holds the steps: the one with the tag table."""
+    sections = re.split(r"^## ", page.read_text(encoding="utf-8"), flags=re.M)[1:]
+    holding = [section for section in sections if "<ReviewTemplates />" in section]
+    assert len(holding) == 1, (
+        f"{page.relative_to(ROOT)}: expected one section holding <ReviewTemplates />"
+    )
+    heading, _, body = holding[0].partition("\n")
+    return heading.strip(), body
+
+
+def _steps(page: Path) -> list[tuple[str, str, str]]:
+    """``(number, opening sentence, whole step as written)`` for each step, in page order."""
+    _, body = _steps_section(page)
+    found = list(STEP.finditer(body))
+    ends = [match.start() for match in found[1:]] + [len(body)]
+    return [
+        (match.group(1), _flat(match.group(2)), body[match.start() : end])
+        for match, end in zip(found, ends, strict=True)
+    ]
+
+
+def _bullets(step: str) -> list[str]:
+    """The list items inside a step, each on one line."""
+    return [_flat(bullet) for bullet in BULLET.findall(step)]
+
+
+def _items(page: Path) -> list[str]:
+    """The page cut at every heading, top-level list item and unindented paragraph."""
+    items: list[list[str]] = [[]]
+    blank = True
+    for line in page.read_text(encoding="utf-8").splitlines():
+        opens = re.match(r"(?:\d+\. |- |## )", line) or (blank and line[:1].strip())
+        if opens:
+            items.append([])
+        items[-1].append(line)
+        blank = not line.strip()
+    return [_flat("\n".join(item)) for item in items if item]
+
+
+@pytest.mark.parametrize("locale", sorted(LABELS))
+def test_page_lists_the_four_steps(locale: str) -> None:
+    page = _page(locale)
+    heading, _ = _steps_section(page)
+    assert heading == STEPS_HEADING[locale], (
+        f"{page.relative_to(ROOT)}: the steps are under '## {heading}', "
+        f"expected '## {STEPS_HEADING[locale]}'"
+    )
+    steps = _steps(page)
+    assert [number for number, _, _ in steps] == [
+        str(n) for n in range(1, len(STEPS[locale]) + 1)
+    ], f"{page.relative_to(ROOT)} numbers its steps {[n for n, _, _ in steps]}"
+    assert [opening for _, opening, _ in steps] == STEPS[locale], (
+        f"{page.relative_to(ROOT)} opens its steps with {[o for _, o, _ in steps]}"
+    )
+
+
+@pytest.mark.parametrize(
+    "page", PAGES, ids=[str(path.relative_to(DOCS)) for path in PAGES]
+)
+def test_page_keeps_no_declaration_in_the_review_file(page: Path) -> None:
+    found = sorted(set(RETIRED_DECLARATIONS.findall(page.read_text(encoding="utf-8"))))
+    assert not found, (
+        f"{page.relative_to(ROOT)} still says {found}: the declarations are in the "
+        "pull request description, and format 2 has no research box"
+    )
+
+
+@pytest.mark.parametrize("locale", sorted(LABELS))
+def test_pull_request_step_shows_both_ways_to_sign_off(locale: str) -> None:
+    page = _page(locale)
+    steps = _steps(page)
+    assert len(steps) == len(STEPS[locale]), (
+        f"{page.relative_to(ROOT)}: {len(steps)} steps"
+    )
+    step = _flat(steps[2][2])
+    missing = [said for said in ("github.com", "git commit -s") if said not in step]
+    assert not missing, f"{page.relative_to(ROOT)}: step 3 does not mention {missing}"
+
+
+@pytest.mark.parametrize("locale", sorted(LABELS))
+def test_declarations_step_names_the_template_and_its_boxes(locale: str) -> None:
+    page = _page(locale)
+    steps = _steps(page)
+    assert len(steps) == len(STEPS[locale]), (
+        f"{page.relative_to(ROOT)}: {len(steps)} steps"
+    )
+    step = steps[3][2]
+    template, relationship, exactly_one = DECLARATIONS_STEP[locale]
+    missing = [
+        said for said in (DESCRIPTION[locale], template) if said not in _flat(step)
+    ]
+    assert not missing, f"{page.relative_to(ROOT)}: step 4 does not mention {missing}"
+    # One list item per box, in the template's order: what it opens with or
+    # names, and what it has to say.
+    boxes = [
+        ("the relationship", relationship, False, exactly_one),
+        ("`Credit me as`", "`Credit me as`", True, exactly_one),
+        ("`Required`", "`Required`", True, PRIVACY_NOTICE),
+    ]
+    bullets = _bullets(step)
+    assert len(bullets) == len(boxes), (
+        f"{page.relative_to(ROOT)}: step 4 lists {len(bullets)} boxes, expected "
+        f"{[name for name, _, _, _ in boxes]}: {[bullet[:40] for bullet in bullets]}"
+    )
+    for bullet, (name, names, opens, says) in zip(bullets, boxes, strict=True):
+        named = bullet.startswith(names) if opens else names in bullet
+        assert named, (
+            f"{page.relative_to(ROOT)}: step 4's item for {name} reads '{bullet[:60]}'"
+        )
+        assert says in bullet, (
+            f"{page.relative_to(ROOT)}: step 4's item for {name} does not say '{says}'"
+        )
+
+
+@pytest.mark.parametrize("locale", sorted(LABELS))
+def test_page_puts_the_required_boxes_in_the_pull_request_description(
+    locale: str,
+) -> None:
+    page = _page(locale)
+    naming = [item for item in _items(page) if "`Required`" in item]
+    assert len(naming) >= 2, (
+        f"{page.relative_to(ROOT)} names `Required` in {len(naming)} places; the "
+        "declarations step and the review check step both name it"
+    )
+    elsewhere = [item[:80] for item in naming if DESCRIPTION[locale] not in item]
+    assert not elsewhere, (
+        f"{page.relative_to(ROOT)} names `Required` without '{DESCRIPTION[locale]}' "
+        f"in: {elsewhere}"
     )
