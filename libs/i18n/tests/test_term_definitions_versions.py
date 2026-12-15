@@ -164,6 +164,46 @@ def test_an_added_term_is_a_python_term_only_from_its_release_on(
         assert not td.is_python_term(term, _previous(version))
 
 
+#: ``(version, term)`` for every keyword the table adds that is a name. The
+#: star form ``except*`` is the hard keyword ``except`` with its star.
+ADDED_SOFT_KEYWORDS = [
+    pytest.param(version, term, id=f"{version}-{term}")
+    for version, by_category in td.VERSION_ADDITIONS.items()
+    for term in by_category.get("keyword", [])
+    if term.isidentifier()
+]
+
+
+def test_the_table_adds_soft_keywords():
+    assert ADDED_SOFT_KEYWORDS, "the cases below would vanish"
+
+
+@pytest.mark.parametrize(("version", "term"), ADDED_SOFT_KEYWORDS)
+def test_a_soft_keyword_is_listed_from_its_release_on(version, term):
+    assert term in td.get_soft_keywords_for_version(version)
+    assert term in td.get_soft_keywords_for_version(REGISTERED[-1])
+    assert term in td.get_soft_keywords_for_version(_next(REGISTERED[-1]))
+    assert term not in td.get_soft_keywords_for_version(_previous(version))
+
+
+@pytest.mark.parametrize("version", VERSIONS_TO_ASK)
+def test_soft_keywords_are_keywords_a_release_added_and_names(version):
+    soft = td.get_soft_keywords_for_version(version)
+    added = _expected("keyword", version)[len(BASE["keyword"]) :]
+    assert set(soft) <= set(added), sorted(set(soft) - set(added))
+    assert all(term.isidentifier() for term in soft), soft
+    # An added keyword that is a name is soft: Python has added no hard
+    # keyword since the base list. What is left over is a marked form.
+    not_soft = sorted(set(added) - set(soft))
+    assert not any(term.isidentifier() for term in not_soft), not_soft
+
+
+def test_a_form_that_is_not_soft_is_a_registered_keyword():
+    newest = td.get_keywords_for_version(REGISTERED[-1])
+    stale = sorted(set(td.KEYWORD_FORMS_NOT_SOFT) - set(newest))
+    assert stale == [], stale
+
+
 def test_no_term_is_listed_twice_in_one_category():
     for category in CATEGORIES:
         terms = _accessor(category, REGISTERED[-1])

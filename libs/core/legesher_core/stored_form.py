@@ -11,7 +11,8 @@ What moves, and why it is safe:
   in another language are rewritten to that language. A hard keyword can
   never be a name, an attribute or a keyword argument, so rewriting one cannot
   touch anything the author named. Soft keywords (``match``, ``case``,
-  ``type``, ``_``) are names outside their statements and are left alone.
+  ``type``, ``lazy``, ``_``) are names outside their statements and are left
+  alone.
 - **The local user's own keywords** typed into a block stored in another
   language are rewritten only when a parse confirms they are keywords: the
   block does not parse with them read as names, and does parse with them read
