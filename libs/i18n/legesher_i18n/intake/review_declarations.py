@@ -15,32 +15,47 @@ in-your-language pull request template carries; the reference generator
 writes it to :data:`TEMPLATE_FILE`, and the generated-files check keeps that
 file current.
 
-:func:`read_declarations` reads a description as GitHub sends it:
+:func:`read_declarations` reads a description as GitHub renders it:
 
-* line endings ``\\r\\n`` or ``\\n``; a tick is ``[x]`` or ``[X]``;
-* HTML comments (a template's instructions) and fenced code are not read, so
-  a box in either is never a declaration; an unterminated comment hides the
-  rest of the text, as GitHub renders it;
+* line endings ``\\r\\n``, ``\\r`` or ``\\n``; a tick is ``[x]`` or ``[X]``;
+* a box is a ``-``, ``*`` or ``+`` list item indented at most three spaces,
+  and a statement wrapped onto the lines below it, indented or not, reads as
+  one, as GitHub joins it;
+* nothing GitHub shows as code or hides is read: a fenced code block
+  (CommonMark's fences: three or more backticks or tildes indented at most
+  three spaces, closed only by a fence of the same character, at least as
+  long, with nothing after it; a line that opens with an inline code span is
+  not a fence), a ``<pre>``, ``<script>``, ``<style>`` or ``<textarea>``
+  block, and HTML comments (``<!-->`` and ``<!--->`` are complete; a comment
+  that opens a line and never closes hides the rest, as GitHub renders it);
+* a backslash escape or a character reference reads as the character it
+  renders (``\\"`` and ``&quot;`` are ``"``), except inside a code span;
 * other text before and after the block is not read, and boxes may be in any
   order: a box is known by its words, spacing aside;
-* a Required statement is named when it is missing, unticked, reworded or
-  listed more than once; when none of the block is there, that is one
-  problem, and the check prints the block to paste;
+* a Required statement is named when it is missing, unticked, reworded (a
+  change of case included) or listed more than once, and when its box is
+  quoted, numbered or indented four spaces or more, where the template never
+  puts it; when none of the block is there, that is one problem, and the
+  check prints the block to paste;
 * the relationship and the credit choice keep the format 1 rule: none or
   several ticked is a note, never a failure, and the safe default is
   recorded; any other box or text (an old research box pasted in) is not
   read;
-* a typed credit name keeps every byte it was typed with (NFC, as names are
-  stored), joiners and combining marks included.
+* a typed credit name is kept as typed, in NFC as names are stored, joiners
+  and combining marks included;
+* the work is bounded: the reader reads at most the 65,536 characters GitHub
+  keeps of a description, and compares at most 64 boxes it does not know with
+  the Required statements.
 
 :func:`editor_problems` refuses a description whose last editor is not the
-pull request's author: a maintainer may edit a description, and the
-declarations count only as the author saved them.
+pull request's author, or is unknown: a maintainer may edit a description,
+and the declarations count only as the author saved them.
 """
 
 from __future__ import annotations
 
 import difflib
+import html
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -99,10 +114,44 @@ _REQUIRED_HEADING = "Required:"
 #: repository root. The in-your-language pull request template carries it.
 TEMPLATE_FILE = "libs/i18n/templates/pull-request-declarations.md"
 
+#: GitHub keeps at most this many characters of a pull request description,
+#: and the reader reads no more.
+_MAX_DESCRIPTION = 65_536
+#: At most this many boxes the reader does not know are compared with the
+#: Required statements to find a rewording.
+_MAX_COMPARED = 64
+
 _CHECKBOX_RE = re.compile(
     r"^ {0,3}[-*+][ \t]+\[(?P<mark>[ xX])\](?:[ \t]+(?P<label>.*))?$"
 )
-_HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+#: A box GitHub shows that the template never writes: in a quote, in a
+#: numbered list, or indented four spaces or more.
+_ELSEWHERE_RE = re.compile(
+    r"^(?:[ \t]*>[ \t]?)*[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+\[(?P<mark>[ xX])\]"
+    r"(?:[ \t]+(?P<label>.*))?$"
+)
+_FENCE_RE = re.compile(r"^ {0,3}(?P<fence>`{3,}|~{3,})(?P<info>.*)$")
+#: The HTML blocks whose lines GitHub shows as they are, never as Markdown.
+_RAW_BLOCK_RE = re.compile(
+    r"^ {0,3}<(?:pre|script|style|textarea)(?:[ \t>]|$)", re.IGNORECASE
+)
+_RAW_BLOCK_END_RE = re.compile(r"</(?:pre|script|style|textarea)>", re.IGNORECASE)
+_COMMENT_BLOCK_RE = re.compile(r"^ {0,3}<!--")
+_COMMENT_END_RE = re.compile(r"-->")
+#: An HTML comment as CommonMark 0.31 reads one: ``<!-->`` and ``<!--->`` are
+#: complete comments.
+_HTML_COMMENT_RE = re.compile(r"<!--(?:-?>|.*?-->)", re.DOTALL)
+#: A line that starts a block of its own, so it never continues a box's words.
+_NEW_BLOCK_RE = re.compile(
+    r"^(?:[ \t]*>|[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)| {0,3}#{1,6}(?:[ \t]|$)"
+    r"| {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$)"
+)
+#: A backslash escape (ASCII punctuation) or a character reference.
+_RENDERED_RE = re.compile(
+    r"\\(?P<escaped>[!-/:-@\[-`{-~])"
+    r"|(?P<reference>&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});)"
+)
+_CODE_SPAN_SPLIT_RE = re.compile(r"(`[^`]*`)")
 _CODE_SPAN_RE = re.compile(r"`([^`]*)`")
 _VERSION_RE = re.compile(r"version (?P<version>\d+(?:\.\d+)*)")
 _NAME_PREFIX = CREDITS[2].split("`", 1)[0].strip().casefold()
@@ -155,26 +204,80 @@ def _words(label: str) -> str:
     return " ".join(label.split())
 
 
-def _boxes(description: str) -> list[tuple[bool, str]]:
-    """``(ticked, words)`` of every box outside HTML comments and fenced code."""
-    text = description.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
-    text = _HTML_COMMENT_RE.sub("", text)
-    # An unterminated comment hides everything after it, as GitHub renders it.
-    text = text.split("<!--", 1)[0]
-    boxes: list[tuple[bool, str]] = []
-    fence: str | None = None
+def _rendered(label: str) -> str:
+    """A box's words as GitHub shows them: comments gone, escapes and references read."""
+    pieces = _CODE_SPAN_SPLIT_RE.split(_HTML_COMMENT_RE.sub("", label))
+    for index in range(0, len(pieces), 2):  # code spans keep every character
+        pieces[index] = _RENDERED_RE.sub(
+            lambda match: (
+                match.group("escaped") or html.unescape(match.group("reference"))
+            ),
+            pieces[index],
+        )
+    return _words("".join(pieces))
+
+
+def _boxes(description: str) -> tuple[list[tuple[bool, str]], list[str]]:
+    """``(ticked, words)`` of every box GitHub shows, and the words of boxes set elsewhere.
+
+    The second list holds the boxes in a quote, a numbered list or indented
+    four spaces or more, which the template never writes.
+    """
+    text = description[:_MAX_DESCRIPTION].lstrip("\ufeff")
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    boxes: list[tuple[bool, list[str]]] = []
+    elsewhere: list[str] = []
+    fence: tuple[str, int] | None = None
+    until: re.Pattern[str] | None = None  # the end of a hidden or raw HTML block
+    joining = False  # the line may continue the last box's words
     for line in text.split("\n"):
-        stripped = line.lstrip()
-        if stripped.startswith(("```", "~~~")):
-            marker = stripped[:3]
-            fence = None if fence == marker else (fence or marker)
-            continue
         if fence is not None:
+            closing = _FENCE_RE.match(line)
+            if (
+                closing is not None
+                and closing.group("fence")[0] == fence[0]
+                and len(closing.group("fence")) >= fence[1]
+                and not closing.group("info").strip()
+            ):
+                fence = None
             continue
-        match = _CHECKBOX_RE.match(line)
-        if match and match.group("label"):
-            boxes.append((match.group("mark") in "xX", _words(match.group("label"))))
-    return boxes
+        if until is not None:
+            if until.search(line):
+                until = None
+            continue
+        opening = _FENCE_RE.match(line)
+        if opening is not None and not (
+            opening.group("fence")[0] == "`" and "`" in opening.group("info")
+        ):
+            fence = (opening.group("fence")[0], len(opening.group("fence")))
+            joining = False
+            continue
+        for start, end in (
+            (_COMMENT_BLOCK_RE, _COMMENT_END_RE),
+            (_RAW_BLOCK_RE, _RAW_BLOCK_END_RE),
+        ):
+            if start.match(line):
+                until = None if end.search(line) else end
+                joining = False
+                break
+        else:
+            box = _CHECKBOX_RE.match(line)
+            if box is not None:
+                boxes.append((box.group("mark") in "xX", [box.group("label") or ""]))
+                joining = True
+                continue
+            moved = _ELSEWHERE_RE.match(line)
+            if moved is not None:
+                elsewhere.append(moved.group("label") or "")
+                joining = False
+                continue
+            if joining and line.strip() and not _NEW_BLOCK_RE.match(line):
+                boxes[-1][1].append(line.strip())
+                continue
+            joining = False
+    read = [(ticked, _rendered(" ".join(parts))) for ticked, parts in boxes]
+    moved_words = [_rendered(words) for words in elsewhere]
+    return [box for box in read if box[1]], [words for words in moved_words if words]
 
 
 def _one(
@@ -208,34 +311,62 @@ def _typed_name(words: str) -> str | None:
 
 
 def _known(words: str) -> bool:
+    """A Required statement word for word, a choice (case aside) or the name choice."""
     folded = words.casefold()
-    statements = [*REQUIRED.values(), *RELATIONSHIPS, *CREDITS[:2]]
-    return folded.startswith(_NAME_PREFIX) or any(
-        folded == _words(statement).casefold() for statement in statements
+    return (
+        folded.startswith(_NAME_PREFIX)
+        or any(words == _words(statement) for statement in REQUIRED.values())
+        or any(
+            folded == _words(choice).casefold()
+            for choice in (*RELATIONSHIPS, *CREDITS[:2])
+        )
     )
+
+
+def _closest(words: str, matchers: dict[str, difflib.SequenceMatcher]) -> str | None:
+    """The Required field whose statement *words* rewords, if any is close enough."""
+    scores: dict[str, float] = {}
+    for field, matcher in matchers.items():
+        matcher.set_seq1(words.casefold())
+        # Both quick ratios bound the real one from above, so a box they rule
+        # out costs no full comparison.
+        if (
+            matcher.real_quick_ratio() >= _REWORDED
+            and matcher.quick_ratio() >= _REWORDED
+        ):
+            scores[field] = matcher.ratio()
+    if not scores:
+        return None
+    field = max(scores, key=scores.__getitem__)
+    return field if scores[field] >= _REWORDED else None
 
 
 def read_declarations(description: str | None) -> Declarations:
     """Read the declarations a pull request *description* carries."""
-    boxes = _boxes(description or "")
+    boxes, elsewhere = _boxes(description or "")
     problems: list[str] = []
     notes: list[str] = []
     ticked: dict[str, bool] = {}
 
+    matchers = {
+        field: difflib.SequenceMatcher(None, "", statement.casefold())
+        for field, statement in REQUIRED.items()
+    }
     unknown = [words for _, words in boxes if not _known(words)]
     reworded: dict[str, str] = {}
-    for words in unknown:
-        scores = {
-            field: difflib.SequenceMatcher(
-                None, words.casefold(), statement.casefold()
-            ).ratio()
-            for field, statement in REQUIRED.items()
-        }
-        field = max(scores, key=scores.__getitem__)
-        if scores[field] >= _REWORDED and field not in reworded:
+    for words in unknown[:_MAX_COMPARED]:
+        field = _closest(words, matchers)
+        if field is not None and field not in reworded:
             reworded[field] = words
+    moved: dict[str, str] = {}
+    for words in elsewhere[:_MAX_COMPARED]:
+        field = _closest(words, matchers)
+        if field is not None and field not in moved:
+            moved[field] = words
 
-    found_any = any(_known(words) for _, words in boxes) or bool(reworded)
+    found_any = (
+        any(_known(words) for _, words in boxes) or bool(reworded) or bool(moved)
+    )
     if not found_any:
         return Declarations(
             ticked={field: False for field in REQUIRED},
@@ -244,7 +375,8 @@ def read_declarations(description: str | None) -> Declarations:
             consent_version=consent_version(),
             problems=(
                 "The pull request description has none of the declarations. Paste the "
-                "block below into it and tick its boxes.",
+                "block from the pull request template into it (the review check prints "
+                "it too) and tick its boxes.",
             ),
             notes=(),
             missing_block=True,
@@ -257,6 +389,12 @@ def read_declarations(description: str | None) -> Declarations:
             problems.append(
                 f"Required: the box '{statement}' appears {len(marks)} times; keep it "
                 "once and tick it"
+            )
+        elif field in moved and not marks:
+            problems.append(
+                f"Required: the box '{statement}' is quoted, numbered or indented, where "
+                "the pull request template never puts it; keep the block as the pull "
+                "request template gives it and tick the box there"
             )
         elif field in reworded and not marks:
             problems.append(
@@ -304,11 +442,17 @@ def read_declarations(description: str | None) -> Declarations:
 
 
 def editor_problems(editor: str | None, author: str) -> list[str]:
-    """A description counts only as its author saved it last (logins compare case-insensitively)."""
-    if editor is None:
+    """A description counts only as its author saved it last (logins compare case-insensitively).
+
+    *editor* is ``None`` or empty when the last edit has no account GitHub can
+    name (it names none once that account is deleted): refused, as an edit by
+    someone else is.
+    """
+    if not editor:
         return [
-            f"The pull request description's last editor is unknown, so it cannot be "
-            f"read as `{author}`'s declarations"
+            "The pull request description's last editor is unknown (GitHub names no "
+            f"account for the last edit), so it cannot be read as `{author}`'s "
+            f"declarations: `{author}`, edit the description and save it again."
         ]
     if editor.casefold() != author.casefold():
         return [

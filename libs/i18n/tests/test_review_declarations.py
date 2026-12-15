@@ -7,8 +7,8 @@ box or line, and one pasted in is not read. The pull request block is generated 
 a description as GitHub sends it: CRLF line endings, ``[x]`` or ``[X]``, HTML
 comments, other text around the block, boxes in another order. It names each
 Required statement that is missing, unticked or reworded, and says so once
-when the block is missing altogether. A typed credit name keeps every byte,
-in combining-mark and right-to-left scripts too.
+when the block is missing altogether. A typed credit name is kept as typed,
+in NFC, in combining-mark and right-to-left scripts too.
 """
 
 from __future__ import annotations
@@ -326,3 +326,139 @@ def test_an_unknown_editor_is_refused() -> None:
 
 def test_the_privacy_version_is_read_from_the_statement() -> None:
     assert re.search(r"version (\d+(?:\.\d+)*)", REQUIRED["privacy"]).group(1) == "1.0"
+
+
+# --- the reader agrees with how GitHub renders a description (CORE-3167 review: F10) ------
+
+COC = REQUIRED["coc_agreed"]
+
+
+def without(statement: str) -> str:
+    """A ticked description with the ticked box for *statement* taken out."""
+    text = description()
+    assert f"- [x] {statement}\n" in text
+    return text.replace(f"- [x] {statement}\n", "", 1)
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "````markdown\n```\n- [x] {coc}\n````",
+        "```\n    ```\n- [x] {coc}\n```",
+        "```\n```python\n- [x] {coc}\n```",
+        "~~~~\n~~~\n- [x] {coc}\n~~~~",
+        "  ```\n- [x] {coc}\n   ```",
+        "<pre>\n- [x] {coc}\n</pre>",
+        '<PRE class="x">\n- [x] {coc}\n</PRE>',
+    ],
+    ids=[
+        "longer-fence",
+        "indented-backticks",
+        "info-string",
+        "tildes",
+        "indented-fence",
+        "pre",
+        "pre-upper",
+    ],
+)
+def test_a_box_github_shows_as_code_is_not_read(code: str) -> None:
+    text = without(COC) + "\n" + code.format(coc=COC) + "\n"
+    (problem,) = read_declarations(text).problems
+    assert "is missing" in problem and COC in problem
+
+
+def test_an_inline_code_span_at_the_start_of_a_line_is_not_a_fence() -> None:
+    text = "```legesher``` reviewers: thanks!\n\n" + description()
+    assert read_declarations(text).problems == ()
+
+
+@pytest.mark.parametrize(
+    "indent", ["      ", "  ", ""], ids=["format-1", "two", "lazy"]
+)
+def test_a_statement_wrapped_onto_a_continuation_line_reads(indent: str) -> None:
+    own = REQUIRED["original_work"]
+    wrapped = own.replace(" linguistic judgment", "\n" + indent + "linguistic judgment")
+    text = description().replace(f"- [x] {own}", f"- [x] {wrapped}")
+    read = read_declarations(text)
+    assert read.problems == () and read.ticked["original_work"]
+
+
+def test_a_change_of_case_is_reworded_not_missing() -> None:
+    text = description().replace(
+        f"- [x] {COC}", "- [x] " + COC.replace("Conduct", "conduct")
+    )
+    (problem,) = read_declarations(text).problems
+    assert "reworded" in problem and COC in problem
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["> - [x] {coc}", "1. [x] {coc}", "    - [x] {coc}"],
+    ids=["quote", "numbered", "nested"],
+)
+def test_a_box_moved_out_of_the_list_says_to_keep_the_block(line: str) -> None:
+    text = description().replace(f"- [x] {COC}", line.format(coc=COC))
+    (problem,) = read_declarations(text).problems
+    assert COC in problem
+    assert "keep the block as the pull request template gives it" in problem
+
+
+def test_an_escaped_character_reads_as_itself() -> None:
+    privacy = REQUIRED["privacy"]
+    text = description().replace(
+        f"- [x] {privacy}",
+        "- [x] " + privacy.replace('"', '\\"').replace(".md", "\\.md"),
+    )
+    assert read_declarations(text).problems == ()
+
+
+def test_a_character_reference_reads_as_its_character() -> None:
+    privacy = REQUIRED["privacy"]
+    text = description().replace(
+        f"- [x] {privacy}", "- [x] " + privacy.replace('"', "&quot;")
+    )
+    assert read_declarations(text).problems == ()
+
+
+def test_an_escape_inside_a_code_span_is_kept() -> None:
+    read = read_declarations(description(name="Ana\\_Maria"))
+    assert read.credit == ("name", "Ana\\_Maria")
+
+
+@pytest.mark.parametrize("comment", ["<!-->", "<!--->"])
+def test_an_empty_html_comment_hides_nothing(comment: str) -> None:
+    assert read_declarations(comment + "\n" + description()).problems == ()
+
+
+def test_a_typed_name_is_kept_in_nfc() -> None:
+    read = read_declarations(description(name="Jose\u0301 Mari\u0301a"))
+    assert read.credit == ("name", "Jos\u00e9 Mar\u00eda")
+
+
+def test_a_very_long_description_bounds_the_work(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """However many boxes a description holds, few are compared with the statements."""
+    import legesher_i18n.intake.review_declarations as module
+
+    calls = []
+    real = module.difflib.SequenceMatcher
+
+    class Counting(real):
+        def set_seq1(self, a):
+            calls.append(1)
+            super().set_seq1(a)
+
+    monkeypatch.setattr(module.difflib, "SequenceMatcher", Counting)
+    noise = "\n".join(
+        f"- [ ] another line {number}, not a statement" for number in range(30000)
+    )
+    read = read_declarations(description() + "\n" + noise)
+    assert read.problems == ()
+    assert len(calls) <= 1000
+
+
+def test_only_what_github_keeps_of_a_description_is_read() -> None:
+    """GitHub keeps 65,536 characters of a description; a block past them is not read."""
+    assert read_declarations("x" * 65_536 + "\n" + description()).missing_block
+    assert read_declarations("x" * 60_000 + "\n" + description()).problems == ()
