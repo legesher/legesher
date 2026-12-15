@@ -22,7 +22,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   offensive, ahead of any other reason, and fails the check on any other row.
   The reviewer's declarations (relationship, credit, the Required statements)
   move from the file to the pull request description, where the check and the
-  import read them. A format 2 review file is named
+  import read them as GitHub renders them and only as the pull request's
+  author saved them, one language per pull request; a description edited
+  after the merge imports only once a maintainer has read it. A format 2 review file is named
   `reviews/<tag>/<tag>-v<pack-version>-<github-username>.md`, and the check
   refuses any other name. Format 1 reviews still read, check and import as
   before, apart from three messages: a note when a format 1 comment starts

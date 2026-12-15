@@ -17,7 +17,7 @@ terminology shipped in the latest release `legesher-i18n-python-sw v0.0.2`, plea
   - [ ] [Exceptions](#exceptions) (71 rows)
   - [ ] [Reserved Words](#reserved-words) (2 rows)
 - [ ] Open a pull request for that one language, with each commit signed off (`git commit -s`; on github.com, the in-your-language repository adds the sign-off for you).
-- [ ] In the pull request description, keep the text and tick the declarations. If the description opens empty, the review check prints the text to paste.
+- [ ] In the pull request description, keep the text and tick the declarations. It opens already filled in from the pull request template. If the description opens empty, the review check prints the text to paste.
 
 A second review of the same pack version updates your existing file. After a pack version bump,
 start a new file from the regenerated template, whose name carries the new version. The
