@@ -23,9 +23,9 @@ number is in its pack's `__init__.py`.
 - A `3.15.yml` for every language, with words for the five terms Python 3.15 added (`lazy`, `frozendict`, `sentinel`,
   `__lazy_import__`, `ImportCycleError`). Each language's own release number moved with it. No existing word changed.
   [CORE-2833]
-- The error messages and traceback lines of 53 more languages, in the `messages` section of their 3.10, 3.11 and 3.12
-  files, so every language but English carries them. Each language's own release number moved with it. No word
-  changed. [CORE-2028]
+- The error messages and traceback lines of every language but English, in the `messages` section of its 3.10, 3.11
+  and 3.12 files. Fifty-three languages gained theirs, joining Spanish and Arabic, and their own release numbers moved
+  with them. No word changed. [CORE-2028]
 
 ### Changed
 
