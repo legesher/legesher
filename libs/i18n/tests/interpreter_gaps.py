@@ -66,8 +66,8 @@ NEWER_IDENTIFIER_SAMPLES: dict[tuple[int, int], str] = {
 
 #: The pack sections whose values are identifiers, which the schema checks with
 #: the running interpreter's rules, read from the schema's own validators.
-#: ``messages`` is not one: an error message is display text, so a joiner in a
-#: Persian, Kannada or Telugu message loads on every interpreter.
+#: ``messages`` is not one: an error message is display text, so a zero-width
+#: non-joiner in a Persian, Kannada or Telugu message loads on every interpreter.
 IDENTIFIER_SECTIONS: tuple[str, ...] = tuple(
     field
     for name in ("validate_mappings", "validate_variable_conventions")
@@ -79,7 +79,11 @@ IDENTIFIER_SECTIONS: tuple[str, ...] = tuple(
 
 @functools.cache
 def _identifier_values(path: Path) -> tuple[str, ...]:
-    """One pack file's :data:`IDENTIFIER_SECTIONS` values, parsed once per run."""
+    """One pack file's :data:`IDENTIFIER_SECTIONS` values, parsed once per run.
+
+    The callers read shipped pack files at collection, and those do not change
+    during a run; a test that edits a pack file must not ask this about it.
+    """
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     return tuple(
         str(value)

@@ -107,6 +107,31 @@ def read_table(path: Path) -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
 
 
+def identifier_values(path: Path) -> str:
+    """One pack file's identifier values, joined; never a comment or a message.
+
+    The sections are the ones the schema checks with the running interpreter's
+    identifier rules, read from its validators as
+    ``libs/i18n/tests/interpreter_gaps.py`` reads them. A message is display
+    text, so a zero-width non-joiner in a Persian, Kannada or Telugu message
+    needs no newer interpreter.
+    """
+    from legesher_i18n.schema_validator import LanguagePackSchema
+
+    validators = LanguagePackSchema.__pydantic_decorators__.field_validators
+    sections = [
+        field
+        for name in ("validate_mappings", "validate_variable_conventions")
+        for field in validators[name].info.fields
+    ]
+    table = read_table(path)
+    return " ".join(
+        str(value)
+        for section in sections
+        for value in (table.get(section) or {}).values()
+    )
+
+
 def word_for(tree: Path, code: str, term: str = TERM) -> tuple[str, list[Path]]:
     """The language's word for ``term``, and every tier file that writes it.
 
@@ -158,7 +183,7 @@ def harness_languages(tree: Path = TREE) -> list[str]:
             continue
         if not has_combining_mark(word):
             continue
-        text = "".join(p.read_text(encoding="utf-8") for p in tier_files(tree, code))
+        text = " ".join(identifier_values(p) for p in tier_files(tree, code))
         if interpreter_needed_for_identifier(text) is None:
             return [SWEDISH, code]
     raise FixtureError(

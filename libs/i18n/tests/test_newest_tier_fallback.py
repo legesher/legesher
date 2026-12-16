@@ -59,8 +59,8 @@ def _release_the_packs_need(language: str) -> tuple[int, int] | None:
     the marker follows the data: the validator checks identifiers with the
     running interpreter, and an interpreter older than that release rejects
     those tiers (``tests/interpreter_gaps.py``). A message is not an
-    identifier, so a joiner in one needs nothing newer. ``None`` when no
-    identifier carries a character newer than the 3.10 floor.
+    identifier, so a joiner or non-joiner in one needs nothing newer. ``None``
+    when no identifier carries a character newer than the 3.10 floor.
     """
     packs_dir = LanguagePackLoader()._discover_packs()[f"python-{language}"] / "packs"
     return release_identifiers_need(*sorted(packs_dir.glob("*.yml")))

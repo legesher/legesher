@@ -20,8 +20,8 @@ and ``ja`` 3.13 tiers on 3.10 to 3.12), those tiers do not load from either
 side. That language's comparison is a strict expected failure there, decided
 from the identifier values in the pack files, the same ledger as
 ``libs/i18n/tests/interpreter_gaps.py``. A message is not an identifier, so a
-joiner in one does not count. A load error on any other tier fails
-``test_only_the_interpreter_gap_...``.
+joiner or non-joiner in one does not count. A load error on any other tier
+fails ``test_only_the_interpreter_gap_...``.
 """
 
 from __future__ import annotations
@@ -35,15 +35,11 @@ import unicodedata
 from pathlib import Path
 
 import pytest
-import yaml
 from legesher_i18n.language_registry import get_active_language_codes
 from legesher_i18n.pack_loader import LanguagePackLoader, _tier_versions
-from legesher_i18n.schema_validator import (
-    LanguagePackSchema,
-    interpreter_needed_for_identifier,
-)
+from legesher_i18n.schema_validator import interpreter_needed_for_identifier
 
-from tests.upgrade_fixture import copy_of_i18n
+from tests.upgrade_fixture import copy_of_i18n, identifier_values
 from tests.conftest import (
     TARGET,
     TREE,
@@ -57,27 +53,9 @@ from tests.conftest import (
 
 CODES = sorted(get_active_language_codes())
 
-#: The sections whose values are identifiers, which the schema checks with the
-#: running interpreter's rules, read from its validators as
-#: ``libs/i18n/tests/interpreter_gaps.py`` reads them.
-IDENTIFIER_SECTIONS = tuple(
-    field
-    for name in ("validate_mappings", "validate_variable_conventions")
-    for field in LanguagePackSchema.__pydantic_decorators__.field_validators[
-        name
-    ].info.fields
-)
-
-
-@functools.cache
-def _identifier_values(path: Path) -> str:
-    """One pack file's identifier values, joined; never a comment or a message."""
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    return " ".join(
-        str(value)
-        for section in IDENTIFIER_SECTIONS
-        for value in (data.get(section) or {}).values()
-    )
+#: One pack file's identifier values (``tests/upgrade_fixture.py``), parsed
+#: once: collection reads the shipped files, which do not change during a run.
+_identifier_values = functools.cache(identifier_values)
 
 
 def _language_case(code: str):
