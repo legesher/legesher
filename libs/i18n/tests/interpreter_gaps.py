@@ -18,6 +18,7 @@ a 3.13+ form on an older interpreter has to know (CORE-2334).
 
 from __future__ import annotations
 
+import functools
 import sys
 import unicodedata
 from pathlib import Path
@@ -76,20 +77,29 @@ IDENTIFIER_SECTIONS: tuple[str, ...] = tuple(
 )
 
 
+@functools.cache
+def _identifier_values(path: Path) -> tuple[str, ...]:
+    """One pack file's :data:`IDENTIFIER_SECTIONS` values, parsed once per run."""
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return tuple(
+        str(value)
+        for section in IDENTIFIER_SECTIONS
+        for value in (data.get(section) or {}).values()
+    )
+
+
 def release_identifiers_need(*paths: Path) -> tuple[int, int] | None:
     """The newest CPython release an identifier value in the pack files needs.
 
     Reads only :data:`IDENTIFIER_SECTIONS` of each file in ``paths``, never a
     comment or a message, so the answer is whether an interpreter's identifier
     rules can load those files. ``None`` when no value needs a release after
-    the 3.10 floor.
+    the 3.10 floor. Each file is parsed once, since collection asks about the
+    same files for every tier that extends them.
     """
-    values: list[str] = []
-    for path in paths:
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        for section in IDENTIFIER_SECTIONS:
-            values.extend(str(value) for value in (data.get(section) or {}).values())
-    return interpreter_needed_for_identifier(" ".join(values))
+    return interpreter_needed_for_identifier(
+        " ".join(value for path in paths for value in _identifier_values(path))
+    )
 
 
 def needs_identifier_rules_of(release: tuple[int, int]):

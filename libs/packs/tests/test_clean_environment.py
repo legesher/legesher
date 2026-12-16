@@ -26,6 +26,7 @@ joiner in one does not count. A load error on any other tier fails
 
 from __future__ import annotations
 
+import functools
 import json
 import shutil
 import subprocess
@@ -68,6 +69,7 @@ IDENTIFIER_SECTIONS = tuple(
 )
 
 
+@functools.cache
 def _identifier_values(path: Path) -> str:
     """One pack file's identifier values, joined; never a comment or a message."""
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
