@@ -18,8 +18,10 @@ The loader checks identifiers with the running interpreter's tables, so on an
 interpreter older than a pack's newest identifier character needs (the ``si``
 and ``ja`` 3.13 tiers on 3.10 to 3.12), those tiers do not load from either
 side. That language's comparison is a strict expected failure there, decided
-from the pack files, the same ledger as ``libs/i18n/tests/interpreter_gaps.py``.
-A load error on any other tier fails ``test_only_the_interpreter_gap_...``.
+from the identifier values in the pack files, the same ledger as
+``libs/i18n/tests/interpreter_gaps.py``. A message is not an identifier, so a
+joiner in one does not count. A load error on any other tier fails
+``test_only_the_interpreter_gap_...``.
 """
 
 from __future__ import annotations
@@ -32,9 +34,13 @@ import unicodedata
 from pathlib import Path
 
 import pytest
+import yaml
 from legesher_i18n.language_registry import get_active_language_codes
 from legesher_i18n.pack_loader import LanguagePackLoader, _tier_versions
-from legesher_i18n.schema_validator import interpreter_needed_for_identifier
+from legesher_i18n.schema_validator import (
+    LanguagePackSchema,
+    interpreter_needed_for_identifier,
+)
 
 from tests.upgrade_fixture import copy_of_i18n
 from tests.conftest import (
@@ -50,12 +56,33 @@ from tests.conftest import (
 
 CODES = sorted(get_active_language_codes())
 
+#: The sections whose values are identifiers, which the schema checks with the
+#: running interpreter's rules, read from its validators as
+#: ``libs/i18n/tests/interpreter_gaps.py`` reads them.
+IDENTIFIER_SECTIONS = tuple(
+    field
+    for name in ("validate_mappings", "validate_variable_conventions")
+    for field in LanguagePackSchema.__pydantic_decorators__.field_validators[
+        name
+    ].info.fields
+)
+
+
+def _identifier_values(path: Path) -> str:
+    """One pack file's identifier values, joined; never a comment or a message."""
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return " ".join(
+        str(value)
+        for section in IDENTIFIER_SECTIONS
+        for value in (data.get(section) or {}).values()
+    )
+
 
 def _language_case(code: str):
     """``code``, with a strict expected failure where this interpreter is too old."""
-    text = "".join(
-        path.read_text(encoding="utf-8")
-        for path in (module_dir(TREE, code) / "packs").glob("*.yml")
+    text = " ".join(
+        _identifier_values(path)
+        for path in sorted((module_dir(TREE, code) / "packs").glob("*.yml"))
     )
     needed = interpreter_needed_for_identifier(text)
     if needed is None or sys.version_info[:2] >= needed:
@@ -87,7 +114,7 @@ def _gap_tiers() -> set[tuple[str, str]]:
         packs = module_dir(TREE, code) / "packs"
         text = ""
         for tier in _tier_versions(packs):
-            text += (packs / f"{tier}.yml").read_text(encoding="utf-8")
+            text += " " + _identifier_values(packs / f"{tier}.yml")
             needed = interpreter_needed_for_identifier(text)
             if needed is not None and sys.version_info[:2] < needed:
                 gap.add((code, tier))

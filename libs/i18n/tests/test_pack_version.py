@@ -29,11 +29,8 @@ from legesher_i18n import (
     read_pack_version,
 )
 from legesher_i18n.pack_loader import _tier_versions
-from legesher_i18n.schema_validator import (
-    LanguagePackSchema,
-    interpreter_needed_for_identifier,
-)
-from tests.interpreter_gaps import needs_identifier_rules_of
+from legesher_i18n.schema_validator import interpreter_needed_for_identifier
+from tests.interpreter_gaps import IDENTIFIER_SECTIONS, needs_identifier_rules_of
 
 try:
     import tomllib
@@ -72,17 +69,6 @@ def tiers_of(code: str) -> list[str]:
 def _xy(tier: str) -> tuple[int, int]:
     major, minor = tier.split(".")
     return int(major), int(minor)
-
-
-#: The sections whose values are identifiers, which the schema checks with the
-#: running interpreter's rules.
-IDENTIFIER_SECTIONS = tuple(
-    field
-    for name in ("validate_mappings", "validate_variable_conventions")
-    for field in LanguagePackSchema.__pydantic_decorators__.field_validators[
-        name
-    ].info.fields
-)
 
 
 def tier_case(code: str, tier: str):

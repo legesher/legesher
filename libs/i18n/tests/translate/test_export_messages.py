@@ -33,12 +33,16 @@ import legesher_i18n
 from legesher_i18n.db import TranslationDatabase
 from legesher_i18n.language_registry import get_active_language_codes
 from legesher_i18n.messages import load_catalog, match_message
-from legesher_i18n.pack_loader import LanguagePackLoader
+from legesher_i18n.pack_loader import LanguagePackLoader, _tier_versions
 from legesher_i18n.pack_messages import message_fingerprint
 from scripts.activate_messages_partition import activate
 from scripts.seed_message_templates import seed_database
 from scripts.translate import import_yaml_to_db
-from tests.interpreter_gaps import NEEDS_UNICODE_15_1
+from tests.interpreter_gaps import (
+    NEEDS_UNICODE_15_1,
+    needs_identifier_rules_of,
+    release_identifiers_need,
+)
 from tests.translate.test_yaml_exporter import _pack_file, _populate_full_language
 from scripts.translate.yaml_exporter import (
     BulkExportError,
@@ -907,8 +911,34 @@ def seeded_catalog(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return path
 
 
+def _xy(version: str) -> tuple[int, int]:
+    major, minor = version.split(".")
+    return int(major), int(minor)
+
+
+def _parity_case(locale: str, version: str):
+    """``(locale, version)``, ledgered where this interpreter cannot load the tier.
+
+    The pack side loads the tier through every tier it extends and checks
+    their identifiers with the running interpreter's rules; the database side
+    checks none. So an identifier there that needs a newer CPython (the ``ja``
+    and ``si`` 3.13+ tiers on 3.10 to 3.12, ``tests/interpreter_gaps.py``)
+    leaves the pack side in English.
+    """
+    packs = PACKS_DIR / locale / f"legesher_i18n_python_{locale}" / "packs"
+    needed = release_identifiers_need(
+        *(
+            packs / f"{tier}.yml"
+            for tier in _tier_versions(packs)
+            if _xy(tier) <= _xy(version)
+        )
+    )
+    marks = [] if needed is None else [needs_identifier_rules_of(needed)]
+    return pytest.param(locale, version, marks=marks, id=f"{locale}-{version}")
+
+
 PARITY = [
-    (locale, version)
+    _parity_case(locale, version)
     for locale in PACK_LOCALES
     for version in LanguagePackLoader().list_available_versions()
 ]

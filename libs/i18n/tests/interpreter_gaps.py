@@ -20,8 +20,15 @@ from __future__ import annotations
 
 import sys
 import unicodedata
+from pathlib import Path
 
 import pytest
+import yaml
+
+from legesher_i18n.schema_validator import (
+    LanguagePackSchema,
+    interpreter_needed_for_identifier,
+)
 
 #: The running interpreter's Unicode tables, as a comparable tuple.
 UNICODE_VERSION: tuple[int, ...] = tuple(
@@ -54,6 +61,35 @@ NEWER_IDENTIFIER_SAMPLES: dict[tuple[int, int], str] = {
     (3, 14): "\u0897",  # ARABIC PEPET (Unicode 16.0)
     (3, 15): "\u088f",  # an Arabic letter Unicode 17.0 added
 }
+
+
+#: The pack sections whose values are identifiers, which the schema checks with
+#: the running interpreter's rules, read from the schema's own validators.
+#: ``messages`` is not one: an error message is display text, so a joiner in a
+#: Persian, Kannada or Telugu message loads on every interpreter.
+IDENTIFIER_SECTIONS: tuple[str, ...] = tuple(
+    field
+    for name in ("validate_mappings", "validate_variable_conventions")
+    for field in LanguagePackSchema.__pydantic_decorators__.field_validators[
+        name
+    ].info.fields
+)
+
+
+def release_identifiers_need(*paths: Path) -> tuple[int, int] | None:
+    """The newest CPython release an identifier value in the pack files needs.
+
+    Reads only :data:`IDENTIFIER_SECTIONS` of each file in ``paths``, never a
+    comment or a message, so the answer is whether an interpreter's identifier
+    rules can load those files. ``None`` when no value needs a release after
+    the 3.10 floor.
+    """
+    values: list[str] = []
+    for path in paths:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        for section in IDENTIFIER_SECTIONS:
+            values.extend(str(value) for value in (data.get(section) or {}).values())
+    return interpreter_needed_for_identifier(" ".join(values))
 
 
 def needs_identifier_rules_of(release: tuple[int, int]):
