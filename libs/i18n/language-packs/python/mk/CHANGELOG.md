@@ -8,9 +8,19 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- The 55 error messages and traceback lines, in a `messages` section of the
+  3.10, 3.11 and 3.12 files. Legesher's tracebacks show them in place of
+  CPython's English wording. Experimental: generated, not yet reviewed by a
+  native speaker. [CORE-2028]
 - Words for the five terms Python 3.15 added, in a new `3.15.yml`: `lazy`,
   `frozendict`, `sentinel`, `__lazy_import__` and `ImportCycleError`.
   Experimental: generated, not yet reviewed by a native speaker. [CORE-2833]
+
+### Changed
+
+- Requires `legesher-i18n` 0.28.0 or later, the first release that reads the
+  pack's `messages` section. An older `legesher-i18n` refuses the 3.10, 3.11
+  and 3.12 files (0.26.0 and older) or ignores the section (0.27.0).
 
 ### Fixed
 

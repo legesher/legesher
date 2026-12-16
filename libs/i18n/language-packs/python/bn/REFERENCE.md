@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-bn pack_version=0.0.4 python=3.15 code=bn bcp47=bn digest=ac55fd1e88ce -->
-# Bengali (বাংলা) · legesher-i18n-python-bn 0.0.4 · Python 3.15
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-bn pack_version=0.0.5 python=3.15 code=bn bcp47=bn digest=3a4e6cfc9021 -->
+# Bengali (বাংলা) · legesher-i18n-python-bn 0.0.5 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-bn-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Bengali-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Bengali. This guide shows the Bengali words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-bn` 0.0.4.
+> reserved words, as shipped in `legesher-i18n-python-bn` 0.0.5.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/bn/bn-<your-github-username>.md` in the
@@ -52,7 +52,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Bengali |
 | **Native Name** | বাংলা |
 | **Script** | Bengali |
-| **Pack** | `legesher-i18n-python-bn` 0.0.4 |
+| **Pack** | `legesher-i18n-python-bn` 0.0.5 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `ben` |
 | **BCP 47 Tag** | `bn` |
@@ -63,7 +63,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Bengali (40 terms).
 
-| Key | English | Bengali · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Bengali · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `এবং` | 3.10+ | | |
 | `keywords.as` | `as` | `হিসাবে` | 3.10+ | | |
@@ -110,7 +110,7 @@ These are Python's reserved words translated to Bengali (40 terms).
 
 Python's built-in functions and types in Bengali (76 terms).
 
-| Key | English | Bengali · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Bengali · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__আমদানি__` | 3.10+ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__বিলম্বিতআমদানি__` | 3.15+ | | |
@@ -193,7 +193,7 @@ Python's built-in functions and types in Bengali (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Bengali · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Bengali · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `গাণিতিকত্রুটি` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `নিশ্চিতকরণত্রুটি` | 3.10+ | | |
@@ -273,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Bengali · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Bengali · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `শ্রেণীস্বয়ং` | 3.10+ | | |
 | `implicit_params.self` | `self` | `স্বয়ং` | 3.10+ | | |

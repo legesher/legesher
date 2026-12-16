@@ -9,6 +9,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- 53 more language packs carry the 55 error messages and traceback lines, in a
+  `messages` section of their 3.10, 3.11 and 3.12 files, so every pack but
+  English now does. The translations are experimental and waiting for native
+  review. Each of these packs moves one patch release and, like the Spanish
+  and Arabic packs, requires `legesher-i18n` 0.28.0 or later. The
+  `pyproject.toml` the pack exporter writes for a new pack carries the same
+  requirement. [CORE-2028]
+
 ## [0.31.1] - 2026-12-15
 
 ### Added

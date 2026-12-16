@@ -184,12 +184,166 @@ exceptions:
 implicit_params:
   self: ตนเอง
   cls: ชั้นตนเอง
+messages:
+  cpython:
+    traceback.header:
+      text: 'การติดตามย้อนกลับ (การเรียกล่าสุดอยู่ท้ายสุด):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: ไฟล์ "{file}", บรรทัดที่ {line}, ใน {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: ไฟล์ "{file}", บรรทัดที่ {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'ข้อยกเว้นข้างต้นเป็นสาเหตุโดยตรงของข้อยกเว้นต่อไปนี้:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'ระหว่างจัดการข้อยกเว้นข้างต้น เกิดข้อยกเว้นอื่นขึ้น:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: ไวยากรณ์ไม่ถูกต้อง
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: ไวยากรณ์ไม่ถูกต้อง คุณอาจลืมใส่เครื่องหมายจุลภาคหรือไม่?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: ไม่มีวงเล็บในการเรียก 'print' คุณหมายถึง print(...) หรือไม่?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: ไม่สามารถกำหนดค่าให้ลิเทอรัลตรงนี้ได้ คุณอาจหมายถึง '==' แทน '=' หรือไม่?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: ไม่สามารถกำหนดค่าให้นิพจน์ตรงนี้ได้ คุณอาจหมายถึง '==' แทน '=' หรือไม่?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: สตริงลิเทอรัลไม่ได้ปิด (ตรวจพบที่บรรทัดที่ {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: สตริงลิเทอรัลแบบอัญประกาศสามตัวไม่ได้ปิด (ตรวจพบที่บรรทัดที่ {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' ไม่เคยถูกปิด'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: ต้องมี ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: ไม่อนุญาตให้มีเลขศูนย์นำหน้าในลิเทอรัลจำนวนเต็มฐานสิบ ให้ใช้คำนำหน้า 0o
+        สำหรับจำนวนเต็มฐานแปด
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: ชื่อ '{name}' ยังไม่ได้ถูกกำหนด
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: ชื่อ '{name}' ยังไม่ได้ถูกกำหนด คุณหมายถึง '{suggestion}' หรือไม่?
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'ชนิดของตัวถูกดำเนินการที่ไม่รองรับสำหรับ {op}: ''{left}'' และ ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: ออบเจกต์ชนิด '{obj_type}' เรียกใช้ไม่ได้
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: ออบเจกต์ชนิด '{obj_type}' เข้าถึงด้วยดัชนีไม่ได้
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: ออบเจกต์ชนิด '{obj_type}' วนซ้ำไม่ได้
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() รับอาร์กิวเมนต์ตามตำแหน่ง {expected} ตัว แต่ได้รับ {given} ตัว'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}() ขาดอาร์กิวเมนต์ตามตำแหน่งที่จำเป็น {count} ตัว: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}() ขาดอาร์กิวเมนต์ตามตำแหน่งที่จำเป็น {count} ตัว: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: ต่อ str ได้กับ str เท่านั้น (ไม่ใช่ "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: ออบเจกต์ชนิด '{obj_type}' ไม่มีแอตทริบิวต์ '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: ออบเจกต์ชนิด '{obj_type}' ไม่มีแอตทริบิวต์ '{attr}' คุณหมายถึง '{suggestion}'
+        หรือไม่?
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: โมดูล '{module}' ไม่มีแอตทริบิวต์ '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: ไม่สามารถนำเข้าชื่อ '{name}' จาก '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: ไม่มีโมดูลชื่อ '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: ดัชนีของลิสต์อยู่นอกช่วง
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: ดัชนีของสตริงอยู่นอกช่วง
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'ลิเทอรัลไม่ถูกต้องสำหรับ int() ฐาน {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: ค่าที่จะแยกออกมีมากเกินไป (คาดว่า {expected} ค่า)
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: ค่าที่จะแยกออกมีไม่พอ (คาดว่า {expected} ค่า แต่ได้ {got} ค่า)
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: การหารด้วยศูนย์
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: การหารเลขทศนิยมด้วยศูนย์
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: การหารจำนวนเต็มหรือการหารเอาเศษด้วยศูนย์
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: ต้องมีบล็อกที่ย่อหน้าหลังคำสั่ง '{statement}' ที่บรรทัดที่ {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: การย่อหน้าที่ไม่คาดคิด
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: การลดย่อหน้าไม่ตรงกับระดับการย่อหน้าชั้นนอกระดับใดเลย
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: ใช้แท็บและช่องว่างในการย่อหน้าไม่สม่ำเสมอ
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] ไม่มีไฟล์หรือไดเรกทอรีดังกล่าว: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: เกินความลึกสูงสุดของการเรียกซ้ำ
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: มีการอ้างถึงตัวแปรเฉพาะที่ '{name}' ก่อนกำหนดค่า
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: เจเนอเรเตอร์ส่ง StopIteration ออกมา
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-08-18'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

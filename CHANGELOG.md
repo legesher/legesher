@@ -9,6 +9,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **Language packs**: Python's error messages and traceback lines are
+  translated in 53 more packs, in a `messages` section of their 3.10, 3.11 and
+  3.12 files, so every pack but English now carries them. Legesher's
+  tracebacks in these languages show the translated wording in place of
+  CPython's English. The translations are experimental and waiting for native
+  review. These packs now require `legesher-i18n` 0.28.0 or later, the first
+  release that reads the section. [CORE-2028]
+
 ## [0.31.1] - 2026-12-15
 
 ### Fixed

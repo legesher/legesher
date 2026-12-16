@@ -7,12 +7,18 @@ keywords:
 exceptions:
   exceptiongroup: uitzonderinggroep
   baseexceptiongroup: baseexceptiongroep
+messages:
+  cpython:
+    UnboundLocalError.before_assignment:
+      text: kan lokale variabele '{name}' niet benaderen, omdat er hier geen waarde
+        aan gekoppeld is
+      src: "6716c6784981"
 metadata:
   python_version_min: '3.11'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.11'
-  last_updated: '2026-01-26'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

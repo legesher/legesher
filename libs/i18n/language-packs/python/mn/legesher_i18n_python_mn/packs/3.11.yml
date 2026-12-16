@@ -10,6 +10,11 @@ keywords:
 exceptions:
   baseexceptiongroup: үндсэнонцгойбайдлынбүлэг
   exceptiongroup: онцгойбайдлынбүлэг
+messages:
+  cpython:
+    UnboundLocalError.before_assignment:
+      text: '''{name}'' дотоод хувьсагчид энд утга холбогдоогүй тул хандах боломжгүй'
+      src: "6716c6784981"
 metadata:
   python_version_min: '3.11'
   python_version_max: '3.15'
@@ -17,7 +22,7 @@ metadata:
   - '3.11'
   - '3.12'
   - '3.13'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

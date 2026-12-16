@@ -19,7 +19,7 @@ the repository root, which is said where it applies.
   `tests/test_baseline_against_stdlib.py` on the new interpreter before trusting a new row. Sections:
   `keywords`, `builtins`, `exceptions`, `implicit_params` (`self`/`cls`), the optional vocabulary sections `symbols`
   and `variable_conventions` (`docs/pack-vocabulary.md`), and the optional `messages` section for localized error
-  messages (`docs/pack-messages.md`; es and ar carry it).
+  messages (`docs/pack-messages.md`; every pack but en carries it).
 - `scripts/` (this package's): DB writers, the regen gate, migrations, exporters. `scripts/translate/`: the
   generation pipeline, `yaml_exporter.py`, prompts. Root `scripts/` holds the REFERENCE.md and README-count
   generators.

@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-gd pack_version=0.0.4 python=3.15 code=gd bcp47=gd digest=8a0092a2fd32 -->
-# Scottish Gaelic (Gàidhlig) · legesher-i18n-python-gd 0.0.4 · Python 3.15
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-gd pack_version=0.0.5 python=3.15 code=gd bcp47=gd digest=4ad3985a20ca -->
+# Scottish Gaelic (Gàidhlig) · legesher-i18n-python-gd 0.0.5 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-gd-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Scottish Gaelic. This guide shows the Scottish Gaelic words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-gd` 0.0.4.
+> reserved words, as shipped in `legesher-i18n-python-gd` 0.0.5.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/gd/gd-<your-github-username>.md` in the
@@ -52,7 +52,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Scottish Gaelic |
 | **Native Name** | Gàidhlig |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-gd` 0.0.4 |
+| **Pack** | `legesher-i18n-python-gd` 0.0.5 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `gla` |
 | **BCP 47 Tag** | `gd` |
@@ -63,7 +63,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Scottish Gaelic (40 terms).
 
-| Key | English | Scottish Gaelic · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Scottish Gaelic · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `agus` | 3.10+ | | |
 | `keywords.as` | `as` | `mar` | 3.10+ | | |
@@ -110,7 +110,7 @@ These are Python's reserved words translated to Scottish Gaelic (40 terms).
 
 Python's built-in functions and types in Scottish Gaelic (76 terms).
 
-| Key | English | Scottish Gaelic · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Scottish Gaelic · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__ionphortaich__` | 3.10+ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__ionphortaich_dàilichte__` | 3.15+ | | |
@@ -193,7 +193,7 @@ Python's built-in functions and types in Scottish Gaelic (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Scottish Gaelic · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Scottish Gaelic · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `mearachd_àireamhachd` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `mearachd_dearbhaidh` | 3.10+ | | |
@@ -273,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Scottish Gaelic · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Scottish Gaelic · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `fèin_chlas` | 3.10+ | | |
 | `implicit_params.self` | `self` | `fèin` | 3.10+ | | |

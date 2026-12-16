@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-th pack_version=0.0.6 python=3.15 code=th bcp47=th digest=6dc56efc7749 -->
-# Thai (ไทย) · legesher-i18n-python-th 0.0.6 · Python 3.15
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-th pack_version=0.0.7 python=3.15 code=th bcp47=th digest=c70d25455d33 -->
+# Thai (ไทย) · legesher-i18n-python-th 0.0.7 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-th-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Thai-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Thai. This guide shows the Thai words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-th` 0.0.6.
+> reserved words, as shipped in `legesher-i18n-python-th` 0.0.7.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/th/th-<your-github-username>.md` in the
@@ -52,7 +52,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Thai |
 | **Native Name** | ไทย |
 | **Script** | Thai |
-| **Pack** | `legesher-i18n-python-th` 0.0.6 |
+| **Pack** | `legesher-i18n-python-th` 0.0.7 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `tha` |
 | **BCP 47 Tag** | `th` |
@@ -63,7 +63,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Thai (40 terms).
 
-| Key | English | Thai · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Thai · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `และ` | 3.10+ | | |
 | `keywords.as` | `as` | `ในฐานะ` | 3.10+ | | |
@@ -110,7 +110,7 @@ These are Python's reserved words translated to Thai (40 terms).
 
 Python's built-in functions and types in Thai (76 terms).
 
-| Key | English | Thai · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Thai · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__นำเข้า__` | 3.10+ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__เลื่อนนำเข้า__` | 3.15+ | | |
@@ -193,7 +193,7 @@ Python's built-in functions and types in Thai (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Thai · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Thai · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `ข้อผิดพลาดเลขคณิต` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `ข้อสมพันธ์ที่ไม่ถูก` | 3.10+ | | |
@@ -273,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Thai · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Thai · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `ชั้นตนเอง` | 3.10+ | | |
 | `implicit_params.self` | `self` | `ตนเอง` | 3.10+ | | |

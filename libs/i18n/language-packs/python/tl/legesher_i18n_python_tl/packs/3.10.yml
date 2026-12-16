@@ -188,12 +188,173 @@ exceptions:
 implicit_params:
   cls: sarilingklase
   self: sarili
+messages:
+  cpython:
+    traceback.header:
+      text: 'Bakas ng mga tawag (ang pinakahuling tawag ay nasa dulo):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: File "{file}", linya {line}, sa {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: File "{file}", linya {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'Ang exception sa itaas ang direktang sanhi ng sumusunod na exception:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Habang hinahawakan ang exception sa itaas, may naganap na isa pang exception:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: hindi wastong syntax
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: hindi wastong syntax. Baka nakalimutan mo ang kuwit?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Kulang ang panaklong sa pagtawag sa 'print'. Ang ibig mo bang sabihin
+        ay print(...)?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: hindi puwedeng magtalaga ng halaga sa literal dito. Baka ang ibig mong
+        sabihin ay '==' sa halip na '='?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: hindi puwedeng magtalaga ng halaga sa expression dito. Baka ang ibig mong
+        sabihin ay '==' sa halip na '='?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: hindi natapos na string literal (natukoy sa linya {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: hindi natapos na string literal na may tatlong panipi (natukoy sa linya
+        {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: hindi kailanman isinara ang '{bracket}'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: inaasahan ang ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: hindi pinapayagan ang mga sero sa unahan ng decimal na integer literal;
+        gamitin ang prefix na 0o para sa mga octal na integer
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: hindi pa natutukoy ang pangalang '{name}'
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'hindi pa natutukoy ang pangalang ''{name}''. Ang ibig mo bang sabihin
+        ay: ''{suggestion}''?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'hindi suportadong uri ng operand para sa {op}: ''{left}'' at ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: hindi matatawag ang object na may uring '{obj_type}'
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: hindi ma-index ang object na may uring '{obj_type}'
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: hindi ma-iterate ang object na may uring '{obj_type}'
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: tumatanggap ang {func}() ng {expected} positional argument, pero {given}
+        ang ibinigay
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: 'kulang ang {func}() ng {count} kinakailangang positional argument: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: 'kulang ang {func}() ng {count} kinakailangang positional argument: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: str lang ang puwedeng idugtong sa str (hindi "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: walang attribute na '{attr}' ang object na may uring '{obj_type}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'walang attribute na ''{attr}'' ang object na may uring ''{obj_type}''.
+        Ang ibig mo bang sabihin ay: ''{suggestion}''?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: walang attribute na '{attr}' ang module na '{module}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: hindi ma-import ang pangalang '{name}' mula sa '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Walang module na may pangalang '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: lampas sa saklaw ang index ng list
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: lampas sa saklaw ang index ng string
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'hindi wastong literal para sa int() na may base {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: masyadong maraming value na ia-unpack (inaasahan ang {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: kulang ang value na ia-unpack (inaasahan ang {expected}, nakuha ang {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: paghahati sa sero
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: paghahati ng float sa sero
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: paghahati ng integer o modulo sa sero
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: inaasahan ang naka-indent na block pagkatapos ng '{statement}' statement
+        sa linya {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: hindi inaasahang indent
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: hindi tugma ang pagbawas ng indent sa alinmang panlabas na antas ng indentation
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: hindi pare-parehong paggamit ng tab at space sa indentation
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Walang ganoong file o directory: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: nalampasan ang pinakamalalim na antas ng recursion
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: ginamit ang lokal na variable na '{name}' bago ito nabigyan ng halaga
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: nag-raise ang generator ng StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-10-25'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0
