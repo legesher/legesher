@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-mn pack_version=0.0.4 python=3.15 code=mn bcp47=mn-Cyrl digest=a36f07b4e14a -->
-# Mongolian (Монгол) · legesher-i18n-python-mn 0.0.4 · Python 3.15
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-mn pack_version=0.0.5 python=3.15 code=mn bcp47=mn-Cyrl digest=aa6fb0ba2af1 -->
+# Mongolian (Монгол) · legesher-i18n-python-mn 0.0.5 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-mn-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Cyrillic-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Mongolian. This guide shows the Mongolian words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-mn` 0.0.4.
+> reserved words, as shipped in `legesher-i18n-python-mn` 0.0.5.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/mn-Cyrl/mn-Cyrl-<your-github-username>.md` in the
@@ -52,7 +52,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Mongolian |
 | **Native Name** | Монгол |
 | **Script** | Cyrillic |
-| **Pack** | `legesher-i18n-python-mn` 0.0.4 |
+| **Pack** | `legesher-i18n-python-mn` 0.0.5 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `mon` |
 | **BCP 47 Tag** | `mn-Cyrl` |
@@ -63,7 +63,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Mongolian (40 terms).
 
-| Key | English | Mongolian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Mongolian · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `ба` | 3.10+ | | |
 | `keywords.as` | `as` | `болгон` | 3.10+ | | |
@@ -110,7 +110,7 @@ These are Python's reserved words translated to Mongolian (40 terms).
 
 Python's built-in functions and types in Mongolian (76 terms).
 
-| Key | English | Mongolian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Mongolian · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__импортлох__` | 3.10+ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__хойшлуулжимпортлох__` | 3.15+ | | |
@@ -193,7 +193,7 @@ Python's built-in functions and types in Mongolian (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Mongolian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Mongolian · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `тооцооныалдаа` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `батлалтыналдаа` | 3.10+ | | |
@@ -273,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Mongolian · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Mongolian · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ------------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `өөрийнАнги` | 3.10+ | | |
 | `implicit_params.self` | `self` | `өөрөө` | 3.10+ | | |

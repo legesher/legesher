@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-ru pack_version=0.0.6 python=3.15 code=ru bcp47=ru digest=8a150bf799ca -->
-# Russian (Русский) · legesher-i18n-python-ru 0.0.6 · Python 3.15
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-ru pack_version=0.0.7 python=3.15 code=ru bcp47=ru digest=f620efcc90b9 -->
+# Russian (Русский) · legesher-i18n-python-ru 0.0.7 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-ru-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Cyrillic-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Russian. This guide shows the Russian words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-ru` 0.0.6.
+> reserved words, as shipped in `legesher-i18n-python-ru` 0.0.7.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/ru/ru-<your-github-username>.md` in the
@@ -52,7 +52,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Russian |
 | **Native Name** | Русский |
 | **Script** | Cyrillic |
-| **Pack** | `legesher-i18n-python-ru` 0.0.6 |
+| **Pack** | `legesher-i18n-python-ru` 0.0.7 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `rus` |
 | **BCP 47 Tag** | `ru` |
@@ -63,7 +63,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Russian (40 terms).
 
-| Key | English | Russian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Russian · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `и` | 3.10+ | | |
 | `keywords.as` | `as` | `как` | 3.10+ | | |
@@ -110,7 +110,7 @@ These are Python's reserved words translated to Russian (40 terms).
 
 Python's built-in functions and types in Russian (76 terms).
 
-| Key | English | Russian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Russian · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__импорт__` | 3.10+ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__ленивыйимпорт__` | 3.15+ | | |
@@ -193,7 +193,7 @@ Python's built-in functions and types in Russian (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Russian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Russian · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `арифметическаяошибка` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `ошибкаутверждения` | 3.10+ | | |
@@ -273,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Russian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Russian · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `сам_класс` | 3.10+ | | |
 | `implicit_params.self` | `self` | `себя` | 3.10+ | | |

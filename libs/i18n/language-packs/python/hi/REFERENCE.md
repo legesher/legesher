@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-hi pack_version=0.0.6 python=3.15 code=hi bcp47=hi digest=57625d1e3d63 -->
-# Hindi (हिन्दी) · legesher-i18n-python-hi 0.0.6 · Python 3.15
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-hi pack_version=0.0.7 python=3.15 code=hi bcp47=hi digest=08dda86aaa53 -->
+# Hindi (हिन्दी) · legesher-i18n-python-hi 0.0.7 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-hi-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Devanagari-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Hindi. This guide shows the Hindi words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-hi` 0.0.6.
+> reserved words, as shipped in `legesher-i18n-python-hi` 0.0.7.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/hi/hi-<your-github-username>.md` in the
@@ -52,7 +52,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Hindi |
 | **Native Name** | हिन्दी |
 | **Script** | Devanagari |
-| **Pack** | `legesher-i18n-python-hi` 0.0.6 |
+| **Pack** | `legesher-i18n-python-hi` 0.0.7 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `hin` |
 | **BCP 47 Tag** | `hi` |
@@ -63,7 +63,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Hindi (40 terms).
 
-| Key | English | Hindi · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Hindi · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `और` | 3.10+ | | |
 | `keywords.as` | `as` | `जैसे` | 3.10+ | | |
@@ -110,7 +110,7 @@ These are Python's reserved words translated to Hindi (40 terms).
 
 Python's built-in functions and types in Hindi (76 terms).
 
-| Key | English | Hindi · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Hindi · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__आयात__` | 3.10+ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__स्थगितआयात__` | 3.15+ | | |
@@ -193,7 +193,7 @@ Python's built-in functions and types in Hindi (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Hindi · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Hindi · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `अरिथमेटिकत्रुटि` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `अवालंबनत्रुटि` | 3.10+ | | |
@@ -273,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Hindi · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Hindi · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `स्वयंवर्ग` | 3.10+ | | |
 | `implicit_params.self` | `self` | `स्वयं` | 3.10+ | | |

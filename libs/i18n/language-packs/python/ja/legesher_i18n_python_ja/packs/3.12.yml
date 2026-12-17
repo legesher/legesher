@@ -5,12 +5,26 @@ extends: 3.11.yml
 keywords:
   type: 型
 exceptions: {}
+messages:
+  cpython:
+    SyntaxError.import_from_suggestion:
+      text: 代わりに 'from ... import ...' を使うつもりでしたか？
+      src: "b053b27c081a"
+    SyntaxError.fstring_valid_expression:
+      text: 'f-string: ''}'' の前に有効な式が必要です'
+      src: "bfe717d949a3"
+    NameError.self_suggestion:
+      text: 名前 '{name}' は定義されていません。'self.{name}' のつもりでしたか？
+      src: "d2866b953d09"
+    NameError.forgot_import:
+      text: 名前 '{name}' は定義されていません。'{module}' のインポートを忘れていませんか？
+      src: "cc879a1eb956"
 metadata:
   python_version_min: '3.12'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.12'
-  last_updated: '2026-01-26'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

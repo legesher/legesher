@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-pt pack_version=0.0.6 python=3.15 code=pt bcp47=pt digest=dacdb1da8606 -->
-# Portuguese (Português) · legesher-i18n-python-pt 0.0.6 · Python 3.15
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-pt pack_version=0.0.7 python=3.15 code=pt bcp47=pt digest=484d7006be88 -->
+# Portuguese (Português) · legesher-i18n-python-pt 0.0.7 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-pt-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Portuguese. This guide shows the Portuguese words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-pt` 0.0.6.
+> reserved words, as shipped in `legesher-i18n-python-pt` 0.0.7.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/pt/pt-<your-github-username>.md` in the
@@ -52,7 +52,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Portuguese |
 | **Native Name** | Português |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-pt` 0.0.6 |
+| **Pack** | `legesher-i18n-python-pt` 0.0.7 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `por` |
 | **BCP 47 Tag** | `pt` |
@@ -63,7 +63,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Portuguese (40 terms).
 
-| Key | English | Portuguese · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Portuguese · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `e` | 3.10+ | | |
 | `keywords.as` | `as` | `como` | 3.10+ | | |
@@ -110,7 +110,7 @@ These are Python's reserved words translated to Portuguese (40 terms).
 
 Python's built-in functions and types in Portuguese (76 terms).
 
-| Key | English | Portuguese · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Portuguese · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__importar__` | 3.10+ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__importaradiado__` | 3.15+ | | |
@@ -193,7 +193,7 @@ Python's built-in functions and types in Portuguese (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Portuguese · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Portuguese · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `erroaritmético` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `errodeafirmação` | 3.10+ | | |
@@ -273,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Portuguese · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Portuguese · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `própria_classe` | 3.10+ | | |
 | `implicit_params.self` | `self` | `próprio` | 3.10+ | | |

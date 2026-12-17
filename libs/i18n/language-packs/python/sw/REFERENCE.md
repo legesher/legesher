@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-sw pack_version=0.0.2 python=3.15 code=sw bcp47=sw digest=31ed35a754a2 -->
-# Swahili (Kiswahili) · legesher-i18n-python-sw 0.0.2 · Python 3.15
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-sw pack_version=0.0.3 python=3.15 code=sw bcp47=sw digest=c6d438d8e247 -->
+# Swahili (Kiswahili) · legesher-i18n-python-sw 0.0.3 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-sw-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Swahili. This guide shows the Swahili words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-sw` 0.0.2.
+> reserved words, as shipped in `legesher-i18n-python-sw` 0.0.3.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/sw/sw-<your-github-username>.md` in the
@@ -52,7 +52,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Swahili |
 | **Native Name** | Kiswahili |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-sw` 0.0.2 |
+| **Pack** | `legesher-i18n-python-sw` 0.0.3 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `swa` |
 | **BCP 47 Tag** | `sw` |
@@ -63,7 +63,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Swahili (40 terms).
 
-| Key | English | Swahili · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Swahili · 0.0.3 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `na` | 3.10+ | | |
 | `keywords.as` | `as` | `kama` | 3.10+ | | |
@@ -110,7 +110,7 @@ These are Python's reserved words translated to Swahili (40 terms).
 
 Python's built-in functions and types in Swahili (76 terms).
 
-| Key | English | Swahili · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Swahili · 0.0.3 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__agiza__` | 3.10+ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__agizabaadaye__` | 3.15+ | | |
@@ -193,7 +193,7 @@ Python's built-in functions and types in Swahili (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Swahili · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Swahili · 0.0.3 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `hitilafuyahesabu` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `hitilafuyauhakikisho` | 3.10+ | | |
@@ -273,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Swahili · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Swahili · 0.0.3 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `darasalake` | 3.10+ | | |
 | `implicit_params.self` | `self` | `nafsi` | 3.10+ | | |

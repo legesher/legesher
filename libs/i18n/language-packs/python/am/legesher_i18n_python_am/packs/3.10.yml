@@ -184,12 +184,165 @@ exceptions:
 implicit_params:
   self: ራስ
   cls: ክፍልራስ
+messages:
+  cpython:
+    traceback.header:
+      text: የጥሪዎች ዱካ (የቅርብ ጊዜው ጥሪ መጨረሻ ላይ)፦
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: ፋይል "{file}"፣ መስመር {line}፣ በ{name} ውስጥ
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: ፋይል "{file}"፣ መስመር {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: ከላይ ያለው ልዩ ሁኔታ ለሚከተለው ልዩ ሁኔታ ቀጥተኛ ምክንያት ነበር፦
+      src: "966282d41922"
+    traceback.context:
+      text: ከላይ ያለውን ልዩ ሁኔታ በማስተናገድ ላይ እያለ ሌላ ልዩ ሁኔታ ተከስቷል፦
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: ልክ ያልሆነ አገባብ
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: ልክ ያልሆነ አገባብ። ምናልባት ነጠላ ሰረዝ ረስተዋል?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: '''print'' ሲጠራ ቅንፎች ይጎድላሉ። print(...) ማለትዎ ነበር?'
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: እዚህ ለሊተራል እሴት መመደብ አይቻልም። ከ'=' ይልቅ '==' ማለትዎ ነበር?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: እዚህ ለአገላለጽ እሴት መመደብ አይቻልም። ከ'=' ይልቅ '==' ማለትዎ ነበር?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: ያልተዘጋ የሕብረቁምፊ ሊተራል (በመስመር {line} ላይ ተገኝቷል)
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: ያልተዘጋ ባለሦስት ትዕምርተ ጥቅስ የሕብረቁምፊ ሊተራል (በመስመር {line} ላይ ተገኝቷል)
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' በጭራሽ አልተዘጋም'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: ''':'' ይጠበቅ ነበር'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: በአስርዮሽ ሙሉ ቁጥር ሊተራሎች ውስጥ የመጀመሪያ ዜሮዎች አይፈቀዱም፤ ለስምንትዮሽ ሙሉ ቁጥሮች 0o ቅድመ ቅጥያን
+        ይጠቀሙ
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: '''{name}'' የሚለው ስም አልተገለጸም'
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: '''{name}'' የሚለው ስም አልተገለጸም። ''{suggestion}'' ማለትዎ ነበር?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: ለ{op} የማይደገፉ የኦፔራንድ ዓይነቶች፦ '{left}' እና '{right}'
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: የ'{obj_type}' ዓይነት ነገር ሊጠራ አይችልም
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: የ'{obj_type}' ዓይነት ነገርን በመረጃ ጠቋሚ መድረስ አይቻልም
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: የ'{obj_type}' ዓይነት ነገርን መደጋገም አይቻልም
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() {expected} የቦታ ነጋሪ እሴቶችን ይቀበላል፣ ነገር ግን {given} ተሰጥተዋል'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}() {count} አስፈላጊ የቦታ ነጋሪ እሴት ይጎድለዋል፦ ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}() {count} አስፈላጊ የቦታ ነጋሪ እሴቶች ይጎድሉታል፦ {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: ከstr ጋር str ብቻ ማያያዝ ይቻላል ("{other_type}" አይደለም)
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: የ'{obj_type}' ዓይነት ነገር '{attr}' የሚባል ባሕሪ የለውም
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: የ'{obj_type}' ዓይነት ነገር '{attr}' የሚባል ባሕሪ የለውም። '{suggestion}' ማለትዎ ነበር?
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: '''{module}'' ሞጁል ''{attr}'' የሚባል ባሕሪ የለውም'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: '''{name}'' የሚለውን ስም ከ''{module}'' ማስገባት አይቻልም'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: '''{module}'' የሚባል ሞጁል የለም'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: የዝርዝር መረጃ ጠቋሚ ከክልል ውጭ ነው
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: የሕብረቁምፊ መረጃ ጠቋሚ ከክልል ውጭ ነው
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: ለint() በመሠረት {base} ልክ ያልሆነ ሊተራል፦ {value}
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: ለመፍታት በጣም ብዙ እሴቶች ({expected} ይጠበቁ ነበር)
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: ለመፍታት በቂ እሴቶች የሉም ({expected} ይጠበቁ ነበር፣ {got} ተገኝተዋል)
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: በዜሮ ማካፈል
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: ተንሳፋፊ ነጥብ ቁጥርን በዜሮ ማካፈል
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: የሙሉ ቁጥር ማካፈል ወይም ቀሪ በዜሮ
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: በመስመር {line} ላይ ካለው '{statement}' መግለጫ በኋላ ገብ ያለው ብሎክ ይጠበቅ ነበር
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: ያልተጠበቀ ገብ
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: የገብ መቀነሱ ከየትኛውም የውጭ ገብ ደረጃ ጋር አይዛመድም
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: በገብ ውስጥ የትሮች እና የክፍተቶች ወጥነት የሌለው አጠቃቀም
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] እንደዚህ ያለ ፋይል ወይም ማውጫ የለም፦ {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: ከፍተኛው የድግግሞሽ ጥልቀት ታልፏል
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: የአካባቢው ተለዋዋጭ '{name}' እሴት ከመመደቡ በፊት ጥቅም ላይ ውሏል
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: ጀነሬተሩ StopIteration አስነሥቷል
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-03-10'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

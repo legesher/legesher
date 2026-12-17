@@ -184,12 +184,171 @@ exceptions:
 implicit_params:
   self: itse
   cls: luokkaitse
+messages:
+  cpython:
+    traceback.header:
+      text: 'Jäljitys (viimeisin kutsu viimeisenä):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Tiedosto "{file}", rivi {line}, kohteessa {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Tiedosto "{file}", rivi {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'Yllä oleva poikkeus oli seuraavan poikkeuksen suora syy:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Yllä olevan poikkeuksen käsittelyn aikana tapahtui toinen poikkeus:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: virheellinen syntaksi
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: virheellinen syntaksi. Unohtuiko pilkku?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: '''print''-kutsusta puuttuvat sulkeet. Tarkoititko print(...)?'
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: literaaliin ei voi sijoittaa arvoa tässä. Tarkoititko '==' eikä '='?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: lausekkeeseen ei voi sijoittaa arvoa tässä. Tarkoititko '==' eikä '='?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: päättymätön merkkijonoliteraali (havaittu rivillä {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: päättymätön kolmoislainausmerkein rajattu merkkijonoliteraali (havaittu
+        rivillä {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' jäi sulkematta'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: odotettiin ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: etunollat eivät ole sallittuja desimaalisissa kokonaislukuliteraaleissa;
+        käytä oktaaliluvuille etuliitettä 0o
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: nimeä '{name}' ei ole määritelty
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'nimeä ''{name}'' ei ole määritelty. Tarkoititko: ''{suggestion}''?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: operaatiolle {op} ei tueta operandityyppejä '{left}' ja '{right}'
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: tyypin '{obj_type}' oliota ei voi kutsua
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: tyypin '{obj_type}' oliota ei voi indeksoida
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: tyypin '{obj_type}' oliota ei voi iteroida
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() ottaa sijaintiargumentteja {expected}, mutta niitä annettiin
+        {given}'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: 'funktiolta {func}() puuttuu pakollisia sijaintiargumentteja ({count}):
+        ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: 'funktiolta {func}() puuttuu pakollisia sijaintiargumentteja ({count}):
+        {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: str-arvoon voi yhdistää vain str-arvon (ei "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: tyypin '{obj_type}' oliolla ei ole attribuuttia '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'tyypin ''{obj_type}'' oliolla ei ole attribuuttia ''{attr}''. Tarkoititko:
+        ''{suggestion}''?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: moduulilla '{module}' ei ole attribuuttia '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: nimeä '{name}' ei voi tuoda moduulista '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Moduulia nimeltä '{module}' ei ole
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: listan indeksi on alueen ulkopuolella
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: merkkijonon indeksi on alueen ulkopuolella
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'virheellinen literaali int()-funktiolle kantaluvulla {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: liian monta arvoa purettavaksi (odotettiin {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: liian vähän arvoja purettavaksi (odotettiin {expected}, saatiin {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: jako nollalla
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: liukulukujako nollalla
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: kokonaislukujako tai jakojäännös nollalla
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: lauseen '{statement}' jälkeen rivillä {line} odotettiin sisennettyä lohkoa
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: odottamaton sisennys
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: pienennetty sisennys ei vastaa mitään ulompaa sisennystasoa
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: sarkainten ja välilyöntien epäjohdonmukainen käyttö sisennyksessä
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Tiedostoa tai hakemistoa ei ole: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: suurin sallittu rekursiosyvyys ylittyi
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: paikalliseen muuttujaan '{name}' viitattiin ennen kuin sille sijoitettiin
+        arvo
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: generaattori nosti poikkeuksen StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-08-10'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

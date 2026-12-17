@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-id pack_version=0.0.5 python=3.15 code=id bcp47=id digest=8f141b2f54ae -->
-# Indonesian (Bahasa Indonesia) · legesher-i18n-python-id 0.0.5 · Python 3.15
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-id pack_version=0.0.6 python=3.15 code=id bcp47=id digest=9bf9a0a6f776 -->
+# Indonesian (Bahasa Indonesia) · legesher-i18n-python-id 0.0.6 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-id-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Indonesian. This guide shows the Indonesian words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-id` 0.0.5.
+> reserved words, as shipped in `legesher-i18n-python-id` 0.0.6.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/id/id-<your-github-username>.md` in the
@@ -52,7 +52,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Indonesian |
 | **Native Name** | Bahasa Indonesia |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-id` 0.0.5 |
+| **Pack** | `legesher-i18n-python-id` 0.0.6 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `ind` |
 | **BCP 47 Tag** | `id` |
@@ -63,7 +63,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Indonesian (40 terms).
 
-| Key | English | Indonesian · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Indonesian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `dan` | 3.10+ | | |
 | `keywords.as` | `as` | `sebagai` | 3.10+ | | |
@@ -110,7 +110,7 @@ These are Python's reserved words translated to Indonesian (40 terms).
 
 Python's built-in functions and types in Indonesian (76 terms).
 
-| Key | English | Indonesian · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Indonesian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__impor__` | 3.10+ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__tundaimpor__` | 3.15+ | | |
@@ -193,7 +193,7 @@ Python's built-in functions and types in Indonesian (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Indonesian · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Indonesian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `kesalahanaritmatika` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `kesalahanasersi` | 3.10+ | | |
@@ -273,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Indonesian · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Indonesian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | -------------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `kelasnya` | 3.10+ | | |
 | `implicit_params.self` | `self` | `diri` | 3.10+ | | |

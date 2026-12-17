@@ -5,7 +5,7 @@
 A pack version file may carry a `messages` section: the localized wording of
 the traceback structure ("Traceback (most recent call last):") and of the
 interpreter's error messages ("name 'x' is not defined"). The section was
-added in CORE-2630. The Spanish and Arabic packs carry it; the others do not yet.
+added in CORE-2630. Every pack except the English one carries it.
 
 ```yaml
 messages:

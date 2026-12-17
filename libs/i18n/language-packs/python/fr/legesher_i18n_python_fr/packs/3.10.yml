@@ -184,12 +184,174 @@ exceptions:
 implicit_params:
   self: soi
   cls: soiclasse
+messages:
+  cpython:
+    traceback.header:
+      text: 'Trace des appels (le plus récent en dernier) :'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Fichier "{file}", ligne {line}, dans {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Fichier "{file}", ligne {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'L''exception ci-dessus était la cause directe de l''exception suivante
+        :'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Pendant le traitement de l''exception ci-dessus, une autre exception
+        s''est produite :'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: syntaxe invalide
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: syntaxe invalide. Auriez-vous oublié une virgule ?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Parenthèses manquantes dans l'appel à 'print'. Vouliez-vous dire print(...)
+        ?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: impossible d'affecter une valeur à un littéral ici. Vouliez-vous dire
+        '==' au lieu de '=' ?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: impossible d'affecter une valeur à une expression ici. Vouliez-vous dire
+        '==' au lieu de '=' ?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: littéral de chaîne non terminé (détecté à la ligne {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: littéral de chaîne entre triples guillemets non terminé (détecté à la
+        ligne {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' n''a jamais été fermé'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: ''':'' attendu'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: les zéros en tête ne sont pas autorisés dans les littéraux entiers décimaux
+        ; utilisez le préfixe 0o pour les entiers octaux
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: le nom '{name}' n'est pas défini
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'le nom ''{name}'' n''est pas défini. Vouliez-vous dire : ''{suggestion}''
+        ?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'type(s) d''opérande non pris en charge pour {op} : ''{left}'' et ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: l'objet de type '{obj_type}' n'est pas appelable
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: l'objet de type '{obj_type}' n'est pas indiçable
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: l'objet de type '{obj_type}' n'est pas itérable
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() prend {expected} arguments positionnels, mais {given} ont été
+        fournis'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: 'il manque {count} argument positionnel obligatoire à {func}() : ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: 'il manque {count} arguments positionnels obligatoires à {func}() : {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: on ne peut concaténer que des str (et non "{other_type}") à un str
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: l'objet de type '{obj_type}' n'a pas d'attribut '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'l''objet de type ''{obj_type}'' n''a pas d''attribut ''{attr}''. Vouliez-vous
+        dire : ''{suggestion}'' ?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: le module '{module}' n'a pas d'attribut '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: impossible d'importer le nom '{name}' depuis '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Aucun module nommé '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: indice de liste hors limites
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: indice de chaîne hors limites
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'littéral invalide pour int() en base {base} : {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: 'trop de valeurs à dépaqueter (attendu : {expected})'
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: 'pas assez de valeurs à dépaqueter (attendu : {expected}, obtenu : {got})'
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: division par zéro
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: division flottante par zéro
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: division entière ou modulo par zéro
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: bloc indenté attendu après l'instruction '{statement}' à la ligne {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: indentation inattendue
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: la désindentation ne correspond à aucun niveau d'indentation extérieur
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: utilisation incohérente des tabulations et des espaces dans l'indentation
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Aucun fichier ou dossier de ce nom : {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: profondeur maximale de récursion dépassée
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: variable locale '{name}' référencée avant son affectation
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: le générateur a levé StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-01-26'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

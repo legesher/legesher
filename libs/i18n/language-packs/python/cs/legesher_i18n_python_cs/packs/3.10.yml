@@ -184,12 +184,168 @@ exceptions:
 implicit_params:
   self: sebe
   cls: třídasama
+messages:
+  cpython:
+    traceback.header:
+      text: 'Výpis volání (poslední volání je na konci):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Soubor "{file}", řádek {line}, v {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Soubor "{file}", řádek {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'Výše uvedená výjimka byla přímou příčinou následující výjimky:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Během zpracování výše uvedené výjimky došlo k další výjimce:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: neplatná syntaxe
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: neplatná syntaxe. Nechybí čárka?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Ve volání 'print' chybí závorky. Měli jste na mysli print(...)?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: zde nelze přiřadit hodnotu literálu. Měli jste na mysli '==' místo '='?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: zde nelze přiřadit hodnotu výrazu. Měli jste na mysli '==' místo '='?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: neukončený řetězcový literál (zjištěno na řádku {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: neukončený řetězcový literál v trojitých uvozovkách (zjištěno na řádku
+        {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: závorka '{bracket}' nebyla nikdy uzavřena
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: očekáváno ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: úvodní nuly nejsou v desítkových celočíselných literálech povoleny; pro
+        osmičková čísla použijte předponu 0o
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: název '{name}' není definován
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'název ''{name}'' není definován. Měli jste na mysli: ''{suggestion}''?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'nepodporované typy operandů pro {op}: ''{left}'' a ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: objekt typu '{obj_type}' nelze volat
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: objekt typu '{obj_type}' nepodporuje indexování
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: objekt typu '{obj_type}' není iterovatelný
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() přijímá počet pozičních argumentů {expected}, ale bylo předáno
+        {given}'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}(): chybí povinné poziční argumenty (počet: {count}): ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}(): chybí povinné poziční argumenty (počet: {count}): {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: k str lze připojit pouze str (ne "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: objekt typu '{obj_type}' nemá atribut '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'objekt typu ''{obj_type}'' nemá atribut ''{attr}''. Měli jste na mysli:
+        ''{suggestion}''?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: modul '{module}' nemá atribut '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: nelze importovat název '{name}' z '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Modul s názvem '{module}' neexistuje
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: index seznamu je mimo rozsah
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: index řetězce je mimo rozsah
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'neplatný literál pro int() o základu {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: příliš mnoho hodnot k rozbalení (očekáváno {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: nedostatek hodnot k rozbalení (očekáváno {expected}, získáno {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: dělení nulou
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: dělení nulou v plovoucí čárce
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: celočíselné dělení nebo modulo nulou
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: po příkazu '{statement}' na řádku {line} se očekával odsazený blok
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: neočekávané odsazení
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: zmenšené odsazení neodpovídá žádné vnější úrovni odsazení
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: nekonzistentní použití tabulátorů a mezer v odsazení
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Soubor nebo adresář neexistuje: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: překročena maximální hloubka rekurze
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: na lokální proměnnou '{name}' se odkazuje před přiřazením hodnoty
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: generátor vyvolal StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0
