@@ -41,12 +41,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is read straight after a word in any script (`insulto#harmful`,
   `คำหยาบ#harmful`) as after a space; a name that runs on into Latin letters,
   digits, `_` or `-` is another word, and text inside a link (a URL or a
-  Markdown link target, which may hold one level of parentheses) is never a
-  hashtag. A URL runs to the next space, as GitHub's own links do, so a
-  hashtag the reader knows that stands inside one gets a parse note saying to
-  put a space before it. Which letters are Latin comes from a table derived
-  from Unicode 17.0, not from the running Python, so the check and the import
-  read a name the same way on every supported Python. The descriptors, the
+  Markdown link target, which may hold one level of parentheses, and its
+  title) is never a hashtag. A URL runs to the next space, as GitHub's own
+  links do, so when it has swallowed the words after it (a character outside
+  ASCII between its scheme or `www.` and the `#`), a hashtag the reader knows
+  at its end gets a parse note saying to put a space before it; a link's own
+  ASCII anchor gets none. Which letters are Latin comes from a table derived
+  from Unicode 17.0, not from the running Python, so Latin letters read alike
+  on every supported Python. A digit or combining mark from a newer Unicode,
+  or a character whose NFKC form changed, still follows the running
+  interpreter. The descriptors, the
   flag reason and the `#harmful` rule all come from that one reading. Format 1
   files are not read for hashtags, and the published corpus still leaves
   annotations out. On a 🔴 row, `#formal` or `#informal` records the flag's

@@ -70,9 +70,10 @@ in the comment text; an unknown one is only text, and the retired
 after a word in any script (``insulto#harmful``, ``คำหยาบ#harmful``) as after a
 space; a name that runs on into Latin letters, digits, ``_`` or ``-``
 (``#regional``) is another word, and text inside a link (a URL, or a Markdown
-link target) is never a hashtag. A URL runs to the next space, so a hashtag
-the reader knows that stands inside one gets a note saying to put a space
-before it (:func:`_hashtags_in_links`). The descriptors, the flag reason and the
+link target and its title) is never a hashtag. A URL runs to the next space,
+so when it has swallowed the words after it, a hashtag the reader knows at its
+end gets a note saying to put a space before it (:func:`_hashtags_in_links`).
+The descriptors, the flag reason and the
 ``#harmful`` rule all come from that one reading (:func:`_hashtags`). Format 1
 files are not read for hashtags.
 
@@ -291,17 +292,27 @@ _RETIRED_HASHTAGS = {"register": "#formal or #informal"}
 _HASHTAG_RE = re.compile(r"#([A-Za-z]+)")
 #: A link: a URL with a scheme or a ``www.`` address up to the next space, or a
 #: Markdown link target, which may hold one level of balanced parentheses
-#: (``…/Register_(sociolinguistics)#formal``). Its ``#fragment`` is never a hashtag.
+#: (``…/Register_(sociolinguistics)#formal``) and be followed by a title in
+#: ``"…"``, ``'…'`` or ``(…)``, which GitHub shows only on hover. Its
+#: ``#fragment`` and its title are never a hashtag.
 _LINK_RE = re.compile(
-    r"[A-Za-z][A-Za-z0-9+.-]*://\S+|www\.\S+|\]\((?:[^()\s]|\([^()\s]*\))*\)"
+    r"[A-Za-z][A-Za-z0-9+.-]*://\S+|www\.\S+"
+    r"|\]\(\s*(?:[^()\s]|\([^()\s]*\))*"
+    r"""(?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\)"""
 )
+#: Where a bare link's own text starts: after its scheme's ``://``, or after ``www.``.
+_LINK_START_RE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://|www\.")
+#: A hashtag as typed: ``#`` or a full-width ``＃``, its name in ASCII or
+#: full-width letters (NFKC reads both alike).
+_TYPED_HASHTAG_RE = re.compile(r"[#\uff03]([A-Za-z\uff21-\uff3a\uff41-\uff5a]+)")
 #: Every code point a Latin letter can stand on, as ``(first, last)`` ranges: the
 #: letters whose Unicode name starts ``LATIN``, and the code points still
 #: unassigned in the blocks named Latin (Basic Latin to Latin Extended-G). Derived
-#: from Unicode 17.0 (Python 3.15), so :func:`_runs_on` gives a letter a newer
-#: Unicode added the same answer on an interpreter that does not know it yet:
-#: the check and the import agree whichever Python each runs on. A test holds
-#: the table to the running interpreter's letter names.
+#: from Unicode 17.0 (Python 3.15), so :func:`_runs_on` reads a Latin letter alike
+#: on every supported Python, a letter a newer Unicode added included. A digit or
+#: combining mark from a newer Unicode, or a character whose NFKC form changed,
+#: still follows the running interpreter. A test holds the table to the running
+#: interpreter's letter names.
 _LATIN_LETTERS: tuple[tuple[int, int], ...] = (
     (0x0041, 0x005A), (0x0061, 0x007A), (0x00C0, 0x00D6), (0x00D8, 0x00F6),
     (0x00F8, 0x02AF), (0x1D00, 0x1D25), (0x1D62, 0x1D65), (0x1D6B, 0x1D77),
@@ -598,8 +609,8 @@ def _runs_on(text: str, end: int) -> bool:
     changes the name's last letter. A letter of another script, punctuation,
     a space or the end of the cell stops it. Which letters are Latin comes from
     :data:`_LATIN_LETTERS`, not from the interpreter's Unicode names, and a
-    code point the interpreter has not assigned yet counts as the letter it may
-    become.
+    code point the interpreter has not assigned yet runs on when the table
+    holds it.
     """
     if end >= len(text):
         return False
@@ -613,23 +624,31 @@ def _runs_on(text: str, end: int) -> bool:
 
 
 def _hashtags_in_links(comments: str) -> list[str]:
-    """Hashtag names the reader knows that stand inside a bare link, in order, once each.
+    """Hashtag names the reader knows that a bare link swallowed, in order, once each.
 
     A URL or ``www.`` address runs to the next space, as GitHub's own links do,
-    so a hashtag written straight after a link in text without spaces is part
-    of the link and never read (:func:`_hashtags`). A Markdown link target is
-    the link's own fragment and is not counted.
+    so in text written without spaces it takes the words after it, and a
+    hashtag after those words, with it: :func:`_hashtags` never reads that
+    hashtag. A link has swallowed text when a character outside ASCII, a
+    full-width one included, stands between its scheme or ``www.`` and the
+    ``#``, so this reads the text as typed, before NFKC. A link's own anchor
+    (``https://example.org/style#formal``) is ASCII all the way and is not
+    counted, nor is a Markdown link target or its title.
     """
-    text = unicodedata.normalize("NFKC", _HTML_COMMENT_RE.sub("", comments))
+    text = _HTML_COMMENT_RE.sub("", comments)
     names: list[str] = []
     for link in _LINK_RE.finditer(text):
-        if link.group().startswith("]("):
+        found = link.group()
+        start = _LINK_START_RE.match(found)
+        if start is None:  # a Markdown link target, ``](…)``
             continue
-        for match in _HASHTAG_RE.finditer(link.group()):
-            name = match.group(1).casefold()
+        for match in _TYPED_HASHTAG_RE.finditer(found, start.end()):
+            name = unicodedata.normalize("NFKC", match.group(1)).casefold()
+            rest = unicodedata.normalize("NFKC", found[match.end() :])
             if (
                 (name in DESCRIPTORS or name in FLAG_HASHTAGS)
-                and not _runs_on(link.group(), match.end())
+                and not found[start.end() : match.start()].isascii()
+                and not _runs_on(rest, 0)
                 and name not in names
             ):
                 names.append(name)

@@ -432,10 +432,16 @@ def ensure_format_char_net(conn: sqlite3.Connection) -> None:
 #: :func:`ensure_intake_screening` creates each one, with its indexes and
 #: triggers, on a database that predates it.
 LATER_INTAKE_TABLES = ("endorsement_limits",)
+#: The columns a table of :data:`LATER_INTAKE_TABLES` had in an earlier commit
+#: of the change that added it, which no release carries: the first CORE-3137
+#: commits made ``endorsement_limits`` without ``limit_text``.
+_EARLIER_SHAPES: dict[str, frozenset[str]] = {
+    "endorsement_limits": frozenset({"session_uid", "endorsement_uid", "created_at"}),
+}
 
 
 class LaterTableShapeError(ValueError):
-    """A table of :data:`LATER_INTAKE_TABLES` holds rows in a shape this code does not write."""
+    """A table of :data:`LATER_INTAKE_TABLES` has columns this code does not write."""
 
 
 def _columns(conn: sqlite3.Connection, table: str) -> list[str]:
@@ -449,12 +455,12 @@ def ensure_later_intake_tables(conn: sqlite3.Connection) -> None:
     indexes and triggers are created IF NOT EXISTS: these tables hold rows and
     no view reads them, so nothing stale needs dropping. Idempotent.
 
-    A table with other columns than the fresh schema gives it was made by an
-    unreleased build (``endorsement_limits`` without ``limit_text``, from the
-    first CORE-3137 commits). Empty, it is dropped and made again with its
-    triggers. Holding rows, it is left as it is and
-    :class:`LaterTableShapeError` says what to do, because dropping it would
-    lose them and every write to it would fail.
+    An existing table is kept when it has the fresh schema's columns, in any
+    order. One with exactly the columns of :data:`_EARLIER_SHAPES` and no rows
+    is dropped and made again with its triggers. Any other columns, or the
+    earlier ones holding rows, leave the table as it is, and
+    :class:`LaterTableShapeError` says what to do: a shape this code does not
+    know is never dropped, because that could lose rows.
     """
     scratch = sqlite3.connect(":memory:")
     try:
@@ -473,18 +479,24 @@ def ensure_later_intake_tables(conn: sqlite3.Connection) -> None:
         scratch.close()
     for table, columns in wanted.items():
         found = _columns(conn, table)
-        if not found or found == columns:
+        if not found or set(found) == set(columns):
             continue
         # A name from LATER_INTAKE_TABLES, never input.
-        if conn.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone():  # nosec B608
-            raise LaterTableShapeError(
-                f"{table} holds rows in a shape this code does not write: its columns "
-                f"are {', '.join(found)}, and this code writes {', '.join(columns)}. "
-                "An unreleased build made it, so no released database has it. It is "
-                "left as it is: copy its rows somewhere else, drop the table and run "
-                "this again, or start from a freshly built database."
-            )
-        conn.execute(f"DROP TABLE {table}")  # nosec B608
+        if (
+            set(found) == _EARLIER_SHAPES.get(table)
+            and not conn.execute(
+                f"SELECT 1 FROM {table} LIMIT 1"  # nosec B608
+            ).fetchone()
+        ):
+            conn.execute(f"DROP TABLE {table}")  # nosec B608
+            continue
+        raise LaterTableShapeError(
+            f"{table} has columns this code does not write: it has "
+            f"{', '.join(found)}, and this code writes {', '.join(columns)}. It is "
+            "left as it is, because dropping it could lose rows: copy any rows it "
+            "holds somewhere else, drop the table and run this again, or start "
+            "from a freshly built database."
+        )
     for statement in statements:
         conn.execute(
             re.sub(

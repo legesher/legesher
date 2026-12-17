@@ -1174,6 +1174,26 @@ URLS = {
     "a Markdown link target with brackets": (
         "[Register](https://en.wikipedia.org/wiki/Register_(sociolinguistics)#{name})"
     ),
+    "a Markdown link with a title in double quotes": (
+        '[style](https://example.org/style "a #{name} word")'
+    ),
+    "a Markdown link with a title in single quotes": (
+        "[style](https://example.org/style 'a #{name} word')"
+    ),
+    "a Markdown link with a title in brackets": (
+        "[style](https://example.org/style (a #{name} word))"
+    ),
+}
+#: A link's own anchor, ASCII from its scheme or ``www.`` to the ``#``: the link
+#: swallowed no words, so a hashtag name in it is not read and gets no note.
+ANCHORS = {
+    "after a word": "see https://example.org/style#formal",
+    "an autolink in angle brackets": "<https://example.org/#formal>",
+    "a www. address": "www.example.org/#region",
+    "an HTML link": '<a href="https://example.org/#formal">the style guide</a>',
+    "a page section": (
+        "https://en.wikipedia.org/wiki/Romanization_of_Hindi#Transliteration"
+    ),
 }
 #: A link written straight before more words, with no space, as Chinese and Thai
 #: are written: the link runs to the next space, so a hashtag at its end is part
@@ -1188,6 +1208,9 @@ LINKED = {
         "\u0e14\u0e39\u0e17\u0e35\u0e48www.example.org"
         "\u0e04\u0e33\u0e19\u0e35\u0e49\u0e2b\u0e22\u0e32\u0e1a\u0e04\u0e32\u0e22#{name}",
     ),
+    # Only a full-width comma between the link and the hashtag: NFKC reads it
+    # as ASCII, so the swallow is seen in the text as typed.
+    "a full-width comma": ("ja", "https://example.org\uff0c#{name}"),
 }
 
 
@@ -1320,6 +1343,15 @@ def test_a_markdown_link_target_gives_no_link_note() -> None:
     text = answer(ML, {"keywords.if": (tag("endorse"), "", f"see {url}")})
     review, problems = read_review(text, ML)
     assert problems == []
+    assert not any("stands inside a link" in n for n in review.notes)
+
+
+@pytest.mark.parametrize("shape", sorted(ANCHORS))
+def test_a_links_own_anchor_is_not_read_and_gets_no_note(shape: str) -> None:
+    text = answer(ML, {"keywords.if": (tag("endorse"), "", ANCHORS[shape])})
+    review, problems = read_review(text, ML)
+    assert problems == []
+    assert {r.key: r for r in review.rows}["keywords.if"].descriptors == ()
     assert not any("stands inside a link" in n for n in review.notes)
 
 
@@ -1849,9 +1881,7 @@ def test_a_limits_table_of_an_older_shape_with_rows_is_refused_plainly(
     result = CliRunner().invoke(cli, ["quarantine-queue", "--db", str(path)])
     assert result.exit_code == 1
     assert isinstance(result.exception, SystemExit), result.exception
-    assert "endorsement_limits holds rows in a shape this code does not write" in (
-        result.output
-    )
+    assert "endorsement_limits has columns this code does not write" in result.output
     # Its rows are left as they were.
     check = sqlite3.connect(path)
     try:
@@ -1859,6 +1889,65 @@ def test_a_limits_table_of_an_older_shape_with_rows_is_refused_plainly(
             "ses_branch",
             "end_branch",
         )
+    finally:
+        check.close()
+
+
+def limits_db_with(tmp_path: Path, columns: str) -> Path:
+    """A review database whose ``endorsement_limits`` has *columns* and no rows."""
+    path = review_db(tmp_path / "shaped.db", CODES)
+    connection = sqlite3.connect(path)
+    connection.execute("DROP TABLE endorsement_limits")
+    connection.execute(f"CREATE TABLE endorsement_limits ({columns})")
+    connection.commit()
+    connection.close()
+    return path
+
+
+def limit_columns(path: Path) -> list[str]:
+    check = sqlite3.connect(path)
+    try:
+        return [
+            row[1] for row in check.execute("PRAGMA table_info(endorsement_limits)")
+        ]
+    finally:
+        check.close()
+
+
+def test_a_limits_table_with_a_column_this_code_does_not_know_is_kept_and_refused(
+    tmp_path: Path,
+) -> None:
+    """Empty or not, a shape the code does not recognise is never dropped."""
+    from legesher_i18n.db.schema_v2 import LaterTableShapeError
+
+    path = limits_db_with(
+        tmp_path,
+        "session_uid TEXT NOT NULL, endorsement_uid TEXT NOT NULL,"
+        " limit_text TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')),"
+        " reviewer_note TEXT, PRIMARY KEY (session_uid, endorsement_uid)",
+    )
+    with pytest.raises(LaterTableShapeError, match="reviewer_note"):
+        importer(path).import_bundle(limit_bundle(path))
+    assert "reviewer_note" in limit_columns(path)
+
+
+def test_the_current_limits_columns_in_another_order_are_kept(tmp_path: Path) -> None:
+    order = ["limit_text", "created_at", "endorsement_uid", "session_uid"]
+    path = limits_db_with(
+        tmp_path,
+        "limit_text TEXT NOT NULL CHECK (length(trim(limit_text)) > 0),"
+        " created_at TEXT NOT NULL DEFAULT (datetime('now')),"
+        " endorsement_uid TEXT NOT NULL, session_uid TEXT NOT NULL,"
+        " PRIMARY KEY (session_uid, endorsement_uid)",
+    )
+    result = importer(path).import_bundle(limit_bundle(path))
+    assert result.status == "accepted", result.report
+    assert limit_columns(path) == order
+    check = sqlite3.connect(path)
+    try:
+        assert check.execute(
+            "SELECT limit_text FROM endorsement_limits"
+        ).fetchall() == [("formal only",)]
     finally:
         check.close()
 
