@@ -217,11 +217,16 @@ def test_names_mapped_to_themselves_are_not_counted_as_translated(arabic) -> Non
     assert translator.last_coverage.translated_nothing
 
 
-def test_an_empty_map_entry_is_not_a_translation(arabic) -> None:
-    """An entry with no text leaves the name as written, so it is not reused."""
+@pytest.mark.parametrize("entry", ["", "   "])
+def test_an_empty_map_entry_is_not_a_translation(arabic, entry: str) -> None:
+    """An entry with no text leaves the name as written, so it is not reused.
+
+    The blank entry also checks the replacements: written out, it would turn
+    each name into spaces.
+    """
     blank = IdentifierMap()
     for english in NAMES:
-        blank.add(english, "ar", "")
+        blank.add(english, "ar", entry)
     translator = make(arabic, Backend(fail=frozenset(ANSWERS)), blank)
 
     out = translator.translate_code(SOURCE, "en", "ar")
