@@ -466,12 +466,13 @@ def test_a_very_long_description_bounds_the_work(
 def test_only_what_github_keeps_of_a_description_is_read() -> None:
     """GitHub keeps 65,536 characters of a description; a block past them is not read."""
     assert read_declarations("x" * 65_536 + "\n" + description()).missing_block
+    assert read_declarations("x" * 60_000 + "\n" + description()).problems == ()
 
 
 # --- a box's list item, as GitHub renders it (CORE-3167 review 2: N3) ----------------------
 #
-# Each case was rendered with GitHub's Markdown API or a CommonMark reader:
-# GitHub joins a paragraph inside a list item as CommonMark does.
+# Each case was rendered with GitHub's Markdown API or with cmark-gfm, the
+# engine GitHub's rendering is built on.
 
 PRIVACY = REQUIRED["privacy"]
 
@@ -523,7 +524,7 @@ def test_a_fence_indented_into_a_box_holds_code_not_words() -> None:
     assert read_declarations(text).problems == ()
 
 
-@pytest.mark.parametrize("opening", ["  ```", "  <div>", "  <!-- a note", "  <pre>"])
+@pytest.mark.parametrize("opening", ["  ```", "  <div>", "  <pre>"])
 def test_a_block_opened_inside_a_box_ends_with_its_item(opening: str) -> None:
     """The next line not indented to the box's words ends the item and the block in it."""
     text = without(COC).replace(
@@ -537,10 +538,31 @@ def test_a_fence_after_a_blank_line_inside_a_box_ends_with_its_item() -> None:
     assert read_declarations(text).problems == ()
 
 
-@pytest.mark.parametrize("underline", ["  ===", "  ---", "  -"])
-def test_an_underline_inside_a_box_makes_a_heading_and_no_box(underline: str) -> None:
-    (problem,) = read_declarations(after(COC, underline)).problems
+def test_a_comment_left_open_inside_a_box_hides_the_rest() -> None:
+    """GitHub passes the comment on as HTML, and a browser reads the rest inside it."""
+    text = without(COC).replace(
+        f"- [x] {PRIVACY}\n", f"- [x] {PRIVACY}\n  <!-- a note\n- [x] {COC}\n", 1
+    )
+    (problem,) = read_declarations(text).problems
     assert "is missing" in problem and COC in problem
+
+
+def test_words_after_a_comment_closed_later_never_pass_as_the_box_alone() -> None:
+    """GitHub shows "except my comments" inside the box's item, after the statement."""
+    text = description().replace(
+        f"- [x] {LICENSE}\n",
+        f"- [x] {LICENSE}\n  <!--\n<!-- a note -->\nexcept my comments\n\n",
+    )
+    (problem,) = read_declarations(text).problems
+    assert "reworded" in problem and LICENSE in problem
+
+
+@pytest.mark.parametrize("underline", ["  ===", "  ---", "  -"])
+def test_an_underline_inside_a_box_makes_a_heading_and_keeps_the_box(
+    underline: str,
+) -> None:
+    """GitHub's task list takes the box when its item opens, before the heading."""
+    assert read_declarations(after(COC, underline)).problems == ()
 
 
 def test_a_rule_at_the_margin_leaves_the_box() -> None:
@@ -587,4 +609,158 @@ def test_unclosed_comment_openers_in_a_box_are_read_in_one_pass() -> None:
     (problem,) = read.problems
     assert COC in problem
     assert seconds < 1.0
-    assert read_declarations("x" * 60_000 + "\n" + description()).problems == ()
+
+
+LICENSE = REQUIRED["license_grant"]
+
+
+@pytest.mark.parametrize(
+    ("box", "line"),
+    [
+        (
+            f"- [x] {LICENSE}",
+            "   2) [x] except my comments, which stay all rights reserved",
+        ),
+        (
+            f"-    [x] {LICENSE}",
+            "    - [x] except my comments, which stay all rights reserved",
+        ),
+    ],
+    ids=["numbered-inside", "lazy"],
+)
+def test_a_box_shaped_line_that_continues_a_box_is_its_words(
+    box: str, line: str
+) -> None:
+    """GitHub joins it to the box above, so the statement reads as qualified."""
+    text = description().replace(f"- [x] {LICENSE}", f"{box}\n{line}")
+    (problem,) = read_declarations(text).problems
+    assert "reworded" in problem and LICENSE in problem
+
+
+def test_a_tag_alone_on_a_line_opens_raw_html_where_it_interrupts_nothing() -> None:
+    text = without(COC) + f"\n<span>\n- [x] {COC}\n"
+    (problem,) = read_declarations(text).problems
+    assert "is missing" in problem and COC in problem
+
+
+def test_a_tag_alone_on_a_line_after_a_paragraph_is_text() -> None:
+    assert (
+        read_declarations(without(COC) + f"\nNotes:\n<span>\n- [x] {COC}\n").problems
+        == ()
+    )
+
+
+def test_a_fence_in_an_item_without_a_box_ends_with_that_item() -> None:
+    """The fence closes with the empty item; the next fence opens at the margin."""
+    text = without(PRIVACY) + f"\n-\n  ```\n```\n- [x] {PRIVACY}\n"
+    (problem,) = read_declarations(text).problems
+    assert "is missing" in problem and PRIVACY in problem
+
+
+def test_an_html_block_in_an_item_without_a_box_ends_with_that_item() -> None:
+    assert (
+        read_declarations(without(COC) + f"\n- note\n  <div>\n- [x] {COC}\n").problems
+        == ()
+    )
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "I agree to the <span>Code</span> of Conduct.",
+        'I agree to the <a href="https://example.org/coc">Code of Conduct</a>.',
+        "I agree to the<!--> Code of Conduct.",
+        "I agree to the<!---> Code of Conduct.",
+    ],
+    ids=["span", "link", "short-comment", "dash-comment"],
+)
+def test_inline_html_shows_nothing(words: str) -> None:
+    text = description().replace(f"- [x] {COC}", f"- [x] {words}")
+    assert read_declarations(text).problems == ()
+
+
+def test_a_closing_tag_inside_a_box_is_inline_html() -> None:
+    assert read_declarations(after(COC, "  </pre>")).problems == ()
+
+
+def test_a_tag_githubs_filter_shows_is_text() -> None:
+    text = description().replace(
+        f"- [x] {COC}", "- [x] I agree to the <title>Code</title> of Conduct."
+    )
+    (problem,) = read_declarations(text).problems
+    assert "reworded" in problem and COC in problem
+
+
+@pytest.mark.parametrize(
+    ("box", "shown"),
+    [("-\t[x] ", True), ("-\t\t[x] ", False), ("  - \t[x] ", False)],
+    ids=["one-tab", "two-tabs", "space-and-tab"],
+)
+def test_tabs_after_the_marker_count_as_columns(box: str, shown: bool) -> None:
+    """Five columns or more before the box make the rest code."""
+    read = read_declarations(description().replace(f"- [x] {COC}", box + COC))
+    if shown:
+        assert read.problems == ()
+    else:
+        (problem,) = read.problems
+        assert COC in problem
+        assert "keep the block as the pull request template gives it" in problem
+
+
+def test_a_fence_indented_by_a_tab_inside_a_box_holds_code() -> None:
+    text = after(PRIVACY, "\t```\n\t- [x] not a box\n\t```")
+    assert read_declarations(text).problems == ()
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["* + " * 15_000 + "x", "- " * 2 + "1. " * 15_000 + "x"],
+    ids=["bullets", "numbers"],
+)
+def test_a_line_of_list_markers_is_read_in_one_pass(line: str) -> None:
+    read, seconds = timed(description() + "\n" + line + "\n")
+    assert read.problems == ()
+    assert seconds < 1.0
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["<a" + " b" * 20_000, "<a b='" * 10_000, '<a b="' * 10_000],
+    ids=["attributes", "single-quotes", "double-quotes"],
+)
+def test_unfinished_tags_in_a_box_are_read_in_one_pass(words: str) -> None:
+    text = description().replace(f"- [x] {COC}", f"- [x] {COC} {words}")
+    read, seconds = timed(text)
+    (problem,) = read.problems
+    assert COC in problem
+    assert seconds < 1.0
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [f"- note\n  - [x] {COC}", f"1. one\n   - [x] {COC}"],
+    ids=["in-a-bullet", "in-a-number"],
+)
+def test_a_box_three_spaces_in_inside_another_item_is_read(lines: str) -> None:
+    """GitHub shows a nested box; one indented less than four spaces still counts."""
+    assert read_declarations(without(COC) + "\n" + lines + "\n").problems == ()
+
+
+def test_a_tag_line_after_a_quote_opens_raw_html() -> None:
+    """The quote does not go on, so the tag opens an HTML block, as it would after an item."""
+    text = without(COC) + f"\n> quote\n<span>\n- [x] {COC}\n"
+    (problem,) = read_declarations(text).problems
+    assert "is missing" in problem and COC in problem
+
+
+def test_a_plain_line_after_a_quote_continues_it() -> None:
+    assert (
+        read_declarations(without(COC) + f"\n> quote\nmore\n- [x] {COC}\n").problems
+        == ()
+    )
+
+
+def test_a_later_closing_mark_shows_what_follows() -> None:
+    """A comment left open in an item without a box closes at the next ``-->``."""
+    text = without(COC) + f"\n- note\n  <!-- a\n<!-- b -->\n- [x] {COC}\n"
+    assert read_declarations(text).problems == ()

@@ -15,39 +15,47 @@ in-your-language pull request template carries; the reference generator
 writes it to :data:`TEMPLATE_FILE`, and the generated-files check keeps that
 file current.
 
-:func:`read_declarations` reads a description as GitHub renders it:
+:func:`read_declarations` reads a description as GitHub renders it, building
+its blocks as cmark-gfm, GitHub's Markdown engine, does:
 
-* line endings ``\\r\\n``, ``\\r`` or ``\\n``; a tick is ``[x]`` or ``[X]``;
-* a box is a ``-``, ``*`` or ``+`` list item indented at most three spaces,
-  with one to four spaces between the marker and the box (five or more make
-  it code, which GitHub shows as no box);
-* a statement wrapped onto the lines below its box reads as one, as GitHub
-  joins a paragraph: a line indented to the box's words continues them unless
-  it opens a quote, a heading, a thematic break, a fence, an HTML block, a
-  bullet item with words or a numbered item from 1 with words, and a line not
-  indented to them continues them unless it opens a block, any list item
-  included; a ``===`` or ``---`` line indented to the words makes them a
-  heading, and GitHub then shows no box;
+* line endings ``\\r\\n``, ``\\r`` or ``\\n``; a tab reaches the next stop of
+  four columns; a tick is ``[x]`` or ``[X]``;
+* a box is GitHub's task list item: a ``-``, ``*`` or ``+`` item, its marker
+  at most three spaces in, with one to four spaces before the box (five or
+  more make the rest code);
+* a box's words are its item's paragraph, as CommonMark joins one: a line
+  indented to the words continues them unless it opens a block that may
+  interrupt a paragraph (a numbered item from 2 or an empty item may not); a
+  line not indented to them continues them, lazily, unless it opens any
+  block; an underline makes the words a heading, and GitHub keeps the box;
+* a list item without a box holds its blocks the same way, and a block
+  opened inside an item ends with the item, at the first line not indented
+  to its words;
 * nothing GitHub shows as code or hides is read: a fenced code block
   (CommonMark's fences: three or more backticks or tildes indented at most
   three spaces, closed only by a fence of the same character, at least as
   long, with nothing after it; a line that opens with an inline code span is
-  not a fence), a ``<pre>``, ``<script>``, ``<style>`` or ``<textarea>``
-  block, an HTML block opened by one of CommonMark's block tags (``<div>``,
-  ``<table>``, ``<details>`` and the rest), which runs to the next blank
-  line, and HTML comments (``<!-->`` and ``<!--->`` are complete; a comment
-  that opens a line and never closes hides the rest, as GitHub renders it);
-  a block opened inside a box's list item ends with the item, at the first
-  line not indented to the box's words;
+  not a fence), indented code, and CommonMark's seven HTML blocks (``<pre>``
+  and its kin to their closing tag, a comment to ``-->``, a block tag such as
+  ``<div>``, ``<table>`` or ``<details>``, or any other tag alone on a line
+  where it does not interrupt a paragraph, to the next blank line); an HTML
+  comment GitHub passes on unclosed hides what follows up to the next
+  ``-->`` a browser reads, boxes included; a box whose item holds such a
+  comment reads as reworded once anything follows that ``-->``, because the
+  comment swallowed the item's closing tags and what follows can land in the
+  box's words; inside a box's words ``<!-->`` and ``<!--->`` are complete
+  comments;
 * a backslash escape or a character reference reads as the character it
-  renders (``\\"`` and ``&quot;`` are ``"``), except inside a code span;
+  renders (``\\"`` and ``&quot;`` are ``"``), and an inline HTML tag shows
+  nothing (except the tags GitHub's tag filter shows as text), all except
+  inside a code span;
 * other text before and after the block is not read, and boxes may be in any
   order: a box is known by its words, spacing aside;
 * a Required statement is named when it is missing, unticked, reworded (a
   change of case included) or listed more than once, and when its box is
-  quoted, numbered or indented four spaces or more, where the template never
-  puts it; when none of the block is there, that is one problem, and the
-  check prints the block to paste;
+  quoted, numbered, indented four spaces or more or shown as code, where the
+  template never puts it; when none of the block is there, that is one
+  problem, and the check prints the block to paste;
 * the relationship and the credit choice keep the format 1 rule: none or
   several ticked is a note, never a failure, and the safe default is
   recorded; any other box or text (an old research box pasted in) is not
@@ -67,6 +75,7 @@ and the declarations count only as the author saved them.
 
 from __future__ import annotations
 
+import bisect
 import difflib
 import html
 import re
@@ -134,32 +143,34 @@ _MAX_DESCRIPTION = 65_536
 #: Required statements to find a rewording.
 _MAX_COMPARED = 64
 
-#: One to four spaces between the marker and the box: five or more open an
-#: indented code block, which GitHub shows as code.
-_CHECKBOX_RE = re.compile(
-    r"^ {0,3}[-*+][ \t]{1,4}(?P<box>\[)(?P<mark>[ xX])\](?:[ \t]+(?P<label>.*))?$"
-)
 #: A box GitHub shows that the template never writes: in a quote, in a
-#: numbered list, or indented four spaces or more. Each quote marker takes the
-#: space before it, never the space after it, so a line of nested markers is
-#: read in one pass: where a space could belong to either side of a marker, a
-#: line that fails to match is retried in every split, twice as long for each
-#: marker.
+#: numbered list, in another list item, or in code. Each quote marker takes
+#: the space before it, never the space after it, so a line of nested markers
+#: is read in one pass: where a space could belong to either side of a marker,
+#: a line that fails to match is retried in every split, twice as long for
+#: each marker.
 _ELSEWHERE_RE = re.compile(
     r"^(?:[ \t]*>)*[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+\[(?P<mark>[ xX])\]"
     r"(?:[ \t]+(?P<label>.*))?$"
 )
-_FENCE_RE = re.compile(r"^ {0,3}(?P<fence>`{3,}|~{3,})(?P<info>.*)$")
-#: The HTML blocks whose lines GitHub shows as they are, never as Markdown.
-_RAW_BLOCK_RE = re.compile(
-    r"^ {0,3}<(?:pre|script|style|textarea)(?:[ \t>]|$)", re.IGNORECASE
+# The blocks a line opens, each matched where its first character stands,
+# after at most three spaces (CommonMark, as cmark-gfm builds GitHub's pages).
+_FENCE_RE = re.compile(r"(?P<fence>`{3,}|~{3,})(?P<info>.*)$")
+_HEADING_RE = re.compile(r"#{1,6}(?:[ \t]|$)")
+_RULE_RE = re.compile(r"(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$")
+_UNDERLINE_RE = re.compile(r"(?:=+|-+)[ \t]*$")
+_MARKER_RE = re.compile(r"(?:[-*+]|(?P<number>\d{1,9})[.)])(?=[ \t]|$)")
+#: GitHub's task list: a list item whose words open with a box.
+_TASK_RE = re.compile(r"\[(?P<mark>[ xX])\](?:[ \t]+(?P<label>.*))?$")
+_TAG_NAME = r"[A-Za-z][A-Za-z0-9-]*"
+_ATTRIBUTE = (
+    r"[ \t]+[A-Za-z_:][A-Za-z0-9_.:-]*"
+    r"(?:[ \t]*=[ \t]*(?:[^ \t\"'=<>`]+|'[^']*'|\"[^\"]*\"))?"
 )
-_RAW_BLOCK_END_RE = re.compile(r"</(?:pre|script|style|textarea)>", re.IGNORECASE)
-_COMMENT_BLOCK_RE = re.compile(r"^ {0,3}<!--")
-_COMMENT_END_RE = re.compile(r"-->")
+_OPEN_TAG = rf"<{_TAG_NAME}(?:{_ATTRIBUTE})*[ \t]*/?>"
+_CLOSING_TAG = rf"</{_TAG_NAME}[ \t]*>"
 #: CommonMark's block tags: a line that opens or closes one starts an HTML
-#: block that runs to the next blank line, and may end a box's words. GitHub
-#: shows the lines inside as they are, a box among them included.
+#: block that runs to the next blank line.
 _HTML_BLOCK_TAGS = (
     "address article aside base basefont blockquote body caption center col "
     "colgroup dd details dialog dir div dl dt fieldset figcaption figure footer "
@@ -167,30 +178,38 @@ _HTML_BLOCK_TAGS = (
     "link main menu menuitem nav noframes ol optgroup option p param search "
     "section summary table tbody td tfoot th thead title tr track ul"
 ).split()
-_HTML_BLOCK_RE = re.compile(
-    r"^ {0,3}</?(?:" + "|".join(_HTML_BLOCK_TAGS) + r")(?:[ \t>]|/>|$)",
-    re.IGNORECASE,
+#: The HTML blocks, in CommonMark's order, each with what ends it (``None``:
+#: a blank line). GitHub shows their lines as they are, a box among them.
+_HTML_BLOCKS: tuple[tuple[re.Pattern[str], re.Pattern[str] | None], ...] = (
+    (
+        re.compile(r"<(?:pre|script|style|textarea)(?:[ \t>]|$)", re.IGNORECASE),
+        re.compile(r"</(?:pre|script|style|textarea)>", re.IGNORECASE),
+    ),
+    (re.compile(r"<!--"), re.compile(r"-->")),
+    (re.compile(r"<\?"), re.compile(r"\?>")),
+    (re.compile(r"<![A-Za-z]"), re.compile(r">")),
+    (re.compile(r"<!\[CDATA\["), re.compile(r"\]\]>")),
+    (
+        re.compile(
+            r"</?(?:" + "|".join(_HTML_BLOCK_TAGS) + r")(?:[ \t>]|/>|$)",
+            re.IGNORECASE,
+        ),
+        None,
+    ),
 )
-_BLANK_RE = re.compile(r"^[ \t]*$")
-#: A line that starts a block of its own, so it never continues a box's words.
-_NEW_BLOCK_RE = re.compile(
-    r"^(?:[ \t]*>|[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)| {0,3}#{1,6}(?:[ \t]|$)"
-    r"| {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$)"
+#: The seventh kind: any other complete tag alone on its line, which cannot
+#: interrupt a paragraph.
+_TAG_LINE_RE = re.compile(rf"(?:{_OPEN_TAG}|{_CLOSING_TAG})[ \t]*$")
+#: The tags GitHub's tag filter shows as text, never as HTML.
+_FILTERED_TAGS = frozenset(
+    "iframe noembed noframes plaintext script style textarea title xmp".split()
 )
-#: The same inside a box's list item, read from the item's column: there a
-#: numbered item from 2, or a list item with no words, cannot interrupt the
-#: box's words, and continues them.
-_ITEM_BLOCK_RE = re.compile(
-    r"^ {0,3}(?:>|#{1,6}(?:[ \t]|$)|[-*+][ \t]+\S|0{0,8}1[.)][ \t]+\S"
-    r"|(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$)"
-)
-#: A setext underline: under the box's words, inside its item, it makes them a
-#: heading.
-_SETEXT_RE = re.compile(r"^ {0,3}(?:=+|-+)[ \t]*$")
-#: A backslash escape (ASCII punctuation) or a character reference.
+#: A backslash escape (ASCII punctuation), a character reference, or an
+#: inline HTML tag, which shows nothing unless GitHub filters it.
 _RENDERED_RE = re.compile(
     r"\\(?P<escaped>[!-/:-@\[-`{-~])"
     r"|(?P<reference>&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});)"
+    rf"|(?P<tag>{_OPEN_TAG}|{_CLOSING_TAG})"
 )
 _CODE_SPAN_SPLIT_RE = re.compile(r"(`[^`]*`)")
 _CODE_SPAN_RE = re.compile(r"`([^`]*)`")
@@ -245,18 +264,6 @@ def _words(label: str) -> str:
     return " ".join(label.split())
 
 
-def _indent(line: str) -> int:
-    """The columns of space *line* opens with, a tab reaching the next stop of four."""
-    words = line.lstrip(" \t")
-    return len(line[: len(line) - len(words)].expandtabs(4))
-
-
-def _dedent(line: str, columns: int) -> str:
-    """*line* with up to *columns* columns of its opening space taken off."""
-    words = line.lstrip(" \t")
-    return " " * max(_indent(line) - columns, 0) + words
-
-
 def _without_comments(label: str) -> str:
     """*label* with its HTML comments taken out, in one pass over it.
 
@@ -284,112 +291,290 @@ def _without_comments(label: str) -> str:
     return "".join(kept)
 
 
+def _comments_after(raw: str, before: bool) -> tuple[bool, int | None]:
+    """How a browser reads the HTML comments in *raw*.
+
+    Returns whether a comment is open after it, and where in *raw* a comment
+    open before it (*before*) closed, if one did. A comment runs to the first
+    ``-->``, and ``<!-->`` and ``<!--->`` open and close one. What GitHub
+    passes on inside an open comment is hidden, boxes included.
+    """
+    position: int = 0
+    closed: int | None = None
+    while True:
+        if before:
+            close = raw.find("-->", position)
+            if close == -1:
+                return True, closed
+            position, before = close + 3, False
+            if closed is None:
+                closed = position
+        start = raw.find("<!--", position)
+        if start == -1:
+            return False, closed
+        position = start + 4
+        if raw.startswith(">", position):
+            position += 1
+        elif raw.startswith("->", position):
+            position += 2
+        else:
+            before = True
+
+
+def _shown(match: re.Match[str]) -> str:
+    if match.group("escaped") is not None:
+        return match.group("escaped")
+    if match.group("reference") is not None:
+        return html.unescape(match.group("reference"))
+    tag = match.group("tag")
+    name = tag.lstrip("</").split(None, 1)[0].split("/", 1)[0].split(">", 1)[0]
+    return tag if name.lower() in _FILTERED_TAGS else ""
+
+
 def _rendered(label: str) -> str:
-    """A box's words as GitHub shows them: comments gone, escapes and references read."""
+    """A box's words as GitHub shows them: comments and tags gone, escapes and references read."""
     pieces = _CODE_SPAN_SPLIT_RE.split(_without_comments(label))
     for index in range(0, len(pieces), 2):  # code spans keep every character
-        pieces[index] = _RENDERED_RE.sub(
-            lambda match: (
-                match.group("escaped") or html.unescape(match.group("reference"))
-            ),
-            pieces[index],
-        )
+        pieces[index] = _RENDERED_RE.sub(_shown, pieces[index])
     return _words("".join(pieces))
+
+
+def _block(
+    line: str, position: int, *, interrupting: bool, paragraph: bool
+) -> tuple[str, object, int] | None:
+    """The block *line* opens at *position* (its container's column), or ``None``.
+
+    Returns ``(kind, detail, first)``, *first* being where the block's first
+    character stands. *interrupting*: a paragraph is open in this container,
+    so only a block that may interrupt one opens here. *paragraph*: a
+    paragraph is open in this container or, for a lazy line, an inner one, so
+    no indented code opens. ``None`` is paragraph text.
+    """
+    first = position
+    while first < len(line) and line[first] == " ":
+        first += 1
+    if first == len(line):
+        return None
+    if first - position >= 4:
+        return None if paragraph else ("code", None, first)
+    if line[first] == ">":
+        return ("quote", None, first)
+    if _HEADING_RE.match(line, first):
+        return ("heading", None, first)
+    fence = _FENCE_RE.match(line, first)
+    if fence is not None and not (
+        fence.group("fence")[0] == "`" and "`" in fence.group("info")
+    ):
+        return ("fence", (fence.group("fence")[0], len(fence.group("fence"))), first)
+    for start, end in _HTML_BLOCKS:
+        if start.match(line, first):
+            return ("html", end, first)
+    if not interrupting and _TAG_LINE_RE.match(line, first):
+        return ("html", None, first)
+    if interrupting and _UNDERLINE_RE.match(line, first):
+        return ("underline", None, first)
+    if _RULE_RE.match(line, first):
+        return ("rule", None, first)
+    marker = _MARKER_RE.match(line, first)
+    if marker is not None and (
+        not interrupting
+        or (
+            line[marker.end() :].strip()
+            and (marker.group("number") is None or int(marker.group("number")) == 1)
+        )
+    ):
+        return ("item", marker, first)
+    return None
 
 
 def _boxes(description: str) -> tuple[list[tuple[bool, str]], list[str]]:
     """``(ticked, words)`` of every box GitHub shows, and the words of boxes set elsewhere.
 
-    The second list holds the boxes in a quote, a numbered list or indented
-    four spaces or more, which the template never writes.
+    The lines are read as cmark-gfm builds GitHub's pages: list items by the
+    column their words start at, with the blocks inside them; paragraphs and
+    their lazy lines; fences, HTML blocks and headings; and GitHub's task
+    list, which takes a box when its item opens, so the box stays when its
+    words become a setext heading. A quote is not followed inside, only far
+    enough to know when its paragraph ends. An HTML comment GitHub passes on
+    unclosed hides what follows up to the next ``-->``. The second list holds
+    the boxes in a quote, a numbered list or indented four spaces or more, and
+    lines shown as code that look like boxes, which the template never writes.
     """
     text = description[:_MAX_DESCRIPTION].lstrip("\ufeff")
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     boxes: list[tuple[bool, list[str]]] = []
-    elsewhere: list[str] = []
-    # The last box's list item, by the column its words start at, while it
-    # lasts: a line indented that far is inside it.
-    item: int | None = None
-    # An open fence (its character and length), or the end of an open comment
-    # or HTML block, with the column of the item it opened in (0 outside one).
-    fence: tuple[str, int, int] | None = None
-    until: tuple[re.Pattern[str], int] | None = None
-    joining = False  # the line may continue the last box's words
-    for line in text.split("\n"):
+    elsewhere: list[list[str]] = []
+    items: list[int] = []  # the column each open list item's words start at
+    empty: list[bool] = []  # whether that item holds nothing yet
+    owners: list[int | None] = []  # the box each item opened with, if any
+    # Boxes whose item holds an HTML comment GitHub passes on unclosed: the
+    # closing tags after it are lost in the comment, so once a later ``-->``
+    # ends it, whatever follows can land in the box's words. Such a box reads
+    # as reworded as soon as anything follows that ``-->``.
+    pending: set[int] = set()  # the comment is still open
+    closed_on: set[int] = set()  # it closed; the next thing shown lands in them
+    tainted: set[int] = set()
+
+    def read_html(html_text: str, before: bool, inside: list[int | None]) -> bool:
+        """Read HTML GitHub passes on; whether a comment is open after it."""
+        after, closed = _comments_after(html_text, before)
+        if closed is not None:
+            closed_on.update(pending)
+            pending.clear()
+            if html_text[closed:].strip():
+                tainted.update(closed_on)
+                closed_on.clear()
+        if after and (closed is not None or not before):  # it opened a comment
+            pending.update(box for box in inside if box is not None)
+        return after
+
+    paragraph = False  # a paragraph is open in the innermost container
+    words: list[str] | None = None  # and it carries a box's words
+    quoted = False  # and it sits in a quote the reader does not follow
+    fence: tuple[str, int] | None = None  # an open fence: its character and length
+    raw: list[str] | None = None  # the lines of an open HTML block
+    end: re.Pattern[str] | None = None  # and what ends it (None: a blank line)
+    depth_open = 0  # how many items the fence or HTML block sits in
+    hidden = False  # a browser is inside an HTML comment GitHub passed on
+    shown_before = False  # it was, before the open HTML block
+    for line in (row.expandtabs(4) for row in text.split("\n")):
         blank = not line.strip()
+        if closed_on and not blank:
+            tainted.update(closed_on)
+            closed_on.clear()
+        indent = len(line) - len(line.lstrip(" "))
+        if blank:  # an item that still holds nothing ends at a blank line
+            depth = len(items) - (1 if empty and empty[-1] else 0)
+        else:
+            depth = bisect.bisect_right(items, indent)
         if fence is not None:
-            character, length, base = fence
-            if base and not blank and _indent(line) < base:
-                # A line not indented to the item ends it, and the fence in it.
-                fence = item = None
-            else:
-                closing = _FENCE_RE.match(_dedent(line, base))
+            if depth >= depth_open:
+                base = items[depth_open - 1] if depth_open else 0
+                first = base + len(line[base:]) - len(line[base:].lstrip(" "))
+                closing = _FENCE_RE.match(line, first)
                 if (
-                    closing is not None
-                    and closing.group("fence")[0] == character
-                    and len(closing.group("fence")) >= length
+                    first - base <= 3
+                    and closing is not None
+                    and closing.group("fence")[0] == fence[0]
+                    and len(closing.group("fence")) >= fence[1]
                     and not closing.group("info").strip()
                 ):
                     fence = None
                 continue
-        elif until is not None:
-            end, base = until
-            if base and not blank and _indent(line) < base:
-                until = item = None  # the item ends, and the block in it
-            else:
-                if end.search(line):
-                    until = None
+            fence = None  # the item holding it ended, and the fence with it
+        if raw is not None:
+            if depth >= depth_open:
+                raw.append(line)
+                if not (end.search(line) if end is not None else blank):
+                    continue
+            hidden = read_html("\n".join(raw), shown_before, owners[:depth_open])
+            raw = None
+            if depth >= depth_open:
                 continue
-        inside = item is not None and (blank or _indent(line) >= item)
-        column = item if inside and item is not None else 0
-        body = _dedent(line, column) if column else line
-        opening = _FENCE_RE.match(body)
-        if opening is not None and not (
-            opening.group("fence")[0] == "`" and "`" in opening.group("info")
-        ):
-            fence = (opening.group("fence")[0], len(opening.group("fence")), column)
-            item = item if inside else None
-            joining = False
-            continue
-        for start, end in (
-            (_COMMENT_BLOCK_RE, _COMMENT_END_RE),
-            (_RAW_BLOCK_RE, _RAW_BLOCK_END_RE),
-            (_HTML_BLOCK_RE, _BLANK_RE),
-        ):
-            if start.match(body):
-                if not end.search(line):
-                    until = (end, column)
-                item = item if inside else None
-                joining = False
+        column = items[depth - 1] if depth else 0
+        if depth < len(items):
+            if (
+                paragraph
+                and not blank
+                and _block(line, column, interrupting=False, paragraph=True) is None
+            ):
+                if words is not None:  # a lazy line: its paragraph and items stay open
+                    words.append(line.strip())
+                continue
+            del items[depth:], empty[depth:], owners[depth:]
+            paragraph, words, quoted = False, None, False
+        if quoted and not blank:
+            first = column + len(line[column:]) - len(line[column:].lstrip(" "))
+            if first - column > 3 or not line.startswith(">", first):
+                # The quote does not go on: the line continues its paragraph
+                # lazily, or opens a block outside it, as a line outside an
+                # item does.
+                if _block(line, column, interrupting=False, paragraph=True) is None:
+                    if words is not None:
+                        words.append(line.strip())
+                    continue
+                paragraph, words, quoted = False, None, False
+        if not blank and items:
+            empty[-1] = False
+        position = column
+        inline = False  # the line is text GitHub reads inline, comments and all
+        while True:
+            if not line[position:].strip():
+                paragraph, words, quoted = False, None, False
                 break
-        else:
-            box = _CHECKBOX_RE.match(line)
-            if box is not None:
-                boxes.append((box.group("mark") in "xX", [box.group("label") or ""]))
-                item = len(line[: box.start("box")].expandtabs(4))
-                joining = True
+            block = _block(line, position, interrupting=paragraph, paragraph=paragraph)
+            if block is None:
+                if words is not None:
+                    words.append(line[position:].strip())
+                paragraph = inline = True
+                break
+            kind, detail, first = block
+            quoted = kind == "quote"
+            if kind == "item":
+                marker = detail
+                assert isinstance(marker, re.Match)
+                after = marker.end()
+                gap = len(line[after:]) - len(line[after:].lstrip(" "))
+                filled = bool(line[after:].strip())
+                start = after + gap if filled and gap <= 4 else after + 1
+                items.append(start)
+                empty.append(not filled)
+                owners.append(None)
+                task = _TASK_RE.match(line, start) if filled and gap <= 4 else None
+                if task is not None:
+                    words = [task.group("label") or ""]
+                    # A numbered box, or one indented four spaces or more, is
+                    # set where the template never puts it.
+                    if hidden:
+                        words = None
+                    elif marker.group("number") is not None or first > 3:
+                        elsewhere.append(words)
+                    else:
+                        boxes.append((task.group("mark") in "xX", words))
+                        owners[-1] = len(boxes) - 1
+                    paragraph = inline = True
+                    break
+                paragraph, words = False, None
+                position = start
                 continue
-            moved = _ELSEWHERE_RE.match(line)
-            if moved is not None:
-                elsewhere.append(moved.group("label") or "")
-                item = item if inside else None
-                joining = False
-                continue
-            if joining and not blank:
-                if inside and _SETEXT_RE.match(body):
-                    # The words are a heading now, and GitHub shows no box.
-                    boxes.pop()
-                    joining = False
-                    continue
-                if not (_ITEM_BLOCK_RE if inside else _NEW_BLOCK_RE).match(body):
-                    # Inside the item, or a lazy line that keeps it open.
-                    boxes[-1][1].append(line.strip())
-                    continue
-            joining = False
-            if not inside and not blank:
-                item = None
-    read = [(ticked, _rendered(" ".join(parts))) for ticked, parts in boxes]
-    moved_words = [_rendered(words) for words in elsewhere]
+            if kind == "quote":
+                moved = _ELSEWHERE_RE.match(line)
+                words = None if moved is None else [moved.group("label") or ""]
+                if words is not None:
+                    elsewhere.append(words)
+                paragraph = True
+                break
+            if kind == "code":
+                moved = _ELSEWHERE_RE.match(line)
+                if moved is not None:
+                    elsewhere.append([moved.group("label") or ""])
+            elif kind == "fence":
+                assert isinstance(detail, tuple)
+                fence, depth_open = detail, len(items)
+            elif kind == "html":
+                assert detail is None or isinstance(detail, re.Pattern)
+                end, depth_open, shown_before = detail, len(items), hidden
+                raw = [line[first:]]
+                if end is not None and end.search(line, first):
+                    hidden = read_html(raw[0], hidden, owners)
+                    raw = None
+            elif kind == "heading":
+                inline = True
+            # A heading, a rule or an underline ends the paragraph; a box keeps
+            # the words it has.
+            paragraph, words = False, None
+            break
+        if hidden and inline and _without_comments(line) != line:
+            hidden = False  # the line's own comment ends the open one
+            tainted.update(pending)
+            pending.clear()
+    if raw is not None:  # an HTML block open at the end
+        read_html("\n".join(raw), shown_before, owners[:depth_open])
+    read = [
+        (ticked, _rendered(" ".join(parts)) + (" <!--" if index in tainted else ""))
+        for index, (ticked, parts) in enumerate(boxes)
+    ]
+    moved_words = [_rendered(" ".join(parts)) for parts in elsewhere]
     return [box for box in read if box[1]], [words for words in moved_words if words]
 
 
