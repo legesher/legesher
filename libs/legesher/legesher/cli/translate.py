@@ -367,9 +367,14 @@ def _model_outcome(translator, label: str) -> _ModelOutcome:
         return _ModelOutcome()
     if coverage.translated_nothing:
         because = "".join(f"\n  Reason: {reason}" for reason in reasons)
+        sent = (
+            "the 1 name or text"
+            if coverage.requested == 1
+            else f"the {coverage.requested} names and texts"
+        )
         raise _NothingTranslated(
-            f"--full translated none of the {coverage.requested} names and texts "
-            f"in {label}, so no translation was written.{because}"
+            f"--full translated none of {sent} it sent to the model from {label}, "
+            f"so no translation was written.{because}"
         )
     return _ModelOutcome(
         note=_kept_note(coverage.untranslated, coverage.items), reasons=reasons
@@ -408,7 +413,8 @@ def _require_full_mode_siblings(translator, backend) -> None:
     click.echo(
         "Error: --full needs newer legesher-core and legesher-i18n than the ones "
         f"installed ({', '.join(installed)}).\n"
-        "Upgrade them: pip install --upgrade legesher-core legesher-i18n",
+        "Upgrade both in the environment legesher runs from, for example:\n"
+        "  pip install --upgrade legesher-core legesher-i18n",
         err=True,
     )
     sys.exit(1)
@@ -612,6 +618,7 @@ def translate(
         sys.exit(1)
 
     failed_files = 0
+    wrote_files = True
     try:
         # Load translator based on translation direction and mode
         if full:
@@ -722,7 +729,7 @@ def translate(
             )
         elif Path(input).is_dir():
             # Directory mode
-            failed_files = _handle_directory(
+            wrote_files, failed_files = _handle_directory(
                 translator,
                 input,
                 source_lang,
@@ -741,8 +748,14 @@ def translate(
 
         # Save identifier map after translation (if using --full + --identifier-map).
         # A directory run with a failed file saves it first, so the names
-        # chosen for the files it did write are kept for the next run.
-        if full and identifier_map and hasattr(translator, "identifier_map"):
+        # chosen for the files it did write are kept for the next run; a run
+        # that wrote no file leaves the map as it was.
+        if (
+            full
+            and wrote_files
+            and identifier_map
+            and hasattr(translator, "identifier_map")
+        ):
             translator.identifier_map.save(Path(identifier_map))
             click.echo(
                 f"Saved identifier map: {len(translator.identifier_map)} identifiers "
@@ -944,7 +957,7 @@ def _handle_directory(
     note_keyword_names: bool = False,
     fail_on_collision: bool = False,
     full_mode: bool = False,
-) -> int:
+) -> tuple[bool, int]:
     """Handle recursive directory translation.
 
     Args:
@@ -957,8 +970,9 @@ def _handle_directory(
             nothing of fails, and the summary counts what it left as written
 
     Returns:
-        The number of files that failed. The caller exits 1 when it is not
-        zero, after saving the identifier map.
+        Whether any file was written, and how many files failed. The caller
+        saves the identifier map when a file was written, then exits 1 when
+        any failed.
     """
     input_path = Path(input_dir)
 
@@ -967,7 +981,7 @@ def _handle_directory(
 
     if not py_files:
         click.echo(f"Warning: No .py files found in {input_dir}")
-        return 0
+        return False, 0
 
     # Determine output directory
     if output_dir is None:
@@ -1102,7 +1116,7 @@ def _handle_directory(
         click.echo(f"  Skipped {skipped_count} (already completed)")
     if error_count > 0:
         click.echo(f"✗ {error_count} files failed", err=True)
-    return error_count
+    return success_count > 0, error_count
 
 
 def _get_available_languages() -> list[str]:

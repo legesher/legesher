@@ -38,9 +38,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   release can hold names mapped to themselves (`"total": {"ar": "total"}`);
   delete `.legesher/identifier_map.json` and `.legesher/cache.db`, or those
   entries, so those names are translated again. **legesher**: a directory run
-  with a failed file saves the identifier map for the files it wrote, and its
-  summary line starts with `✗` instead of `✓`, with or without `--full`.
-  [CORE-2659]
+  with a failed file saves the identifier map for the files it wrote (none, if
+  it wrote none), and its summary line starts with `✗` instead of `✓`, with or
+  without `--full`. [CORE-2659]
 
 ## [0.31.1] - 2026-12-15
 

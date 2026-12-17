@@ -202,3 +202,16 @@ def test_names_from_the_map_mean_something_was_translated(arabic) -> None:
     assert translator.last_coverage.items == SENT
     assert not translator.last_coverage.translated_nothing
     assert NAMES["average"] in out
+
+
+def test_names_mapped_to_themselves_are_not_counted_as_translated(arabic) -> None:
+    """An entry an earlier release wrote after a failed run (``total -> total``)."""
+    poisoned = IdentifierMap()
+    for english in NAMES:
+        poisoned.add(english, "ar", english)
+    translator = make(arabic, Backend(fail=frozenset(ANSWERS)), poisoned)
+
+    translator.translate_code(SOURCE, "en", "ar")
+
+    assert translator.last_coverage == TranslationCoverage(1, 1, reused=0)
+    assert translator.last_coverage.translated_nothing

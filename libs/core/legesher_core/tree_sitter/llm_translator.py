@@ -251,7 +251,16 @@ class LLMTranslator:
 
         # Filter out already-translated identifiers
         untranslated = self.identifier_map.get_untranslated(unique_ids, target_lang)
-        self._reused += len(unique_ids) - len(untranslated)
+        # A name reused from the map counts as translated only when its entry
+        # changes it. An entry mapping a name to itself (earlier releases wrote
+        # those after a failed run) leaves the output as it was.
+        waiting = set(untranslated)
+        self._reused += sum(
+            1
+            for name in unique_ids
+            if name not in waiting
+            and self.identifier_map.get(name, target_lang) not in (None, name)
+        )
 
         if untranslated:
             # Build batch with context

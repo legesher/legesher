@@ -36,7 +36,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `AnthropicProvider.translate_batch_with_context` answers a name its model's
   answer left out, or an empty answer, with empty text and the reason in
   `metadata["error"]`, not with the original text. `TranslationCoordinator`
-  does not cache such a result. [CORE-2659]
+  does not cache such a result. A caller that reads the provider's results
+  directly must treat empty text as untranslated; `legesher-core` does so from
+  this release, and a `legesher-core` up to 0.31.1 turns empty text into the
+  name `_empty`, so upgrade the two together. [CORE-2659]
 
 ## [0.31.1] - 2026-12-15
 

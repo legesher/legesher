@@ -194,7 +194,10 @@ def test_nothing_translated_fails_and_writes_nothing(
 
     assert result.exit_code == 1, result.output
     assert "✓" not in result.output
-    assert "none of the 4 names and texts in average.py" in result.stderr
+    assert (
+        "none of the 4 names and texts it sent to the model from average.py"
+        in result.stderr
+    )
     assert reason in result.stderr
     assert not (project / "average_ar.py").exists()
     assert not (project / IDENTIFIER_MAP).exists()
@@ -204,7 +207,10 @@ def test_nothing_translated_from_stdin_prints_no_code(project: Path) -> None:
     result = _run("missing-guide", input=SOURCE)
     assert result.exit_code == 1, result.output
     assert result.stdout == ""
-    assert "none of the 4 names and texts in <stdin>" in result.stderr
+    assert (
+        "none of the 4 names and texts it sent to the model from <stdin>"
+        in result.stderr
+    )
 
 
 def test_nothing_translated_to_stdout_prints_no_code(project: Path) -> None:
@@ -264,8 +270,8 @@ def test_some_items_kept_are_counted_for_a_directory(project: Path) -> None:
     result = _run("texts", str(source), "--output", "out")
 
     assert result.exit_code == 0, result.output
-    assert "✓ Translated 1/1 files" in result.stdout
-    assert "1 of 4 names and texts were not translated" in result.stdout
+    # The count is in the summary line itself, not only in a progress line.
+    assert "✓ Translated 1/1 files (1 of 4 names and texts" in result.stdout
 
 
 # -- the model translated everything --------------------------------------------
@@ -414,8 +420,48 @@ def test_the_anthropic_path_stores_no_name_the_model_left_out(
 
     assert result.exit_code == 0, result.output
     assert "1 of 4 names and texts were not translated" in result.stdout
-    assert "the model's answer left out 'total'" in result.stderr
+    assert "the model's answer has no translation for 'total'" in result.stderr
     assert "total" not in _stored(project)
     with closing(sqlite3.connect(project / ".legesher" / "cache.db")) as db:
         rows = set(db.execute("select text, translation from cache"))
     assert ("total", "total") not in rows
+
+
+# -- a map an earlier release poisoned, and a directory where every file fails --
+
+
+def test_names_mapped_to_themselves_do_not_hide_a_failed_run(project: Path) -> None:
+    """Earlier releases saved ``"total": {"ar": "total"}`` after a failed run.
+
+    Reusing those entries changes nothing in the output, so a run where every
+    model call fails is still a failure.
+    """
+    poisoned = {
+        "version": 1,
+        "source_lang": "en",
+        "identifier_count": len(NAMES),
+        "identifiers": {name: {"ar": name} for name in NAMES},
+    }
+    (project / ".legesher").mkdir()
+    (project / IDENTIFIER_MAP).write_text(json.dumps(poisoned), encoding="utf-8")
+    before = (project / IDENTIFIER_MAP).read_bytes()
+
+    result = _run("refused", "average.py", "--output", "out.py")
+
+    assert result.exit_code == 1, result.output
+    assert "✓" not in result.output
+    assert "none of the 1 name or text it sent to the model" in result.stderr
+    assert not (project / "out.py").exists()
+    assert (project / IDENTIFIER_MAP).read_bytes() == before
+
+
+def test_a_directory_where_every_file_fails_writes_no_map(project: Path) -> None:
+    source = project / "src"
+    source.mkdir()
+    (source / "average.py").write_text(SOURCE, encoding="utf-8")
+
+    result = _run("missing-guide", str(source), "--output", "out")
+
+    assert result.exit_code == 1, result.output
+    assert "✗ Translated 0/1 files" in result.stdout
+    assert not (project / IDENTIFIER_MAP).exists()

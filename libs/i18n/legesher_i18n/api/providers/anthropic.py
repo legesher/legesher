@@ -492,9 +492,10 @@ class AnthropicProvider(TranslationProvider):
     ) -> TranslationResult:
         """Build a TranslationResult for one item of a batched call.
 
-        ``translated`` is ``None`` for an item the model's answer left out:
-        the result then has empty text and says why in ``metadata["error"]``,
-        and it still carries the batch's token counts when it is the first.
+        ``translated`` is ``None`` for an item the model's answer left out or
+        answered with empty text: the result then has empty text and says why
+        in ``metadata["error"]``, and it still carries the batch's token counts
+        when it is the first.
         """
         metadata: dict[str, Any] = {
             "model": self.model,
@@ -502,7 +503,9 @@ class AnthropicProvider(TranslationProvider):
             "batch_size": batch_size,
         }
         if translated is None:
-            metadata["error"] = f"the model's answer left out {original!r}"
+            metadata["error"] = (
+                f"the model's answer has no translation for {original!r}"
+            )
         if usage is not None:
             input_tokens, output_tokens = usage
             metadata["input_tokens"] = input_tokens

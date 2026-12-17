@@ -59,12 +59,16 @@ ANSWERS = {
 }
 
 
-#: The Arabic style guide's own naming rule, read from the source tree. The
-#: prompt builder renders it into the identifier prompt, so finding it in what
-#: the stand-in received shows the installed wheel loaded its guides.
-ARABIC_NAMING_RULE = " ".join(
-    StyleGuideLoader(STYLE_GUIDES_DIR).load("ar")["naming"]["detail"].split()
-)
+def _arabic_naming_rule() -> str:
+    """The Arabic style guide's own naming rule, read from the source tree.
+
+    The prompt builder renders it into the identifier prompt, so finding it in
+    what the stand-in received shows the installed wheel loaded its guides.
+    Read when the test runs, not at import, so a renamed guide key cannot stop
+    the per-commit run from collecting.
+    """
+    naming = StyleGuideLoader(STYLE_GUIDES_DIR).load("ar")["naming"]
+    return " ".join(naming["detail"].split())
 
 
 def _monorepo_root() -> Path | None:
@@ -220,9 +224,10 @@ def test_full_mode_translates_names_from_the_installed_wheels(
     # Arabic guide's naming rule reached the model, and no provider fell back
     # to the plain prompt it uses when the guides cannot be loaded.
     assert "style guide" not in result.stderr.lower(), result.stderr
-    assert any(ARABIC_NAMING_RULE in prompt for prompt in model_server.prompts), (
-        model_server.prompts[:1]
-    )
+    rule = _arabic_naming_rule()
+    assert any(rule in prompt for prompt in model_server.prompts), model_server.prompts[
+        :1
+    ]
 
     out = (tmp_path / "average_ar.py").read_text(encoding="utf-8")
     code = "\n".join(

@@ -527,7 +527,7 @@ class TranslationCoverage:
             Each kept its original text, and no identifier-map entry was
             written for it.
         reused: Names translated from the identifier map without asking the
-            backend.
+            backend. An entry that maps a name to itself does not count.
 
     Example:
         >>> TranslationCoverage(requested=4, untranslated=4).translated_nothing

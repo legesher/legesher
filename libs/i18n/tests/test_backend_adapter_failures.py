@@ -141,7 +141,10 @@ async def test_a_name_left_out_comes_back_empty_with_a_reason(anthropic) -> None
     """Before, the provider answered it with ``"total"`` itself, as a translation."""
     results = await anthropic.translate_batch_with_context(ITEMS, "en", "ar")
     assert [r.text for r in results] == [NAMES["average"], NAMES["scores"], ""]
-    assert results[2].metadata["error"] == "the model's answer left out 'total'"
+    assert (
+        results[2].metadata["error"]
+        == "the model's answer has no translation for 'total'"
+    )
     assert "error" not in results[0].metadata
     # The batch's token counts still ride on the first result.
     assert results[0].metadata["input_tokens"] == 100
@@ -168,7 +171,7 @@ async def test_an_empty_text_answer_comes_back_empty_with_a_reason(anthropic) ->
     ]
     results = await anthropic.translate_batch_with_context(items, "en", "ar")
     assert results[1].text == ""
-    assert "left out 'Return the mean'" in results[1].metadata["error"]
+    assert "no translation for 'Return the mean'" in results[1].metadata["error"]
 
 
 def test_through_the_adapter_the_left_out_name_is_none_and_not_cached(
@@ -182,6 +185,8 @@ def test_through_the_adapter_the_left_out_name_is_none_and_not_cached(
     answers = adapter.translate_batch(ITEMS, "en", "ar")
 
     assert answers == [NAMES["average"], NAMES["scores"], None]
-    assert adapter.take_failures() == ["the model's answer left out 'total'"]
+    assert adapter.take_failures() == [
+        "the model's answer has no translation for 'total'"
+    ]
     # Only the two answers are cached: the failure is not served again.
     assert sorted(cache.store.values()) == sorted(NAMES.values())

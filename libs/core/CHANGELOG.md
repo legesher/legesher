@@ -13,8 +13,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - `legesher_core.types.TranslationCoverage` and `LLMTranslator.last_coverage`:
   how many items the last `translate_code` call sent to the backend, how many
-  came back untranslated, and how many names came from the identifier map.
-  [CORE-2659]
+  came back untranslated, and how many names the identifier map translated (an
+  entry that maps a name to itself does not count). [CORE-2659]
 
 ### Changed
 

@@ -20,8 +20,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   legesher-core or legesher-i18n is too old to report a failed model call.
   [CORE-2659]
 - A directory run with a failed file saves the identifier map for the files it
-  wrote before it exits 1, and its summary line starts with `✗`, with or
-  without `--full`. [CORE-2659]
+  wrote before it exits 1 (it saves none when it wrote no file), and its
+  summary line starts with `✗`, with or without `--full`. [CORE-2659]
 
 ## [0.31.1] - 2026-12-15
 
