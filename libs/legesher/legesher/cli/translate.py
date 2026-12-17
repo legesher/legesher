@@ -355,9 +355,10 @@ def _model_outcome(translator, label: str) -> _ModelOutcome:
     """Check what the model did in the ``--full`` translation just made.
 
     Raises :class:`_NothingTranslated` when it translated none of the names and
-    texts it was sent and no name came from the identifier map: the result
-    would be the keyword-only translation, and writing it under a success line
-    is the failure this guards against. Otherwise returns the note for the
+    texts it was sent and the identifier map translated none of the file's
+    names (``TranslationCoverage.translated_nothing``): the result would be the
+    keyword-only translation, and writing it under a success line is the
+    failure this guards against. Otherwise returns the note for the
     summary line (empty when every item was translated) and the reasons to
     print after it.
     """
@@ -966,8 +967,10 @@ def _handle_directory(
         source_lang: Source language code
         target_lang: Target language code
         output_dir: Optional output directory path
-        full_mode: The translator is ``--full``'s; a file the model translated
-            nothing of fails, and the summary counts what it left as written
+        full_mode: The translator is ``--full``'s; a file fails when the
+            model translated none of what it was sent and the identifier map
+            translated none of its names, and the summary counts what was left
+            as written
 
     Returns:
         Whether any file was written, and how many files failed. The caller

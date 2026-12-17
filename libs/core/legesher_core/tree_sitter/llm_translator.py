@@ -215,6 +215,18 @@ class LLMTranslator:
                 reused=self._reused,
             )
 
+    def _map_translation(self, name: str, target_lang: str) -> str | None:
+        """The identifier map's translation of ``name``, or ``None`` when it has none.
+
+        An empty or blank entry, or one that maps the name to itself, leaves the
+        name as written, so it is not a translation. The reused count and the
+        replacements both use this one rule.
+        """
+        value = self.identifier_map.get(name, target_lang)
+        if value and value.strip() and value != name:
+            return value
+        return None
+
     def _count_backend_answers(
         self, sent: int, translations: Sequence[str | None]
     ) -> list[str | None]:
@@ -259,7 +271,7 @@ class LLMTranslator:
             1
             for name in unique_ids
             if name not in waiting
-            and self.identifier_map.get(name, target_lang) not in (None, name)
+            and self._map_translation(name, target_lang) is not None
         )
 
         if untranslated:
@@ -350,8 +362,8 @@ class LLMTranslator:
         # Build replacement list
         replacements: list[tuple[int, int, str]] = []
         for elem in identifier_elements:
-            translation = self.identifier_map.get(elem.text, target_lang)
-            if translation and translation != elem.text:
+            translation = self._map_translation(elem.text, target_lang)
+            if translation is not None:
                 replacements.append((elem.start_byte, elem.end_byte, translation))
 
         return replacements

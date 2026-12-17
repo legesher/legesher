@@ -11,7 +11,7 @@ import concurrent.futures
 import logging
 from typing import Any
 
-from .coordinator import TranslationCoordinator
+from .coordinator import TranslationCoordinator, answered
 
 logger = logging.getLogger(__name__)
 
@@ -90,7 +90,7 @@ class ProviderBackendAdapter:
 
     def _answer(self, result: Any) -> str | None:
         """The translated text of one result, or ``None`` when it failed."""
-        if result.text and result.provider != "error":
+        if answered(result):
             return result.text
         reason = (getattr(result, "metadata", None) or {}).get("error")
         self._record_failure(reason or "the provider returned no text")

@@ -20,7 +20,6 @@ index. Run it with ``make test-legesher-scheduled`` before a foundation release.
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -34,7 +33,10 @@ import pytest
 
 from legesher_i18n.style_guides import STYLE_GUIDES_DIR, StyleGuideLoader
 
-pytestmark = pytest.mark.scheduled
+pytestmark = [
+    pytest.mark.scheduled,
+    pytest.mark.skipif(sys.platform == "win32", reason="POSIX venv layout"),
+]
 
 #: What `legesher` installs from an index; the packs come bundled in i18n.
 WHEEL_PACKAGES = ("legesher-core", "legesher-i18n", "legesher-runtime", "legesher")
@@ -89,7 +91,7 @@ def legesher_command(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
     wheelhouse = tmp_path_factory.mktemp("wheelhouse")
     for package in WHEEL_PACKAGES:
-        subprocess.run(
+        _run(
             [
                 "uv",
                 "build",
@@ -100,25 +102,21 @@ def legesher_command(tmp_path_factory: pytest.TempPathFactory) -> Path:
                 str(wheelhouse),
             ],
             cwd=root,
-            check=True,
-            capture_output=True,
         )
     wheels = sorted(str(path) for path in wheelhouse.glob("*.whl"))
     assert len(wheels) == len(WHEEL_PACKAGES), wheels
 
     venv = tmp_path_factory.mktemp("clean-env") / "venv"
-    subprocess.run(
-        ["uv", "venv", "--python", sys.executable, str(venv)],
-        check=True,
-        capture_output=True,
-    )
+    _run(["uv", "venv", "--python", sys.executable, str(venv)])
     python = venv / "bin" / "python"
-    subprocess.run(
-        ["uv", "pip", "install", "--python", str(python), *wheels],
-        check=True,
-        capture_output=True,
-    )
+    _run(["uv", "pip", "install", "--python", str(python), *wheels])
     return venv / "bin" / "legesher"
+
+
+def _run(args: list[str], **kwargs) -> None:
+    """Run a build or install step; a failure shows the tool's own output."""
+    done = subprocess.run(args, capture_output=True, text=True, check=False, **kwargs)
+    assert done.returncode == 0, f"{' '.join(args)}\n{done.stdout}\n{done.stderr}"
 
 
 class _StandIn(BaseHTTPRequestHandler):
@@ -181,8 +179,6 @@ def _translate(legesher: Path, workdir: Path, url: str) -> subprocess.CompletedP
     """Run `--full` the way a user would: from an empty directory, plain env."""
     (workdir / "average.py").write_text(SOURCE, encoding="utf-8")
     env = {"PATH": f"{legesher.parent}:/usr/bin:/bin", "HOME": str(workdir)}
-    if "SYSTEMROOT" in os.environ:  # pragma: no cover - Windows only
-        env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
     return subprocess.run(
         [
             str(legesher),

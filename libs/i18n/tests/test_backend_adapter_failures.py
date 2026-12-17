@@ -49,12 +49,18 @@ class RefusingProvider(CountingBatchProvider):
 
 
 class PartlyEmptyProvider(CountingBatchProvider):
-    """Answers every item except ``identifier_1``, which comes back empty."""
+    """Answers every item except ``identifier_1``, which comes back ``blank``."""
+
+    def __init__(self, blank: str = ""):
+        super().__init__()
+        self.blank = blank
 
     async def translate_batch_with_context(self, items, source_lang, target_lang):
         return [
             TranslationResult(
-                text="" if item["text"] == "identifier_1" else f"t:{item['text']}",
+                text=self.blank
+                if item["text"] == "identifier_1"
+                else f"t:{item['text']}",
                 source_lang=source_lang,
                 target_lang=target_lang,
                 provider=self.name,
@@ -79,8 +85,9 @@ def test_a_provider_error_answers_none_and_keeps_one_reason() -> None:
     assert "API error 500" in reason
 
 
-def test_only_the_failed_item_is_none() -> None:
-    adapter = ProviderBackendAdapter(make_coordinator(PartlyEmptyProvider()))
+@pytest.mark.parametrize("blank", ["", "   "])
+def test_only_the_failed_item_is_none(blank: str) -> None:
+    adapter = ProviderBackendAdapter(make_coordinator(PartlyEmptyProvider(blank)))
     answers = adapter.translate_batch(identifier_items(3), "en", "ar")
     assert answers == ["t:identifier_0", None, "t:identifier_2"]
     assert adapter.take_failures() == ["the provider returned no text"]

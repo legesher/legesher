@@ -26,8 +26,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   wheel. The wheel did not carry them, and every model call failed with
   `Base style guide not found: .../site-packages/style-guides/python.yml`.
   **legesher**: `--full` no longer reports that failure as a success. When the
-  model translates none of the names and texts in a file (and no name comes
-  from the identifier map), the command exits 1, prints the reason and writes
+  model translates none of the names and texts in a file (and the identifier
+  map translates none of its names; an entry that maps a name to itself does
+  not count), the command exits 1, prints the reason and writes
   neither the translation nor the identifier map. When it translates only some,
   the translation is written and the summary line says how many were kept as
   written. With a legesher-core or legesher-i18n too old for this check, `--full`

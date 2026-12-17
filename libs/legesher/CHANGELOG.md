@@ -12,8 +12,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Fixed
 
 - `translate --full` exits 1, says why and writes no translation when the
-  model translated none of a file's names and texts and no name came from the
-  identifier map. When it translated only some, the translation is written and
+  model translated none of a file's names and texts and the identifier map
+  translated none of its names (an entry that maps a name to itself does not
+  count). When it translated only some, the translation is written and
   the summary line says how many were kept as written. In a directory run such
   a file counts as failed. [CORE-2659]
 - `translate --full` stops with an upgrade message when the installed

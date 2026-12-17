@@ -6,8 +6,9 @@ saved every name as its own translation in the identifier map. These tests
 run the real command, translator and backend adapter over a stand-in
 provider, and check that:
 
-- a run where the model translated nothing exits 1, prints no success line,
-  says why, and writes neither the output nor the identifier map;
+- a run where the model translated none of what it was sent, and the
+  identifier map translated none of the file's names, exits 1, prints no
+  success line, says why, and writes neither the output nor the identifier map;
 - a run where it translated only some items writes the file and says how
   many were kept as written, in the summary line;
 - no failed item is ever stored in the identifier map.
@@ -423,8 +424,9 @@ def test_the_anthropic_path_stores_no_name_the_model_left_out(
     assert "the model's answer has no translation for 'total'" in result.stderr
     assert "total" not in _stored(project)
     with closing(sqlite3.connect(project / ".legesher" / "cache.db")) as db:
-        rows = set(db.execute("select text, translation from cache"))
-    assert ("total", "total") not in rows
+        cached = {text for (text,) in db.execute("select text from cache")}
+    # Neither the name itself nor an empty answer is cached for it.
+    assert "total" not in cached, cached
 
 
 # -- a map an earlier release poisoned, and a directory where every file fails --
@@ -465,3 +467,52 @@ def test_a_directory_where_every_file_fails_writes_no_map(project: Path) -> None
     assert result.exit_code == 1, result.output
     assert "✗ Translated 0/1 files" in result.stdout
     assert not (project / IDENTIFIER_MAP).exists()
+
+
+# -- the count is in the summary line in every mode -----------------------------
+
+KEPT = "(1 of 4 names and texts were not translated and are kept as written)"
+
+
+@pytest.mark.parametrize(
+    ("args", "from_stdin", "stream", "line"),
+    [
+        (
+            ["average.py", "--output", "out.py"],
+            False,
+            "stdout",
+            f"✓ Translated average.py → out.py {KEPT}",
+        ),
+        (["--output", "out.py"], True, "stdout", f"✓ Translated to out.py {KEPT}"),
+        (["average.py"], False, "stderr", f"Translated average.py {KEPT}"),
+        ([], True, "stderr", f"Translated {KEPT}"),
+    ],
+    ids=["file-to-file", "stdin-to-file", "file-to-stdout", "stdin-to-stdout"],
+)
+def test_the_kept_count_is_in_the_summary_line_in_every_mode(
+    project: Path, args: list[str], from_stdin: bool, stream: str, line: str
+) -> None:
+    result = _run("texts", *args, input=SOURCE if from_stdin else None)
+    assert result.exit_code == 0, result.output
+    assert line in getattr(result, stream).splitlines(), getattr(result, stream)
+
+
+def test_nothing_translated_from_stdin_to_a_file_writes_nothing(project: Path) -> None:
+    result = _run("missing-guide", "--output", "out.py", input=SOURCE)
+    assert result.exit_code == 1, result.output
+    assert "✓" not in result.output
+    assert not (project / "out.py").exists()
+    assert not (project / IDENTIFIER_MAP).exists()
+
+
+def test_the_directory_summary_adds_up_every_written_file(project: Path) -> None:
+    source = project / "src"
+    source.mkdir()
+    (source / "a.py").write_text(SOURCE, encoding="utf-8")
+    (source / "b.py").write_text(SOURCE, encoding="utf-8")
+
+    result = _run("texts", str(source), "--output", "out")
+
+    assert result.exit_code == 0, result.output
+    # Each file keeps its comment; the second file reuses the names from the map.
+    assert "✓ Translated 2/2 files (2 of 8 names and texts" in result.stdout

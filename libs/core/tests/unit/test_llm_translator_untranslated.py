@@ -215,3 +215,18 @@ def test_names_mapped_to_themselves_are_not_counted_as_translated(arabic) -> Non
 
     assert translator.last_coverage == TranslationCoverage(1, 1, reused=0)
     assert translator.last_coverage.translated_nothing
+
+
+def test_an_empty_map_entry_is_not_a_translation(arabic) -> None:
+    """An entry with no text leaves the name as written, so it is not reused."""
+    blank = IdentifierMap()
+    for english in NAMES:
+        blank.add(english, "ar", "")
+    translator = make(arabic, Backend(fail=frozenset(ANSWERS)), blank)
+
+    out = translator.translate_code(SOURCE, "en", "ar")
+
+    assert translator.last_coverage == TranslationCoverage(1, 1, reused=0)
+    assert translator.last_coverage.translated_nothing
+    for english in NAMES:
+        assert english in out
