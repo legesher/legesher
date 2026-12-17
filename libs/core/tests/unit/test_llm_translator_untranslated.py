@@ -45,11 +45,17 @@ SENT = len(NAMES) + 1
 
 
 class Backend:
-    """Answers from ``ANSWERS``; ``None`` for every text in ``fail``."""
+    """Answers from ``ANSWERS``; ``failed`` (``None`` by default) for every text in ``fail``."""
 
-    def __init__(self, fail: frozenset[str] = frozenset(), short_by: int = 0):
+    def __init__(
+        self,
+        fail: frozenset[str] = frozenset(),
+        short_by: int = 0,
+        failed: str | None = None,
+    ):
         self.fail = fail
         self.short_by = short_by
+        self.failed = failed
         self.sent: list[str] = []
 
     def translate_text(self, text, source_lang, target_lang, context=None):
@@ -58,7 +64,7 @@ class Backend:
     def translate_batch(self, items, source_lang, target_lang):
         self.sent.extend(item["text"] for item in items)
         answers = [
-            None if item["text"] in self.fail else ANSWERS[item["text"]]
+            self.failed if item["text"] in self.fail else ANSWERS[item["text"]]
             for item in items
         ]
         return answers[: len(answers) - self.short_by]
@@ -139,7 +145,8 @@ def test_an_untranslated_name_is_asked_for_again(arabic) -> None:
 
     assert "total" in backend.sent
     assert "average" not in backend.sent  # already in the map
-    assert second.last_coverage == TranslationCoverage(2, 0)
+    # "total" and the comment were sent; "average" and "scores" came from the map.
+    assert second.last_coverage == TranslationCoverage(2, 0, reused=2)
     assert NAMES["total"] in out
     assert shared.get("total", "ar") == NAMES["total"]
 
@@ -166,3 +173,32 @@ def test_coverage_describes_the_last_call_only(arabic) -> None:
     assert translator.last_coverage.translated_nothing
     translator.translate_code("   \n", "en", "ar")
     assert translator.last_coverage == TranslationCoverage(0, 0)
+
+
+@pytest.mark.parametrize("failed", ["", "   "])
+def test_an_empty_answer_counts_as_untranslated(arabic, failed: str) -> None:
+    """A backend that answers empty text has not translated the item.
+
+    Before, an empty answer was sanitized into the name ``_empty`` and stored.
+    """
+    translator = make(arabic, Backend(fail=frozenset({"total"}), failed=failed))
+    out = translator.translate_code(SOURCE, "en", "ar")
+    assert translator.last_coverage == TranslationCoverage(SENT, 1)
+    assert translator.identifier_map.get("total", "ar") is None
+    assert "_empty" not in out
+    assert "total" in out
+
+
+def test_names_from_the_map_mean_something_was_translated(arabic) -> None:
+    """Only the comment is sent, and it fails: the names still came from the map."""
+    shared = IdentifierMap()
+    for english, arabic_name in NAMES.items():
+        shared.add(english, "ar", arabic_name)
+    translator = make(arabic, Backend(fail=frozenset({COMMENT})), shared)
+
+    out = translator.translate_code(SOURCE, "en", "ar")
+
+    assert translator.last_coverage == TranslationCoverage(1, 1, reused=len(NAMES))
+    assert translator.last_coverage.items == SENT
+    assert not translator.last_coverage.translated_nothing
+    assert NAMES["average"] in out

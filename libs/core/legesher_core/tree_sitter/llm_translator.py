@@ -11,6 +11,7 @@ implements the Translator protocol for polymorphic usage.
 import hashlib
 import logging
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -125,6 +126,7 @@ class LLMTranslator:
         self.last_coverage = TranslationCoverage()
         self._requested = 0
         self._untranslated = 0
+        self._reused = 0
 
     def translate_code(
         self,
@@ -157,6 +159,7 @@ class LLMTranslator:
         """
         self._requested = 0
         self._untranslated = 0
+        self._reused = 0
         self.last_coverage = TranslationCoverage()
         if not source_code or not source_code.strip():
             if return_metadata:
@@ -207,19 +210,25 @@ class LLMTranslator:
             raise InvalidCodeError("Failed to translate code") from e
         finally:
             self.last_coverage = TranslationCoverage(
-                requested=self._requested, untranslated=self._untranslated
+                requested=self._requested,
+                untranslated=self._untranslated,
+                reused=self._reused,
             )
 
     def _count_backend_answers(
-        self, sent: int, translations: list[str | None]
+        self, sent: int, translations: Sequence[str | None]
     ) -> list[str | None]:
         """Record what one backend batch returned, and align it with what was sent.
 
-        An entry of ``None`` is an item the backend could not translate. A
-        batch shorter than what was sent is treated the same way for the
-        missing tail, so every item sent is counted exactly once.
+        An entry of ``None``, or of empty or blank text, is an item the backend
+        could not translate. A batch shorter than what was sent is treated the
+        same way for the missing tail, so every item sent is counted exactly
+        once.
         """
-        answers = list(translations)[:sent]
+        answers: list[str | None] = [
+            answer if isinstance(answer, str) and answer.strip() else None
+            for answer in list(translations)[:sent]
+        ]
         answers.extend([None] * (sent - len(answers)))
         self._requested += sent
         self._untranslated += sum(1 for answer in answers if answer is None)
@@ -242,6 +251,7 @@ class LLMTranslator:
 
         # Filter out already-translated identifiers
         untranslated = self.identifier_map.get_untranslated(unique_ids, target_lang)
+        self._reused += len(unique_ids) - len(untranslated)
 
         if untranslated:
             # Build batch with context

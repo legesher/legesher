@@ -49,6 +49,10 @@ NAMES = {
 COMMENT = "Add up the scores"
 ANSWERS = {**NAMES, COMMENT: unicodedata.normalize("NFC", "اِجْمَعِ الدَّرَجَات")}
 
+#: A second file, whose names the ``median`` mode refuses.
+MEDIAN = "def median(values):\n    return sorted(values)[len(values) // 2]\n"
+MEDIAN_NAMES = {"median", "values"}
+
 MISSING_GUIDE = (
     "Base style guide not found: /venv/site-packages/style-guides/python.yml. "
     "The python.yml file is required."
@@ -85,7 +89,8 @@ class _Provider(TranslationProvider):
     ``missing-guide`` raises what the installed wheel raised; ``refused`` fails
     every call the way a server answering 500 does; ``texts`` refuses every
     comment, docstring and string batch and answers the names; ``total``
-    answers everything except the name ``total``, which comes back empty.
+    answers everything except the name ``total``, which comes back empty;
+    ``median`` refuses any batch holding a name of ``MEDIAN``.
     """
 
     name = "stand_in"
@@ -109,6 +114,8 @@ class _Provider(TranslationProvider):
         if self.mode == "refused":
             raise TranslationError("API error 500: stub failure")
         if self.mode == "texts" and any(i["context"].get("kind") for i in items):
+            raise TranslationError("API error 500: stub failure")
+        if self.mode == "median" and any(i["text"] in MEDIAN_NAMES for i in items):
             raise TranslationError("API error 500: stub failure")
         skip = "total" if self.mode == "total" else None
         return [
@@ -290,3 +297,125 @@ def test_a_failed_run_leaves_an_existing_map_as_it_was(project: Path) -> None:
     assert result.exit_code == 1, result.output
     assert (project / IDENTIFIER_MAP).read_bytes() == before
     assert "median" not in _stored(project)
+
+
+# -- a directory run with a failed file still saves the map ---------------------
+
+
+def test_a_failed_file_in_a_directory_keeps_the_names_of_the_others(
+    project: Path,
+) -> None:
+    source = project / "src"
+    source.mkdir()
+    (source / "average.py").write_text(SOURCE, encoding="utf-8")
+    (source / "median.py").write_text(MEDIAN, encoding="utf-8")
+
+    result = _run("median", str(source), "--output", "out")
+
+    assert result.exit_code == 1, result.output
+    assert "✗ Translated 1/2 files" in result.stdout
+    assert (project / "out" / "average.py").exists()
+    assert not (project / "out" / "median.py").exists()
+    # The names chosen for the file that was written are kept for the next run.
+    assert _stored(project) == NAMES
+
+
+# -- names from the map count as translated -------------------------------------
+
+
+def test_a_second_run_with_the_names_in_the_map_is_still_a_partial_result(
+    project: Path,
+) -> None:
+    """Run 2 sends only the comment; it fails, but the names came from the map."""
+    assert _run("ok", "average.py", "--output", "first.py").exit_code == 0
+
+    result = _run("texts", "average.py", "--output", "second.py")
+
+    assert result.exit_code == 0, result.output
+    assert "1 of 4 names and texts were not translated" in result.stdout
+    out = (project / "second.py").read_text(encoding="utf-8")
+    for arabic in NAMES.values():
+        assert arabic in out
+    assert f"# {COMMENT}" in out
+
+
+# -- older siblings: refuse instead of reporting success ------------------------
+
+
+class _OldAdapter:
+    """The adapter as legesher-i18n 0.31.1 and earlier shipped it: no reasons."""
+
+    def translate_text(self, text, source_lang, target_lang, context=None):
+        return text
+
+    def translate_batch(self, items, source_lang, target_lang):
+        return [item["text"] for item in items]
+
+
+def test_an_older_legesher_i18n_is_refused(project: Path) -> None:
+    with patch(
+        "legesher.cli.translate._create_llm_backend", return_value=_OldAdapter()
+    ):
+        result = CliRunner().invoke(
+            cli,
+            ["translate", "average.py", "--to", "ar", "--full", "--output", "out.py"],
+        )
+    assert result.exit_code == 1, result.output
+    assert "--full needs newer legesher-core and legesher-i18n" in result.stderr
+    assert "pip install --upgrade legesher-core legesher-i18n" in result.stderr
+    assert not (project / "out.py").exists()
+
+
+def test_an_older_legesher_core_is_refused(project: Path) -> None:
+    import legesher_core
+
+    real = legesher_core.create_translator
+
+    def without_coverage(*args, **kwargs):
+        translator = real(*args, **kwargs)
+        del translator.last_coverage  # as legesher-core 0.31.1 and earlier
+        return translator
+
+    with patch.object(legesher_core, "create_translator", without_coverage):
+        result = _run("ok", "average.py", "--output", "out.py")
+    assert result.exit_code == 1, result.output
+    assert "--full needs newer legesher-core and legesher-i18n" in result.stderr
+    assert not (project / "out.py").exists()
+
+
+# -- the default backend, Anthropic, through the real CLI path ------------------
+
+
+def test_the_anthropic_path_stores_no_name_the_model_left_out(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The model's JSON answer leaves out ``total``: it is counted, not stored, not cached."""
+    import sqlite3
+    from contextlib import closing
+
+    from legesher_i18n.api.providers.anthropic import AnthropicProvider
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test-key")
+
+    async def model(system_prompt, user_prompt, **kwargs):
+        if COMMENT in user_prompt:
+            return json.dumps([ANSWERS[COMMENT]], ensure_ascii=False), 1, 1
+        names = {k: v for k, v in NAMES.items() if k != "total"}
+        return json.dumps(names, ensure_ascii=False), 1, 1
+
+    with (
+        patch("legesher_i18n.api.providers.anthropic.AsyncAnthropic"),
+        patch.object(AnthropicProvider, "complete", side_effect=model),
+    ):
+        result = CliRunner().invoke(
+            cli,
+            ["translate", "average.py", "--to", "ar", "--full", "--output", "out.py"],
+        )
+
+    assert result.exit_code == 0, result.output
+    assert "1 of 4 names and texts were not translated" in result.stdout
+    assert "the model's answer left out 'total'" in result.stderr
+    assert "total" not in _stored(project)
+    with closing(sqlite3.connect(project / ".legesher" / "cache.db")) as db:
+        rows = set(db.execute("select text, translation from cache"))
+    assert ("total", "total") not in rows

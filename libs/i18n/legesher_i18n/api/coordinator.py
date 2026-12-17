@@ -425,16 +425,19 @@ class TranslationCoordinator:
         for j, i in enumerate(miss_indexes):
             result = batch_results[j]
             results[i] = result
-            # Cache with the item's context-aware key.
-            context_hash = context_fingerprint(items[i].get("context"))
-            self.cache.set(
-                items[i]["text"],
-                source_lang,
-                target_lang,
-                result.text,
-                result.provider,
-                context_hash=context_hash,
-            )
+            # Cache with the item's context-aware key. A failed item (empty
+            # text, or marked as an error) is not an answer: caching it would
+            # serve the failure again on the next run.
+            if result.text and result.text.strip() and result.provider != "error":
+                context_hash = context_fingerprint(items[i].get("context"))
+                self.cache.set(
+                    items[i]["text"],
+                    source_lang,
+                    target_lang,
+                    result.text,
+                    result.provider,
+                    context_hash=context_hash,
+                )
             # Track usage — batch-level tokens/cost ride on the result that
             # carries them (the first of each provider sub-batch).
             if self.usage_tracker and result.billed_characters:

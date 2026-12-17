@@ -7,6 +7,7 @@ Note: We use standard dict[str, str] for translation maps instead of TypedDict
 because Python keywords cannot be used as TypedDict field names.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, Protocol, TypedDict, runtime_checkable
@@ -522,23 +523,41 @@ class TranslationCoverage:
     Attributes:
         requested: Items sent to the backend: names not already in the
             identifier map, plus comments, docstrings and strings.
-        untranslated: Items the backend returned ``None`` for. Each kept its
-            original text, and no identifier-map entry was written for it.
+        untranslated: Items the backend returned ``None`` (or empty text) for.
+            Each kept its original text, and no identifier-map entry was
+            written for it.
+        reused: Names translated from the identifier map without asking the
+            backend.
 
     Example:
         >>> TranslationCoverage(requested=4, untranslated=4).translated_nothing
         True
+        >>> TranslationCoverage(requested=1, untranslated=1, reused=3).translated_nothing
+        False
         >>> TranslationCoverage(requested=0, untranslated=0).translated_nothing
         False
     """
 
     requested: int = 0
     untranslated: int = 0
+    reused: int = 0
+
+    @property
+    def items(self) -> int:
+        """Every name and text the translation covered: sent or reused."""
+        return self.requested + self.reused
 
     @property
     def translated_nothing(self) -> bool:
-        """True when items were sent and the backend translated none of them."""
-        return self.requested > 0 and self.untranslated >= self.requested
+        """True when items were sent, none came back, and no name came from the map.
+
+        The output is then the keyword-only translation.
+        """
+        return (
+            self.requested > 0
+            and self.untranslated >= self.requested
+            and self.reused == 0
+        )
 
 
 @runtime_checkable
@@ -594,7 +613,7 @@ class TextTranslationBackend(Protocol):
         items: list[dict[str, Any]],
         source_lang: str,
         target_lang: str,
-    ) -> list[str | None]:
+    ) -> Sequence[str | None]:
         """Translate a batch of items for efficiency.
 
         Each item is a dict with at least a "text" key and optional "context" key.
@@ -609,8 +628,9 @@ class TextTranslationBackend(Protocol):
         Returns:
             One entry per input item, in the same order. An entry is the
             translated text, or ``None`` when the backend could not translate
-            that item. Never return the original text in place of a failure:
-            the translator cannot tell it from a name the model chose to keep,
-            and would record it in the identifier map as a translation.
+            that item (empty text counts as ``None``). Never return the
+            original text in place of a failure: the translator cannot tell it
+            from a name the model chose to keep, and would record it in the
+            identifier map as a translation.
         """
         ...

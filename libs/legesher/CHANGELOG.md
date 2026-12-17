@@ -11,11 +11,17 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
-- `translate --full` exits 1, says why and writes nothing when the model
-  translated none of a file's names and texts. When it translated only some,
-  the file is written and the summary line says how many were kept as written.
-  In a directory run such a file counts as failed, and the summary line carries
-  `✗` when any file failed. [CORE-2659]
+- `translate --full` exits 1, says why and writes no translation when the
+  model translated none of a file's names and texts and no name came from the
+  identifier map. When it translated only some, the translation is written and
+  the summary line says how many were kept as written. In a directory run such
+  a file counts as failed. [CORE-2659]
+- `translate --full` stops with an upgrade message when the installed
+  legesher-core or legesher-i18n is too old to report a failed model call.
+  [CORE-2659]
+- A directory run with a failed file saves the identifier map for the files it
+  wrote before it exits 1, and its summary line starts with `✗`, with or
+  without `--full`. [CORE-2659]
 
 ## [0.31.1] - 2026-12-15
 

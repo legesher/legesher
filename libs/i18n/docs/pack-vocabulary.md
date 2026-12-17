@@ -23,7 +23,7 @@ variable_conventions:
 
 ## Why the packs and not the style guides
 
-The style guides already drew the line and pointed here — `style-guides/README.md`
+The style guides already drew the line and pointed here — `legesher_i18n/style-guides/README.md`
 has said "Guides are **rules, not vocabulary**… symbol names, and idiomatic
 variable names live in the **language packs**" since they were written. The
 pack side of that sentence did not exist until now.

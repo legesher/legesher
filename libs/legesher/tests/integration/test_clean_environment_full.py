@@ -32,6 +32,8 @@ from pathlib import Path
 
 import pytest
 
+from legesher_i18n.style_guides import STYLE_GUIDES_DIR, StyleGuideLoader
+
 pytestmark = pytest.mark.scheduled
 
 #: What `legesher` installs from an index; the packs come bundled in i18n.
@@ -55,6 +57,14 @@ ANSWERS = {
     **NAMES,
     "Add up the scores": unicodedata.normalize("NFC", "اِجْمَعِ الدَّرَجَات"),
 }
+
+
+#: The Arabic style guide's own naming rule, read from the source tree. The
+#: prompt builder renders it into the identifier prompt, so finding it in what
+#: the stand-in received shows the installed wheel loaded its guides.
+ARABIC_NAMING_RULE = " ".join(
+    StyleGuideLoader(STYLE_GUIDES_DIR).load("ar")["naming"]["detail"].split()
+)
 
 
 def _monorepo_root() -> Path | None:
@@ -108,15 +118,23 @@ def legesher_command(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 class _StandIn(BaseHTTPRequestHandler):
-    """An OpenAI-compatible chat endpoint that answers from ``ANSWERS``."""
+    """An OpenAI-compatible chat endpoint that answers from ``ANSWERS``.
+
+    It keeps every prompt it is sent, so a test can check what reached the
+    model, not only what came back.
+    """
 
     status = 200
     requests = 0
     url = ""
+    prompts: list[str] = []
 
     def do_POST(self) -> None:  # noqa: N802 - the handler API names it
-        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
         type(self).requests += 1
+        type(self).prompts.append(
+            "\n".join(str(m.get("content", "")) for m in body.get("messages", []))
+        )
         if self.status != 200:
             self.send_response(self.status)
             self.end_headers()
@@ -141,7 +159,9 @@ class _StandIn(BaseHTTPRequestHandler):
 
 @pytest.fixture
 def model_server() -> Iterator[type[_StandIn]]:
-    handler = type("Handler", (_StandIn,), {"status": 200, "requests": 0})
+    handler = type(
+        "Handler", (_StandIn,), {"status": 200, "requests": 0, "prompts": []}
+    )
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -196,6 +216,14 @@ def test_full_mode_translates_names_from_the_installed_wheels(
     assert "✓ Translated average.py → average_ar.py\n" in result.stdout, result.stderr
     assert model_server.requests > 0
 
+    # The installed wheel built the prompts from its own style guides: the
+    # Arabic guide's naming rule reached the model, and no provider fell back
+    # to the plain prompt it uses when the guides cannot be loaded.
+    assert "style guide" not in result.stderr.lower(), result.stderr
+    assert any(ARABIC_NAMING_RULE in prompt for prompt in model_server.prompts), (
+        model_server.prompts[:1]
+    )
+
     out = (tmp_path / "average_ar.py").read_text(encoding="utf-8")
     code = "\n".join(
         line for line in out.splitlines() if not line.lstrip().startswith("#")
@@ -220,7 +248,7 @@ def test_a_failed_model_call_fails_the_command(
 
     assert result.returncode == 1, result.stdout + result.stderr
     assert "✓" not in result.stdout + result.stderr
-    assert "so nothing was written" in result.stderr
+    assert "so no translation was written" in result.stderr
     assert "API error 500" in result.stderr
     assert not (tmp_path / "average_ar.py").exists()
     assert not (tmp_path / ".legesher" / "identifier_map.json").exists()
