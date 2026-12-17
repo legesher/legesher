@@ -14,6 +14,7 @@ in NFC, in combining-mark and right-to-left scripts too.
 from __future__ import annotations
 
 import re
+import time
 import unicodedata
 from pathlib import Path
 
@@ -349,7 +350,9 @@ def without(statement: str) -> str:
         "```\n    ```\n- [x] {coc}\n```",
         "```\n```python\n- [x] {coc}\n```",
         "~~~~\n~~~\n- [x] {coc}\n~~~~",
-        "  ```\n- [x] {coc}\n   ```",
+        # A paragraph first: a fence indented to the last box's words would be
+        # inside that box's item and end with it.
+        "Notes:\n\n  ```\n- [x] {coc}\n   ```",
         "<pre>\n- [x] {coc}\n</pre>",
         '<PRE class="x">\n- [x] {coc}\n</PRE>',
     ],
@@ -463,4 +466,125 @@ def test_a_very_long_description_bounds_the_work(
 def test_only_what_github_keeps_of_a_description_is_read() -> None:
     """GitHub keeps 65,536 characters of a description; a block past them is not read."""
     assert read_declarations("x" * 65_536 + "\n" + description()).missing_block
+
+
+# --- a box's list item, as GitHub renders it (CORE-3167 review 2: N3) ----------------------
+#
+# Each case was rendered with GitHub's Markdown API or a CommonMark reader:
+# GitHub joins a paragraph inside a list item as CommonMark does.
+
+PRIVACY = REQUIRED["privacy"]
+
+
+def after(statement: str, lines: str) -> str:
+    """A ticked description with *lines* right under the box for *statement*."""
+    text = description()
+    assert f"- [x] {statement}\n" in text
+    return text.replace(f"- [x] {statement}\n", f"- [x] {statement}\n{lines}\n", 1)
+
+
+def test_a_numbered_line_from_2_inside_the_box_continues_its_words() -> None:
+    """Inside the item a numbered line from 2 cannot interrupt the words: GitHub joins them."""
+    (problem,) = read_declarations(after(COC, "  2. Except section 3.")).problems
+    assert "reworded" in problem and COC in problem
+
+
+def test_a_numbered_line_from_2_at_the_margin_starts_a_list_of_its_own() -> None:
+    assert read_declarations(after(COC, "2. Next.")).problems == ()
+
+
+@pytest.mark.parametrize("line", ["  1. A list in the box.", "  - A list in the box."])
+def test_a_list_with_words_inside_the_box_ends_its_words(line: str) -> None:
+    assert read_declarations(after(COC, line)).problems == ()
+
+
+@pytest.mark.parametrize(
+    ("opening", "closing"),
+    [
+        ("<div>", "</div>"),
+        ("<table>", "</table>"),
+        ("<details>", "</details>"),
+        ('<DIV class="x">', "</DIV>"),
+    ],
+)
+def test_a_box_inside_an_html_block_is_not_read(opening: str, closing: str) -> None:
+    """GitHub shows the lines of an HTML block as they are, up to the next blank line."""
+    text = without(COC) + f"\n{opening}\n- [x] {COC}\n\n{closing}\n"
+    (problem,) = read_declarations(text).problems
+    assert "is missing" in problem and COC in problem
+
+
+def test_an_html_block_line_after_a_box_ends_its_words() -> None:
+    assert read_declarations(after(PRIVACY, "<details>\n\n</details>")).problems == ()
+
+
+def test_a_fence_indented_into_a_box_holds_code_not_words() -> None:
+    text = after(PRIVACY, "    ```\n    - [x] not a box\n    ```")
+    assert read_declarations(text).problems == ()
+
+
+@pytest.mark.parametrize("opening", ["  ```", "  <div>", "  <!-- a note", "  <pre>"])
+def test_a_block_opened_inside_a_box_ends_with_its_item(opening: str) -> None:
+    """The next line not indented to the box's words ends the item and the block in it."""
+    text = without(COC).replace(
+        f"- [x] {PRIVACY}\n", f"- [x] {PRIVACY}\n{opening}\n- [x] {COC}\n", 1
+    )
+    assert read_declarations(text).problems == ()
+
+
+def test_a_fence_after_a_blank_line_inside_a_box_ends_with_its_item() -> None:
+    text = without(COC) + f"\n  ```\n- [x] {COC}\n   ```\n"
+    assert read_declarations(text).problems == ()
+
+
+@pytest.mark.parametrize("underline", ["  ===", "  ---", "  -"])
+def test_an_underline_inside_a_box_makes_a_heading_and_no_box(underline: str) -> None:
+    (problem,) = read_declarations(after(COC, underline)).problems
+    assert "is missing" in problem and COC in problem
+
+
+def test_a_rule_at_the_margin_leaves_the_box() -> None:
+    assert read_declarations(after(COC, "---")).problems == ()
+
+
+def test_a_box_five_spaces_after_its_marker_is_code() -> None:
+    text = description().replace(f"- [x] {COC}", f"-     [x] {COC}")
+    (problem,) = read_declarations(text).problems
+    assert COC in problem
+    assert "keep the block as the pull request template gives it" in problem
+
+
+def test_a_comment_holding_two_dashes_is_still_a_comment() -> None:
+    text = description().replace(f"- [x] {COC}", f"- [x] {COC}<!-- one -- two -->")
+    assert read_declarations(text).problems == ()
+
+
+# --- the reader's work grows with a line's length, never faster (CORE-3167 review 2) -----
+
+
+def timed(text: str):
+    start = time.perf_counter()
+    read = read_declarations(text)
+    return read, time.perf_counter() - start
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["> " * 24 + "x", ">\t" * 24 + "x", "> " * 24 + "- x"],
+    ids=["spaces", "tabs", "list-marker"],
+)
+def test_a_line_of_nested_quote_markers_is_read_in_one_pass(line: str) -> None:
+    """24 markers took eight seconds when a space could belong to either side of one."""
+    read, seconds = timed(description() + line + "\n")
+    assert read.problems == ()
+    assert seconds < 1.0
+
+
+def test_unclosed_comment_openers_in_a_box_are_read_in_one_pass() -> None:
+    """16,000 openers took fifteen seconds when each searched the rest of the line."""
+    text = description().replace(f"- [x] {COC}", f"- [x] {COC} " + "<!--" * 16_000)
+    read, seconds = timed(text)
+    (problem,) = read.problems
+    assert COC in problem
+    assert seconds < 1.0
     assert read_declarations("x" * 60_000 + "\n" + description()).problems == ()
