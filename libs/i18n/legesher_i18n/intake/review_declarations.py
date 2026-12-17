@@ -157,7 +157,6 @@ _ELSEWHERE_RE = re.compile(
 # after at most three spaces (CommonMark, as cmark-gfm builds GitHub's pages).
 _FENCE_RE = re.compile(r"(?P<fence>`{3,}|~{3,})(?P<info>.*)$")
 _HEADING_RE = re.compile(r"#{1,6}(?:[ \t]|$)")
-_RULE_RE = re.compile(r"(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$")
 _UNDERLINE_RE = re.compile(r"(?:=+|-+)[ \t]*$")
 _MARKER_RE = re.compile(r"(?:[-*+]|(?P<number>\d{1,9})[.)])(?=[ \t]|$)")
 #: GitHub's task list: a list item whose words open with a box.
@@ -339,21 +338,48 @@ def _rendered(label: str) -> str:
     return _words("".join(pieces))
 
 
+def _rule_span(line: str, last: int) -> tuple[int, int] | None:
+    """Where on *line* a thematic break may start: from the first to the last place.
+
+    A break is three or more of one of ``*``, ``-`` or ``_``, with spaces
+    between and nothing else to the end of the line, so the places it may
+    start are found once, from the end, and a line of many list markers is
+    still read in one pass. *last* is where the line's words end.
+    """
+    if not last or line[last - 1] not in "*-_":
+        return None
+    mark, seen, third, index = line[last - 1], 0, -1, last - 1
+    while index >= 0 and line[index] in (mark, " "):
+        if line[index] == mark:
+            seen += 1
+            if seen == 3:
+                third = index
+        index -= 1
+    return None if third == -1 else (index + 1, third)
+
+
 def _block(
-    line: str, position: int, *, interrupting: bool, paragraph: bool
+    line: str,
+    position: int,
+    last: int,
+    rule: tuple[int, int] | None,
+    *,
+    interrupting: bool,
+    paragraph: bool,
 ) -> tuple[str, object, int] | None:
     """The block *line* opens at *position* (its container's column), or ``None``.
 
     Returns ``(kind, detail, first)``, *first* being where the block's first
-    character stands. *interrupting*: a paragraph is open in this container,
-    so only a block that may interrupt one opens here. *paragraph*: a
-    paragraph is open in this container or, for a lazy line, an inner one, so
-    no indented code opens. ``None`` is paragraph text.
+    character stands. *last* is where the line's words end and *rule* where a
+    thematic break may start (:func:`_rule_span`). *interrupting*: a paragraph
+    is open in this container, so only a block that may interrupt one opens
+    here. *paragraph*: a paragraph is open in this container or, for a lazy
+    line, an inner one, so no indented code opens. ``None`` is paragraph text.
     """
     first = position
-    while first < len(line) and line[first] == " ":
+    while first < last and line[first] == " ":
         first += 1
-    if first == len(line):
+    if first >= last:
         return None
     if first - position >= 4:
         return None if paragraph else ("code", None, first)
@@ -373,13 +399,13 @@ def _block(
         return ("html", None, first)
     if interrupting and _UNDERLINE_RE.match(line, first):
         return ("underline", None, first)
-    if _RULE_RE.match(line, first):
+    if rule is not None and rule[0] <= first <= rule[1]:
         return ("rule", None, first)
     marker = _MARKER_RE.match(line, first)
     if marker is not None and (
         not interrupting
         or (
-            line[marker.end() :].strip()
+            marker.end() < last
             and (marker.group("number") is None or int(marker.group("number")) == 1)
         )
     ):
@@ -438,7 +464,9 @@ def _boxes(description: str) -> tuple[list[tuple[bool, str]], list[str]]:
     hidden = False  # a browser is inside an HTML comment GitHub passed on
     shown_before = False  # it was, before the open HTML block
     for line in (row.expandtabs(4) for row in text.split("\n")):
-        blank = not line.strip()
+        last = len(line.rstrip())  # where the line's words end
+        blank = not last
+        rule = _rule_span(line, last)
         if closed_on and not blank:
             tainted.update(closed_on)
             closed_on.clear()
@@ -476,7 +504,8 @@ def _boxes(description: str) -> tuple[list[tuple[bool, str]], list[str]]:
             if (
                 paragraph
                 and not blank
-                and _block(line, column, interrupting=False, paragraph=True) is None
+                and _block(line, column, last, rule, interrupting=False, paragraph=True)
+                is None
             ):
                 if words is not None:  # a lazy line: its paragraph and items stay open
                     words.append(line.strip())
@@ -489,7 +518,10 @@ def _boxes(description: str) -> tuple[list[tuple[bool, str]], list[str]]:
                 # The quote does not go on: the line continues its paragraph
                 # lazily, or opens a block outside it, as a line outside an
                 # item does.
-                if _block(line, column, interrupting=False, paragraph=True) is None:
+                if (
+                    _block(line, column, last, rule, interrupting=False, paragraph=True)
+                    is None
+                ):
                     if words is not None:
                         words.append(line.strip())
                     continue
@@ -499,10 +531,12 @@ def _boxes(description: str) -> tuple[list[tuple[bool, str]], list[str]]:
         position = column
         inline = False  # the line is text GitHub reads inline, comments and all
         while True:
-            if not line[position:].strip():
+            if position >= last:
                 paragraph, words, quoted = False, None, False
                 break
-            block = _block(line, position, interrupting=paragraph, paragraph=paragraph)
+            block = _block(
+                line, position, last, rule, interrupting=paragraph, paragraph=paragraph
+            )
             if block is None:
                 if words is not None:
                     words.append(line[position:].strip())
@@ -514,8 +548,10 @@ def _boxes(description: str) -> tuple[list[tuple[bool, str]], list[str]]:
                 marker = detail
                 assert isinstance(marker, re.Match)
                 after = marker.end()
-                gap = len(line[after:]) - len(line[after:].lstrip(" "))
-                filled = bool(line[after:].strip())
+                gap = 0
+                while after + gap < last and line[after + gap] == " ":
+                    gap += 1
+                filled = after < last
                 start = after + gap if filled and gap <= 4 else after + 1
                 items.append(start)
                 empty.append(not filled)

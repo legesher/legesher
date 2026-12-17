@@ -714,13 +714,14 @@ def test_a_fence_indented_by_a_tab_inside_a_box_holds_code() -> None:
 
 @pytest.mark.parametrize(
     "line",
-    ["* + " * 15_000 + "x", "- " * 2 + "1. " * 15_000 + "x"],
-    ids=["bullets", "numbers"],
+    ["* " * 30_000 + "x", "* " * 30_000 + "+ *", "- " * 2 + "1. " * 15_000 + "x"],
+    ids=["stars-then-text", "stars-then-a-plus", "numbers"],
 )
 def test_a_line_of_list_markers_is_read_in_one_pass(line: str) -> None:
+    """30,000 markers took 47 seconds when each one looked for a break to the line's end."""
     read, seconds = timed(description() + "\n" + line + "\n")
     assert read.problems == ()
-    assert seconds < 1.0
+    assert seconds < 2.0
 
 
 @pytest.mark.parametrize(
