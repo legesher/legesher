@@ -17,7 +17,7 @@
 
 ## Scope
 
-This page covers **schema v2 only**: the 32 tables, 21 views, 56 triggers and 27 indexes in `schema_v2.sql`. Schema v1 (`schema.py`: `terms`, `languages`, `translations`, `selected_translations`, `vocabulary_entries`, `vocabulary_translations`, `selected_vocabulary`) is a separate database and is not described here.
+This page covers **schema v2 only**: the 33 tables, 21 views, 59 triggers and 28 indexes in `schema_v2.sql`. Schema v1 (`schema.py`: `terms`, `languages`, `translations`, `selected_translations`, `vocabulary_entries`, `vocabulary_translations`, `selected_vocabulary`) is a separate database and is not described here.
 
 Requires SQLite 3.31 or later (the schema uses STORED generated columns).
 
@@ -92,7 +92,7 @@ the table they guard, wherever the SQL declares them.
 | [Triggers](#triggers) | none | none | 19 |
 | [Views](#views) | none | [`locale_fallback`](#locale_fallback), [`endorsement_counts`](#endorsement_counts), [`option_standings`](#option_standings), [`canon_resolution`](#canon_resolution), [`term_resolution`](#term_resolution), [`pack_export`](#pack_export), [`canon_coverage`](#canon_coverage), [`pack_export_conflicts`](#pack_export_conflicts), [`canon_collisions`](#canon_collisions), [`review_queue`](#review_queue), [`locale_progress`](#locale_progress), [`new_pl_reuse`](#new_pl_reuse) | 0 |
 | [Deferred](#deferred) | [`message_templates`](#message_templates), [`message_translations`](#message_translations) | none | 0 |
-| [Review Intake](#review-intake) | [`import_sources`](#import_sources), [`review_sessions`](#review_sessions), [`session_options`](#session_options), [`session_endorsements`](#session_endorsements), [`endorsement_limits`](#endorsement_limits), [`session_rankings`](#session_rankings), [`option_annotations`](#option_annotations), [`option_expansions`](#option_expansions), [`concept_commentary`](#concept_commentary), [`commentary_moderation`](#commentary_moderation), [`style_ratifications`](#style_ratifications), [`message_endorsements`](#message_endorsements) | [`latest_rankings`](#latest_rankings), [`option_promotion_status`](#option_promotion_status), [`second_endorsement_queue`](#second_endorsement_queue), [`quarantine_queue`](#quarantine_queue), [`pack_promotion_status`](#pack_promotion_status), [`terminology_export`](#terminology_export), [`transliteration_preference`](#transliteration_preference) | 35 |
+| [Review Intake](#review-intake) | [`import_sources`](#import_sources), [`review_sessions`](#review_sessions), [`session_options`](#session_options), [`session_endorsements`](#session_endorsements), [`endorsement_limits`](#endorsement_limits), [`session_declarations`](#session_declarations), [`session_rankings`](#session_rankings), [`option_annotations`](#option_annotations), [`option_expansions`](#option_expansions), [`concept_commentary`](#concept_commentary), [`commentary_moderation`](#commentary_moderation), [`style_ratifications`](#style_ratifications), [`message_endorsements`](#message_endorsements) | [`latest_rankings`](#latest_rankings), [`option_promotion_status`](#option_promotion_status), [`second_endorsement_queue`](#second_endorsement_queue), [`quarantine_queue`](#quarantine_queue), [`pack_promotion_status`](#pack_promotion_status), [`terminology_export`](#terminology_export), [`transliteration_preference`](#transliteration_preference) | 38 |
 
 ## Reference
 
@@ -3088,6 +3088,147 @@ FOREIGN KEY (session_uid, endorsement_uid)
   CREATE TRIGGER trg_endorsement_limits_no_delete
   BEFORE DELETE ON endorsement_limits
   BEGIN SELECT RAISE(ABORT, 'endorsement_limits is append-only'); END
+  ```
+
+  </details>
+
+### `session_declarations`
+
+*`WITHOUT ROWID` table.*
+
+The pull request description a format 2 review's declarations were read
+from (CORE-3167): the importer's own copy, because a description can be
+edited after the merge. One row per accepted session. PRIVATE: the text
+can hold a typed credit name and anything else the reviewer wrote, so the
+table is in the export's NEVER_EXPORT set and its text and URL columns
+are forbidden in every published file. No column holds a GitHub login
+(the editor is the salted contributor id), but the text can name one and
+the pull request URL leads to the author's account, which is why both
+are private.
+
+**Columns**
+
+- **`session_uid`** · `TEXT` · primary key · references [`review_sessions`](#review_sessions)`(uid)` on delete restrict
+
+  The session the declarations belong to.
+
+- **`pull_request_url`** · `TEXT` · not null
+
+  The pull request that carried the review file. With the session's
+  locale it finds an earlier import of the same review: a second import
+  whose declarations differ is refused rather than recorded as a new
+  session. The review file's path is not stored, because its name
+  carries the reviewer's GitHub login.
+
+- **`pr_description`** · `TEXT`
+
+  The description, exactly as GitHub returned it. NULL once a withdrawal
+  erased it, for a replay of a withdrawn contributor's history, and when
+  a rebuild carries a withdrawn contributor's row forward; the digest
+  stays.
+
+- **`pr_description_sha256`** · `TEXT` · not null
+
+  SHA-256 of the description's UTF-8 bytes, so what was declared stays
+  provable after the text is erased.
+
+- **`edited_by`** · `TEXT` · not null · references [`contributors`](#contributors)`(id)` on delete restrict
+
+  The contributor who saved the description last: always the session's
+  contributor, because the import refuses a description last saved by
+  anyone else.
+
+- **`edited_at`** · `TEXT`
+
+  When GitHub says the description was last edited, or when the pull
+  request was opened if it never was.
+
+- **`created_at`** · `TEXT` · not null · default `(datetime('now'))`
+
+  When the importer recorded it.
+
+**Constraints**
+
+```sql
+CHECK (pr_description_sha256 NOT GLOB '*[^0-9a-f]*'
+       AND length(pr_description_sha256) = 64)
+```
+
+**Indexes**
+
+- <a id="idx_session_declarations_source"></a>`idx_session_declarations_source`: on `pull_request_url`
+
+  Finds an earlier import of the same pull request.
+
+**Triggers**
+
+<a id="trg_session_declarations_same_contributor"></a>
+
+- **`trg_session_declarations_same_contributor`** · BEFORE INSERT · conditional
+
+  The stored description belongs to the session's own contributor, the only
+  editor the import accepts.
+
+  Refuses with: `session_declarations: the description was saved by someone other than the session's contributor`
+
+  <details><summary>Definition</summary>
+
+  ```sql
+  CREATE TRIGGER trg_session_declarations_same_contributor
+  BEFORE INSERT ON session_declarations
+  WHEN NEW.edited_by IS NOT (SELECT s.contributor_id FROM review_sessions s
+                              WHERE s.uid = NEW.session_uid)
+  BEGIN
+      SELECT RAISE(ABORT,
+          'session_declarations: the description was saved by someone other than the session''s contributor');
+  END
+  ```
+
+  </details>
+
+<a id="trg_session_declarations_erase_only"></a>
+
+- **`trg_session_declarations_erase_only`** · BEFORE UPDATE · conditional
+
+  A stored description is never edited. The one change allowed is erasing its
+  text (NULL), for a withdrawal; the digest and everything else stay.
+
+  Refuses with: `session_declarations is append-only: only the description text may be erased`
+
+  <details><summary>Definition</summary>
+
+  ```sql
+  CREATE TRIGGER trg_session_declarations_erase_only
+  BEFORE UPDATE ON session_declarations
+  WHEN NEW.pr_description IS NOT NULL
+    OR NEW.session_uid IS NOT OLD.session_uid
+    OR NEW.pull_request_url IS NOT OLD.pull_request_url
+    OR NEW.pr_description_sha256 IS NOT OLD.pr_description_sha256
+    OR NEW.edited_by IS NOT OLD.edited_by
+    OR NEW.edited_at IS NOT OLD.edited_at
+    OR NEW.created_at IS NOT OLD.created_at
+  BEGIN
+      SELECT RAISE(ABORT,
+          'session_declarations is append-only: only the description text may be erased');
+  END
+  ```
+
+  </details>
+
+<a id="trg_session_declarations_no_delete"></a>
+
+- **`trg_session_declarations_no_delete`** · BEFORE DELETE
+
+  A stored description is never deleted.
+
+  Refuses with: `session_declarations is append-only`
+
+  <details><summary>Definition</summary>
+
+  ```sql
+  CREATE TRIGGER trg_session_declarations_no_delete
+  BEFORE DELETE ON session_declarations
+  BEGIN SELECT RAISE(ABORT, 'session_declarations is append-only'); END
   ```
 
   </details>

@@ -42,9 +42,12 @@ import unicodedata
 from collections.abc import Collection, Mapping
 from dataclasses import asdict, dataclass, field
 
+from legesher_i18n.intake.review_declarations import pull_request_block
 from legesher_i18n.intake.review_parser import (
+    PullRequest,
     check_submitter,
     code_span,
+    description_problems,
     read_review,
     template_words,
 )
@@ -126,19 +129,25 @@ class GateReport:
     pin: str | None
     findings: list[Finding] = field(default_factory=list)
     counts: dict[str, int] = field(default_factory=dict)
+    #: The declarations block to paste into the pull request description, when
+    #: the description has none of it (CORE-3167).
+    paste: str | None = None
 
     @property
     def passed(self) -> bool:
         return not any(finding.severity == "fail" for finding in self.findings)
 
     def to_dict(self) -> dict:
-        return {
+        report = {
             "path": self.path,
             "pin": self.pin,
             "passed": self.passed,
             "counts": self.counts,
             "findings": [asdict(finding) for finding in self.findings],
         }
+        if self.paste is not None:
+            report["paste"] = self.paste
+        return report
 
     def to_json(self) -> str:
         return json.dumps(self.to_dict(), ensure_ascii=False, indent=2) + "\n"
@@ -188,6 +197,16 @@ class GateReport:
                 lines.append(
                     f"| {where} | {finding.check} | {finding.severity} | {detail} |"
                 )
+        if self.paste is not None:
+            fence = "~~~~" if "~~~" in self.paste else "~~~"
+            lines += [
+                "",
+                "Paste this into the pull request description and tick its boxes:",
+                "",
+                f"{fence}markdown",
+                self.paste.rstrip("\n"),
+                fence,
+            ]
         return "\n".join(lines) + "\n"
 
 
@@ -229,6 +248,8 @@ def gate_review_file(
     known_versions: Collection[str],
     python_versions: Collection[str],
     registry_entry: Mapping[str, object] | None,
+    description: str | None = None,
+    description_editor: str | None = None,
 ) -> GateReport:
     """Check one review file and report every problem, row by row.
 
@@ -240,6 +261,12 @@ def gate_review_file(
         known_versions: every version the pinned pack has carried.
         python_versions: the Python versions the pack has a version file for.
         registry_entry: the registry entry for the pinned code, or ``None``.
+        description: the pull request description, where a format 2 review's
+            declarations are (CORE-3167); ``None`` when it was not given, which
+            fails a format 2 file.
+        description_editor: the login that saved the description last (the
+            author when it was never edited); ``None`` or empty when GitHub
+            names no account for the last edit, which fails a format 2 file.
     """
     review, problems = read_review(text, template_text)
     report = GateReport(
@@ -267,6 +294,22 @@ def gate_review_file(
         Finding(None, "submitter", "fail", problem)
         for problem in check_submitter(meta, review.username, path=path, author=author)
     ]
+    if meta.format >= 2:
+        declarations, said = description_problems(
+            PullRequest(
+                url="",
+                number=0,
+                author=author,
+                description=description,
+                description_editor=description_editor,
+            )
+        )
+        report.findings += [Finding(None, "declarations", "fail", p) for p in said]
+        report.findings += [
+            Finding(None, "note", "note", note) for note in declarations.notes
+        ]
+        if declarations.missing_block:
+            report.paste = pull_request_block()
 
     words = template_words(template_text)
     allowed_scripts = allowed_scripts_for(meta.code)

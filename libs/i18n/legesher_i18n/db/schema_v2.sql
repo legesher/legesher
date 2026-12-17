@@ -903,6 +903,46 @@ CREATE TRIGGER trg_endorsement_limits_no_delete
 BEFORE DELETE ON endorsement_limits
 BEGIN SELECT RAISE(ABORT, 'endorsement_limits is append-only'); END;
 
+CREATE TABLE session_declarations (
+    session_uid           TEXT PRIMARY KEY REFERENCES review_sessions(uid) ON DELETE RESTRICT,
+    pull_request_url      TEXT NOT NULL,
+    pr_description        TEXT,
+    pr_description_sha256 TEXT NOT NULL,
+    edited_by             TEXT NOT NULL REFERENCES contributors(id) ON DELETE RESTRICT,
+    edited_at             TEXT,
+    created_at            TEXT NOT NULL DEFAULT (datetime('now')),
+    CHECK (pr_description_sha256 NOT GLOB '*[^0-9a-f]*'
+           AND length(pr_description_sha256) = 64)
+) WITHOUT ROWID;
+
+CREATE INDEX idx_session_declarations_source
+    ON session_declarations(pull_request_url);
+
+CREATE TRIGGER trg_session_declarations_same_contributor
+BEFORE INSERT ON session_declarations
+WHEN NEW.edited_by IS NOT (SELECT s.contributor_id FROM review_sessions s
+                            WHERE s.uid = NEW.session_uid)
+BEGIN
+    SELECT RAISE(ABORT,
+        'session_declarations: the description was saved by someone other than the session''s contributor');
+END;
+CREATE TRIGGER trg_session_declarations_erase_only
+BEFORE UPDATE ON session_declarations
+WHEN NEW.pr_description IS NOT NULL
+  OR NEW.session_uid IS NOT OLD.session_uid
+  OR NEW.pull_request_url IS NOT OLD.pull_request_url
+  OR NEW.pr_description_sha256 IS NOT OLD.pr_description_sha256
+  OR NEW.edited_by IS NOT OLD.edited_by
+  OR NEW.edited_at IS NOT OLD.edited_at
+  OR NEW.created_at IS NOT OLD.created_at
+BEGIN
+    SELECT RAISE(ABORT,
+        'session_declarations is append-only: only the description text may be erased');
+END;
+CREATE TRIGGER trg_session_declarations_no_delete
+BEFORE DELETE ON session_declarations
+BEGIN SELECT RAISE(ABORT, 'session_declarations is append-only'); END;
+
 CREATE TABLE session_rankings (
     session_uid  TEXT NOT NULL REFERENCES review_sessions(uid) ON DELETE RESTRICT,
     concept_id   INTEGER NOT NULL REFERENCES concepts(id) ON DELETE RESTRICT,

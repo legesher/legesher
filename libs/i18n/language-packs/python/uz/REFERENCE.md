@@ -10,19 +10,27 @@ Write Python code in Uzbek. This file lists the Uzbek words Legesher understands
 programming language (keywords, built-in functions, exceptions and reserved words). To review the
 terminology shipped in the latest release `legesher-i18n-python-uz v0.0.4`, please continue.
 
-- [ ] Copy this file to `reviews/uz-Latn/uz-Latn-v0.0.4-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
-- [ ] Fill in [About you](#about-you).
-- [ ] Answer every row of [Keywords](#keywords) (40 rows).
-- [ ] Answer every row of [Built-in Functions](#built-in-functions) (76 rows).
-- [ ] Answer every row of [Exceptions](#exceptions) (71 rows).
-- [ ] Answer every row of [Reserved Words](#reserved-words) (2 rows).
-- [ ] Tick the Required boxes in [Before you submit](#before-you-submit).
-- [ ] Choose one answer on the `Credit me as` line in [Before you submit](#before-you-submit).
-- [ ] Open a pull request for this one language, with signed-off commits (`git commit -s`).
+- [ ] Copy your language's template and save it under the name `reviews/uz-Latn/uz-Latn-v0.0.4-<username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language), where `<username>` is the account that opens the pull request.
+- [ ] Answer every row.
+  - [ ] [Keywords](#keywords) (40 rows)
+  - [ ] [Built-in Functions](#built-in-functions) (76 rows)
+  - [ ] [Exceptions](#exceptions) (71 rows)
+  - [ ] [Reserved Words](#reserved-words) (2 rows)
+- [ ] Open a pull request for that one language, with each commit signed off (`git commit -s`; on github.com, the in-your-language repository adds the sign-off for you).
+- [ ] In the pull request description, keep the text and tick the declarations. It opens already filled in from the pull request template. If the description opens empty, the review check prints the text to paste.
 
-To answer a row, replace the ⬜ in its `Response` column with the sign of one tag below,
-about the word already in the pack. Type the sign only. Every row needs one, and the review check
-fails while any row still shows ⬜.
+A second review of the same pack version updates your existing file. After a pack version bump,
+start a new file from the regenerated template, whose name carries the new version. The
+[reviewing guide](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md) has the full rules, and
+[`reviews/README.md`](https://github.com/legesher/in-your-language/blob/main/reviews/README.md) the rules for the file name.
+
+Do not put an email address in this file. It is public. To reach us privately, write to
+<contribute@legesher.com>.
+
+To answer a row, replace the ⬜ in its `Response` column with the emoji of one tag below,
+about the word already in the pack. Type the emoji only. Every row needs one. The review check
+fails while any row still shows ⬜, and while a row lacks what its tag's `Also fill in`
+column asks for.
 
 | Tag | Name | It means | Also fill in |
 | --- | ---- | -------- | ------------ |
@@ -32,6 +40,10 @@ fails while any row still shows ⬜.
 | 🔴 | flag | Wrong meaning, harmful or wrong register. | `Comments`: why |
 | 🟣 | unsure | I don't know this one well enough. | `Comments`: why |
 | ⬜ | not answered | Not answered yet. Every row starts this way. | Replace it with one sign |
+
+Leave the first line of this file and the `Key`, `English`, `Uzbek · v0.0.4 · Python 3.15` and
+`Applies to` columns as they are: the review check reads them. They show which version of the
+language pack you are comparing against.
 
 `Suggested` is open on every row, so you can endorse the current word and still offer another one
 there. A word in `Suggested` adds an option and never replaces the current one. Comments and
@@ -56,40 +68,12 @@ Describe a word with hashtags in `Comments`:
 A hashtag describes the word in `Suggested` when the row has one, and otherwise the word already in
 the pack. On a 🔴 row, hashtags always describe the word already in the pack, even when `Suggested`
 has a word. They also give the flag its reason: `#formal` or `#informal` for the wrong register,
-`#transliteration` for a transliteration, `#harmful` for a harmful word.
-
-Leave the `Key`, `English`, `Uzbek · v0.0.4 · Python 3.15` and `Applies to` columns as they are.
-They show which version of the language pack you are comparing against. The full guide is
-[`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
+`#transliteration` for a transliteration, `#harmful` for a harmful word. A 🔴 row with none of these
+is recorded as a wrong meaning.
 
 The words shown are this pack's words for Python 3.15, from its 3.15 version file. It also covers
 Python 3.10 to 3.14. Where an earlier Python version uses a different word, the `Applies to` column
 shows that word and its versions.
-
-## About you
-
-- GitHub username: `<your-github-username>` (must be the account that opens the pull request)
-- Your relationship to Uzbek (keep one): native speaker · fluent · professional · learning
-
-## Before you submit
-
-Required:
-
-- [ ] These suggestions and comments are my own work. AI help with formatting is fine; the
-      linguistic judgment is mine.
-- [ ] I sign off under the Developer Certificate of Origin.
-- [ ] I license my suggestions and comments under Apache-2.0.
-- [ ] I agree to the Code of Conduct.
-- [ ] I have read "Your contributions and your data" (CONTRIBUTOR_PRIVACY.md, version 1.0) and agree.
-
-Optional:
-
-- [ ] My contribution data may appear in research datasets and publications (never my identity).
-
-Credit me as (keep one): anonymous · my GitHub handle · this name: `<name>`
-
-Do not put an email address in this file. It is public. To reach us privately, write to
-<contribute@legesher.com>.
 
 ## Language Details
 
@@ -384,21 +368,5 @@ english_code = translate(your_uz_code, from_lang="uz", to_lang="en")
 ## Notes for Future Updates
 
 Language-wide observations: word order, register, how compounds join. Write them here when you
-review; they often matter more than any single word.
-
-## How to submit this review
-
-1. Copy this file to `reviews/uz-Latn/uz-Latn-v0.0.4-<your-github-username>.md` in the
-   [in-your-language repository](https://github.com/legesher/in-your-language). The username in the name must be the
-   account that opens the pull request.
-2. Give every row one sign in its `Response` column (the tags are listed at the top of this
-   file), fill in `Suggested` and `Comments` where the tag asks for them, and
-   leave the first line of the file and the `Key`, `English`, `Uzbek` and `Applies to` columns
-   as they are: the importer reads them.
-3. Fill in "About you", tick the Required boxes under "Before you submit", and open a pull request
-   with one language per pull request. Sign your commits off (`git commit -s`).
-4. A second review of the same pack version updates your existing file. After a pack version bump,
-   start a new file from the regenerated template, whose name carries the new version.
-
-The guide is [`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md); the folder rules are
-in [`reviews/README.md`](https://github.com/legesher/in-your-language/blob/main/reviews/README.md).
+review; they often matter more than any single word. They stay with your review and are not
+published in the language corpus.

@@ -51,6 +51,10 @@ OUT_OF_SCOPE: tuple[tuple[str, str], ...] = (
     (r"libs/mcp/skills/[^/]+/SKILL\.md", "a skill for coding agents in users' repositories"),
     (r"\.github/PULL_REQUEST_TEMPLATE\.md", "copied by GitHub into every new pull request"),
     (r"\.github/pull_request_template/[^/]+\.md", "pull request templates"),
+    (
+        r"libs/i18n/templates/pull-request-declarations\.md",
+        "the declarations block, generated into a pull request template",
+    ),
     (r"libs/mcp/templates/AGENTS-template\.md", "copied into users' repositories as AGENTS.md"),
     (r"scripts/translate/test-results/RESPONSE_TEMPLATE\.md", "a form for recording a model's answer"),
     (r"libs/vs-code/images/walkthrough/[^/]+\.md", "pages of the walkthrough inside VS Code"),

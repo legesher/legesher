@@ -546,32 +546,28 @@ def test_shipped_packs_inherit_nothing(views, code: str) -> None:
 # --- the template as a whole -----------------------------------------------------------
 
 
-REQUIRED_CONSENT_LINES = [
-    "- [ ] These suggestions and comments are my own work. AI help with formatting is fine; the",
-    "      linguistic judgment is mine.",
-    "- [ ] I sign off under the Developer Certificate of Origin.",
-    "- [ ] I license my suggestions and comments under Apache-2.0.",
-    "- [ ] I agree to the Code of Conduct.",
-    '- [ ] I have read "Your contributions and your data" (CONTRIBUTOR_PRIVACY.md, version 1.0) and agree.',
-    "- [ ] My contribution data may appear in research datasets and publications (never my identity).",
-    "Credit me as (keep one): anonymous · my GitHub handle · this name: `<name>`",
-]
-
-
 @pytest.mark.parametrize("code", CODES)
-def test_consent_block_matches_the_decision_record(templates, code: str) -> None:
+def test_the_declarations_are_in_the_pull_request_not_the_template(
+    templates, code: str
+) -> None:
+    """CORE-3167: the statements, relationship and credit are in the pull request block."""
     text = templates[code]
-    for line in REQUIRED_CONSENT_LINES:
-        assert line in text, line
+    block = pull_request_block()
+    for statement in REQUIRED.values():
+        assert statement not in text and f"- [ ] {statement}" in block
+    for gone in ("Credit me as", "(keep one)", "GitHub username:", "## About you"):
+        assert gone not in text, gone
+    assert "research" not in text.casefold()
     assert "- [x]" not in text
+    assert "Do not put an email address in this file. It is public." in " ".join(
+        text.split()
+    )
 
 
 @pytest.mark.parametrize("code", CODES)
 def test_sections_are_the_same_in_every_language(templates, code: str) -> None:
     headings = [line for line in templates[code].splitlines() if line.startswith("## ")]
     assert headings == [
-        "## About you",
-        "## Before you submit",
         "## Language Details",
         "## Keywords",
         "## Built-in Functions",
@@ -580,7 +576,6 @@ def test_sections_are_the_same_in_every_language(templates, code: str) -> None:
         "## Example Code",
         "## Usage",
         "## Notes for Future Updates",
-        "## How to submit this review",
     ]
 
 
@@ -588,33 +583,80 @@ def _review_file(text: str, code: str) -> str:
     """The format 2 review path, spelled out: ``reviews/<tag>/<tag>-v<pin>-<user>.md``."""
     bcp47 = REGISTRY[code]["bcp47"]
     version = parse_metadata_line(text).pack_version
-    return f"`reviews/{bcp47}/{bcp47}-v{version}-<your-github-username>.md`"
+    return f"`reviews/{bcp47}/{bcp47}-v{version}-<username>.md`"
+
+
+#: The four steps every reviewer text uses (CORE-3167), as the template's to-do
+#: list words them; step 1 carries the file name, step 2 one box per section.
+STEPS = (
+    "Copy your language's template and save it under the name ",
+    "Answer every row.",
+    "Open a pull request for that one language, with each commit signed off "
+    "(`git commit -s`; on github.com, the in-your-language repository adds the "
+    "sign-off for you).",
+    "In the pull request description, keep the text and tick the declarations. It "
+    "opens already filled in from the pull request template. If the description "
+    "opens empty, the review check prints the text to paste.",
+)
 
 
 @pytest.mark.parametrize("code", CODES)
-def test_footer_points_at_in_your_language_not_the_yaml(templates, code: str) -> None:
+def test_the_template_has_one_step_list_and_no_footer(templates, code: str) -> None:
     text = templates[code]
     assert "Edit `legesher_i18n_python_" not in text
-    assert "https://github.com/legesher/in-your-language/blob/main/REVIEWING.md" in text
-    # Step 1 names the format 2 file: the version is the pin on line 1.
-    assert f"1. Copy this file to {_review_file(text, code)} in the" in text
-    # Phrases are matched across line breaks: the generator wraps its prose.
+    assert "## How to submit this review" not in text
+    steps = [line[len("- [ ] ") :] for line in _header(text) if line.startswith("- [ ] ")]
+    assert len(steps) == len(STEPS)
+    assert steps[0].startswith(STEPS[0] + _review_file(text, code)), steps[0]
+    assert "where `<username>` is the account that opens the pull request" in steps[0]
+    assert steps[1:] == list(STEPS[1:])
     flat = " ".join(text.split())
-    # Step 4: a second review of the same version edits the file; a bump starts
-    # a new one, whose name carries the new version (no format 1 bump name).
+    # A second review of the same version edits the file; a bump starts a new
+    # one, whose name carries the new version (no format 1 bump name).
     assert (
         "A second review of the same pack version updates your existing file. After a "
         "pack version bump, start a new file from the regenerated template, whose name "
         "carries the new version." in flat
     )
-    assert "-<pack-version>.md" not in text
-    assert "leave the first line of the file and" in flat
-    # The footer says what the reviewing guide says: a suggestion adds an option,
-    # and only the Required boxes must be ticked.
+    assert "-<pack-version>.md" not in text and "<your-github-username>" not in text
+    assert (
+        "The [reviewing guide](https://github.com/legesher/in-your-language/blob/main/"
+        "REVIEWING.md) has the full rules" in flat
+    )
     assert "adds an option and never replaces the current one" in flat
     assert "proposes a replacement" not in flat
-    assert "tick the Required boxes" in flat
+    assert "Required boxes" not in flat and "About you" not in flat
     assert "—" not in text
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_the_email_warning_sits_at_the_top(templates, code: str) -> None:
+    """D4: the file is public, said once, at the top of the file."""
+    header = " ".join(" ".join(_header(templates[code])).split())
+    warning = (
+        "Do not put an email address in this file. It is public. To reach us privately, "
+        "write to <contribute@legesher.com>."
+    )
+    assert header.count(warning) == 1
+    assert " ".join(templates[code].split()).count(warning) == 1
+    assert header.index(warning) < header.index("To answer a row")
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_the_template_says_emoji_not_sign(templates, code: str) -> None:
+    """The reviewer types an emoji. The legend's last row keeps its words."""
+    legend_row = f"| {UNANSWERED} | not answered |"
+    lines = [line for line in templates[code].splitlines() if not line.startswith(legend_row)]
+    sign = re.compile(r"\bsigns?\b(?!-off)")
+    assert not sign.search("\n".join(lines)), [line for line in lines if sign.search(line)]
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_the_notes_section_says_its_notes_are_not_published(templates, code: str) -> None:
+    flat = " ".join(templates[code].split())
+    assert (
+        "They stay with your review and are not published in the language corpus." in flat
+    )
 
 
 def test_generator_writes_exactly_the_registry(tmp_path: Path) -> None:
@@ -622,7 +664,12 @@ def test_generator_writes_exactly_the_registry(tmp_path: Path) -> None:
     G.main(["--out", str(out)])
     written = {path.parent.name for path in out.glob("*/REFERENCE.md")}
     assert written == set(REGISTRY)
-    assert {path.name for path in out.iterdir()} == set(REGISTRY)
+    assert {path.name for path in out.iterdir()} == set(REGISTRY) | {
+        Path(DECLARATIONS_FILE).name
+    }
+    assert (out / Path(DECLARATIONS_FILE).name).read_text(
+        encoding="utf-8"
+    ) == pull_request_block()
 
 
 def test_generator_can_write_one_language(tmp_path: Path) -> None:
@@ -899,6 +946,7 @@ HOOK_PATHS = [
     "libs/i18n/legesher_i18n/languages.json",
     "libs/i18n/legesher_i18n/intake/review_template.py",
     "libs/i18n/legesher_i18n/intake/review_parser.py",
+    "libs/i18n/legesher_i18n/intake/review_declarations.py",
     "libs/i18n/legesher_i18n/term_definitions.py",
     "scripts/generate_reference_docs.py",
 ]
@@ -922,6 +970,11 @@ def test_regenerate_hook_fires_on_every_template_input(path: str) -> None:
 
 
 from legesher_i18n.db.schema_v2 import apply_schema_v2  # noqa: E402
+from legesher_i18n.intake.review_declarations import (  # noqa: E402
+    REQUIRED,
+    TEMPLATE_FILE as DECLARATIONS_FILE,
+    pull_request_block,
+)
 from legesher_i18n.intake.review_parser import (  # noqa: E402
     DESCRIPTOR_MEANINGS,
     FLAG_HASHTAG_MEANINGS,
@@ -1051,7 +1104,7 @@ def test_the_checklist_opens_the_file_and_links_every_step(
 ) -> None:
     text = templates[code]
     header = _header(text)
-    boxes = [line for line in header if line.startswith("- [ ] ")]
+    boxes = [line for line in header if line.lstrip().startswith("- [ ] ")]
     # The first thing after the title and badges is one lead-in paragraph,
     # then the list itself.
     prose = [line for line in header if line and not _BADGE_RE.match(line)]
@@ -1071,11 +1124,12 @@ def test_the_checklist_opens_the_file_and_links_every_step(
     for box in boxes:
         for fragment in re.findall(r"\]\(#([^)]+)\)", box):
             assert fragment in anchors, (box, fragment)
-    assert f"Copy this file to {_review_file(text, code)} in the" in boxes[0]
-    assert any("[About you](#about-you)" in box for box in boxes)
-    assert any("Required boxes" in box and "#before-you-submit" in box for box in boxes)
-    assert any("Credit me as" in box for box in boxes)
-    assert "git commit -s" in boxes[-1] and "pull request" in boxes[-1]
+    assert f"save it under the name {_review_file(text, code)} in the" in boxes[0]
+    for box in boxes:
+        assert "#about-you" not in box and "#before-you-submit" not in box, box
+        assert "Credit me as" not in box and "Required boxes" not in box, box
+    assert "git commit -s" in boxes[-2] and "pull request" in boxes[-2]
+    assert "keep the text and tick the declarations" in boxes[-1]
 
 
 @pytest.mark.parametrize("code", CODES)
@@ -1083,7 +1137,9 @@ def test_the_checklist_counts_the_rows_of_every_term_section(
     templates, code: str
 ) -> None:
     text = templates[code]
-    boxes = [line for line in _header(text) if line.startswith("- [ ] Answer every row")]
+    header = _header(text)
+    step = header.index("- [ ] Answer every row.")
+    boxes = [line for line in header[step + 1 :] if line.startswith("  - [ ] [")]
     sections = re.split(r"^## ", text, flags=re.MULTILINE)
     tables = {
         part.split("\n", 1)[0]: len(_rows(part)) for part in sections if _rows(part)
@@ -1120,8 +1176,18 @@ def test_every_row_ships_unanswered_and_the_legend_lists_the_parsers_tags(
         (sign, tag) for tag, sign in RESPONSES.items()
     ] + [(UNANSWERED, "not answered")]
     intro = " ".join(" ".join(_header(text)).split())
-    assert "Type the sign only. Every row needs one" in intro
+    assert "Type the emoji only. Every row needs one." in intro
     assert "word alone" not in intro and "sign alone" not in intro
+    # The legend's last column is enforced, and the check says so.
+    assert (
+        f"The review check fails while any row still shows {UNANSWERED}, and while a row "
+        "lacks what its tag's `Also fill in` column asks for." in intro
+    )
+    # A flag with no reason hashtag (CORE-3137) is a wrong meaning.
+    assert (
+        f"A {RESPONSES['flag']} row with none of these is recorded as a wrong meaning."
+        in intro
+    )
     assert "Describe a word with hashtags in `Comments`:" in intro
     assert (
         "A hashtag describes the word in `Suggested` when the row has one, and otherwise "
@@ -1141,8 +1207,13 @@ def test_every_row_ships_unanswered_and_the_legend_lists_the_parsers_tags(
     column = header.strip("|").split("|")[2].strip()
     assert column.startswith(REGISTRY[code]["name"] + " · v")
     assert (
-        f"Leave the `Key`, `English`, `{column}` and `Applies to` columns as they are. "
-        "They show which version of the language pack you are comparing against." in intro
+        f"Leave the first line of this file and the `Key`, `English`, `{column}` and "
+        "`Applies to` columns as they are: the review check reads them. They show which "
+        "version of the language pack you are comparing against." in intro
+    )
+    # The rule sits beside the legend, above the guidance.
+    assert intro.index("Leave the first line of this file") < intro.index(
+        "`Suggested` is open on every row"
     )
     assert "adds an option and never replaces the current one" in intro
     assert "shortest word" in intro and "`elif`" in intro
@@ -1272,13 +1343,29 @@ def _dialect_template(tmp_path: Path) -> str:
     return G.render_template(view, english)
 
 
+def _described() -> str:
+    """A pull request description: the generated block, every Required box ticked."""
+    text = pull_request_block()
+    for statement in REQUIRED.values():
+        text = text.replace(f"- [ ] {statement}", f"- [x] {statement}", 1)
+    return text.replace("- [ ] native speaker", "- [x] native speaker", 1).replace(
+        "- [ ] anonymous", "- [x] anonymous", 1
+    )
+
+
 def _dialect_bundle(tmp_path: Path, template: str, text: str):
     conn = _concept_db(tmp_path, "es-MX", template)
     return parse_review_file(
         text,
         template_text=template,
         path=f"reviews/es-MX/es-MX-v{parse_metadata_line(template).pack_version}-reviewer.md",
-        pull_request=PullRequest("https://github.com/legesher/in-your-language/pull/9", 9, "reviewer"),
+        pull_request=PullRequest(
+            "https://github.com/legesher/in-your-language/pull/9",
+            9,
+            "reviewer",
+            description=_described(),
+            description_editor="reviewer",
+        ),
         conn=conn,
     )
 

@@ -19,13 +19,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and names it. A word in Suggested is an extra option on any row, and
   hashtags in Comments (`#loanword`, `#formal` and five more) are recorded as
   descriptors of the word. `#harmful` on a 🔴 row records the flag as
-  offensive, ahead of any other reason, and fails the check on any other row. A format 2 review file is named
+  offensive, ahead of any other reason, and fails the check on any other row.
+  The reviewer's declarations (relationship, credit, the Required statements)
+  move from the file to the pull request description, where the check and the
+  import read them as GitHub renders them and only as the pull request's
+  author saved them, one language per pull request; a description edited
+  after the merge imports only once a maintainer has read it. A format 2 review file is named
   `reviews/<tag>/<tag>-v<pack-version>-<github-username>.md`, and the check
   refuses any other name. Format 1 reviews still read, check and import as
   before, apart from three messages: a note when a format 1 comment starts
   with a tag emoji, one problem for a table in the other format's shape, and
   the refusal when a format 1 file's first line is edited to `format=2`.
-  [CORE-3137]
+  [CORE-3137] [CORE-3167]
 
 ## [0.31.0] - 2026-12-14
 

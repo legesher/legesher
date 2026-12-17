@@ -175,13 +175,14 @@ repos:
     name: Check internal dependency version bounds
     pass_filenames: false
 
-  # Regenerate REFERENCE.md (the review template) when a pack's YAML, its
-  # pyproject.toml version, the version index, the registry, the metadata-line
-  # module or the generator changes: the
+  # Regenerate REFERENCE.md (the review template) and the pull request
+  # declarations block when a pack's YAML, its pyproject.toml version, the
+  # version index, the registry, the review template, parser or declarations
+  # module, the term definitions or the generator changes: the
   # template pins the pack version in its header, so a bump without a
   # regeneration is drift (make check-generated-reference catches it in CI).
   - entry: uv run python scripts/generate_reference_docs.py
-    files: ^(libs/i18n/language-packs/.*/packs/.*\.yml|libs/i18n/language-packs/python/[^/]+/pyproject\.toml|libs/i18n/language-packs/python/version-index\.yml|libs/i18n/legesher_i18n/languages\.json|libs/i18n/legesher_i18n/intake/review_(template|parser)\.py|libs/i18n/legesher_i18n/term_definitions\.py|scripts/generate_reference_docs\.py)$
+    files: ^(libs/i18n/language-packs/.*/packs/.*\.yml|libs/i18n/language-packs/python/[^/]+/pyproject\.toml|libs/i18n/language-packs/python/version-index\.yml|libs/i18n/legesher_i18n/languages\.json|libs/i18n/legesher_i18n/intake/review_(template|parser|declarations)\.py|libs/i18n/legesher_i18n/term_definitions\.py|scripts/generate_reference_docs\.py)$
     id: regenerate-reference-docs
     language: system
     name: Regenerate Reference Documentation

@@ -1,0 +1,590 @@
+"""The reviewer's declarations live in the pull request description (CORE-3167).
+
+The statements are written once, in ``legesher_i18n.intake.review_declarations``,
+and the Required ones must be the words format 1 templates printed, byte for
+byte. A format 2 review asks no research question: the block has no research
+box or line, and one pasted in is not read. The pull request block is generated from them into one tracked file. The reader takes
+a description as GitHub sends it: CRLF line endings, ``[x]`` or ``[X]``, HTML
+comments, other text around the block, boxes in another order. It names each
+Required statement that is missing, unticked or reworded, and says so once
+when the block is missing altogether. A typed credit name is kept as typed,
+in NFC, in combining-mark and right-to-left scripts too.
+"""
+
+from __future__ import annotations
+
+import re
+import time
+import unicodedata
+from pathlib import Path
+
+import pytest
+
+from legesher_i18n.intake.review_declarations import (
+    CREDIT_HEADING,
+    CREDITS,
+    RELATIONSHIP_HEADING,
+    RELATIONSHIPS,
+    REQUIRED,
+    TEMPLATE_FILE,
+    editor_problems,
+    pull_request_block,
+    read_declarations,
+)
+from legesher_i18n.intake.review_parser import _checkboxes, _headings, _lines, _sections
+from tests.review_fixtures import (
+    COMBINING_CODES,
+    FORMAT_1_RESEARCH_STATEMENT,
+    REGISTRY,
+    as_format_1,
+    description,
+    format_1_snapshot,
+    reference_text,
+)
+
+ROOT = Path(__file__).resolve().parents[3]
+SNAPSHOTS = ("ml", "si")
+
+
+def _section(text: str, title: str) -> list[str]:
+    lines = _lines(text)
+    spans, missing = _sections(lines, _headings(lines))
+    assert not missing, title
+    start, end = spans[title]
+    return lines[start:end]
+
+
+# --- one source, the words format 1 printed ----------------------------------------------
+
+
+@pytest.mark.parametrize("code", SNAPSHOTS)
+def test_the_statements_are_the_format_1_boxes_byte_for_byte(code: str) -> None:
+    labels = [
+        label
+        for _, label in _checkboxes(
+            _section(format_1_snapshot(code), "Before you submit")
+        )
+    ]
+    assert labels == [*REQUIRED.values(), FORMAT_1_RESEARCH_STATEMENT]
+
+
+@pytest.mark.parametrize("code", SNAPSHOTS)
+def test_the_choices_are_the_format_1_choices(code: str) -> None:
+    text = format_1_snapshot(code)
+    (relationship,) = [
+        line for line in _section(text, "About you") if "relationship" in line
+    ]
+    assert relationship.split("(keep one): ", 1)[1].split(" · ") == list(RELATIONSHIPS)
+    (credit,) = [
+        line
+        for line in _section(text, "Before you submit")
+        if line.startswith("Credit me as")
+    ]
+    assert credit.split("(keep one): ", 1)[1].split(" · ") == list(CREDITS)
+
+
+@pytest.mark.parametrize("code", SNAPSHOTS)
+def test_the_format_1_shape_rendered_from_the_library_is_the_shipped_block(
+    code: str,
+) -> None:
+    """The fixture's format 1 view, built from the library, is the shipped template's block."""
+
+    def block(text: str) -> list[str]:
+        lines = text.split("\n")
+        start = lines.index("## About you")
+        end = next(i for i, line in enumerate(lines) if line.startswith("Credit me as"))
+        return lines[start : end + 1]
+
+    assert block(as_format_1(reference_text(code))) == block(format_1_snapshot(code))
+
+
+# --- the pull request block -----------------------------------------------------------------
+
+
+def test_the_tracked_block_is_the_generated_block() -> None:
+    assert (ROOT / TEMPLATE_FILE).read_text(encoding="utf-8") == pull_request_block()
+
+
+def test_the_block_carries_every_statement_once_and_only_the_new_lines() -> None:
+    block = pull_request_block()
+    for statement in REQUIRED.values():
+        assert block.count(f"- [ ] {statement}\n") == 1, statement
+    for choice in [*RELATIONSHIPS, *CREDITS]:
+        assert block.count(f"- [ ] {choice}\n") == 1, choice
+    assert RELATIONSHIP_HEADING == "Your relationship to the language (tick one):"
+    assert CREDIT_HEADING == "Credit me as (tick one):"
+    words = [
+        line for line in block.splitlines() if line and not line.startswith("- [ ] ")
+    ]
+    assert words == [RELATIONSHIP_HEADING, CREDIT_HEADING, "Required:"]
+    # Nothing about research use: the privacy notice the fifth statement agrees
+    # to carries it.
+    assert "Optional" not in block and "research" not in block.casefold()
+    assert block.endswith(f"- [ ] {list(REQUIRED.values())[-1]}\n")
+    assert "—" not in block and "\r" not in block
+
+
+def test_an_untouched_block_reads_as_nothing_ticked() -> None:
+    read = read_declarations(pull_request_block())
+    assert not read.missing_block
+    assert not any(read.ticked.values())
+    assert len(read.problems) == len(REQUIRED)
+    assert all("is not ticked" in problem for problem in read.problems)
+
+
+# --- reading a description as GitHub sends it ------------------------------------------
+
+
+def test_a_ticked_block_reads_every_answer() -> None:
+    read = read_declarations(description())
+    assert read.problems == ()
+    assert all(read.ticked.values())
+    assert read.relationship == RELATIONSHIPS.index("native speaker")
+    assert read.credit == ("anonymous", None)
+    assert read.consent_version == "1.0"
+    assert set(read.ticked) == set(REQUIRED)
+
+
+@pytest.mark.parametrize("mark", ["x", "X"])
+@pytest.mark.parametrize("ending", ["\r\n", "\r"], ids=["crlf", "cr"])
+def test_crlf_line_endings_and_either_tick_read_the_same(
+    mark: str, ending: str
+) -> None:
+    text = description().replace("- [x]", f"- [{mark}]").replace("\n", ending)
+    read = read_declarations(text)
+    assert read.problems == () and all(read.ticked.values())
+
+
+def test_text_around_the_block_and_html_comments_are_not_read() -> None:
+    commented = "\n".join(f"- [x] {statement}" for statement in REQUIRED.values())
+    text = (
+        "<!--\nThank you for reviewing.\n"
+        + commented
+        + "\n-->\n\nAdds the Malayalam review.\n\n"
+        + description(required=())
+        + "\n\nAI help: none.\n<!-- - [x] I agree to the Code of Conduct. -->\n"
+    )
+    read = read_declarations(text)
+    assert not any(read.ticked[field] for field in REQUIRED)
+    # Each statement is read once, from the block: unticked, never "listed twice".
+    assert len(read.problems) == len(REQUIRED)
+    assert all("is not ticked" in problem for problem in read.problems)
+
+
+def test_a_box_inside_a_code_fence_is_not_read() -> None:
+    text = (
+        description(required=())
+        + "\n\n```markdown\n- [x] I agree to the Code of Conduct.\n```\n"
+        + "\n~~~\n- [x] I sign off under the Developer Certificate of Origin.\n~~~\n"
+    )
+    read = read_declarations(text)
+    assert read.ticked["coc_agreed"] is False and read.ticked["dco"] is False
+    # Each statement is read once, from the block: unticked, never "listed twice".
+    assert len(read.problems) == len(REQUIRED)
+    assert all("is not ticked" in problem for problem in read.problems)
+
+
+def test_an_unterminated_html_comment_hides_the_rest() -> None:
+    text = "<!-- a note the template left open\n" + description()
+    assert read_declarations(text).missing_block
+
+
+def test_boxes_in_another_order_still_read() -> None:
+    lines = description().split("\n")
+    boxes = [line for line in lines if line.startswith("- [")]
+    others = [line for line in lines if not line.startswith("- [")]
+    read = read_declarations("\n".join(others + list(reversed(boxes))))
+    assert read.problems == () and all(read.ticked.values())
+    assert read.relationship == 0 and read.credit == ("anonymous", None)
+
+
+@pytest.mark.parametrize("field", sorted(REQUIRED))
+def test_each_unticked_required_box_is_named(field: str) -> None:
+    read = read_declarations(description(required=set(REQUIRED) - {field}))
+    (problem,) = read.problems
+    assert "is not ticked" in problem and REQUIRED[field] in problem
+
+
+@pytest.mark.parametrize("field", sorted(REQUIRED))
+def test_each_missing_required_box_is_named(field: str) -> None:
+    text = "\n".join(
+        line for line in description().split("\n") if line != f"- [x] {REQUIRED[field]}"
+    )
+    (problem,) = read_declarations(text).problems
+    assert "is missing" in problem and REQUIRED[field] in problem
+
+
+@pytest.mark.parametrize("field", sorted(REQUIRED))
+def test_each_reworded_required_box_is_named(field: str) -> None:
+    statement = REQUIRED[field]
+    reworded = (
+        statement.replace(" the ", " this ", 1)
+        if " the " in statement
+        else statement[:-1] + "!"
+    )
+    assert reworded != statement
+    text = description().replace(f"- [x] {statement}", f"- [x] {reworded}")
+    (problem,) = read_declarations(text).problems
+    assert "reworded" in problem and statement in problem
+
+
+def test_a_required_box_listed_twice_is_named() -> None:
+    statement = REQUIRED["dco"]
+    text = description() + f"\n- [ ] {statement}\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and statement in problem
+
+
+def test_spacing_inside_a_statement_is_not_a_rewording() -> None:
+    statement = REQUIRED["original_work"]
+    text = description().replace(
+        f"- [x] {statement}", "- [x]  " + statement.replace(" ", "  ") + "  "
+    )
+    assert read_declarations(text).problems == ()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "Adds the Malayalam review.",
+        "- [x] Every suggestion has my reasoning in Comments.",
+    ],
+)
+def test_a_missing_block_is_one_problem(text: str) -> None:
+    read = read_declarations(text)
+    assert read.missing_block
+    (problem,) = read.problems
+    assert "Paste" in problem
+
+
+# --- relationship and credit: notes, never failures ----------------------------------------
+
+
+@pytest.mark.parametrize("relationship", [None, ("native speaker", "fluent")])
+def test_relationship_none_or_several_is_a_note(relationship) -> None:
+    read = read_declarations(description(relationship=relationship))
+    assert read.problems == ()
+    assert read.relationship is None
+    assert any("relationship" in note for note in read.notes)
+
+
+@pytest.mark.parametrize("credit", [None, ("anonymous", "my GitHub handle")])
+def test_credit_none_or_several_is_a_note(credit) -> None:
+    read = read_declarations(description(credit=credit))
+    assert read.problems == ()
+    assert read.credit is None
+    assert any("credit" in note for note in read.notes)
+
+
+def test_the_name_choice_without_a_name_is_a_note() -> None:
+    read = read_declarations(description(credit="this name: `<name>`"))
+    assert read.credit is None and any("credit" in note for note in read.notes)
+
+
+@pytest.mark.parametrize("code", COMBINING_CODES + ["he", "ar"])
+def test_a_typed_name_keeps_every_byte(code: str) -> None:
+    """The registry's own name for the language, as the typed credit name."""
+    name = unicodedata.normalize("NFC", REGISTRY[code]["native"])
+    read = read_declarations(description(name=name))
+    assert read.credit == ("name", name)
+    assert read.problems == ()
+
+
+def test_a_typed_name_with_a_joiner_and_pointing_keeps_them() -> None:
+    names = [
+        "\u0dc1\u0dca\u200d\u0dbb\u0dd3 \u0dbd\u0d82\u0d9a\u0dcf",  # Sinhala with ZWJ
+        "\u05e9\u05b8\u05c1\u05dc\u05d5\u05b9\u05dd",  # pointed Hebrew
+        "\u0646\u064e\u0627\u062f\u0650\u064a\u064e\u0629",  # vocalised Arabic
+    ]
+    for name in names:
+        assert read_declarations(description(name=name)).credit == ("name", name)
+
+
+@pytest.mark.parametrize("mark", [" ", "x"])
+def test_a_research_box_pasted_in_is_not_read(mark: str) -> None:
+    """The format 1 research box, pasted into a description, is neither read nor noted."""
+    text = description() + f"\nOptional:\n\n- [{mark}] {FORMAT_1_RESEARCH_STATEMENT}\n"
+    read = read_declarations(text)
+    assert read.problems == () and read.notes == ()
+    assert set(read.ticked) == set(REQUIRED)
+
+
+# --- who saved the description last ----------------------------------------------------------
+
+
+def test_a_description_last_saved_by_someone_else_is_refused() -> None:
+    (problem,) = editor_problems("a-maintainer", "native-reviewer")
+    assert "a-maintainer" in problem and "native-reviewer" in problem
+
+
+def test_the_author_in_another_case_is_the_author() -> None:
+    assert editor_problems("Native-Reviewer", "native-reviewer") == []
+
+
+def test_an_unknown_editor_is_refused() -> None:
+    (problem,) = editor_problems(None, "native-reviewer")
+    assert "native-reviewer" in problem
+
+
+def test_the_privacy_version_is_read_from_the_statement() -> None:
+    assert re.search(r"version (\d+(?:\.\d+)*)", REQUIRED["privacy"]).group(1) == "1.0"
+
+
+# --- the reader agrees with how GitHub renders a description (CORE-3167 review: F10) ------
+
+COC = REQUIRED["coc_agreed"]
+
+
+def without(statement: str) -> str:
+    """A ticked description with the ticked box for *statement* taken out."""
+    text = description()
+    assert f"- [x] {statement}\n" in text
+    return text.replace(f"- [x] {statement}\n", "", 1)
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "````markdown\n```\n- [x] {coc}\n````",
+        "```\n    ```\n- [x] {coc}\n```",
+        "```\n```python\n- [x] {coc}\n```",
+        "~~~~\n~~~\n- [x] {coc}\n~~~~",
+        # A paragraph first: a fence indented to the last box's words would be
+        # inside that box's item and end with it.
+        "Notes:\n\n  ```\n- [x] {coc}\n   ```",
+        "<pre>\n- [x] {coc}\n</pre>",
+        '<PRE class="x">\n- [x] {coc}\n</PRE>',
+    ],
+    ids=[
+        "longer-fence",
+        "indented-backticks",
+        "info-string",
+        "tildes",
+        "indented-fence",
+        "pre",
+        "pre-upper",
+    ],
+)
+def test_a_box_github_shows_as_code_is_not_read(code: str) -> None:
+    text = without(COC) + "\n" + code.format(coc=COC) + "\n"
+    (problem,) = read_declarations(text).problems
+    assert "is missing" in problem and COC in problem
+
+
+def test_an_inline_code_span_at_the_start_of_a_line_is_not_a_fence() -> None:
+    text = "```legesher``` reviewers: thanks!\n\n" + description()
+    assert read_declarations(text).problems == ()
+
+
+@pytest.mark.parametrize(
+    "indent", ["      ", "  ", ""], ids=["format-1", "two", "lazy"]
+)
+def test_a_statement_wrapped_onto_a_continuation_line_reads(indent: str) -> None:
+    own = REQUIRED["original_work"]
+    wrapped = own.replace(" linguistic judgment", "\n" + indent + "linguistic judgment")
+    text = description().replace(f"- [x] {own}", f"- [x] {wrapped}")
+    read = read_declarations(text)
+    assert read.problems == () and read.ticked["original_work"]
+
+
+def test_a_change_of_case_is_reworded_not_missing() -> None:
+    text = description().replace(
+        f"- [x] {COC}", "- [x] " + COC.replace("Conduct", "conduct")
+    )
+    (problem,) = read_declarations(text).problems
+    assert "reworded" in problem and COC in problem
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["> - [x] {coc}", "1. [x] {coc}", "    - [x] {coc}"],
+    ids=["quote", "numbered", "nested"],
+)
+def test_a_box_moved_out_of_the_list_says_to_keep_the_block(line: str) -> None:
+    text = description().replace(f"- [x] {COC}", line.format(coc=COC))
+    (problem,) = read_declarations(text).problems
+    assert COC in problem
+    assert "keep the block as the pull request template gives it" in problem
+
+
+def test_an_escaped_character_reads_as_itself() -> None:
+    privacy = REQUIRED["privacy"]
+    text = description().replace(
+        f"- [x] {privacy}",
+        "- [x] " + privacy.replace('"', '\\"').replace(".md", "\\.md"),
+    )
+    assert read_declarations(text).problems == ()
+
+
+def test_a_character_reference_reads_as_its_character() -> None:
+    privacy = REQUIRED["privacy"]
+    text = description().replace(
+        f"- [x] {privacy}", "- [x] " + privacy.replace('"', "&quot;")
+    )
+    assert read_declarations(text).problems == ()
+
+
+def test_an_escape_inside_a_code_span_is_kept() -> None:
+    read = read_declarations(description(name="Ana\\_Maria"))
+    assert read.credit == ("name", "Ana\\_Maria")
+
+
+@pytest.mark.parametrize("comment", ["<!-->", "<!--->"])
+def test_an_empty_html_comment_hides_nothing(comment: str) -> None:
+    assert read_declarations(comment + "\n" + description()).problems == ()
+
+
+def test_a_typed_name_is_kept_in_nfc() -> None:
+    read = read_declarations(description(name="Jose\u0301 Mari\u0301a"))
+    assert read.credit == ("name", "Jos\u00e9 Mar\u00eda")
+
+
+def test_a_very_long_description_bounds_the_work(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """However many boxes a description holds, few are compared with the statements."""
+    import legesher_i18n.intake.review_declarations as module
+
+    calls = []
+    real = module.difflib.SequenceMatcher
+
+    class Counting(real):
+        def set_seq1(self, a):
+            calls.append(1)
+            super().set_seq1(a)
+
+    monkeypatch.setattr(module.difflib, "SequenceMatcher", Counting)
+    noise = "\n".join(
+        f"- [ ] another line {number}, not a statement" for number in range(30000)
+    )
+    read = read_declarations(description() + "\n" + noise)
+    assert read.problems == ()
+    assert len(calls) <= 1000
+
+
+def test_only_what_github_keeps_of_a_description_is_read() -> None:
+    """GitHub keeps 65,536 characters of a description; a block past them is not read."""
+    assert read_declarations("x" * 65_536 + "\n" + description()).missing_block
+
+
+# --- a box's list item, as GitHub renders it (CORE-3167 review 2: N3) ----------------------
+#
+# Each case was rendered with GitHub's Markdown API or a CommonMark reader:
+# GitHub joins a paragraph inside a list item as CommonMark does.
+
+PRIVACY = REQUIRED["privacy"]
+
+
+def after(statement: str, lines: str) -> str:
+    """A ticked description with *lines* right under the box for *statement*."""
+    text = description()
+    assert f"- [x] {statement}\n" in text
+    return text.replace(f"- [x] {statement}\n", f"- [x] {statement}\n{lines}\n", 1)
+
+
+def test_a_numbered_line_from_2_inside_the_box_continues_its_words() -> None:
+    """Inside the item a numbered line from 2 cannot interrupt the words: GitHub joins them."""
+    (problem,) = read_declarations(after(COC, "  2. Except section 3.")).problems
+    assert "reworded" in problem and COC in problem
+
+
+def test_a_numbered_line_from_2_at_the_margin_starts_a_list_of_its_own() -> None:
+    assert read_declarations(after(COC, "2. Next.")).problems == ()
+
+
+@pytest.mark.parametrize("line", ["  1. A list in the box.", "  - A list in the box."])
+def test_a_list_with_words_inside_the_box_ends_its_words(line: str) -> None:
+    assert read_declarations(after(COC, line)).problems == ()
+
+
+@pytest.mark.parametrize(
+    ("opening", "closing"),
+    [
+        ("<div>", "</div>"),
+        ("<table>", "</table>"),
+        ("<details>", "</details>"),
+        ('<DIV class="x">', "</DIV>"),
+    ],
+)
+def test_a_box_inside_an_html_block_is_not_read(opening: str, closing: str) -> None:
+    """GitHub shows the lines of an HTML block as they are, up to the next blank line."""
+    text = without(COC) + f"\n{opening}\n- [x] {COC}\n\n{closing}\n"
+    (problem,) = read_declarations(text).problems
+    assert "is missing" in problem and COC in problem
+
+
+def test_an_html_block_line_after_a_box_ends_its_words() -> None:
+    assert read_declarations(after(PRIVACY, "<details>\n\n</details>")).problems == ()
+
+
+def test_a_fence_indented_into_a_box_holds_code_not_words() -> None:
+    text = after(PRIVACY, "    ```\n    - [x] not a box\n    ```")
+    assert read_declarations(text).problems == ()
+
+
+@pytest.mark.parametrize("opening", ["  ```", "  <div>", "  <!-- a note", "  <pre>"])
+def test_a_block_opened_inside_a_box_ends_with_its_item(opening: str) -> None:
+    """The next line not indented to the box's words ends the item and the block in it."""
+    text = without(COC).replace(
+        f"- [x] {PRIVACY}\n", f"- [x] {PRIVACY}\n{opening}\n- [x] {COC}\n", 1
+    )
+    assert read_declarations(text).problems == ()
+
+
+def test_a_fence_after_a_blank_line_inside_a_box_ends_with_its_item() -> None:
+    text = without(COC) + f"\n  ```\n- [x] {COC}\n   ```\n"
+    assert read_declarations(text).problems == ()
+
+
+@pytest.mark.parametrize("underline", ["  ===", "  ---", "  -"])
+def test_an_underline_inside_a_box_makes_a_heading_and_no_box(underline: str) -> None:
+    (problem,) = read_declarations(after(COC, underline)).problems
+    assert "is missing" in problem and COC in problem
+
+
+def test_a_rule_at_the_margin_leaves_the_box() -> None:
+    assert read_declarations(after(COC, "---")).problems == ()
+
+
+def test_a_box_five_spaces_after_its_marker_is_code() -> None:
+    text = description().replace(f"- [x] {COC}", f"-     [x] {COC}")
+    (problem,) = read_declarations(text).problems
+    assert COC in problem
+    assert "keep the block as the pull request template gives it" in problem
+
+
+def test_a_comment_holding_two_dashes_is_still_a_comment() -> None:
+    text = description().replace(f"- [x] {COC}", f"- [x] {COC}<!-- one -- two -->")
+    assert read_declarations(text).problems == ()
+
+
+# --- the reader's work grows with a line's length, never faster (CORE-3167 review 2) -----
+
+
+def timed(text: str):
+    start = time.perf_counter()
+    read = read_declarations(text)
+    return read, time.perf_counter() - start
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["> " * 24 + "x", ">\t" * 24 + "x", "> " * 24 + "- x"],
+    ids=["spaces", "tabs", "list-marker"],
+)
+def test_a_line_of_nested_quote_markers_is_read_in_one_pass(line: str) -> None:
+    """24 markers took eight seconds when a space could belong to either side of one."""
+    read, seconds = timed(description() + line + "\n")
+    assert read.problems == ()
+    assert seconds < 1.0
+
+
+def test_unclosed_comment_openers_in_a_box_are_read_in_one_pass() -> None:
+    """16,000 openers took fifteen seconds when each searched the rest of the line."""
+    text = description().replace(f"- [x] {COC}", f"- [x] {COC} " + "<!--" * 16_000)
+    read, seconds = timed(text)
+    (problem,) = read.problems
+    assert COC in problem
+    assert seconds < 1.0
+    assert read_declarations("x" * 60_000 + "\n" + description()).problems == ()

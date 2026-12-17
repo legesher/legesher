@@ -339,6 +339,9 @@ check-generated-schema-reference:
 # cause is visible. The EXIT trap removes the temp dir on every path,
 # including an interrupt.
 PACK_REFERENCE_DIR := libs/i18n/language-packs/python
+# The pull request declarations block (CORE-3167) comes from the same generator,
+# out of legesher_i18n.intake.review_declarations, and is checked the same way.
+DECLARATIONS_BLOCK := libs/i18n/templates/pull-request-declarations.md
 
 check-generated-reference:
 	@echo "Checking if the pack REFERENCE.md files are up-to-date..."
@@ -364,6 +367,12 @@ check-generated-reference:
 		lang=$$(basename "$$(dirname "$$regenerated")"); \
 		[ -e "$(PACK_REFERENCE_DIR)/$$lang/REFERENCE.md" ] || echo "  $(PACK_REFERENCE_DIR)/$$lang/REFERENCE.md (regenerated but not committed)" >> "$$tmp/stale"; \
 	done; \
+	block="$$tmp/out/$$(basename $(DECLARATIONS_BLOCK))"; \
+	if [ ! -e "$(DECLARATIONS_BLOCK)" ] || [ ! -e "$$block" ]; then \
+		echo "  $(DECLARATIONS_BLOCK) (missing, committed or regenerated)" >> "$$tmp/stale"; \
+	elif ! diff -u "$(DECLARATIONS_BLOCK)" "$$block" >> "$$tmp/diff"; then \
+		echo "  $(DECLARATIONS_BLOCK)" >> "$$tmp/stale"; \
+	fi; \
 	if [ ! -s "$$tmp/stale" ]; then \
 		echo "Pack REFERENCE.md files are up-to-date!"; \
 	else \

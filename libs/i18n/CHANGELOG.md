@@ -69,6 +69,61 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   checklist and "How to submit this review" print the name with the pack's
   version. A format 1 file keeps `<tag>-<github-username>.md` and
   `<tag>-<github-username>-<pack-version>.md`. [CORE-3137]
+- A format 2 review's declarations are in the pull request description, not
+  the file. The relationship to the language and the credit choice are
+  tick-one boxes, followed by the five Required statements, word for word as
+  before; `legesher_i18n.intake.review_declarations` holds them once, and the
+  reference generator writes the block to
+  `libs/i18n/templates/pull-request-declarations.md`, which
+  `make check-generated-reference` keeps current. The template loses About
+  you, Before you submit, the GitHub username line and the to-do boxes that
+  pointed at them; the email warning stays. `check-review-files` takes
+  `--description-file` and `--description-editor` and reads the description
+  as GitHub renders it: fenced code (CommonMark's fence rules), `<pre>`
+  blocks, HTML blocks opened by a block tag such as `<div>` or `<details>`,
+  and HTML comments (`<!-->` included) are not read; a statement wrapped onto
+  the next line, a backslash escape and a character reference read as they
+  render; and a box's list item, with any block opened in it, ends where
+  GitHub ends it. It names each Required statement that is missing,
+  unticked, reworded (a change of case included) or moved into a quote, a
+  numbered list or an indented list; refuses a description last saved by
+  anyone but the pull request's author or by an account GitHub no longer
+  names (an empty `--description-editor`), and a pull request whose format 2
+  reviews cover more than one language (a review file it deletes counts for
+  none); and prints the block to paste once per pull request when it is
+  missing. A relationship or credit left open is a note. The reader reads at
+  most the 65,536 characters GitHub keeps of a description, in time that
+  grows with its length and no faster. `import-review-file` fetches the
+  description, its last editor
+  and `lastEditedAt` with the pull request and applies the same rules; a
+  description edited after the merge is refused until a maintainer has read
+  it and passes `--accept-description-edited-after-merge`, which the
+  session's report records. It keeps its own copy in the new
+  `session_declarations` table, which the corpus export never reads (no column
+  holds a login: the editor is the salted contributor id). The text can be
+  erased and its digest stays: a withdrawn contributor's description is
+  stored on a replay, and carried forward on a rebuild, without its text, and
+  the withdrawal runbook erases it in the durable database and checks it. A
+  second import of the same pull request that would record another session is
+  refused. A format 2 review asks no research
+  question, so a 1.2 bundle carries no `attestations.research_use`. Format 1
+  files keep their declarations in the file. [CORE-3167]
+- The format 2 template opens with the four steps every reviewer text uses:
+  copy your language's template and save it under the name it gives, answer
+  every row, open a pull request for that one language with each commit
+  signed off (on github.com in-your-language adds the sign-off), and in the
+  pull request description, which opens already filled in from the pull
+  request template, keep the text and tick the declarations. The
+  second-review rule, the links to the reviewing guide and the email warning
+  follow. The footer "How to submit this review" is gone; its rule on leaving
+  the first line and the fixed columns sits beside the tag legend. The
+  template and the check's messages say "emoji", not "sign", and the file name
+  placeholder is `<username>`. The template says that the check fails while a
+  row lacks what its tag's `Also fill in` column asks for, that a 🔴 row with
+  no reason hashtag is recorded as a wrong meaning, and that Notes for Future
+  Updates are not published. Pack READMEs point to the template and the
+  reviewing guide instead of listing how to choose a word, and
+  `libs/i18n/REVIEWING.md` is two links. [CORE-3167]
 - An endorsement given with a limit (🟡 endorse + note) is stored apart from a
   plain one: format 2 bundles are bundle 1.2, whose endorsements carry
   `limited` (with the limit required in `comment`), and the importer records
