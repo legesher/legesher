@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-it pack_version=0.0.6 python=3.15 code=it bcp47=it digest=5754ce3e7552 -->
-# Italian (Italiano) · legesher-i18n-python-it 0.0.6 · Python 3.15
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-it pack_version=0.0.7 python=3.15 code=it bcp47=it digest=fe15dbf2cc20 -->
+# Italian (Italiano) · legesher-i18n-python-it 0.0.7 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-it-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Italian. This guide shows the Italian words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-it` 0.0.6.
+> reserved words, as shipped in `legesher-i18n-python-it` 0.0.7.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/it/it-<your-github-username>.md` in the
@@ -52,7 +52,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Italian |
 | **Native Name** | Italiano |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-it` 0.0.6 |
+| **Pack** | `legesher-i18n-python-it` 0.0.7 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `ita` |
 | **BCP 47 Tag** | `it` |
@@ -63,7 +63,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Italian (40 terms).
 
-| Key | English | Italian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Italian · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `e` | 3.10+ | | |
 | `keywords.as` | `as` | `come` | 3.10+ | | |
@@ -110,7 +110,7 @@ These are Python's reserved words translated to Italian (40 terms).
 
 Python's built-in functions and types in Italian (76 terms).
 
-| Key | English | Italian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Italian · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__importare__` | 3.10+ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__importaredifferito__` | 3.15+ | | |
@@ -193,7 +193,7 @@ Python's built-in functions and types in Italian (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Italian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Italian · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `errorearitmetico` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `errorediasserzione` | 3.10+ | | |
@@ -273,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Italian · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Italian · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `stessa_classe` | 3.10+ | | |
 | `implicit_params.self` | `self` | `sé` | 3.10+ | | |

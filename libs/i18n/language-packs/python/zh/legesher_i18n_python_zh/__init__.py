@@ -4,7 +4,7 @@ This package provides Chinese translations for Python keywords and built-ins,
 supporting Python versions 3.10 through 3.15.
 """
 
-__version__ = "0.0.7"
+__version__ = "0.0.8"
 
 from pathlib import Path
 

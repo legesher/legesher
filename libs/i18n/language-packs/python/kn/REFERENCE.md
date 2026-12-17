@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-kn pack_version=0.0.4 python=3.15 code=kn bcp47=kn digest=8338c211691e -->
-# Kannada (ಕನ್ನಡ) · legesher-i18n-python-kn 0.0.4 · Python 3.15
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-kn pack_version=0.0.5 python=3.15 code=kn bcp47=kn digest=0efe05532a01 -->
+# Kannada (ಕನ್ನಡ) · legesher-i18n-python-kn 0.0.5 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-kn-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Kannada-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Kannada. This guide shows the Kannada words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-kn` 0.0.4.
+> reserved words, as shipped in `legesher-i18n-python-kn` 0.0.5.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/kn/kn-<your-github-username>.md` in the
@@ -52,7 +52,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Kannada |
 | **Native Name** | ಕನ್ನಡ |
 | **Script** | Kannada |
-| **Pack** | `legesher-i18n-python-kn` 0.0.4 |
+| **Pack** | `legesher-i18n-python-kn` 0.0.5 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `kan` |
 | **BCP 47 Tag** | `kn` |
@@ -63,7 +63,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Kannada (40 terms).
 
-| Key | English | Kannada · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Kannada · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `ಮತ್ತು` | 3.10+ | | |
 | `keywords.as` | `as` | `ಆಗಿ` | 3.10+ | | |
@@ -110,7 +110,7 @@ These are Python's reserved words translated to Kannada (40 terms).
 
 Python's built-in functions and types in Kannada (76 terms).
 
-| Key | English | Kannada · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Kannada · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__ಆಮದು__` | 3.10+ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__ಮುಂದೂಡಿದಆಮದು__` | 3.15+ | | |
@@ -193,7 +193,7 @@ Python's built-in functions and types in Kannada (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Kannada · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Kannada · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `ಅಂಕಗಣಿತದೋಷ` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `ಖಚಿತಪಡಿಸುವಿಕೆದೋಷ` | 3.10+ | | |
@@ -273,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Kannada · 0.0.4 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Kannada · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `ಸ್ವವರ್ಗ` | 3.10+ | | |
 | `implicit_params.self` | `self` | `ತಾನೇ` | 3.10+ | | |

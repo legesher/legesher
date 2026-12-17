@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-da pack_version=0.0.5 python=3.15 code=da bcp47=da digest=7416d6ac1136 -->
-# Danish (Dansk) · legesher-i18n-python-da 0.0.5 · Python 3.15
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-da pack_version=0.0.6 python=3.15 code=da bcp47=da digest=34128304f92d -->
+# Danish (Dansk) · legesher-i18n-python-da 0.0.6 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-da-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Danish. This guide shows the Danish words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-da` 0.0.5.
+> reserved words, as shipped in `legesher-i18n-python-da` 0.0.6.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/da/da-<your-github-username>.md` in the
@@ -52,7 +52,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Danish |
 | **Native Name** | Dansk |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-da` 0.0.5 |
+| **Pack** | `legesher-i18n-python-da` 0.0.6 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `dan` |
 | **BCP 47 Tag** | `da` |
@@ -63,7 +63,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Danish (40 terms).
 
-| Key | English | Danish · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Danish · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `og` | 3.10+ | | |
 | `keywords.as` | `as` | `som` | 3.10+ | | |
@@ -110,7 +110,7 @@ These are Python's reserved words translated to Danish (40 terms).
 
 Python's built-in functions and types in Danish (76 terms).
 
-| Key | English | Danish · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Danish · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__importer__` | 3.10+ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__dovenimporter__` | 3.15+ | | |
@@ -193,7 +193,7 @@ Python's built-in functions and types in Danish (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Danish · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Danish · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `aritmetiskfejl` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `assertfejl` | 3.10+ | | |
@@ -273,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Danish · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Danish · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `klasseselv` | 3.10+ | | |
 | `implicit_params.self` | `self` | `sig` | 3.10+ | | |

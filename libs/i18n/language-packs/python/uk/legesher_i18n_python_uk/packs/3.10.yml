@@ -188,12 +188,169 @@ exceptions:
 implicit_params:
   cls: свій_клас
   self: себе
+messages:
+  cpython:
+    traceback.header:
+      text: 'Трасування (останній виклик у кінці):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Файл "{file}", рядок {line}, у {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Файл "{file}", рядок {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'Наведений вище виняток став безпосередньою причиною такого винятку:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Під час обробки наведеного вище винятку виник інший виняток:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: некоректний синтаксис
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: некоректний синтаксис. Можливо, ви забули кому?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Бракує дужок у виклику 'print'. Можливо, ви мали на увазі print(...)?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: тут не можна присвоїти значення літералу. Можливо, ви мали на увазі '=='
+        замість '='?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: тут не можна присвоїти значення виразу. Можливо, ви мали на увазі '=='
+        замість '='?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: незавершений рядковий літерал (виявлено в рядку {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: незавершений рядковий літерал у потрійних лапках (виявлено в рядку {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: дужку '{bracket}' так і не закрито
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: очікувалося ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: початкові нулі в десяткових цілочисельних літералах не дозволені; для
+        вісімкових чисел використовуйте префікс 0o
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: ім’я '{name}' не визначено
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'ім’я ''{name}'' не визначено. Можливо, ви мали на увазі: ''{suggestion}''?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'непідтримувані типи операндів для {op}: ''{left}'' і ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: об’єкт типу '{obj_type}' не можна викликати
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: об’єкт типу '{obj_type}' не підтримує індексування
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: об’єкт типу '{obj_type}' не є ітерованим
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() приймає позиційних аргументів: {expected}, але передано: {given}'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}(): бракує обов’язкових позиційних аргументів ({count}): ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}(): бракує обов’язкових позиційних аргументів ({count}): {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: до str можна приєднати лише str (не "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: об’єкт типу '{obj_type}' не має атрибута '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'об’єкт типу ''{obj_type}'' не має атрибута ''{attr}''. Можливо, ви мали
+        на увазі: ''{suggestion}''?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: модуль '{module}' не має атрибута '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: не вдається імпортувати ім’я '{name}' з '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Немає модуля з назвою '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: індекс списку поза допустимим діапазоном
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: індекс рядка поза допустимим діапазоном
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'некоректний літерал для int() з основою {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: забагато значень для розпакування (очікувалося {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: недостатньо значень для розпакування (очікувалося {expected}, отримано
+        {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: ділення на нуль
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: ділення з рухомою комою на нуль
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: цілочисельне ділення або остача від ділення на нуль
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: очікувався блок із відступом після інструкції '{statement}' у рядку {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: неочікуваний відступ
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: зменшення відступу не відповідає жодному зовнішньому рівню відступу
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: непослідовне використання табуляцій і пробілів у відступах
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Немає такого файлу або каталогу: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: перевищено максимальну глибину рекурсії
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: звернення до локальної змінної '{name}' до її присвоєння
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: генератор викинув StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-10-22'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-xh pack_version=0.0.2 python=3.15 code=xh bcp47=xh digest=a8da5e52b353 -->
-# Xhosa (isiXhosa) · legesher-i18n-python-xh 0.0.2 · Python 3.15
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-xh pack_version=0.0.3 python=3.15 code=xh bcp47=xh digest=005774ff0585 -->
+# Xhosa (isiXhosa) · legesher-i18n-python-xh 0.0.3 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-xh-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Xhosa. This guide shows the Xhosa words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-xh` 0.0.2.
+> reserved words, as shipped in `legesher-i18n-python-xh` 0.0.3.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/xh/xh-<your-github-username>.md` in the
@@ -52,7 +52,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Xhosa |
 | **Native Name** | isiXhosa |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-xh` 0.0.2 |
+| **Pack** | `legesher-i18n-python-xh` 0.0.3 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `xho` |
 | **BCP 47 Tag** | `xh` |
@@ -63,7 +63,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Xhosa (40 terms).
 
-| Key | English | Xhosa · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Xhosa · 0.0.3 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `kwaye` | 3.10+ | | |
 | `keywords.as` | `as` | `njenga` | 3.10+ | | |
@@ -110,7 +110,7 @@ These are Python's reserved words translated to Xhosa (40 terms).
 
 Python's built-in functions and types in Xhosa (76 terms).
 
-| Key | English | Xhosa · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Xhosa · 0.0.3 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__ngenisa__` | 3.10+ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__ngenisakamva__` | 3.15+ | | |
@@ -193,7 +193,7 @@ Python's built-in functions and types in Xhosa (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Xhosa · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Xhosa · 0.0.3 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `impazamoyezibalo` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `impazamoyokuqinisekisa` | 3.10+ | | |
@@ -273,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Xhosa · 0.0.2 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Xhosa · 0.0.3 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `udidilwayo` | 3.10+ | | |
 | `implicit_params.self` | `self` | `isiqu` | 3.10+ | | |

@@ -184,12 +184,169 @@ exceptions:
 implicit_params:
   self: себя
   cls: сам_класс
+messages:
+  cpython:
+    traceback.header:
+      text: 'Трассировка (последний вызов в конце):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Файл "{file}", строка {line}, в {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Файл "{file}", строка {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'Указанное выше исключение было непосредственной причиной следующего исключения:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Во время обработки указанного выше исключения возникло другое исключение:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: недопустимый синтаксис
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: недопустимый синтаксис. Возможно, вы забыли запятую?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Отсутствуют скобки при вызове 'print'. Возможно, вы имели в виду print(...)?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: здесь нельзя присвоить значение литералу. Возможно, вы имели в виду '=='
+        вместо '='?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: здесь нельзя присвоить значение выражению. Возможно, вы имели в виду '=='
+        вместо '='?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: незавершённый строковый литерал (обнаружен в строке {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: незавершённый строковый литерал в тройных кавычках (обнаружен в строке
+        {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: скобка '{bracket}' так и не была закрыта
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: ожидалось ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: ведущие нули в десятичных целочисленных литералах не допускаются; для
+        восьмеричных чисел используйте префикс 0o
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: имя '{name}' не определено
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'имя ''{name}'' не определено. Возможно, вы имели в виду: ''{suggestion}''?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'неподдерживаемые типы операндов для {op}: ''{left}'' и ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: объект типа '{obj_type}' не является вызываемым
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: объект типа '{obj_type}' не поддерживает индексирование
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: объект типа '{obj_type}' не является итерируемым
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() принимает позиционных аргументов: {expected}, но передано: {given}'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}(): не хватает обязательных позиционных аргументов ({count}): ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}(): не хватает обязательных позиционных аргументов ({count}): {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: к str можно присоединить только str (не "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: у объекта типа '{obj_type}' нет атрибута '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'у объекта типа ''{obj_type}'' нет атрибута ''{attr}''. Возможно, вы имели
+        в виду: ''{suggestion}''?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: у модуля '{module}' нет атрибута '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: не удаётся импортировать имя '{name}' из '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Нет модуля с именем '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: индекс списка вне допустимого диапазона
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: индекс строки вне допустимого диапазона
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'недопустимый литерал для int() с основанием {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: слишком много значений для распаковки (ожидалось {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: недостаточно значений для распаковки (ожидалось {expected}, получено {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: деление на ноль
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: деление с плавающей точкой на ноль
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: целочисленное деление или остаток от деления на ноль
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: ожидался блок с отступом после оператора '{statement}' в строке {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: неожиданный отступ
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: уменьшение отступа не соответствует ни одному внешнему уровню отступа
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: непоследовательное использование табуляции и пробелов в отступах
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Нет такого файла или каталога: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: превышена максимальная глубина рекурсии
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: обращение к локальной переменной '{name}' до присваивания
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: генератор выбросил StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-01-26'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

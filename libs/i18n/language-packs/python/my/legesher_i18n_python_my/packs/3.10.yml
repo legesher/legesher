@@ -184,12 +184,170 @@ exceptions:
 implicit_params:
   self: ကိုယ်တိုင်
   cls: အတန်းကိုယ်တိုင်
+messages:
+  cpython:
+    traceback.header:
+      text: 'ခေါ်ဆိုမှု ခြေရာခံချက် (နောက်ဆုံး ခေါ်ဆိုမှုသည် အဆုံးတွင်):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: ဖိုင် "{file}"၊ စာကြောင်း {line}၊ {name} အတွင်း
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: ဖိုင် "{file}"၊ စာကြောင်း {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'အထက်ပါ ခြွင်းချက်သည် အောက်ပါ ခြွင်းချက်၏ တိုက်ရိုက် အကြောင်းရင်း ဖြစ်ခဲ့သည်:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'အထက်ပါ ခြွင်းချက်ကို ကိုင်တွယ်နေစဉ် နောက်ထပ် ခြွင်းချက်တစ်ခု ဖြစ်ပေါ်ခဲ့သည်:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: မမှန်ကန်သော ရေးထုံး
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: မမှန်ကန်သော ရေးထုံး။ ကော်မာ ထည့်ရန် မေ့နေပါသလား?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: '''print'' ကို ခေါ်ရာတွင် ကွင်းများ မပါပါ။ print(...) ဟု ဆိုလိုပါသလား?'
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: ဤနေရာတွင် literal ကို တန်ဖိုး သတ်မှတ်၍ မရပါ။ '=' အစား '==' ဟု ဆိုလိုပါသလား?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: ဤနေရာတွင် ဖော်ပြချက်ကို တန်ဖိုး သတ်မှတ်၍ မရပါ။ '=' အစား '==' ဟု ဆိုလိုပါသလား?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: မပိတ်ထားသော string literal (စာကြောင်း {line} တွင် တွေ့ရှိသည်)
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: သုံးထပ် ကိုးကားအမှတ်အသားပါ မပိတ်ထားသော string literal (စာကြောင်း {line}
+        တွင် တွေ့ရှိသည်)
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' ကို မည်သည့်အခါမျှ မပိတ်ခဲ့ပါ'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: ''':'' ရှိရန် မျှော်လင့်ထားသည်'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: ဒဿမ ကိန်းပြည့် literal များတွင် ရှေ့ပိုင်း သုညများကို ခွင့်မပြုပါ၊ အဋ္ဌမ
+        ကိန်းပြည့်များအတွက် 0o ရှေ့ဆက်ကို သုံးပါ
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: '''{name}'' အမည်ကို သတ်မှတ်မထားပါ'
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: '''{name}'' အမည်ကို သတ်မှတ်မထားပါ။ ''{suggestion}'' ဟု ဆိုလိုပါသလား?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: '{op} အတွက် ပံ့ပိုးမထားသော operand အမျိုးအစားများ: ''{left}'' နှင့် ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: '''{obj_type}'' အမျိုးအစား object ကို ခေါ်၍ မရပါ'
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: '''{obj_type}'' အမျိုးအစား object ကို index ဖြင့် ဝင်ရောက်၍ မရပါ'
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: '''{obj_type}'' အမျိုးအစား object ကို တစ်ခုချင်း ဖြတ်သန်း၍ မရပါ'
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() သည် positional argument {expected} ခု လက်ခံသော်လည်း {given}
+        ခု ပေးထားသည်'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}() တွင် လိုအပ်သော positional argument {count} ခု မပါပါ: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}() တွင် လိုအပ်သော positional argument {count} ခု မပါပါ: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: str ကို str နှင့်သာ ဆက်နိုင်သည် ("{other_type}" မဟုတ်ပါ)
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: '''{obj_type}'' အမျိုးအစား object တွင် ''{attr}'' attribute မရှိပါ'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: '''{obj_type}'' အမျိုးအစား object တွင် ''{attr}'' attribute မရှိပါ။ ''{suggestion}''
+        ဟု ဆိုလိုပါသလား?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: '''{module}'' module တွင် ''{attr}'' attribute မရှိပါ'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: '''{module}'' မှ ''{name}'' အမည်ကို import လုပ်၍ မရပါ'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: '''{module}'' အမည်ရှိ module မရှိပါ'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: list index သည် အပိုင်းအခြား ပြင်ပတွင် ရှိနေသည်
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: string index သည် အပိုင်းအခြား ပြင်ပတွင် ရှိနေသည်
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'အခြေ {base} ဖြင့် int() အတွက် မမှန်ကန်သော literal: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: ဖြေထုတ်ရန် တန်ဖိုး များလွန်းသည် ({expected} ခု မျှော်လင့်ထားသည်)
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: ဖြေထုတ်ရန် တန်ဖိုး မလုံလောက်ပါ ({expected} ခု မျှော်လင့်ထားသည်၊ {got}
+        ခု ရရှိသည်)
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: သုညဖြင့် စားခြင်း
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: ဒဿမကိန်းကို သုညဖြင့် စားခြင်း
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: ကိန်းပြည့်စားခြင်း သို့မဟုတ် အကြွင်းရှာခြင်းတွင် သုညဖြင့် စားခြင်း
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: စာကြောင်း {line} ရှိ '{statement}' ကြေညာချက်နောက်တွင် အင်တင့် ထည့်ထားသော
+        block ရှိရန် မျှော်လင့်ထားသည်
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: မမျှော်လင့်ထားသော အင်တင့်
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: အင်တင့် လျှော့ချထားမှုသည် ပြင်ပ အင်တင့် အဆင့် မည်သည့်တစ်ခုနှင့်မျှ မကိုက်ညီပါ
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: အင်တင့်တွင် tab နှင့် space ကို မညီမညွတ် အသုံးပြုထားသည်
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] ထိုကဲ့သို့သော ဖိုင် သို့မဟုတ် ဖိုလ်ဒါ မရှိပါ: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: recursion အနက် အများဆုံးကို ကျော်လွန်သွားသည်
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: local variable '{name}' ကို တန်ဖိုး မသတ်မှတ်မီ ရည်ညွှန်းခဲ့သည်
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: generator သည် StopIteration ကို ပေါ်ထွက်စေခဲ့သည်
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

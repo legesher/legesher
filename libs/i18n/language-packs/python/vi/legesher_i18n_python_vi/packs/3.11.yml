@@ -7,12 +7,18 @@ keywords:
 exceptions:
   exceptiongroup: nhómngoạilệ
   baseexceptiongroup: nhómngoạilệcơbản
+messages:
+  cpython:
+    UnboundLocalError.before_assignment:
+      text: không thể truy cập biến cục bộ '{name}' vì ở đây nó chưa gắn với giá trị
+        nào
+      src: "6716c6784981"
 metadata:
   python_version_min: '3.11'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.11'
-  last_updated: '2026-01-26'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

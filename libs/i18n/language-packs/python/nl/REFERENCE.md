@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-nl pack_version=0.0.5 python=3.15 code=nl bcp47=nl digest=3d39b0537f0e -->
-# Dutch (Nederlands) · legesher-i18n-python-nl 0.0.5 · Python 3.15
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-nl pack_version=0.0.6 python=3.15 code=nl bcp47=nl digest=940bd09e14d1 -->
+# Dutch (Nederlands) · legesher-i18n-python-nl 0.0.6 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-nl-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Dutch. This guide shows the Dutch words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-nl` 0.0.5.
+> reserved words, as shipped in `legesher-i18n-python-nl` 0.0.6.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/nl/nl-<your-github-username>.md` in the
@@ -52,7 +52,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Dutch |
 | **Native Name** | Nederlands |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-nl` 0.0.5 |
+| **Pack** | `legesher-i18n-python-nl` 0.0.6 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `nld` |
 | **BCP 47 Tag** | `nl` |
@@ -63,7 +63,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Dutch (40 terms).
 
-| Key | English | Dutch · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Dutch · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `en` | 3.10+ | | |
 | `keywords.as` | `as` | `als` | 3.10+ | | |
@@ -110,7 +110,7 @@ These are Python's reserved words translated to Dutch (40 terms).
 
 Python's built-in functions and types in Dutch (76 terms).
 
-| Key | English | Dutch · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Dutch · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__importeer__` | 3.10+ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__lui_importeer__` | 3.15+ | | |
@@ -193,7 +193,7 @@ Python's built-in functions and types in Dutch (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Dutch · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Dutch · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `aritmetischefout` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `assertiefout` | 3.10+ | | |
@@ -273,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Dutch · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Dutch · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `eigenklasse` | 3.10+ | | |
 | `implicit_params.self` | `self` | `zichzelf` | 3.10+ | | |

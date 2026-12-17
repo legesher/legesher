@@ -184,12 +184,170 @@ exceptions:
 implicit_params:
   self: પોતે
   cls: સ્વવર્ગ
+messages:
+  cpython:
+    traceback.header:
+      text: 'ટ્રેસબેક (સૌથી તાજેતરનો કૉલ છેલ્લે):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: ફાઇલ "{file}", લાઇન {line}, {name} માં
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: ફાઇલ "{file}", લાઇન {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'ઉપરનો અપવાદ નીચેના અપવાદનું સીધું કારણ હતો:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'ઉપરના અપવાદને સંભાળતી વખતે બીજો અપવાદ આવ્યો:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: અમાન્ય સિન્ટેક્સ
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: અમાન્ય સિન્ટેક્સ. શું તમે અલ્પવિરામ મૂકવાનું ભૂલી ગયા?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: '''print'' ને કૉલ કરતી વખતે કૌંસ નથી. શું તમે print(...) લખવા માંગતા હતા?'
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: અહીં લિટરલને કિંમત અસાઇન કરી શકાતી નથી. શું તમે '=' ને બદલે '==' લખવા
+        માંગતા હતા?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: અહીં એક્સપ્રેશનને કિંમત અસાઇન કરી શકાતી નથી. શું તમે '=' ને બદલે '=='
+        લખવા માંગતા હતા?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: સ્ટ્રિંગ લિટરલ બંધ થયો નથી (લાઇન {line} પર જણાયું)
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: ત્રણ અવતરણચિહ્નોવાળો સ્ટ્રિંગ લિટરલ બંધ થયો નથી (લાઇન {line} પર જણાયું)
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' ક્યારેય બંધ થયું નથી'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: ''':'' અપેક્ષિત હતું'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: દશાંશ પૂર્ણાંક લિટરલમાં શરૂઆતના શૂન્યની મંજૂરી નથી; અષ્ટાંક પૂર્ણાંકો
+        માટે 0o ઉપસર્ગ વાપરો
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: '''{name}'' નામ વ્યાખ્યાયિત નથી'
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: '''{name}'' નામ વ્યાખ્યાયિત નથી. શું તમારો મતલબ ''{suggestion}'' હતો?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: '{op} માટે અસમર્થિત ઓપરેન્ડ પ્રકાર: ''{left}'' અને ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: '''{obj_type}'' ઑબ્જેક્ટને કૉલ કરી શકાતો નથી'
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: '''{obj_type}'' ઑબ્જેક્ટમાં ઇન્ડેક્સ વાપરી શકાતો નથી'
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: '''{obj_type}'' ઑબ્જેક્ટ પર ઇટરેટ કરી શકાતું નથી'
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() {expected} પોઝિશનલ આર્ગ્યુમેન્ટ લે છે, પરંતુ {given} આપવામાં
+        આવ્યા'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}() માં {count} જરૂરી પોઝિશનલ આર્ગ્યુમેન્ટ ખૂટે છે: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}() માં {count} જરૂરી પોઝિશનલ આર્ગ્યુમેન્ટ ખૂટે છે: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: str સાથે ફક્ત str જોડી શકાય છે ("{other_type}" નહીં)
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: '''{obj_type}'' ઑબ્જેક્ટમાં ''{attr}'' એટ્રિબ્યુટ નથી'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: '''{obj_type}'' ઑબ્જેક્ટમાં ''{attr}'' એટ્રિબ્યુટ નથી. શું તમારો મતલબ
+        ''{suggestion}'' હતો?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: મોડ્યુલ '{module}' માં '{attr}' એટ્રિબ્યુટ નથી
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: '''{module}'' માંથી નામ ''{name}'' ઇમ્પોર્ટ કરી શકાતું નથી'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: '''{module}'' નામનું કોઈ મોડ્યુલ નથી'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: લિસ્ટનો ઇન્ડેક્સ મર્યાદાની બહાર છે
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: સ્ટ્રિંગનો ઇન્ડેક્સ મર્યાદાની બહાર છે
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'આધાર {base} સાથે int() માટે અમાન્ય લિટરલ: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: અનપૅક કરવા માટે ઘણી વધારે કિંમતો (અપેક્ષિત {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: અનપૅક કરવા માટે પૂરતી કિંમતો નથી (અપેક્ષિત {expected}, મળી {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: શૂન્ય વડે ભાગાકાર
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: ફ્લોટનો શૂન્ય વડે ભાગાકાર
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: પૂર્ણાંક ભાગાકાર અથવા મૉડ્યુલો શૂન્ય વડે
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: લાઇન {line} પર '{statement}' સ્ટેટમેન્ટ પછી ઇન્ડેન્ટ કરેલો બ્લૉક અપેક્ષિત
+        હતો
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: અનપેક્ષિત ઇન્ડેન્ટ
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: અનઇન્ડેન્ટ કોઈ પણ બહારના ઇન્ડેન્ટેશન સ્તર સાથે મેળ ખાતું નથી
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: ઇન્ડેન્ટેશનમાં ટૅબ અને સ્પેસનો અસંગત ઉપયોગ
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] આવી કોઈ ફાઇલ અથવા ડિરેક્ટરી નથી: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: મહત્તમ રિકર્ઝન ઊંડાઈ ઓળંગાઈ ગઈ
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: સ્થાનિક વેરિએબલ '{name}' ને કિંમત અસાઇન થાય તે પહેલાં વાપરવામાં આવ્યું
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: જનરેટરે StopIteration ઊભું કર્યું
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-fr pack_version=0.0.5 python=3.15 code=fr bcp47=fr digest=2f8a0c09d508 -->
-# French (Français) · legesher-i18n-python-fr 0.0.5 · Python 3.15
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-fr pack_version=0.0.6 python=3.15 code=fr bcp47=fr digest=4042e82b6202 -->
+# French (Français) · legesher-i18n-python-fr 0.0.6 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-fr-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in French. This guide shows the French words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-fr` 0.0.5.
+> reserved words, as shipped in `legesher-i18n-python-fr` 0.0.6.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/fr/fr-<your-github-username>.md` in the
@@ -52,7 +52,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | French |
 | **Native Name** | Français |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-fr` 0.0.5 |
+| **Pack** | `legesher-i18n-python-fr` 0.0.6 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `fra` |
 | **BCP 47 Tag** | `fr` |
@@ -63,7 +63,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to French (40 terms).
 
-| Key | English | French · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | French · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `et` | 3.10+ | | |
 | `keywords.as` | `as` | `comme` | 3.10+ | | |
@@ -110,7 +110,7 @@ These are Python's reserved words translated to French (40 terms).
 
 Python's built-in functions and types in French (76 terms).
 
-| Key | English | French · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | French · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__importer__` | 3.10+ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__importerdifféré__` | 3.15+ | | |
@@ -193,7 +193,7 @@ Python's built-in functions and types in French (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | French · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | French · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `erreurarithmétique` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `erreurdassertion` | 3.10+ | | |
@@ -273,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | French · 0.0.5 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | French · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ---------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `soiclasse` | 3.10+ | | |
 | `implicit_params.self` | `self` | `soi` | 3.10+ | | |

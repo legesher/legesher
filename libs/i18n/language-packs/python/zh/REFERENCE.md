@@ -1,5 +1,5 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-zh pack_version=0.0.7 python=3.15 code=zh bcp47=zh-Hans digest=615b0e8231da -->
-# Chinese (中文) · legesher-i18n-python-zh 0.0.7 · Python 3.15
+<!-- legesher-review-template format=1 pack=legesher-i18n-python-zh pack_version=0.0.8 python=3.15 code=zh bcp47=zh-Hans digest=24f1120b37ad -->
+# Chinese (中文) · legesher-i18n-python-zh 0.0.8 · Python 3.15
 
 ![Legesher](https://img.shields.io/badge/Legesher-zh-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script](https://img.shields.io/badge/Script-Simplified%20Chinese%20%28Han%29-green?style=for-the-badge)
@@ -7,7 +7,7 @@
 
 > Write Python code in Chinese. This guide shows the Chinese words Legesher
 > understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-zh` 0.0.7.
+> reserved words, as shipped in `legesher-i18n-python-zh` 0.0.8.
 
 This file is also the review template for this pack. To review it, copy this file to
 `reviews/zh-Hans/zh-Hans-<your-github-username>.md` in the
@@ -52,7 +52,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Chinese |
 | **Native Name** | 中文 |
 | **Script** | Simplified Chinese (Han) |
-| **Pack** | `legesher-i18n-python-zh` 0.0.7 |
+| **Pack** | `legesher-i18n-python-zh` 0.0.8 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `zho` |
 | **BCP 47 Tag** | `zh-Hans` |
@@ -63,7 +63,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Chinese (40 terms).
 
-| Key | English | Chinese · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Chinese · 0.0.8 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `keywords.and` | `and` | `和` | 3.10+ | | |
 | `keywords.as` | `as` | `作为` | 3.10+ | | |
@@ -110,7 +110,7 @@ These are Python's reserved words translated to Chinese (40 terms).
 
 Python's built-in functions and types in Chinese (76 terms).
 
-| Key | English | Chinese · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Chinese · 0.0.8 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__导入__` | 3.10+ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__惰性导入__` | 3.15+ | | |
@@ -193,7 +193,7 @@ Python's built-in functions and types in Chinese (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Chinese · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Chinese · 0.0.8 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `算术错误` | 3.10+ | | |
 | `exceptions.assertionerror` | `assertionerror` | `断言错误` | 3.10+ | | |
@@ -273,7 +273,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Chinese · 0.0.7 · Python 3.15 | Applies to | Suggested | Comments |
+| Key | English | Chinese · 0.0.8 · Python 3.15 | Applies to | Suggested | Comments |
 | --- | ------- | ----------------------------- | ---------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `类自身` | 3.10+ | | |
 | `implicit_params.self` | `self` | `自身` | 3.10+ | | |
