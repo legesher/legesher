@@ -505,6 +505,19 @@ def import_issue(
 # --- the markdown review lane (CORE-2508) ---------------------------------------
 
 
+def _in_commit(repo: Path, commit: str, path: str) -> bool:
+    """Whether *path* is a file in *commit*: not, when the pull request deleted it."""
+    try:
+        result = subprocess.run(  # nosec B603 B607 - fixed git argv, no shell
+            ["git", "-C", str(repo), "cat-file", "-e", f"{commit}:{path}"],
+            capture_output=True,
+            check=False,
+        )
+    except OSError as error:
+        raise click.ClickException(f"git could not run: {error}")
+    return result.returncode == 0
+
+
 def _git(repo: Path, *args: str) -> bytes:
     """Raw git output: a review is archived as the bytes the merge committed."""
     try:
@@ -1099,8 +1112,16 @@ def import_review_file(
     registry = _registry_problems(meta)
     if registry:
         raise click.ClickException(f"{relative}: " + "; ".join(registry))
+    # A review file the pull request deletes declares nothing, and the check
+    # (which reads the files it adds, changes or renames) leaves it out too.
     languages = sorted(
-        {tag for path in listed if path and (tag := _review_language(path))}
+        {
+            tag
+            for path in listed
+            if path
+            and (tag := _review_language(path))
+            and _in_commit(root, commit, path)
+        }
     )
     if meta.format >= 2 and len(languages) > 1:
         raise click.ClickException(

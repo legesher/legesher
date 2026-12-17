@@ -785,6 +785,30 @@ def test_the_import_refuses_two_languages_in_one_pull_request(
     assert stored(database) == []
 
 
+def test_a_review_the_pull_request_deletes_names_no_second_language(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """GitHub lists a deleted file as changed; it declares nothing, as the check agrees."""
+    monkeypatch.setenv("LEGESHER_CONTRIBUTOR_SALT", SALT)
+    root, (ml, si), _, _ = two_language_repo(tmp_path)
+    review = (root / ml).read_text(encoding="utf-8")
+    git(root, "rm", "-q", ml)
+    git(root, "commit", "-q", "-m", "the Sinhala review alone")
+    base = git(root, "rev-parse", "HEAD")
+    # The pull request adds the Malayalam review and deletes the Sinhala one.
+    (root / ml).parent.mkdir(parents=True, exist_ok=True)
+    (root / ml).write_text(review, encoding="utf-8")
+    git(root, "add", ml)
+    git(root, "rm", "-q", si)
+    git(root, "commit", "-q", "-m", "a Malayalam review")
+    merged = git(root, "rev-parse", "HEAD")
+    payload = pull_request(merge_commit=merged, head=merged, base=base, files=[ml, si])
+    database = review_db(tmp_path / "review.db", CODES)
+    result = run_import(tmp_path, root / ml, payload, database)
+    assert result.exit_code == 0, result.output
+    assert len(stored(database)) == 1
+
+
 # --- review of #119: the pipeline's own guards (F9) -----------------------------------
 
 
