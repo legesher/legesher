@@ -243,6 +243,16 @@ workflow names: a Hugging Face token that can write to `legesher/language-packs`
 nothing else, and the push's approval key as an environment variable. Without either,
 the push refuses.
 
+Since 0.30.0 the `legesher` CLI records each pack's release in a project's
+`pack_versions`; without `legesher-packs` installed, that is the release `legesher-i18n`
+bundles. So the first release's word history starts from the packs inside every
+`legesher-i18n` from 0.30.0 on: final releases and post-releases, yanked ones included (a
+yanked release may have been installed before the yank), and no pre-release or development
+release. A project set up under one of them names a release the history holds, so
+`legesher migrate` can move it. The plan job's summary lists the releases it starts from,
+oldest first. A later release starts from the history of the release before: it keeps
+those entries, and adds no `legesher-i18n` published since (CORE-3201).
+
 ### Cutting a release
 
 1. In a pull request, set the package's new version and add its changelog entry. If any
@@ -272,6 +282,7 @@ tests them; the dataset push's own are in `export_packs.py` and its tests.
 | Nothing to release | the package version is on PyPI and the dataset version is on the Hub |
 | Patch release | the words of a pack differ from the release before, a language was added or removed, or the file format changed |
 | Word change | the words of a pack differ from the release before while `libs/packs/tests/migration_checks.json` does not say `pass`. The first release compares with the packs inside the latest `legesher-i18n` on PyPI |
+| Word history | a pack's release number comes again with other words: from the tree, raise that pack's number; from two published `legesher-i18n` releases, which the refusal names, a maintainer decides. On the first release also: a `legesher-i18n` wheel the script names by checksum is not the file PyPI serves or is missing from PyPI's list, PyPI lists a `legesher-i18n` it does not serve, one carries no bundled packs, or a release one bundled is missing from the history the release ships |
 | Gates | the pack audit, the collision audit, the every-pack round trip, the package suite, and when the dataset moves, the corpus freshness check |
 | Build | the package is not the tree at the commit: a pack file, a release number, the word history, the dataset revision or the licence differs |
 | Pairing | the dataset does not move while its pack files changed since its tag, or the Hub's revision does not state this package's fingerprint |
