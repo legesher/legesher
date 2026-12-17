@@ -84,6 +84,14 @@ def _require_db(db_path: Path) -> None:
         )
 
 
+def _ensure_intake_screening(conn: sqlite3.Connection) -> None:
+    """:func:`schema_v2.ensure_intake_screening`, a table it cannot upgrade said plainly."""
+    try:
+        schema_v2.ensure_intake_screening(conn)
+    except schema_v2.LaterTableShapeError as error:
+        raise click.ClickException(str(error)) from None
+
+
 def _load_wordlist(path: Path | None) -> list[str]:
     if path is None:
         return []
@@ -979,7 +987,7 @@ def quarantine_queue(db_path: Path) -> None:
         # The lens is what a maintainer reaches for BEFORE importing anything,
         # so it cannot assume the import lane has already upgraded the
         # carried-forward database (CORE-1838).
-        schema_v2.ensure_intake_screening(conn)
+        _ensure_intake_screening(conn)
         rows = conn.execute(
             "SELECT q.option_uid, q.concept_slug, q.locale, q.surface_form,"
             " q.verdict, q.screened_at, q.note FROM quarantine_queue q"
@@ -1049,7 +1057,7 @@ def clear_option(
     try:
         # Recording the FIRST verdict on a carried-forward database is a normal
         # thing to do; the table it lands in may not exist yet (CORE-1838).
-        schema_v2.ensure_intake_screening(conn)
+        _ensure_intake_screening(conn)
         if not conn.execute(
             "SELECT 1 FROM options WHERE uid = ?", (option_uid,)
         ).fetchone():
@@ -1113,7 +1121,7 @@ def rescreen_flagged(dry_run: bool, db_path: Path) -> None:
     wrote = 0
     blocked: list[tuple[str, str]] = []
     try:
-        schema_v2.ensure_intake_screening(conn)
+        _ensure_intake_screening(conn)
         rows = conn.execute(
             "SELECT o.uid, o.surface_form,"
             " (SELECT GROUP_CONCAT(DISTINCT f.reason) FROM option_flags f"

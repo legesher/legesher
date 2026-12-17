@@ -1171,6 +1171,23 @@ GLUED = {
 URLS = {
     "a path ending in a slash": "https://example.org/page/#{name}",
     "a path with brackets": "https://en.wikipedia.org/wiki/Register_(sociolinguistics)#{name}",
+    "a Markdown link target with brackets": (
+        "[Register](https://en.wikipedia.org/wiki/Register_(sociolinguistics)#{name})"
+    ),
+}
+#: A link written straight before more words, with no space, as Chinese and Thai
+#: are written: the link runs to the next space, so a hashtag at its end is part
+#: of it (GitHub links it the same way). ``(pack, Comments)``.
+LINKED = {
+    "chinese": (
+        "zh",
+        "\u6765\u6e90https://example.org\uff0c\u8fd9\u4e2a\u8bcd\u5f88\u5192\u72af#{name}",
+    ),
+    "thai": (
+        "th",
+        "\u0e14\u0e39\u0e17\u0e35\u0e48www.example.org"
+        "\u0e04\u0e33\u0e19\u0e35\u0e49\u0e2b\u0e22\u0e32\u0e1a\u0e04\u0e32\u0e22#{name}",
+    ),
 }
 
 
@@ -1265,6 +1282,113 @@ def test_a_url_fragment_is_never_a_hashtag(
         ML, {"keywords.if": (tag("flag"), "", f"{url.format(name='formal')} #harmful")}
     )
     assert read_row(text, ML)[0].flag_reason == "offensive"
+
+
+@pytest.mark.parametrize("label", sorted(LINKED))
+@pytest.mark.parametrize("name", ["harmful", "formal"])
+def test_a_hashtag_swallowed_by_a_link_is_not_read_and_a_note_says_so(
+    label: str, name: str
+) -> None:
+    code, comments = LINKED[label]
+    template = reference_text(code)
+    text = answer(
+        template, {"keywords.if": (tag("endorse"), "", comments.format(name=name))}
+    )
+    review, problems = read_review(text, template)
+    assert problems == []
+    assert {r.key: r for r in review.rows}["keywords.if"].descriptors == ()
+    (note,) = [n for n in review.notes if "stands inside a link" in n]
+    assert note.startswith(f"`keywords.if`: #{name} stands inside a link")
+    assert "put a space before it" in note
+
+
+@pytest.mark.parametrize("label", sorted(LINKED))
+def test_a_hashtag_spaced_after_a_link_is_read_with_no_link_note(label: str) -> None:
+    code, comments = LINKED[label]
+    template = reference_text(code)
+    spaced = comments.format(name="").rstrip("#") + " #harmful"
+    text = answer(template, {"keywords.if": (tag("flag"), "", spaced)})
+    review, problems = read_review(text, template)
+    assert problems == []
+    assert {r.key: r for r in review.rows}["keywords.if"].flag_reason == "offensive"
+    assert not any("stands inside a link" in n for n in review.notes)
+
+
+def test_a_markdown_link_target_gives_no_link_note() -> None:
+    """The fragment of a Markdown link target is the link's own: nothing to say."""
+    url = URLS["a Markdown link target with brackets"].format(name="formal")
+    text = answer(ML, {"keywords.if": (tag("endorse"), "", f"see {url}")})
+    review, problems = read_review(text, ML)
+    assert problems == []
+    assert not any("stands inside a link" in n for n in review.notes)
+
+
+# --- whether a hashtag name runs on, whatever Python reads it (CORE-3137 review: N6) ------
+
+
+def test_the_latin_letter_table_matches_this_pythons_letter_names() -> None:
+    """For every letter this interpreter knows, the table says what its name says.
+
+    The table is derived from Unicode 17.0. On a Python with a newer Unicode, a
+    failure here names the letters to add: the ``LATIN`` letters, plus the
+    code points still unassigned in the blocks named Latin.
+    """
+    from legesher_i18n.intake.review_parser import _latin_letter
+
+    disagree = [
+        f"U+{point:04X}"
+        for point in range(0x110000)
+        if unicodedata.category(chr(point)).startswith("L")
+        and _latin_letter(chr(point))
+        != unicodedata.name(chr(point), "").startswith("LATIN")
+    ]
+    assert disagree == [], (
+        f"_LATIN_LETTERS disagrees with Unicode {unicodedata.unidata_version}"
+    )
+
+
+@pytest.mark.parametrize(
+    ("point", "runs_on"),
+    [
+        (0xA7C0, True),  # LATIN CAPITAL LETTER OLD POLISH O, Unicode 14.0
+        (0xA7CB, True),  # LATIN CAPITAL LETTER RAMS HORN, Unicode 16.0
+        (0x10780, False),  # MODIFIER LETTER SMALL CAPITAL AA, Unicode 14.0
+    ],
+    ids=["U+A7C0", "U+A7CB", "U+10780"],
+)
+def test_whether_a_name_runs_on_does_not_depend_on_this_pythons_unicode(
+    point: int, runs_on: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The check and the import may run on Pythons with different Unicode versions."""
+    from legesher_i18n.intake import review_parser
+
+    char = chr(point)
+    text = f"#formal{char}"
+    read = () if runs_on else ("register_formal",)
+    assert review_parser._runs_on(text, len("#formal")) is runs_on
+    assert review_parser._hashtags(f"see {text}")[0] == read
+
+    class NotYetAssigned:
+        """This interpreter's Unicode with *char* not in it yet, as on an older Python."""
+
+        def __getattr__(self, name: str):
+            return getattr(unicodedata, name)
+
+        @staticmethod
+        def category(c: str) -> str:
+            return "Cn" if c == char else unicodedata.category(c)
+
+        @staticmethod
+        def name(c: str, *default: str) -> str:
+            if c != char:
+                return unicodedata.name(c, *default)
+            if default:
+                return default[0]
+            raise ValueError("no such name")
+
+    monkeypatch.setattr(review_parser, "unicodedata", NotYetAssigned())
+    assert review_parser._runs_on(text, len("#formal")) is runs_on
+    assert review_parser._hashtags(f"see {text}")[0] == read
 
 
 # --- a flag's reason comes from its hashtags --------------------------------------------
@@ -1643,6 +1767,100 @@ def test_an_existing_database_gains_the_limits_table(tmp_path: Path) -> None:
     finally:
         reopened.close()
     assert importer(path).import_bundle(bundle).status == "accepted"
+
+
+#: ``endorsement_limits`` as the first CORE-3137 commits made it, before
+#: ``limit_text``: a shape only a database those commits touched can hold.
+OLD_LIMITS_SHAPE = """
+CREATE TABLE endorsement_limits (
+    session_uid     TEXT NOT NULL,
+    endorsement_uid TEXT NOT NULL,
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (session_uid, endorsement_uid),
+    FOREIGN KEY (session_uid, endorsement_uid)
+        REFERENCES session_endorsements(session_uid, endorsement_uid) ON DELETE RESTRICT
+) WITHOUT ROWID;
+CREATE TRIGGER trg_endorsement_limits_frozen
+BEFORE UPDATE ON endorsement_limits
+BEGIN SELECT RAISE(ABORT, 'endorsement_limits is append-only'); END;
+CREATE TRIGGER trg_endorsement_limits_no_delete
+BEFORE DELETE ON endorsement_limits
+BEGIN SELECT RAISE(ABORT, 'endorsement_limits is append-only'); END;
+"""
+
+
+def old_limits_db(tmp_path: Path, rows: list[tuple[str, str]]) -> Path:
+    path = review_db(tmp_path / "branch.db", CODES)
+    connection = sqlite3.connect(path)
+    connection.execute("DROP TABLE endorsement_limits")
+    connection.executescript(OLD_LIMITS_SHAPE)
+    connection.executemany(
+        "INSERT INTO endorsement_limits(session_uid, endorsement_uid) VALUES (?, ?)",
+        rows,
+    )
+    connection.commit()
+    connection.close()
+    return path
+
+
+def limit_bundle(path: Path) -> dict:
+    reading = sqlite3.connect(path)
+    try:
+        rows = {"keywords.if": (tag("endorse + note"), "", "formal only")}
+        return parse(answer(ML, rows), "ml", reading).bundle
+    finally:
+        reading.close()
+
+
+def test_an_empty_limits_table_of_an_older_shape_is_made_again(tmp_path: Path) -> None:
+    path = old_limits_db(tmp_path, [])
+    result = importer(path).import_bundle(limit_bundle(path))
+    assert result.status == "accepted", result.report
+    check = sqlite3.connect(path)
+    try:
+        assert check.execute(
+            "SELECT limit_text FROM endorsement_limits"
+        ).fetchall() == [("formal only",)]
+        triggers = {
+            name
+            for (name,) in check.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'trigger'"
+                " AND tbl_name = 'endorsement_limits'"
+            )
+        }
+    finally:
+        check.close()
+    assert triggers == {
+        "trg_endorsement_limits_frozen",
+        "trg_endorsement_limits_no_delete",
+    }
+
+
+def test_a_limits_table_of_an_older_shape_with_rows_is_refused_plainly(
+    tmp_path: Path,
+) -> None:
+    from legesher_i18n.db.schema_v2 import LaterTableShapeError
+
+    path = old_limits_db(tmp_path, [("ses_branch", "end_branch")])
+    # The importer raises a ValueError, which every import command reports as a message.
+    with pytest.raises(LaterTableShapeError, match="limit_text"):
+        importer(path).import_bundle(limit_bundle(path))
+    # A command that upgrades the database before reading it says so too, with no traceback.
+    result = CliRunner().invoke(cli, ["quarantine-queue", "--db", str(path)])
+    assert result.exit_code == 1
+    assert isinstance(result.exception, SystemExit), result.exception
+    assert "endorsement_limits holds rows in a shape this code does not write" in (
+        result.output
+    )
+    # Its rows are left as they were.
+    check = sqlite3.connect(path)
+    try:
+        assert check.execute("SELECT * FROM endorsement_limits").fetchall()[0][:2] == (
+            "ses_branch",
+            "end_branch",
+        )
+    finally:
+        check.close()
 
 
 def test_the_import_reply_promises_no_time(db: Path, conn: sqlite3.Connection) -> None:
@@ -2127,6 +2345,97 @@ def test_a_limited_endorsement_without_its_limit_is_returned(
     (kept,) = response_for(bundle, "keywords.if")["endorsements"]
     kept["comment"] = None
     assert importer(db).import_bundle(bundle).status == "returned"
+
+
+@pytest.mark.parametrize("limit", [None, "   "], ids=["missing", "blank"])
+def test_a_limit_without_its_text_fails_at_the_write_and_nothing_is_imported(
+    limit: str | None,
+    db: Path,
+    conn: sqlite3.Connection,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The table's NOT NULL and CHECK hold at the importer's own write.
+
+    The schema stage refuses this bundle first (the test above); with that
+    stage skipped, as a lane that forgot it would, the write still refuses it
+    instead of dropping the limit and accepting the review.
+    """
+    bundle = parse(
+        answer(ML, {"keywords.if": (tag("endorse + note"), "", "formal only")}),
+        "ml",
+        conn,
+    ).bundle
+    (kept,) = response_for(bundle, "keywords.if")["endorsements"]
+    kept["comment"] = limit
+    monkeypatch.setattr(
+        BundleImporter, "_stage_schema", lambda self, connection, obj: ([], True)
+    )
+    with pytest.raises(sqlite3.IntegrityError, match="limit_text"):
+        importer(db).import_bundle(bundle)
+    counts = {
+        table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # nosec B608
+        for table in ("endorsement_limits", "endorsements", "session_endorsements")
+    }
+    assert counts == dict.fromkeys(counts, 0)
+    assert conn.execute(
+        "SELECT COUNT(*) FROM review_sessions WHERE status = 'accepted'"
+    ).fetchone() == (0,)
+
+
+def test_an_elicitation_the_schema_refuses_fails_the_import(
+    db: Path, conn: sqlite3.Connection
+) -> None:
+    """``session_options`` is the one record of how a word was elicited: never dropped."""
+    bundle = parse(
+        answer(ML, {"keywords.if": (tag("endorse"), "", "")}), "ml", conn
+    ).bundle
+    lane = {**REVIEW_LANE, "elicited_default": "sideways"}
+    with pytest.raises(sqlite3.IntegrityError, match="elicited"):
+        BundleImporter(db, salt=SALT, **lane).import_bundle(bundle)
+    assert conn.execute("SELECT COUNT(*) FROM session_options").fetchone() == (0,)
+
+
+def test_an_update_that_gives_no_comment_keeps_no_comment(
+    db: Path, conn: sqlite3.Connection
+) -> None:
+    """🟡 then 🟢 with Comments empty: the second review had no comment to keep."""
+    first = parse_from(
+        answer(ML, {"keywords.if": (tag("endorse + note"), "", "formal only")}),
+        conn,
+        PR_URL,
+    )
+    assert importer(db).import_bundle(first.bundle).status == "accepted"
+    second = importer(db).import_bundle(
+        parse_from(
+            answer(ML, {"keywords.if": (tag("endorse"), "", "")}), conn, SECOND_PR
+        ).bundle
+    )
+    assert second.status == "accepted"
+    assert "keeps its earlier comment" not in json.dumps(second.report)
+
+
+def test_a_suggested_word_endorsed_again_without_a_comment_gives_no_note(
+    db: Path, conn: sqlite3.Connection
+) -> None:
+    """🔵 with a reason, then 🟢 with the same word in Suggested, which carries no comment."""
+    word = MARKED_WORDS["Malayalam"]
+    first = parse_from(
+        answer(
+            ML, {"keywords.if": (tag("prefer another"), f"`{word}`", "the usual word")}
+        ),
+        conn,
+        PR_URL,
+    )
+    assert importer(db).import_bundle(first.bundle).status == "accepted"
+    second = importer(db).import_bundle(
+        parse_from(
+            answer(ML, {"keywords.if": (tag("endorse"), f"`{word}`", "")}),
+            conn,
+            SECOND_PR,
+        ).bundle
+    )
+    assert second.status == "accepted", second.report
+    assert "keeps its earlier comment" not in json.dumps(second.report)
 
 
 def test_the_limit_text_is_never_exported() -> None:

@@ -1364,8 +1364,9 @@ class BundleImporter:
             # (session_uid, option_uid) PK keeps it idempotent.
             for uid, info in plan["options"].items():
                 conn.execute(
-                    "INSERT OR IGNORE INTO session_options(session_uid, option_uid,"
-                    " elicited) VALUES (?, ?, ?)",
+                    "INSERT INTO session_options(session_uid, option_uid,"
+                    " elicited) VALUES (?, ?, ?)"
+                    " ON CONFLICT(session_uid, option_uid) DO NOTHING",
                     (ses_uid, uid, info["elicited"]),
                 )
 
@@ -1384,7 +1385,9 @@ class BundleImporter:
                         # comment reaches the corpus only as its own record
                         # (a limit, below), so the report says so.
                         end_uid = live[0]
-                        if live[1] != response["comments"].get(uid):
+                        given = response["comments"].get(uid)
+                        # Only a comment this review gave can be one it kept.
+                        if given and given != live[1]:
                             kept_comments.append(
                                 f"{response['slug']}: this reviewer's earlier "
                                 f"endorsement of {plan['options'][uid]['surface']} "
@@ -1412,17 +1415,23 @@ class BundleImporter:
                                 now,
                             ),
                         )
+                    # ON CONFLICT names the key, so only a repeat is skipped: a
+                    # NOT NULL or CHECK failure raises, where OR IGNORE would
+                    # drop the row without a word.
                     conn.execute(
-                        "INSERT OR IGNORE INTO session_endorsements(session_uid,"
-                        " endorsement_uid) VALUES (?, ?)",
+                        "INSERT INTO session_endorsements(session_uid,"
+                        " endorsement_uid) VALUES (?, ?)"
+                        " ON CONFLICT(session_uid, endorsement_uid) DO NOTHING",
                         (ses_uid, end_uid),
                     )
                     if uid in response["limited_uids"]:
                         # The limit's own text, from this session: a reused
-                        # endorsement keeps its first comment.
+                        # endorsement keeps its first comment. A limit with no
+                        # text fails its CHECK and the import with it.
                         conn.execute(
-                            "INSERT OR IGNORE INTO endorsement_limits(session_uid,"
-                            " endorsement_uid, limit_text) VALUES (?, ?, ?)",
+                            "INSERT INTO endorsement_limits(session_uid,"
+                            " endorsement_uid, limit_text) VALUES (?, ?, ?)"
+                            " ON CONFLICT(session_uid, endorsement_uid) DO NOTHING",
                             (ses_uid, end_uid, response["comments"].get(uid)),
                         )
                     endorsements_linked += 1

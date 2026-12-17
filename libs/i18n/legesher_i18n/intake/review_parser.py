@@ -70,7 +70,9 @@ in the comment text; an unknown one is only text, and the retired
 after a word in any script (``insulto#harmful``, ``คำหยาบ#harmful``) as after a
 space; a name that runs on into Latin letters, digits, ``_`` or ``-``
 (``#regional``) is another word, and text inside a link (a URL, or a Markdown
-link target) is never a hashtag. The descriptors, the flag reason and the
+link target) is never a hashtag. A URL runs to the next space, so a hashtag
+the reader knows that stands inside one gets a note saying to put a space
+before it (:func:`_hashtags_in_links`). The descriptors, the flag reason and the
 ``#harmful`` rule all come from that one reading (:func:`_hashtags`). Format 1
 files are not read for hashtags.
 
@@ -288,8 +290,27 @@ _RETIRED_HASHTAGS = {"register": "#formal or #informal"}
 #: there is checked after the match (:func:`_runs_on`).
 _HASHTAG_RE = re.compile(r"#([A-Za-z]+)")
 #: A link: a URL with a scheme or a ``www.`` address up to the next space, or a
-#: Markdown link target. Its ``#fragment`` is never a hashtag.
-_LINK_RE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://\S+|www\.\S+|\]\([^)\s]*\)")
+#: Markdown link target, which may hold one level of balanced parentheses
+#: (``…/Register_(sociolinguistics)#formal``). Its ``#fragment`` is never a hashtag.
+_LINK_RE = re.compile(
+    r"[A-Za-z][A-Za-z0-9+.-]*://\S+|www\.\S+|\]\((?:[^()\s]|\([^()\s]*\))*\)"
+)
+#: Every code point a Latin letter can stand on, as ``(first, last)`` ranges: the
+#: letters whose Unicode name starts ``LATIN``, and the code points still
+#: unassigned in the blocks named Latin (Basic Latin to Latin Extended-G). Derived
+#: from Unicode 17.0 (Python 3.15), so :func:`_runs_on` gives a letter a newer
+#: Unicode added the same answer on an interpreter that does not know it yet:
+#: the check and the import agree whichever Python each runs on. A test holds
+#: the table to the running interpreter's letter names.
+_LATIN_LETTERS: tuple[tuple[int, int], ...] = (
+    (0x0041, 0x005A), (0x0061, 0x007A), (0x00C0, 0x00D6), (0x00D8, 0x00F6),
+    (0x00F8, 0x02AF), (0x1D00, 0x1D25), (0x1D62, 0x1D65), (0x1D6B, 0x1D77),
+    (0x1D79, 0x1D9A), (0x1E00, 0x1EFF), (0x2090, 0x209C), (0x2184, 0x2184),
+    (0x2C60, 0x2C7C), (0x2C7E, 0x2C7F), (0xA722, 0xA76F), (0xA771, 0xA787),
+    (0xA78B, 0xA7F0), (0xA7F5, 0xA7F7), (0xA7FA, 0xA7FF), (0xAB30, 0xAB5A),
+    (0xAB60, 0xAB64), (0xAB66, 0xAB68), (0xAB6C, 0xAB6F), (0xFB00, 0xFB06),
+    (0x10786, 0x10786), (0x107B1, 0x107B1), (0x107BB, 0x107BF), (0x1DF00, 0x1DFFF),
+)  # fmt: skip
 
 #: A flag's reason when its Comments name none: the tag covers a wrong
 #: meaning, a harmful word and a wrong register, and Comments says which.
@@ -563,13 +584,22 @@ def _verdict(suggested: str, comments: str) -> tuple[str, str | None]:
     return "comment", comments
 
 
+def _latin_letter(char: str) -> bool:
+    """Whether *char* is a Latin letter, or a code point one may yet be (:data:`_LATIN_LETTERS`)."""
+    point = ord(char)
+    return any(first <= point <= last for first, last in _LATIN_LETTERS)
+
+
 def _runs_on(text: str, end: int) -> bool:
     """Whether the hashtag name ending at *end* continues as the same word.
 
     It does when the next character is a Latin letter, a digit, ``_`` or
     ``-`` (``#regional``, ``#loanword-ish``, ``#formal2``), or a mark that
     changes the name's last letter. A letter of another script, punctuation,
-    a space or the end of the cell stops it.
+    a space or the end of the cell stops it. Which letters are Latin comes from
+    :data:`_LATIN_LETTERS`, not from the interpreter's Unicode names, and a
+    code point the interpreter has not assigned yet counts as the letter it may
+    become.
     """
     if end >= len(text):
         return False
@@ -579,7 +609,31 @@ def _runs_on(text: str, end: int) -> bool:
     category = unicodedata.category(char)
     if category.startswith("M"):
         return True
-    return category.startswith("L") and unicodedata.name(char, "").startswith("LATIN")
+    return (category.startswith("L") or category == "Cn") and _latin_letter(char)
+
+
+def _hashtags_in_links(comments: str) -> list[str]:
+    """Hashtag names the reader knows that stand inside a bare link, in order, once each.
+
+    A URL or ``www.`` address runs to the next space, as GitHub's own links do,
+    so a hashtag written straight after a link in text without spaces is part
+    of the link and never read (:func:`_hashtags`). A Markdown link target is
+    the link's own fragment and is not counted.
+    """
+    text = unicodedata.normalize("NFKC", _HTML_COMMENT_RE.sub("", comments))
+    names: list[str] = []
+    for link in _LINK_RE.finditer(text):
+        if link.group().startswith("]("):
+            continue
+        for match in _HASHTAG_RE.finditer(link.group()):
+            name = match.group(1).casefold()
+            if (
+                (name in DESCRIPTORS or name in FLAG_HASHTAGS)
+                and not _runs_on(link.group(), match.end())
+                and name not in names
+            ):
+                names.append(name)
+    return names
 
 
 def _hashtags(comments: str) -> tuple[tuple[str, ...], list[str], list[str]]:
@@ -636,6 +690,12 @@ def _descriptors_for(
     word in Suggested it stays in the comment and a note says so.
     """
     kinds, retired, _ = _hashtags(comments)
+    for name in _hashtags_in_links(comments):
+        notes.append(
+            f"`{key}`: #{name} stands inside a link (a link runs to the next space), "
+            "so it is not read as a hashtag; if it was meant as one, put a space "
+            "before it"
+        )
     for name in retired:
         notes.append(
             f"`{key}`: #{name} is no longer read; use {_RETIRED_HASHTAGS[name]}. "

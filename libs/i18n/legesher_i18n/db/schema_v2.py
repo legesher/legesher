@@ -44,6 +44,7 @@ __all__ = [
     "CONTRIBUTOR_TOKEN_LENGTH",
     "DEFAULT_CONTRIBUTOR_SALT",
     "FORMAT_NET_COLUMN",
+    "LaterTableShapeError",
     "MESSAGE_PARTITION_TABLES",
     "MIN_PUBLISH_SALT_LENGTH",
     "SCHEMA_V2_PATH",
@@ -433,12 +434,27 @@ def ensure_format_char_net(conn: sqlite3.Connection) -> None:
 LATER_INTAKE_TABLES = ("endorsement_limits",)
 
 
+class LaterTableShapeError(ValueError):
+    """A table of :data:`LATER_INTAKE_TABLES` holds rows in a shape this code does not write."""
+
+
+def _columns(conn: sqlite3.Connection, table: str) -> list[str]:
+    return [row[1] for row in conn.execute(f"PRAGMA table_info({table})")]  # nosec B608
+
+
 def ensure_later_intake_tables(conn: sqlite3.Connection) -> None:
     """Create :data:`LATER_INTAKE_TABLES` on a database that predates them.
 
     The DDL is read from a fresh schema, like the screening objects. Tables,
     indexes and triggers are created IF NOT EXISTS: these tables hold rows and
     no view reads them, so nothing stale needs dropping. Idempotent.
+
+    A table with other columns than the fresh schema gives it was made by an
+    unreleased build (``endorsement_limits`` without ``limit_text``, from the
+    first CORE-3137 commits). Empty, it is dropped and made again with its
+    triggers. Holding rows, it is left as it is and
+    :class:`LaterTableShapeError` says what to do, because dropping it would
+    lose them and every write to it would fail.
     """
     scratch = sqlite3.connect(":memory:")
     try:
@@ -452,8 +468,23 @@ def ensure_later_intake_tables(conn: sqlite3.Connection) -> None:
                 LATER_INTAKE_TABLES,
             )
         ]
+        wanted = {table: _columns(scratch, table) for table in LATER_INTAKE_TABLES}
     finally:
         scratch.close()
+    for table, columns in wanted.items():
+        found = _columns(conn, table)
+        if not found or found == columns:
+            continue
+        # A name from LATER_INTAKE_TABLES, never input.
+        if conn.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone():  # nosec B608
+            raise LaterTableShapeError(
+                f"{table} holds rows in a shape this code does not write: its columns "
+                f"are {', '.join(found)}, and this code writes {', '.join(columns)}. "
+                "An unreleased build made it, so no released database has it. It is "
+                "left as it is: copy its rows somewhere else, drop the table and run "
+                "this again, or start from a freshly built database."
+            )
+        conn.execute(f"DROP TABLE {table}")  # nosec B608
     for statement in statements:
         conn.execute(
             re.sub(

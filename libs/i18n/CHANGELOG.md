@@ -41,8 +41,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is read straight after a word in any script (`insulto#harmful`,
   `คำหยาบ#harmful`) as after a space; a name that runs on into Latin letters,
   digits, `_` or `-` is another word, and text inside a link (a URL or a
-  Markdown link target) is never a hashtag. The descriptors, the flag reason
-  and the `#harmful` rule all come from that one reading. Format 1
+  Markdown link target, which may hold one level of parentheses) is never a
+  hashtag. A URL runs to the next space, as GitHub's own links do, so a
+  hashtag the reader knows that stands inside one gets a parse note saying to
+  put a space before it. Which letters are Latin comes from a table derived
+  from Unicode 17.0, not from the running Python, so the check and the import
+  read a name the same way on every supported Python. The descriptors, the
+  flag reason and the `#harmful` rule all come from that one reading. Format 1
   files are not read for hashtags, and the published corpus still leaves
   annotations out. On a 🔴 row, `#formal` or `#informal` records the flag's
   reason as `register_mismatch` and `#transliteration` as `transliteration`
@@ -78,7 +83,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   import). When a reviewer updates their own file, their live endorsement is
   reused and keeps its first comment, so a limit given later is kept only on
   its limit row, and the import report notes every reused endorsement whose
-  earlier comment differs from the new one. The corpus export is unchanged: the
+  earlier comment differs from a comment the new review gave. A limit without
+  its text fails the import at the write itself, as an elicitation the schema
+  does not know does on `session_options`: those writes skip only a repeat of
+  their key. The corpus export is unchanged: the
   table is never exported, `limit_text` is a forbidden column, and the
   endorsements config keeps its columns. Format 1's `Keep` is not marked, so
   format 1 bundles and their session uids do not move. [CORE-3137]
