@@ -41,6 +41,7 @@ from tests.review_fixtures import (
     format_1_snapshot,
     reference_text,
 )
+from tests.timing import assert_within
 
 ROOT = Path(__file__).resolve().parents[3]
 SNAPSHOTS = ("ml", "si")
@@ -554,7 +555,7 @@ def test_words_after_a_comment_closed_later_never_pass_as_the_box_alone() -> Non
         f"- [x] {LICENSE}\n  <!--\n<!-- a note -->\nexcept my comments\n\n",
     )
     (problem,) = read_declarations(text).problems
-    assert "reworded" in problem and LICENSE in problem
+    assert "has HTML in its list item" in problem and LICENSE in problem
 
 
 @pytest.mark.parametrize("underline", ["  ===", "  ---", "  -"])
@@ -582,12 +583,15 @@ def test_a_comment_holding_two_dashes_is_still_a_comment() -> None:
 
 
 # --- the reader's work grows with a line's length, never faster (CORE-3167 review 2) -----
+#
+# Timing tests: they run their code in every run, and ``make bench`` (``--timing``)
+# enforces the bound (tests/timing.py).
 
 
 def timed(text: str):
     start = time.perf_counter()
     read = read_declarations(text)
-    return read, time.perf_counter() - start
+    return read, (time.perf_counter() - start) * 1000
 
 
 @pytest.mark.parametrize(
@@ -595,20 +599,22 @@ def timed(text: str):
     ["> " * 24 + "x", ">\t" * 24 + "x", "> " * 24 + "- x"],
     ids=["spaces", "tabs", "list-marker"],
 )
+@pytest.mark.timing
 def test_a_line_of_nested_quote_markers_is_read_in_one_pass(line: str) -> None:
     """24 markers took eight seconds when a space could belong to either side of one."""
-    read, seconds = timed(description() + line + "\n")
+    read, elapsed = timed(description() + line + "\n")
     assert read.problems == ()
-    assert seconds < 1.0
+    assert_within(elapsed, 1000, "24 nested quote markers")
 
 
+@pytest.mark.timing
 def test_unclosed_comment_openers_in_a_box_are_read_in_one_pass() -> None:
     """16,000 openers took fifteen seconds when each searched the rest of the line."""
     text = description().replace(f"- [x] {COC}", f"- [x] {COC} " + "<!--" * 16_000)
-    read, seconds = timed(text)
+    read, elapsed = timed(text)
     (problem,) = read.problems
     assert COC in problem
-    assert seconds < 1.0
+    assert_within(elapsed, 1000, "16,000 comment openers")
 
 
 LICENSE = REQUIRED["license_grant"]
@@ -717,11 +723,12 @@ def test_a_fence_indented_by_a_tab_inside_a_box_holds_code() -> None:
     ["* " * 30_000 + "x", "* " * 30_000 + "+ *", "- " * 2 + "1. " * 15_000 + "x"],
     ids=["stars-then-text", "stars-then-a-plus", "numbers"],
 )
+@pytest.mark.timing
 def test_a_line_of_list_markers_is_read_in_one_pass(line: str) -> None:
     """30,000 markers took 47 seconds when each one looked for a break to the line's end."""
-    read, seconds = timed(description() + "\n" + line + "\n")
+    read, elapsed = timed(description() + "\n" + line + "\n")
     assert read.problems == ()
-    assert seconds < 2.0
+    assert_within(elapsed, 2000, "a line of list markers")
 
 
 @pytest.mark.parametrize(
@@ -729,12 +736,13 @@ def test_a_line_of_list_markers_is_read_in_one_pass(line: str) -> None:
     ["<a" + " b" * 20_000, "<a b='" * 10_000, '<a b="' * 10_000],
     ids=["attributes", "single-quotes", "double-quotes"],
 )
+@pytest.mark.timing
 def test_unfinished_tags_in_a_box_are_read_in_one_pass(words: str) -> None:
     text = description().replace(f"- [x] {COC}", f"- [x] {COC} {words}")
-    read, seconds = timed(text)
+    read, elapsed = timed(text)
     (problem,) = read.problems
     assert COC in problem
-    assert seconds < 1.0
+    assert_within(elapsed, 1000, "unfinished tags in a box")
 
 
 @pytest.mark.parametrize(
@@ -765,3 +773,116 @@ def test_a_later_closing_mark_shows_what_follows() -> None:
     """A comment left open in an item without a box closes at the next ``-->``."""
     text = without(COC) + f"\n- note\n  <!-- a\n<!-- b -->\n- [x] {COC}\n"
     assert read_declarations(text).problems == ()
+
+
+# --- CORE-3167 review 4: what GitHub shows in a box's item ---------------------------
+
+
+@pytest.mark.parametrize(
+    "space",
+    ["\u00a0", "\u3000", "\u2003", "\u000c"],
+    ids=["nbsp", "ideographic", "em", "ff"],
+)
+def test_a_line_of_other_space_is_not_blank(space: str) -> None:
+    """CommonMark blanks a line only with spaces and tabs: GitHub joins the next words."""
+    (problem,) = read_declarations(
+        after(LICENSE, space + "\nexcept my comments")
+    ).problems
+    assert "reworded" in problem and LICENSE in problem
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "  <!-- --> except my comments.",
+        "  <?x?> except my comments.",
+        "  <link> except my comments.",
+    ],
+    ids=["comment", "instruction", "link-tag"],
+)
+def test_an_html_block_breaking_into_a_box_makes_it_doubtful(line: str) -> None:
+    """In a tight list GitHub shows the block's text right after the box's words."""
+    (problem,) = read_declarations(after(LICENSE, line)).problems
+    assert "has HTML in its list item" in problem and LICENSE in problem
+
+
+def test_an_html_block_never_completes_a_statement() -> None:
+    """In a loose list GitHub shows the block's text on a line of its own."""
+    text = without(COC) + "\n- [x] I\n  <!-- c --> agree to the Code of Conduct.\n"
+    (problem,) = read_declarations(text).problems
+    assert COC in problem
+
+
+def test_a_statement_an_html_block_may_complete_counts_as_a_copy() -> None:
+    """In a tight list GitHub shows "I" and the block's words as one statement."""
+    text = description().replace(
+        f"- [x] {LICENSE}\n",
+        "- [x] I\n  <!-- c --> license my suggestions and comments under Apache-2.0.\n"
+        f"- [x] {LICENSE}\n",
+    )
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and LICENSE in problem
+
+
+def test_a_block_element_in_a_box_s_item_leaves_its_words() -> None:
+    assert read_declarations(after(COC, "  <div>a note</div>")).problems == ()
+
+
+def test_boxes_after_a_quote_s_comment_closes_are_in_the_quote() -> None:
+    """The comment swallowed the quote's closing tag, so GitHub shows the box quoted."""
+    text = without(COC) + f"\n> <!--\n<!--\n-->\n- [x] {COC}\n"
+    (problem,) = read_declarations(text).problems
+    assert COC in problem
+    assert "keep the block as the pull request template gives it" in problem
+
+
+def test_a_quote_holding_code_takes_no_lazy_line() -> None:
+    """After quoted code the next line is a paragraph of its own, which a fence interrupts."""
+    text = without(COC) + f"\n>     code\nmore\n<x-tag a=1>\n  ```\n\n- [x] {COC}\n"
+    (problem,) = read_declarations(text).problems
+    assert "is missing" in problem and COC in problem
+
+
+def test_a_comment_left_open_in_a_quote_hides_the_rest() -> None:
+    read = read_declarations("> <!-- quoting the template\n\n" + description())
+    assert read.missing_block
+
+
+def test_a_doubtful_second_copy_still_counts_as_a_copy() -> None:
+    text = description() + f"\n- [x] {COC}\n  <!--\n<!-- a note -->\nmore\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and COC in problem
+
+
+def test_a_pre_block_runs_across_blank_lines() -> None:
+    text = without(COC) + f"\n<pre>\n\n- [x] {COC}\n</pre>\n"
+    (problem,) = read_declarations(text).problems
+    assert "is missing" in problem and COC in problem
+
+
+def test_an_empty_item_ends_at_a_blank_line() -> None:
+    """The fence that follows opens at the margin, and holds the box."""
+    text = without(COC) + f"\n-\n\n  ```\n- [x] {COC}\n"
+    (problem,) = read_declarations(text).problems
+    assert "is missing" in problem and COC in problem
+
+
+def test_a_rule_closing_an_item_s_words_is_no_break_at_the_marker() -> None:
+    """``- note * * *`` is an item whose words end in stars, not a thematic break."""
+    text = without(COC) + f"\n- note * * *\n  <div>\n- [x] {COC}\n"
+    assert read_declarations(text).problems == ()
+
+
+def test_a_numbered_box_whose_list_lost_its_tag_is_a_copy() -> None:
+    """``<?php`` runs to the next ``>``, the numbered list's own tag: its box shows plain."""
+    text = description() + f"\n</script>\n<?php\n\n1. [ ] {COC}\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and COC in problem
+
+
+def test_a_comment_spanning_lines_ends_one_left_open() -> None:
+    """Its ``-->`` ends the comment left open in the box's item; words after it can land in the box."""
+    dco = REQUIRED["dco"]
+    text = without(dco) + f"\n- [x] {dco}\n  <!--\ntext <!-- open\nclose --> text\n"
+    (problem,) = read_declarations(text).problems
+    assert "has HTML in its list item" in problem and dco in problem

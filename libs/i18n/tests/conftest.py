@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from legesher_i18n.db import TranslationDatabase
+from tests import timing
 
 # ---------------------------------------------------------------------------
 # Path traversal / inheritance security fixtures (CORE-1143)
@@ -296,3 +297,25 @@ def populated_db(temp_db, sample_translations_data):
     temp_db.term_ids = term_ids
 
     return temp_db
+
+
+def pytest_addoption(parser):
+    """``--timing`` turns on the wall-clock bounds in ``tests/timing.py``."""
+    parser.addoption(
+        "--timing",
+        action="store_true",
+        default=False,
+        help="enforce wall-clock bounds (make bench passes this with -m timing)",
+    )
+
+
+def pytest_report_header(config):
+    """Say whether this run enforces wall-clock bounds, so their absence is not silent."""
+    if config.getoption("--timing"):
+        return "timing: assert_within bounds enforced"
+    return "timing: assert_within bounds not enforced (make bench enforces them)"
+
+
+def pytest_configure(config):
+    """Set the timing mode from ``--timing``."""
+    timing.ENFORCED = config.getoption("--timing")
