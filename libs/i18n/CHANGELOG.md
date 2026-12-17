@@ -80,17 +80,21 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   pointed at them; the email warning stays. `check-review-files` takes
   `--description-file` and `--description-editor` and reads the description
   as GitHub renders it: fenced code (CommonMark's fence rules), `<pre>`
-  blocks and HTML comments (`<!-->` included) are not read, and a statement
-  wrapped onto the next line, a backslash escape and a character reference
-  read as they render. It names each Required statement that is missing,
+  blocks, HTML blocks opened by a block tag such as `<div>` or `<details>`,
+  and HTML comments (`<!-->` included) are not read; a statement wrapped onto
+  the next line, a backslash escape and a character reference read as they
+  render; and a box's list item, with any block opened in it, ends where
+  GitHub ends it. It names each Required statement that is missing,
   unticked, reworded (a change of case included) or moved into a quote, a
   numbered list or an indented list; refuses a description last saved by
   anyone but the pull request's author or by an account GitHub no longer
   names (an empty `--description-editor`), and a pull request whose format 2
-  reviews cover more than one language; and prints the block to paste once
-  per pull request when it is missing. A relationship or credit left open is
-  a note. The reader reads at most the 65,536 characters GitHub keeps of a
-  description. `import-review-file` fetches the description, its last editor
+  reviews cover more than one language (a review file it deletes counts for
+  none); and prints the block to paste once per pull request when it is
+  missing. A relationship or credit left open is a note. The reader reads at
+  most the 65,536 characters GitHub keeps of a description, in time that
+  grows with its length and no faster. `import-review-file` fetches the
+  description, its last editor
   and `lastEditedAt` with the pull request and applies the same rules; a
   description edited after the merge is refused until a maintainer has read
   it and passes `--accept-description-edited-after-merge`, which the
