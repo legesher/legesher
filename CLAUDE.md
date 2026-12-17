@@ -78,9 +78,9 @@ coverage, add `--cov` to a single-package run.
 
 **Benchmarks are opt-in.** Core and legesher put `--benchmark-disable` in their pytest `addopts`, so the default
 run executes each benchmark once with no timing. `make bench` turns timing on, one invocation per package, and
-autosaves under each package's `.benchmarks/` (gitignored). The language server's timing tests are plain tests
-marked `timing`; they assert through `tests/timing.py`'s `assert_within`, which enforces the wall-clock bound
-only under `--timing`. `make bench` runs them with `-m timing --timing`.
+autosaves under each package's `.benchmarks/` (gitignored). The core, language server and i18n timing tests are
+plain tests marked `timing`; they assert through `tests/timing.py`'s `assert_within`, which enforces the
+wall-clock bound only under `--timing`. `make bench` runs them with `-m timing --timing`.
 
 **`make typecheck` does not get past its first file.** mypy stops on
 `libs/core/tests/fixtures/sample_spanish.py` (translated Python it cannot parse), reports
