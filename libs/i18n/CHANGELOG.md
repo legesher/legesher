@@ -88,12 +88,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   you, Before you submit, the GitHub username line and the to-do boxes that
   pointed at them; the email warning stays. `check-review-files` takes
   `--description-file` and `--description-editor` and reads the description
-  as GitHub renders it: fenced code (CommonMark's fence rules), `<pre>`
-  blocks, HTML blocks opened by a block tag such as `<div>` or `<details>`,
-  and HTML comments (`<!-->` included) are not read; a statement wrapped onto
-  the next line, a backslash escape and a character reference read as they
-  render; and a box's list item, with any block opened in it, ends where
-  GitHub ends it. It names each Required statement that is missing,
+  as GitHub renders it, building its blocks as cmark-gfm, GitHub's Markdown
+  engine, does: list items and the blocks inside them, paragraphs and their
+  lazy lines, fences, indented code and the seven kinds of HTML block read as
+  CommonMark reads them; an HTML comment left open hides what follows up to
+  the next `-->`; inline HTML shows nothing; and a statement wrapped onto the
+  next line, a backslash escape and a character reference read as they
+  render. It names each Required statement that is missing,
   unticked, reworded (a change of case included) or moved into a quote, a
   numbered list or an indented list; refuses a description last saved by
   anyone but the pull request's author or by an account GitHub no longer
