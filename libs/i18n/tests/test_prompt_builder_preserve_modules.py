@@ -12,14 +12,13 @@ shape, which is meant to be cacheable per language.
 
 from __future__ import annotations
 
-from pathlib import Path
 
 import pytest
 
 from legesher_i18n.prompt_builder import PromptBuilder
-from legesher_i18n.style_guides import StyleGuideLoader
+from legesher_i18n.style_guides import STYLE_GUIDES_DIR, StyleGuideLoader
 
-_STYLE_GUIDES_DIR = Path(__file__).parent.parent / "style-guides"
+_STYLE_GUIDES_DIR = STYLE_GUIDES_DIR
 
 # Unique marker the new rule must contain. Distinct from any pre-existing
 # style-guide phrasing so tests don't pass accidentally.

@@ -14,9 +14,9 @@ from pathlib import Path
 import yaml
 
 from legesher_i18n.scripts import validate_style_guides as V
-from legesher_i18n.style_guides import StyleGuideLoader
+from legesher_i18n.style_guides import STYLE_GUIDES_DIR, StyleGuideLoader
 
-_SG = Path(__file__).parent.parent / "style-guides"
+_SG = STYLE_GUIDES_DIR
 _SCHEMA = json.loads((_SG / "_schema.json").read_text(encoding="utf-8"))
 _TEMPLATE = yaml.safe_load((_SG / "_template.yml").read_text(encoding="utf-8"))
 

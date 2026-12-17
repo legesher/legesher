@@ -19,6 +19,30 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   speakers. These packs now require `legesher-i18n` 0.28.0 or later, the first
   release that reads the section. [CORE-2028]
 
+### Fixed
+
+- **legesher-i18n**: the style guides ship inside the package, so
+  `legesher translate --full` can build its model prompts from an installed
+  wheel. The wheel did not carry them, and every model call failed with
+  `Base style guide not found: .../site-packages/style-guides/python.yml`.
+  **legesher**: `--full` no longer reports that failure as a success. When the
+  model translates none of the names and texts in a file (and the identifier
+  map translates none of its names; an entry that maps a name to itself does
+  not count), the command exits 1, prints the reason and writes
+  neither the translation nor the identifier map. When it translates only some,
+  the translation is written and the summary line says how many were kept as
+  written. With a legesher-core or legesher-i18n too old for this check, `--full`
+  stops and says to upgrade them. **legesher-core**, **legesher-i18n**: a name or
+  text the model did not translate (a failed call, an empty answer, or a name
+  the Anthropic answer left out) is never stored in the identifier map or the
+  translation cache. A map or cache written after a failed run by an earlier
+  release can hold names mapped to themselves (`"total": {"ar": "total"}`);
+  delete `.legesher/identifier_map.json` and `.legesher/cache.db`, or those
+  entries, so those names are translated again. **legesher**: a directory run
+  with a failed file saves the identifier map for the files it wrote (none, if
+  it wrote none), and its summary line starts with `✗` instead of `✓`, with or
+  without `--full`. [CORE-2659]
+
 ## [0.31.1] - 2026-12-15
 
 ### Fixed
