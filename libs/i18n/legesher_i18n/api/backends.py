@@ -11,7 +11,7 @@ import concurrent.futures
 import logging
 from typing import Any
 
-from .coordinator import TranslationCoordinator
+from .coordinator import TranslationCoordinator, answered
 
 logger = logging.getLogger(__name__)
 
@@ -72,6 +72,29 @@ class ProviderBackendAdapter:
         """
         self._coordinator = coordinator
         self._preferred_provider = preferred_provider
+        self._failures: list[str] = []
+
+    def take_failures(self) -> list[str]:
+        """Why items came back untranslated since the last call, and clear it.
+
+        Each distinct reason appears once, in the order first seen, so a
+        caller can say why a translation kept the original text (for example
+        ``Base style guide not found: .../python.yml``).
+        """
+        failures, self._failures = self._failures, []
+        return failures
+
+    def _record_failure(self, reason: str) -> None:
+        if reason not in self._failures:
+            self._failures.append(reason)
+
+    def _answer(self, result: Any) -> str | None:
+        """The translated text of one result, or ``None`` when it failed."""
+        if answered(result):
+            return result.text
+        reason = (getattr(result, "metadata", None) or {}).get("error")
+        self._record_failure(reason or "the provider returned no text")
+        return None
 
     def translate_text(
         self,
@@ -100,7 +123,7 @@ class ProviderBackendAdapter:
         items: list[dict[str, Any]],
         source_lang: str,
         target_lang: str,
-    ) -> list[str]:
+    ) -> list[str | None]:
         """Translate a batch of items synchronously.
 
         CORE-1805: context-carrying items (glossary, kind, role — i.e.
@@ -109,6 +132,12 @@ class ProviderBackendAdapter:
         ``PromptBuilder.build_identifier_prompt(identifiers=[...])`` /
         ``build_text_prompt(texts=[...])`` instead of the old one call per
         item. Context-free items keep the coordinator's plain batch API.
+
+        An item that could not be translated comes back as ``None``, never as
+        its original text, and the reason is kept for :meth:`take_failures`.
+        Returning the original made a failed run look like a model that chose
+        to keep every name, and the translator then stored each name as its
+        own translation.
         """
         # Context-free items use the plain batch path.
         has_prompt_context = any(
@@ -127,10 +156,7 @@ class ProviderBackendAdapter:
                     target_lang=target_lang,
                 )
             )
-            return [
-                r.text if r.text and r.provider != "error" else original
-                for r, original in zip(results, texts)
-            ]
+            return [self._answer(r) for r in results]
 
         # Batched context path: ONE coordinator call for the whole batch.
         try:
@@ -150,12 +176,7 @@ class ProviderBackendAdapter:
                 target_lang,
                 e,
             )
-            return [item["text"] for item in items]
+            self._record_failure(str(e) or type(e).__name__)
+            return [None] * len(items)
 
-        translated: list[str] = []
-        for item, result in zip(items, results):
-            if result.text and result.provider != "error":
-                translated.append(result.text)
-            else:
-                translated.append(item["text"])
-        return translated
+        return [self._answer(result) for result in results]

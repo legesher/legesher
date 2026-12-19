@@ -38,6 +38,12 @@ logger = logging.getLogger(__name__)
 # Path to the canonical language metadata file
 _LANGUAGES_JSON = Path(__file__).parent / "languages.json"
 
+#: The style guides. They live inside the package, so a source checkout and
+#: an installed wheel read the same files from the same place. Every reader
+#: (the loader's default, the validator, the tests) takes this constant
+#: rather than building its own path.
+STYLE_GUIDES_DIR = Path(__file__).parent / "style-guides"
+
 
 class StyleGuideLoader:
     """Load and deep-merge the hierarchical YAML style guides.
@@ -59,10 +65,11 @@ class StyleGuideLoader:
 
         Args:
             style_guides_dir: Directory containing style guide YAML files.
-                Defaults to ``libs/i18n/style-guides/`` relative to this file.
+                Defaults to :data:`STYLE_GUIDES_DIR`, the package's own
+                ``style-guides/``.
         """
         if style_guides_dir is None:
-            self.style_guides_dir = Path(__file__).parent.parent / "style-guides"
+            self.style_guides_dir = STYLE_GUIDES_DIR
         else:
             self.style_guides_dir = Path(style_guides_dir)
 

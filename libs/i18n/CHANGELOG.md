@@ -18,6 +18,28 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and Arabic packs, requires `legesher-i18n` 0.28.0 or later. The
   `pyproject.toml` the pack exporter writes for a new pack carries the same
   requirement. [CORE-2028]
+- `legesher_i18n.style_guides.STYLE_GUIDES_DIR` names the style-guide folder
+  for every reader. [CORE-2659]
+- `ProviderBackendAdapter.take_failures()` returns why items came back
+  untranslated since it was last called. [CORE-2659]
+
+### Changed
+
+- `ProviderBackendAdapter.translate_batch` answers `None` for an item it could
+  not translate, not the item's original text. [CORE-2659]
+
+### Fixed
+
+- The style guides moved from `libs/i18n/style-guides/` into the package, at
+  `legesher_i18n/style-guides/`, so the wheel and the sdist carry them and
+  `StyleGuideLoader()` finds them from an installed package. [CORE-2659]
+- `AnthropicProvider.translate_batch_with_context` answers a name its model's
+  answer left out, or an empty answer, with empty text and the reason in
+  `metadata["error"]`, not with the original text. `TranslationCoordinator`
+  does not cache such a result. A caller that reads the provider's results
+  directly must treat empty text as untranslated; `legesher-core` does so from
+  this release, and a `legesher-core` up to 0.31.1 turns empty text into the
+  name `_empty`, so upgrade the two together. [CORE-2659]
 
 ## [0.31.1] - 2026-12-15
 
