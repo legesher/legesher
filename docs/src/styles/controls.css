@@ -722,9 +722,49 @@ mobile-starlight-toc summary:focus-visible .toggle {
 	box-shadow: 0 0 0 3px var(--lg-halo);
 }
 
-/* Expressive Code's copy button on code blocks. */
-.expressive-code .copy button {
+/* Expressive Code's copy button on code blocks: the small icon-only
+   secondary button, 36px square. Expressive Code draws it in layers (the div
+   is its face, ::before its edge, ::after its icon), so each layer takes the
+   look. Its own rules are unlayered, so these carry :root to outrank them.
+   It still shows only while the pointer is over the code, as before. */
+:root .expressive-code .copy button {
+	width: 36px;
+	height: 36px;
 	border-radius: 8px;
+	box-shadow: var(--lg-rim);
+	transition:
+		opacity 0.2s,
+		box-shadow 0.15s,
+		transform 0.12s var(--lg-ease);
+}
+:root .expressive-code .copy button div,
+:root .expressive-code .copy button:is(:hover, :active, :focus-visible) div {
+	background-color: var(--lg-sec);
+	background-image: var(--lg-top-light);
+	opacity: 1;
+	transition: background-color 0.15s var(--lg-ease);
+}
+:root .expressive-code .copy button::before {
+	border: 1.5px solid var(--lg-sec-edge);
+	opacity: 1;
+}
+:root .expressive-code .copy button::after {
+	margin: 9px;
+	background-color: var(--lg-ink);
+}
+:root .expressive-code .copy button:hover {
+	transform: translateY(-1px);
+	box-shadow: var(--lg-lift), var(--lg-rim);
+}
+:root .expressive-code .copy button:hover div {
+	background-color: var(--lg-sec-over);
+}
+:root .expressive-code .copy button:active {
+	transform: translateY(1px);
+	box-shadow: var(--lg-rim);
+}
+:root .expressive-code .copy button:active div {
+	background-color: var(--lg-sec-press);
 }
 .expressive-code .copy button:focus-visible {
 	outline: 2px solid var(--lg-focus);
@@ -805,11 +845,13 @@ mobile-starlight-toc summary:focus-visible .toggle {
 			#starlight__search .pagefind-ui__search-input,
 			#starlight__search .pagefind-ui__button,
 			.sl-menu-button,
-			mobile-starlight-toc .toggle
+			mobile-starlight-toc .toggle,
+			.expressive-code .copy button,
+			.expressive-code .copy button div
 		) {
 		transition: none !important;
 	}
-	:is(.lg-btn, .sl-link-button, #starlight__search .pagefind-ui__button) {
+	:is(.lg-btn, .sl-link-button, #starlight__search .pagefind-ui__button, .expressive-code .copy button) {
 		transform: none !important;
 	}
 }

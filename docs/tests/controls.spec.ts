@@ -214,6 +214,8 @@ const CORNERS: [string, string, number][] = [
   ['/onboarding/', '#pg-root .lg-seg', 8],
   ['/onboarding/', '#pg-root .lg-seg button:visible', 4],
   ['/onboarding/', '.onb-checklist .lg-check-box', 5],
+  ['/onboarding/', '#pg-root .pg-tabs [role=tab]', 4],
+  ['/api/', '.expressive-code .copy button', 8],
 ];
 
 for (const [path, selector, radius] of CORNERS) {
@@ -239,6 +241,48 @@ for (const [path, selector, radius] of CORNERS) {
     }
   });
 }
+
+// Expressive Code's copy button is drawn in layers: the button, its face in a
+// div, its edge in ::before. It is the small icon-only secondary button: 36px
+// square, the secondary face and edge, both opaque. (Chrome reports a 1.5px
+// edge as 1px, so the edge is checked by its colour, not its width.)
+for (const scheme of SCHEMES) {
+  test(`the code copy button is the small secondary icon button (${scheme})`, async ({ page }) => {
+    await page.setViewportSize(WIDTHS.desktop);
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/api/');
+    const button = page.locator('.expressive-code .copy button').first();
+    await expect(button).toHaveCount(1);
+    const look = await button.evaluate((el) => {
+      const probe = document.createElement('i');
+      document.body.append(probe);
+      const token = (name: string) => {
+        probe.style.color = `var(${name})`;
+        return getComputedStyle(probe).color;
+      };
+      const edge = getComputedStyle(el, '::before');
+      const face = getComputedStyle(el.querySelector('div')!);
+      const look = {
+        size: `${el.offsetWidth}x${el.offsetHeight}`,
+        edge: edge.borderTopColor === token('--lg-sec-edge') && edge.opacity === '1',
+        face: face.backgroundColor === token('--lg-sec') && face.opacity === '1',
+      };
+      probe.remove();
+      return look;
+    });
+    expect(look).toEqual({ size: '36x36', edge: true, face: true });
+  });
+}
+
+// The playground's file tabs are pieces of the editor at the small height.
+test('the playground file tabs are 36px tall', async ({ page }) => {
+  await page.setViewportSize(WIDTHS.desktop);
+  await page.goto('/onboarding/');
+  const tabs = page.locator('#pg-root .pg-tabs [role=tab]');
+  expect(await tabs.count()).toBeGreaterThan(1);
+  const heights = await tabs.evaluateAll((els) => els.map((el) => el.offsetHeight));
+  for (const height of heights) expect(height).toBe(36);
+});
 
 test('the menu button on a phone is a rounded square, not a circle', async ({ page }) => {
   await page.setViewportSize(WIDTHS.phone);
