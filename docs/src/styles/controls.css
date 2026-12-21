@@ -1,0 +1,815 @@
+/*
+ * Controls: buttons, link buttons, fields, selects, segmented controls, chips
+ * and checkboxes. The same look as legesher.io and the app: 8px corners
+ * (4px for a piece inside a control, 5px for a checkbox, never pills), a
+ * brand cyan main action with dark text, 44px controls with a 36px small size,
+ * 1.5px edges, a solid button face with a soft top light, lift on pointer over
+ * and sink on press, and glass fields.
+ *
+ * Starlight's own controls (link buttons, search, the theme and language
+ * selects, the menu button) are restyled here by selector, without replacing
+ * their markup. The docs' own components use the lg-btn, lg-field, lg-seg,
+ * lg-chip and lg-check classes below.
+ *
+ * This file is unlayered, so it wins over Starlight's layered styles. Dark is
+ * Starlight's default theme (:root); light is [data-theme='light']. Every
+ * value set for dark is set again for light, because an unlayered :root rule
+ * also beats Starlight's own light rules.
+ */
+
+/* ---------- Tokens ---------- */
+
+:root {
+	/* Starlight's accent, from the brand palette. Left unset, Starlight falls
+	   back to its default indigo. */
+	--sl-color-accent-low: rgb(108 197 224 / 0.16);
+	--sl-color-accent: #6cc5e0;
+	--sl-color-accent-high: #90d7eb;
+	--sl-color-text-accent: var(--sl-color-accent-high);
+	/* Text on an accent fill (the sidebar's current page). */
+	--sl-color-text-invert: #141414;
+
+	--lg-surface: #1e1e1e;
+	--lg-hover: #2e2e2e;
+	--lg-ink: #f6f6f6;
+	--lg-soft: #d0d0d0;
+	--lg-edge: #737373;
+	--lg-chip-edge: #4a4a4a;
+	--lg-focus: #6cc5e0;
+	--lg-focus-edge: #0b7396;
+	--lg-halo: rgb(108 197 224 / 0.38);
+	--lg-main: #6cc5e0;
+	--lg-main-over: #90d7eb;
+	--lg-main-press: #4aaed0;
+	--lg-on-main: #141414;
+	--lg-main-edge: #6cc5e0;
+	--lg-wash: rgb(108 197 224 / 0.16);
+	--lg-chip-ink: #90d7eb;
+	--lg-sec: #1e1e1e;
+	--lg-sec-over: #2e2e2e;
+	--lg-sec-press: #262626;
+	--lg-sec-edge: #f6f6f6;
+	--lg-top-light: linear-gradient(rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 45%);
+	--lg-rim: inset 0 1px 0 rgb(255 255 255 / 0.24), inset 0 -1px 0 rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.55);
+	--lg-lift-main: 0 8px 18px -6px rgb(0 0 0 / 0.85);
+	--lg-lift: 0 8px 18px -6px rgb(0 0 0 / 0.85);
+	--lg-glass: rgb(20 20 20 / 0.5);
+	--lg-glass-edge: rgb(255 255 255 / 0.16);
+	--lg-glass-hi: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 10px 28px -10px rgb(0 0 0 / 0.7);
+	--lg-glass-blur: blur(14px) saturate(1.6);
+	/* The edge a glass field and a glass chip draw; each has its own solid
+	   fallback below. */
+	--lg-field-line: var(--lg-glass-edge);
+	--lg-chip-line: var(--lg-glass-edge);
+	--lg-ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+:root[data-theme='light'] {
+	--sl-color-accent-low: #e8f6fd;
+	--sl-color-accent: #0b7396;
+	--sl-color-accent-high: #0b7396;
+	--sl-color-text-accent: var(--sl-color-accent);
+	--sl-color-text-invert: #ffffff;
+
+	--lg-surface: #ffffff;
+	--lg-hover: #f6f6f6;
+	--lg-ink: #1a1a1a;
+	--lg-soft: #4b4b4b;
+	--lg-edge: #8a8a8a;
+	--lg-chip-edge: #c9c9c9;
+	--lg-focus: #0b7396;
+	--lg-focus-edge: #0b7396;
+	--lg-halo: rgb(108 197 224 / 0.5);
+	--lg-main: #6cc5e0;
+	--lg-main-over: #6cc5e0;
+	--lg-main-press: #4aaed0;
+	--lg-on-main: #1a1a1a;
+	--lg-main-edge: #0b7396;
+	--lg-wash: #e8f6fd;
+	--lg-chip-ink: #1a1a1a;
+	--lg-sec: #ffffff;
+	--lg-sec-over: #f6f6f6;
+	--lg-sec-press: #ececec;
+	--lg-sec-edge: #1a1a1a;
+	--lg-top-light: linear-gradient(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 45%);
+	--lg-rim: 0 1px 2px rgb(26 26 26 / 0.16);
+	--lg-lift-main: 0 6px 14px -5px rgb(11 115 150 / 0.55), 0 1px 3px rgb(26 26 26 / 0.1);
+	--lg-lift: 0 6px 14px -6px rgb(26 26 26 / 0.3);
+	--lg-glass: rgb(255 255 255 / 0.42);
+	--lg-glass-edge: rgb(255 255 255 / 0.78);
+	--lg-glass-hi: inset 0 1px 0 rgb(255 255 255 / 0.85), 0 8px 24px -10px rgb(26 26 26 / 0.3);
+}
+
+/* Printing forces Starlight's light colours; keep the light accent there too. */
+@media print {
+	:root,
+	:root[data-theme='light'] {
+		--sl-color-accent-low: #e8f6fd;
+		--sl-color-accent: #0b7396;
+		--sl-color-accent-high: #0b7396;
+		--sl-color-text-accent: #0b7396;
+		--sl-color-text-invert: #ffffff;
+	}
+}
+
+/* Glass falls back to solid when the reader asks for less transparency or
+   the browser cannot blur what is behind. */
+@media (prefers-reduced-transparency: reduce) {
+	:root,
+	:root[data-theme='light'] {
+		--lg-glass: var(--lg-surface);
+		--lg-field-line: var(--lg-edge);
+		--lg-chip-line: var(--lg-chip-edge);
+		--lg-glass-blur: none;
+	}
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	:root,
+	:root[data-theme='light'] {
+		--lg-glass: var(--lg-surface);
+		--lg-field-line: var(--lg-edge);
+		--lg-chip-line: var(--lg-chip-edge);
+		--lg-glass-blur: none;
+	}
+}
+@media (prefers-contrast: more) {
+	:root,
+	:root[data-theme='light'] {
+		--lg-top-light: none;
+	}
+}
+
+/* ---------- Buttons and link buttons: one recipe, only the colour changes ---------- */
+
+:is(.lg-btn, .sl-link-button) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 44px;
+	padding: 0 20px;
+	border: 1.5px solid transparent;
+	border-radius: 8px;
+	font: 600 15px/1.2 var(--__sl-font);
+	cursor: pointer;
+	white-space: nowrap;
+	text-decoration: none;
+	-webkit-tap-highlight-color: transparent;
+	transition:
+		background-color 0.15s var(--lg-ease),
+		border-color 0.15s,
+		box-shadow 0.15s,
+		transform 0.12s var(--lg-ease);
+}
+:is(.lg-btn, .sl-link-button) svg {
+	width: 18px;
+	height: 18px;
+	flex: none;
+}
+.lg-btn-sm {
+	min-height: 36px;
+	padding: 0 14px;
+	font-size: 14px;
+}
+.lg-btn-icon {
+	width: 44px;
+	padding: 0;
+}
+.lg-btn-sm.lg-btn-icon {
+	width: 36px;
+}
+
+:is(.lg-btn-main, .sl-link-button.primary) {
+	border-width: 2px;
+	background-color: var(--lg-main);
+	color: var(--lg-on-main);
+}
+:is(.lg-btn-sec, .sl-link-button.secondary) {
+	background-color: var(--lg-sec);
+	border-color: var(--lg-sec-edge);
+	color: var(--lg-ink);
+}
+:is(.lg-btn-quiet, .sl-link-button.minimal) {
+	background: transparent;
+	color: var(--lg-ink);
+}
+/* The colour fills to the outer edge and the top light starts there, so no
+   ring of page shows through the border and no light line repeats under it. */
+:is(.lg-btn-main, .lg-btn-sec, .sl-link-button.primary, .sl-link-button.secondary) {
+	background-image: var(--lg-top-light);
+	background-clip: border-box;
+	background-origin: border-box;
+	background-repeat: no-repeat;
+	box-shadow: var(--lg-rim);
+}
+
+/* Pointer over: lift. */
+:is(.lg-btn-main, .sl-link-button.primary):not(:disabled, [aria-disabled='true']):hover {
+	background-color: var(--lg-main-over);
+	color: var(--lg-on-main);
+	transform: translateY(-1px);
+	box-shadow: var(--lg-lift-main), var(--lg-rim);
+}
+:is(.lg-btn-sec, .sl-link-button.secondary):not(:disabled, [aria-disabled='true']):hover {
+	background-color: var(--lg-sec-over);
+	color: var(--lg-ink);
+	transform: translateY(-1px);
+	box-shadow: var(--lg-lift), var(--lg-rim);
+}
+:is(.lg-btn-quiet, .sl-link-button.minimal):not(:disabled, [aria-disabled='true']):hover {
+	background: var(--lg-hover);
+	color: var(--lg-ink);
+}
+
+/* Press: sink. */
+:is(.lg-btn-main, .sl-link-button.primary):not(:disabled, [aria-disabled='true']):active {
+	background-color: var(--lg-main-press);
+	transform: translateY(1px);
+	box-shadow: var(--lg-rim);
+}
+:is(.lg-btn-sec, .sl-link-button.secondary):not(:disabled, [aria-disabled='true']):active {
+	background-color: var(--lg-sec-press);
+	transform: translateY(1px);
+	box-shadow: var(--lg-rim);
+}
+:is(.lg-btn-quiet, .sl-link-button.minimal):not(:disabled, [aria-disabled='true']):active {
+	background: var(--lg-hover);
+	transform: translateY(1px);
+}
+
+/* Keyboard focus: a filled main button shows its own deep cyan edge; the
+   others get the ring. */
+:is(.lg-btn-main, .sl-link-button.primary):focus-visible {
+	border-color: var(--lg-focus-edge);
+	outline: 2px solid transparent;
+}
+:is(.lg-btn-sec, .lg-btn-quiet, .sl-link-button.secondary, .sl-link-button.minimal):focus-visible {
+	outline: 2px solid var(--lg-focus);
+	outline-offset: 2px;
+}
+
+/* A class that sets display must not undo the hidden attribute. */
+:is(.lg-btn, .lg-chip, .lg-seg button)[hidden] {
+	display: none;
+}
+
+.lg-btn:is(:disabled, [aria-disabled='true']) {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+/* ---------- Fields and selects: glass ---------- */
+
+/* :where() keeps this at zero specificity, so the size and placement rules
+   below win without a fight. Starlight's styles are layered and lose to it
+   anyway; the API reference's unlayered ones get their own rule further down. */
+:where(
+		.lg-field,
+		starlight-theme-select select,
+		starlight-lang-select select,
+		#starlight__search .pagefind-ui__search-input
+	) {
+	min-height: 44px;
+	border: 1.5px solid var(--lg-field-line);
+	border-radius: 8px;
+	background-color: var(--lg-glass);
+	color: var(--lg-ink);
+	-webkit-backdrop-filter: var(--lg-glass-blur);
+	backdrop-filter: var(--lg-glass-blur);
+	box-shadow: var(--lg-glass-hi);
+	outline: 2px solid transparent;
+	transition:
+		border-color 0.15s,
+		box-shadow 0.15s,
+		background-color 0.15s;
+}
+:where(
+		.lg-field,
+		starlight-theme-select select,
+		starlight-lang-select select,
+		#starlight__search .pagefind-ui__search-input
+	):hover {
+	border-color: var(--lg-soft);
+}
+:where(
+		.lg-field,
+		starlight-theme-select select,
+		starlight-lang-select select,
+		#starlight__search .pagefind-ui__search-input
+	):focus-visible {
+	border-color: var(--lg-focus);
+	box-shadow: 0 0 0 3px var(--lg-halo);
+}
+.lg-field:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.lg-field {
+	padding: 0 12px;
+	font: 400 16px/1.2 var(--__sl-font);
+}
+.lg-field-sm {
+	min-height: 36px;
+	font-size: 14px;
+}
+.lg-field option {
+	background-color: var(--lg-surface);
+	color: var(--lg-ink);
+}
+
+/* A select draws its own Lucide chevron (the wrapper's ::after). */
+.lg-select {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	min-width: 0;
+}
+.lg-select > select {
+	appearance: none;
+	width: 100%;
+	padding-inline-end: 36px;
+	text-overflow: ellipsis;
+	cursor: pointer;
+}
+.lg-select::after {
+	content: '';
+	position: absolute;
+	inset-inline-end: 12px;
+	top: 50%;
+	width: 16px;
+	height: 16px;
+	margin-top: -8px;
+	background-color: var(--lg-soft);
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+		center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+		center / contain no-repeat;
+	pointer-events: none;
+}
+
+/* A select whose own direction differs from its wrapper's (a left-to-right
+   list of languages in a right-to-left toolbar) keeps its text clear of the
+   chevron, which follows the wrapper. */
+.lg-select:dir(rtl) > select:dir(ltr),
+.lg-select:dir(ltr) > select:dir(rtl) {
+	padding-inline: 36px 12px;
+}
+
+/* Floating label: the visible label sits on the field's top edge. A select
+   always holds a value, so its label is always up there. */
+.lg-float {
+	position: relative;
+}
+.lg-float-label {
+	position: absolute;
+	z-index: 1;
+	inset-inline-start: 9px;
+	top: 0;
+	transform: translateY(-50%);
+	padding: 0 4px;
+	border-radius: 4px;
+	background: var(--lg-surface);
+	color: var(--lg-soft);
+	font: 500 12px/1.2 var(--__sl-font);
+	white-space: nowrap;
+	pointer-events: none;
+	transition: color 0.15s;
+}
+.lg-float:focus-within .lg-float-label {
+	color: var(--lg-focus);
+}
+
+/* ---------- Segmented control: two or three short choices ---------- */
+
+.lg-seg {
+	display: inline-flex;
+	align-items: stretch;
+	gap: 4px;
+	padding: 4px;
+	border: 1.5px solid var(--lg-edge);
+	border-radius: 8px;
+	background: var(--lg-glass);
+	-webkit-backdrop-filter: var(--lg-glass-blur);
+	backdrop-filter: var(--lg-glass-blur);
+}
+.lg-seg button {
+	min-height: 36px;
+	padding: 0 14px;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: var(--lg-ink);
+	font: 600 14px/1.2 var(--__sl-font);
+	cursor: pointer;
+	transition: background-color 0.15s;
+}
+.lg-seg button:not([aria-pressed='true'], :disabled, [aria-disabled='true']):hover {
+	background: var(--lg-hover);
+}
+.lg-seg button[aria-pressed='true'] {
+	background: var(--lg-main);
+	color: var(--lg-on-main);
+}
+.lg-seg button:focus-visible {
+	outline: 2px solid var(--lg-focus);
+	outline-offset: 2px;
+}
+.lg-seg button:is(:disabled, [aria-disabled='true']) {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+/* ---------- Chips ---------- */
+
+.lg-chip {
+	min-height: 34px;
+	padding: 0 13px;
+	border: 1.5px solid var(--lg-chip-line);
+	border-radius: 8px;
+	background: var(--lg-glass);
+	-webkit-backdrop-filter: var(--lg-glass-blur);
+	backdrop-filter: var(--lg-glass-blur);
+	color: var(--lg-ink);
+	font: 500 14px/1.2 var(--__sl-font);
+	cursor: pointer;
+	transition:
+		background-color 0.15s,
+		border-color 0.15s;
+}
+.lg-chip:hover {
+	border-color: var(--lg-main-edge);
+}
+.lg-chip[aria-pressed='true'] {
+	background: var(--lg-wash);
+	border-color: var(--lg-main-edge);
+	color: var(--lg-chip-ink);
+	font-weight: 600;
+}
+.lg-chip:focus-visible {
+	outline: 2px solid var(--lg-focus);
+	outline-offset: 2px;
+}
+
+/* ---------- Checkbox: filled, and the tick draws itself ---------- */
+
+.lg-check {
+	position: relative;
+	display: inline-grid;
+	flex: none;
+	width: 20px;
+	height: 20px;
+}
+/* The real checkbox stays on top of the box, invisible, so it takes the
+   click and the keyboard. */
+.lg-check > input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+.lg-check-box {
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	border: 1.5px solid var(--lg-edge);
+	border-radius: 5px;
+	background: var(--lg-surface);
+	color: var(--lg-on-main);
+	pointer-events: none;
+	transition:
+		background-color 0.15s,
+		border-color 0.15s;
+}
+.lg-check-box svg {
+	width: 15px;
+	height: 15px;
+}
+/* Every tick path carries pathLength="1". */
+.lg-check-box path {
+	stroke-dasharray: 1;
+	stroke-dashoffset: 1;
+	transition: stroke-dashoffset 0.25s var(--lg-ease);
+}
+.lg-check > input:checked + .lg-check-box {
+	background: var(--lg-main);
+	border-color: var(--lg-main-edge);
+}
+.lg-check > input:checked + .lg-check-box path {
+	stroke-dashoffset: 0;
+}
+.lg-check > input:focus-visible + .lg-check-box {
+	outline: 2px solid var(--lg-focus);
+	outline-offset: 2px;
+}
+
+/* ---------- Starlight's controls ---------- */
+
+/* Header search. Wide: a glass field that opens the search dialog. Narrow:
+   an icon-only button. */
+site-search button[data-open-modal] {
+	justify-content: center;
+	min-width: 44px;
+	min-height: 44px;
+	border-radius: 8px;
+	transition: background-color 0.15s;
+}
+site-search button[data-open-modal]:hover {
+	background-color: var(--lg-hover);
+}
+site-search button[data-open-modal]:focus-visible {
+	outline: 2px solid var(--lg-focus);
+	outline-offset: 2px;
+}
+@media (min-width: 50rem) {
+	site-search button[data-open-modal] {
+		justify-content: flex-start;
+		min-height: 36px;
+		height: 36px;
+		border: 1.5px solid var(--lg-field-line);
+		background-color: var(--lg-glass);
+		-webkit-backdrop-filter: var(--lg-glass-blur);
+		backdrop-filter: var(--lg-glass-blur);
+		box-shadow: var(--lg-glass-hi);
+		color: var(--lg-soft);
+		transition:
+			border-color 0.15s,
+			box-shadow 0.15s;
+	}
+	site-search button[data-open-modal]:hover {
+		border-color: var(--lg-soft);
+		background-color: var(--lg-glass);
+		color: var(--lg-ink);
+	}
+	site-search button[data-open-modal]:focus-visible {
+		border-color: var(--lg-focus);
+		box-shadow: 0 0 0 3px var(--lg-halo);
+		outline: 2px solid transparent;
+	}
+	site-search button[data-open-modal] > kbd {
+		border-radius: 4px;
+	}
+}
+
+/* The search dialog's field, its clear button and its buttons. */
+#starlight__search {
+	--pagefind-ui-border-radius: 8px;
+}
+#starlight__search .pagefind-ui__search-input {
+	height: 44px;
+	min-height: 44px;
+	padding-inline: calc(54px * var(--pagefind-ui-scale)) calc(70px * var(--pagefind-ui-scale));
+	font-size: 16px;
+}
+#starlight__search .pagefind-ui__form::before {
+	top: calc((44px - 18px * var(--pagefind-ui-scale)) / 2);
+	left: auto;
+	inset-inline-start: calc(20px * var(--pagefind-ui-scale));
+}
+/* Pagefind places the clear button with a physical right; these logical sides
+   put it at the end of the field in both directions. */
+#starlight__search .pagefind-ui__search-clear {
+	top: 3px;
+	inset-inline-start: auto;
+	inset-inline-end: var(--sl-search-cancel-space, 0px);
+	height: 38px;
+	border-radius: 4px;
+}
+#starlight__search .pagefind-ui__search-clear:focus-visible {
+	outline: 2px solid var(--lg-focus);
+	outline-offset: -2px;
+}
+site-search button[data-close-modal] {
+	height: 44px;
+	padding-inline: 12px;
+	border-radius: 8px;
+	color: var(--lg-ink);
+	font: 600 15px/1.2 var(--__sl-font);
+}
+site-search button[data-close-modal]:hover {
+	background: var(--lg-hover);
+}
+site-search button[data-close-modal]:focus-visible {
+	outline: 2px solid var(--lg-focus);
+	outline-offset: 2px;
+}
+#starlight__search .pagefind-ui__button {
+	height: auto;
+	min-height: 44px;
+	border: 1.5px solid var(--lg-sec-edge);
+	border-radius: 8px;
+	background-color: var(--lg-sec);
+	background-image: var(--lg-top-light);
+	background-clip: border-box;
+	background-origin: border-box;
+	background-repeat: no-repeat;
+	box-shadow: var(--lg-rim);
+	color: var(--lg-ink);
+	font: 600 15px/1.2 var(--__sl-font);
+	transition:
+		background-color 0.15s var(--lg-ease),
+		box-shadow 0.15s,
+		transform 0.12s var(--lg-ease);
+}
+#starlight__search .pagefind-ui__button:hover {
+	background-color: var(--lg-sec-over);
+	transform: translateY(-1px);
+	box-shadow: var(--lg-lift), var(--lg-rim);
+}
+#starlight__search .pagefind-ui__button:active {
+	background-color: var(--lg-sec-press);
+	transform: translateY(1px);
+	box-shadow: var(--lg-rim);
+}
+#starlight__search .pagefind-ui__button:focus-visible {
+	outline: 2px solid var(--lg-focus);
+	outline-offset: 2px;
+}
+
+/* The theme and language selects: glass fields at the small size, with
+   Starlight's own icon at the start and caret at the end. */
+:is(starlight-theme-select, starlight-lang-select) select {
+	min-height: 36px;
+	margin-inline: 0;
+	padding-block: 0;
+	padding-inline: 2rem 2.25rem;
+	width: calc(var(--sl-select-width) + 2.25rem);
+	font-size: var(--sl-text-sm);
+}
+:is(starlight-theme-select, starlight-lang-select) label {
+	color: var(--lg-soft);
+}
+:is(starlight-theme-select, starlight-lang-select) label:hover {
+	color: var(--lg-ink);
+}
+/* The icons sit over the select's glass face. */
+:is(starlight-theme-select, starlight-lang-select) .icon {
+	z-index: 1;
+}
+:is(starlight-theme-select, starlight-lang-select) .label-icon {
+	inset-inline-start: 0.75rem;
+}
+:is(starlight-theme-select, starlight-lang-select) .caret {
+	inset-inline-end: 0.5rem;
+}
+
+/* The phone menu button: an icon-only secondary button. */
+:root {
+	--sl-menu-button-size: 2.75rem;
+}
+.sl-menu-button {
+	border: 1.5px solid var(--lg-sec-edge);
+	border-radius: 8px;
+	padding: 0;
+	align-items: center;
+	justify-content: center;
+	background-color: var(--lg-sec);
+	background-image: var(--lg-top-light);
+	background-clip: border-box;
+	background-origin: border-box;
+	background-repeat: no-repeat;
+	box-shadow: var(--lg-rim);
+	color: var(--lg-ink);
+	transition:
+		background-color 0.15s var(--lg-ease),
+		box-shadow 0.15s;
+}
+.sl-menu-button:hover {
+	background-color: var(--lg-sec-over);
+}
+.sl-menu-button:has(~ :popover-open) {
+	background-color: var(--lg-sec-press);
+	box-shadow: var(--lg-rim);
+}
+.sl-menu-button:focus-visible {
+	outline: 2px solid var(--lg-focus);
+	outline-offset: 2px;
+}
+.sl-menu-button svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* "On this page" on a phone: a glass field that opens the list. */
+mobile-starlight-toc .toggle {
+	min-height: 36px;
+	border: 1.5px solid var(--lg-field-line);
+	border-radius: 8px;
+	background-color: var(--lg-glass);
+	-webkit-backdrop-filter: var(--lg-glass-blur);
+	backdrop-filter: var(--lg-glass-blur);
+	box-shadow: var(--lg-glass-hi);
+	color: var(--lg-ink);
+	transition:
+		border-color 0.15s,
+		box-shadow 0.15s;
+}
+mobile-starlight-toc details .toggle:hover {
+	border-color: var(--lg-soft);
+}
+mobile-starlight-toc details[open] .toggle {
+	border-color: var(--lg-focus);
+}
+mobile-starlight-toc summary:focus-visible {
+	outline: 0;
+}
+mobile-starlight-toc summary:focus-visible .toggle {
+	border-color: var(--lg-focus);
+	box-shadow: 0 0 0 3px var(--lg-halo);
+}
+
+/* Expressive Code's copy button on code blocks. */
+.expressive-code .copy button {
+	border-radius: 8px;
+}
+.expressive-code .copy button:focus-visible {
+	outline: 2px solid var(--lg-focus);
+	outline-offset: 2px;
+}
+
+/* The API reference's pickers, URL field and URL toggle (starlight-openapi).
+   Its styles are unlayered, so these rules carry :root to outrank them. */
+:root
+	:is(
+		.sl-openapi-snippet-picker select,
+		.sl-openapi-content-picker-select select,
+		.sl-openapi-operation-url input,
+		.sl-openapi-operation-description-button
+	) {
+	min-height: 36px;
+	border: 1.5px solid var(--lg-field-line);
+	border-radius: 8px;
+	background-color: var(--lg-glass);
+	color: var(--lg-ink);
+	-webkit-backdrop-filter: var(--lg-glass-blur);
+	backdrop-filter: var(--lg-glass-blur);
+	box-shadow: var(--lg-glass-hi);
+	outline: 2px solid transparent;
+	font-family: var(--__sl-font);
+	transition:
+		border-color 0.15s,
+		box-shadow 0.15s;
+}
+:root
+	:is(
+		.sl-openapi-snippet-picker select,
+		.sl-openapi-content-picker-select select,
+		.sl-openapi-operation-url input,
+		.sl-openapi-operation-description-button
+	):hover {
+	border-color: var(--lg-soft);
+}
+:root
+	:is(
+		.sl-openapi-snippet-picker select,
+		.sl-openapi-content-picker-select select,
+		.sl-openapi-operation-url input,
+		.sl-openapi-operation-description-button
+	):focus-visible {
+	border-color: var(--lg-focus);
+	box-shadow: 0 0 0 3px var(--lg-halo);
+}
+:root :is(.sl-openapi-snippet-picker select, .sl-openapi-content-picker-select select) {
+	padding-block: 0;
+	padding-inline-start: 12px;
+}
+:root .sl-openapi-operation-url input {
+	padding: 0 12px;
+}
+:root .sl-openapi-operation-description-button {
+	min-width: 36px;
+	justify-content: center;
+	color: var(--lg-soft);
+	cursor: pointer;
+}
+
+/* ---------- Less motion: no transitions, and buttons do not move ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+	:is(
+			.lg-btn,
+			.sl-link-button,
+			.lg-field,
+			.lg-float-label,
+			.lg-seg button,
+			.lg-chip,
+			.lg-check-box,
+			.lg-check-box path,
+			starlight-theme-select select,
+			starlight-lang-select select,
+			site-search button,
+			#starlight__search .pagefind-ui__search-input,
+			#starlight__search .pagefind-ui__button,
+			.sl-menu-button,
+			mobile-starlight-toc .toggle
+		) {
+		transition: none !important;
+	}
+	:is(.lg-btn, .sl-link-button, #starlight__search .pagefind-ui__button) {
+		transform: none !important;
+	}
+}
