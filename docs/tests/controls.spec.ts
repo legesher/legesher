@@ -1,7 +1,10 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 // The docs share one look for controls with legesher.io and the app
-// (src/styles/controls.css). Two things must never come back:
+// (src/styles/controls.css). These tests check that look: corners, sizes,
+// focus, forced colours, more contrast and print. Two things must never come
+// back:
 //
 // - Starlight's default indigo accent. Starlight falls back to it whenever the
 //   site sets no accent of its own, so a lost or renamed stylesheet brings it
@@ -302,23 +305,279 @@ test('the search field in the search dialog has the shared corners', async ({ pa
 });
 
 // Pagefind places the clear button with a physical right. It belongs at the
-// end of the field in both directions, clear of the search icon at the start.
-for (const [path, dir] of [
-  ['/getting-started/', 'ltr'],
-  ['/ar/getting-started/', 'rtl'],
-] as const) {
-  test(`the search dialog's clear button sits at the end of the field (${dir})`, async ({ page }) => {
-    await page.setViewportSize(WIDTHS.desktop);
-    await page.goto(path);
-    await page.locator('site-search button[data-open-modal]').click();
-    const input = page.locator('#starlight__search .pagefind-ui__search-input');
-    await input.fill('pack');
-    const clear = page.locator('#starlight__search .pagefind-ui__search-clear');
-    await expect(clear).toBeVisible();
-    const field = (await input.boundingBox())!;
-    const box = (await clear.boundingBox())!;
-    const middle = field.x + field.width / 2;
-    if (dir === 'ltr') expect(box.x, 'clear button in the end half of the field').toBeGreaterThan(middle);
-    else expect(box.x + box.width, 'clear button in the end half of the field').toBeLessThan(middle);
+// end of the field in both directions, clear of the search icon at the start,
+// inside the field, and on a phone clear of the Cancel button beside it.
+for (const [widthName, viewport] of Object.entries(WIDTHS)) {
+  for (const [path, dir] of [
+    ['/getting-started/', 'ltr'],
+    ['/ar/getting-started/', 'rtl'],
+  ] as const) {
+    test(`the search dialog's clear button sits at the end of the field (${dir}, ${widthName})`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(path);
+      await page.locator('site-search button[data-open-modal]').click();
+      const input = page.locator('#starlight__search .pagefind-ui__search-input');
+      await input.fill('pack');
+      const clear = page.locator('#starlight__search .pagefind-ui__search-clear');
+      await expect(clear).toBeVisible();
+      const field = (await input.boundingBox())!;
+      const box = (await clear.boundingBox())!;
+      const middle = field.x + field.width / 2;
+      if (dir === 'ltr') expect(box.x, 'clear button in the end half of the field').toBeGreaterThan(middle);
+      else expect(box.x + box.width, 'clear button in the end half of the field').toBeLessThan(middle);
+      expect(box.x, 'clear button inside the field').toBeGreaterThanOrEqual(field.x - 0.5);
+      expect(box.x + box.width, 'clear button inside the field').toBeLessThanOrEqual(field.x + field.width + 0.5);
+      // A tap at the clear button's centre reaches it, not a control on top.
+      const hit = await clear.evaluate((el) => {
+        const b = el.getBoundingClientRect();
+        const at = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        return at === el || el.contains(at) ? 'clear' : `${at?.tagName.toLowerCase()} ${at?.textContent?.trim().slice(0, 20)}`;
+      });
+      expect(hit, 'a tap at the clear button reaches it').toBe('clear');
+    });
+  }
+}
+
+// Each home page's hero has one main action; the others are secondary, so
+// two cyan buttons never sit side by side. The pages come from the content
+// files that declare hero actions.
+const CONTENT = new URL('../src/content/docs/', import.meta.url);
+const HEROES = readdirSync(CONTENT, { recursive: true })
+  .map(String)
+  .filter((file) => /\.mdx?$/.test(file))
+  .flatMap((file) => {
+    const front = readFileSync(new URL(file, CONTENT), 'utf8').match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
+    const actions = front.match(/^hero:[\s\S]*?^ {2}actions:\n((?: {4}.*\n?)*)/m)?.[1] ?? '';
+    const count = (actions.match(/^ {4}- text:/gm) ?? []).length;
+    if (!count) return [];
+    const slug = file.replace(/\.mdx?$/, '').replace(/(^|\/)index$/, '');
+    return [{ path: `/${slug}${slug ? '/' : ''}`, count }];
   });
+
+test('the home pages with hero actions are found', () => {
+  expect(HEROES.map((h) => h.path)).toContain('/');
+  expect(HEROES.length).toBeGreaterThan(1);
+});
+
+for (const { path, count } of HEROES) {
+  test(`the hero on ${path} has one main action and the rest secondary`, async ({ page }) => {
+    await page.goto(path);
+    const kinds = await page
+      .locator('.hero .sl-link-button')
+      .evaluateAll((els) => els.map((el) => (el.classList.contains('primary') ? 'primary' : el.classList.contains('secondary') ? 'secondary' : [...el.classList].join('.'))));
+    expect(kinds.length, `hero actions on ${path}`).toBe(count);
+    expect(kinds.filter((k) => k === 'primary'), `main actions on ${path}: ${kinds}`).toHaveLength(1);
+    expect(kinds.filter((k) => k !== 'primary' && k !== 'secondary'), `other actions on ${path}: ${kinds}`).toEqual([]);
+  });
+}
+
+// On a phone the header's controls move into the menu: the account link (the
+// only one on a phone) keeps the shared corners, and the theme and language
+// selects keep 16px text, below which iOS zooms the page when one takes focus.
+test('the account link in the phone menu has 8px corners', async ({ page }) => {
+  await page.setViewportSize(WIDTHS.phone);
+  await page.goto('/getting-started/');
+  await page.locator('.sl-menu-button').click();
+  const link = page.locator('.lg-account-slot[data-placement=sidebar] .lg-account:visible');
+  await expect(link).toHaveCount(1);
+  const corners = await link.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return [cs.borderStartStartRadius, cs.borderStartEndRadius, cs.borderEndEndRadius, cs.borderEndStartRadius];
+  });
+  expect(corners).toEqual(['8px', '8px', '8px', '8px']);
+});
+
+test('the theme and language selects keep 16px text on a phone', async ({ page }) => {
+  await page.setViewportSize(WIDTHS.phone);
+  await page.goto('/getting-started/');
+  await page.locator('.sl-menu-button').click();
+  const sizes = await page
+    .locator('starlight-theme-select select:visible, starlight-lang-select select:visible')
+    .evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)));
+  expect(sizes.length, 'selects in the open menu').toBe(2);
+  for (const size of sizes) expect(size).toBeGreaterThanOrEqual(16);
+});
+
+// WCAG contrast of two colours, each "rgb(...)" or "rgba(...)" over an opaque base.
+const CONTRAST_JS = `
+  window.__lgRgb = (c) => c.match(/[\\d.]+/g).map(Number);
+  window.__lgOver = (top, base) => { const [r, g, b, a = 1] = top; return [r, g, b].map((v, i) => v * a + base[i] * (1 - a)); };
+  window.__lgLum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  window.__lgContrast = (a, b) => { const [x, y] = [window.__lgLum(a), window.__lgLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  // The colour an element's background paints, its ancestors' showing through.
+  window.__lgPainted = (el) => {
+    const probe = document.createElement('i');
+    probe.style.color = 'Canvas';
+    document.body.append(probe);
+    let base = window.__lgRgb(getComputedStyle(probe).color).slice(0, 3);
+    probe.remove();
+    const layers = [];
+    for (let n = el; n; n = n.parentElement) {
+      const c = window.__lgRgb(getComputedStyle(n).backgroundColor);
+      if ((c[3] ?? 1) === 0) continue;
+      layers.push(c);
+      if ((c[3] ?? 1) === 1) break;
+    }
+    for (const layer of layers.reverse()) base = window.__lgOver(layer, base);
+    return base;
+  };
+`;
+
+// Forced colours drop backgrounds, so the chosen segment needs the system's
+// selection colours to stay marked.
+for (const scheme of SCHEMES) {
+  test(`the chosen segment stays marked in forced colours (${scheme})`, async ({ page }) => {
+    await page.setViewportSize(WIDTHS.desktop);
+    await page.emulateMedia({ colorScheme: scheme, forcedColors: 'active' });
+    await page.goto('/onboarding/');
+    await page.addScriptTag({ content: CONTRAST_JS });
+    const segs = await page.locator('#pg-root .lg-seg:visible').evaluateAll((els) =>
+      els.map((seg) => {
+        const w = window as unknown as Record<string, (...a: unknown[]) => number[] & number>;
+        const buttons = [...seg.querySelectorAll('button')].filter((b) => b.checkVisibility());
+        const on = buttons.find((b) => b.getAttribute('aria-pressed') === 'true')!;
+        const off = buttons.find((b) => b.getAttribute('aria-pressed') !== 'true')!;
+        return w.__lgContrast(w.__lgPainted(on), w.__lgPainted(off));
+      }),
+    );
+    expect(segs.length, 'segmented controls on the page').toBeGreaterThan(0);
+    for (const ratio of segs) expect(ratio, 'chosen segment against the others').toBeGreaterThanOrEqual(3);
+  });
+}
+
+// Printing uses Starlight's light colours, so every control token takes its
+// light value in print, whatever the page's theme. The token names come from
+// the light theme's block in the stylesheet.
+const LIGHT_TOKENS = [
+  ...(readFileSync(new URL('../src/styles/controls.css', import.meta.url), 'utf8')
+    .match(/:root\[data-theme='light'\] \{([^}]*)\}/)?.[1]
+    .matchAll(/(--[\w-]+):/g) ?? []),
+].map((m) => m[1]);
+
+test('the light theme block declares the control tokens', () => {
+  expect(LIGHT_TOKENS).toContain('--lg-surface');
+  expect(LIGHT_TOKENS.length).toBeGreaterThan(20);
+});
+
+const tokens = (page: Page) =>
+  page.evaluate((names) => {
+    const cs = getComputedStyle(document.documentElement);
+    return Object.fromEntries(names.map((n) => [n, cs.getPropertyValue(n).trim()]));
+  }, LIGHT_TOKENS);
+
+for (const scheme of SCHEMES) {
+  test(`printing gives every control token its light value (${scheme} page)`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/getting-started/');
+    const light = await tokens(page);
+    await page.emulateMedia({ colorScheme: scheme, media: 'print' });
+    await page.goto('/getting-started/');
+    expect(await tokens(page)).toEqual(light);
+  });
+}
+
+// The filled main button shows its own deep cyan edge on focus. On the dark
+// theme that edge is under 3:1 against the cyan face, so there it takes the
+// light cyan ring too.
+for (const scheme of SCHEMES) {
+  test(`keyboard focus on the main button is visible (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/');
+    const main = page.locator('.hero .sl-link-button.primary');
+    expect(await main.evaluate((el) => (el.focus(), el.matches(':focus-visible')))).toBe(true);
+    const token = (name: string) =>
+      page.evaluate((name) => {
+        const probe = document.createElement('i');
+        probe.style.color = `var(${name})`;
+        document.body.append(probe);
+        const c = getComputedStyle(probe).color;
+        probe.remove();
+        return c;
+      }, name);
+    await expect(main).toHaveCSS('border-top-color', await token('--lg-focus-edge'));
+    if (scheme === 'dark') {
+      await expect(main).toHaveCSS('outline-style', 'solid');
+      await expect(main).toHaveCSS('outline-color', await token('--lg-focus'));
+      await expect(main).toHaveCSS('outline-width', '2px');
+      await expect(main).toHaveCSS('outline-offset', '2px');
+    } else {
+      await expect(main).toHaveCSS('outline-color', 'rgba(0, 0, 0, 0)');
+    }
+  });
+}
+
+// Asked for more contrast, the glass fields and chips draw the solid edge,
+// 3:1 against the header they sit on.
+for (const scheme of SCHEMES) {
+  test(`more contrast gives fields the solid 3:1 edge (${scheme})`, async ({ page }) => {
+    await page.setViewportSize(WIDTHS.desktop);
+    await page.emulateMedia({ colorScheme: scheme, contrast: 'more' });
+    await page.goto('/getting-started/');
+    await page.addScriptTag({ content: CONTRAST_JS });
+    const look = await page.evaluate(() => {
+      const w = window as unknown as Record<string, (...a: unknown[]) => number[] & number>;
+      const cs = getComputedStyle(document.documentElement);
+      const edge = cs.getPropertyValue('--lg-edge').trim();
+      const fields = [
+        'header starlight-theme-select select',
+        'header starlight-lang-select select',
+        'site-search button[data-open-modal]',
+      ].map((sel) => {
+        const el = document.querySelector(sel)!;
+        const line = w.__lgRgb(getComputedStyle(el).borderTopColor);
+        const under = w.__lgPainted(el.parentElement!);
+        return `${sel} ${w.__lgContrast(w.__lgOver(line, under), under).toFixed(2)}`;
+      });
+      return {
+        field: cs.getPropertyValue('--lg-field-line').trim() === edge,
+        chip: cs.getPropertyValue('--lg-chip-line').trim() === edge,
+        fields,
+      };
+    });
+    expect({ field: look.field, chip: look.chip }).toEqual({ field: true, chip: true });
+    for (const f of look.fields) expect(parseFloat(f.split(' ').at(-1)!), f).toBeGreaterThanOrEqual(3);
+  });
+}
+
+// "On this page" on a phone: open, its edge is already the focus colour, so
+// keyboard focus must add the ring.
+test('the open "On this page" toggle shows a ring on keyboard focus', async ({ page }) => {
+  await page.setViewportSize(WIDTHS.phone);
+  await page.goto('/getting-started/');
+  const look = await page.evaluate(() => {
+    const details = document.querySelector('mobile-starlight-toc details') as HTMLDetailsElement;
+    details.open = true;
+    const summary = details.querySelector('summary')!;
+    const toggle = details.querySelector('.toggle')!;
+    const rest = getComputedStyle(toggle).outlineStyle;
+    summary.focus();
+    return { focusVisible: summary.matches(':focus-visible'), rest, focused: getComputedStyle(toggle).outlineStyle };
+  });
+  expect(look).toEqual({ focusVisible: true, rest: 'none', focused: 'solid' });
+});
+
+// A floating label sits on the edge of its field, over the surface around
+// it, so its background is that surface's colour: the page, or a bar's.
+for (const scheme of SCHEMES) {
+  for (const path of ['/getting-started/', '/playground/']) {
+    test(`a floating label on ${path} takes the colour of the surface under it (${scheme})`, async ({ page }) => {
+      await page.setViewportSize(WIDTHS.desktop);
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto(path);
+      await page.addScriptTag({ content: CONTRAST_JS });
+      const labels = await page.locator('.lg-float-label:visible').evaluateAll((els) =>
+        els.map((label) => {
+          const w = window as unknown as Record<string, (...a: unknown[]) => number[]>;
+          const own = w.__lgRgb(getComputedStyle(label).backgroundColor).slice(0, 3).join(',');
+          const under = w.__lgPainted(label.closest('.lg-float')!.parentElement!).map(Math.round).join(',');
+          return `${label.textContent?.trim()}: ${own} on ${under}`;
+        }),
+      );
+      expect(labels.length, 'floating labels on the page').toBeGreaterThan(0);
+      for (const l of labels) {
+        const [own, under] = l.split(': ')[1].split(' on ');
+        expect(own, l).toBe(under);
+      }
+    });
+  }
 }

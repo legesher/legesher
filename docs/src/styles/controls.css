@@ -100,15 +100,46 @@
 	--lg-glass-hi: inset 0 1px 0 rgb(255 255 255 / 0.85), 0 8px 24px -10px rgb(26 26 26 / 0.3);
 }
 
-/* Printing forces Starlight's light colours; keep the light accent there too. */
+/* Printing forces Starlight's light colours, so the controls print with the
+   light values too, whatever theme the page is in. Every token set for light
+   above is repeated here (tests/controls.spec.ts checks them against each
+   other). */
 @media print {
 	:root,
 	:root[data-theme='light'] {
 		--sl-color-accent-low: #e8f6fd;
 		--sl-color-accent: #0b7396;
 		--sl-color-accent-high: #0b7396;
-		--sl-color-text-accent: #0b7396;
+		--sl-color-text-accent: var(--sl-color-accent);
 		--sl-color-text-invert: #ffffff;
+
+		--lg-surface: #ffffff;
+		--lg-hover: #f6f6f6;
+		--lg-ink: #1a1a1a;
+		--lg-soft: #4b4b4b;
+		--lg-edge: #8a8a8a;
+		--lg-chip-edge: #c9c9c9;
+		--lg-focus: #0b7396;
+		--lg-focus-edge: #0b7396;
+		--lg-halo: rgb(108 197 224 / 0.5);
+		--lg-main: #6cc5e0;
+		--lg-main-over: #6cc5e0;
+		--lg-main-press: #4aaed0;
+		--lg-on-main: #1a1a1a;
+		--lg-main-edge: #0b7396;
+		--lg-wash: #e8f6fd;
+		--lg-chip-ink: #1a1a1a;
+		--lg-sec: #ffffff;
+		--lg-sec-over: #f6f6f6;
+		--lg-sec-press: #ececec;
+		--lg-sec-edge: #1a1a1a;
+		--lg-top-light: linear-gradient(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 45%);
+		--lg-rim: 0 1px 2px rgb(26 26 26 / 0.16);
+		--lg-lift-main: 0 6px 14px -5px rgb(11 115 150 / 0.55), 0 1px 3px rgb(26 26 26 / 0.1);
+		--lg-lift: 0 6px 14px -6px rgb(26 26 26 / 0.3);
+		--lg-glass: rgb(255 255 255 / 0.42);
+		--lg-glass-edge: rgb(255 255 255 / 0.78);
+		--lg-glass-hi: inset 0 1px 0 rgb(255 255 255 / 0.85), 0 8px 24px -10px rgb(26 26 26 / 0.3);
 	}
 }
 
@@ -132,10 +163,13 @@
 		--lg-glass-blur: none;
 	}
 }
+/* More contrast: no top light, and fields and chips draw the solid 3:1 edge. */
 @media (prefers-contrast: more) {
 	:root,
 	:root[data-theme='light'] {
 		--lg-top-light: none;
+		--lg-field-line: var(--lg-edge);
+		--lg-chip-line: var(--lg-edge);
 	}
 }
 
@@ -238,10 +272,16 @@
 }
 
 /* Keyboard focus: a filled main button shows its own deep cyan edge; the
-   others get the ring. */
+   others get the ring. The transparent outline still shows in forced colours. */
 :is(.lg-btn-main, .sl-link-button.primary):focus-visible {
 	border-color: var(--lg-focus-edge);
 	outline: 2px solid transparent;
+}
+/* On the dark theme the deep cyan edge is under 3:1 against the cyan face, so
+   there the main button takes the light cyan ring as well. */
+:root:not([data-theme='light']) :is(.lg-btn-main, .sl-link-button.primary):focus-visible {
+	outline: 2px solid var(--lg-focus);
+	outline-offset: 2px;
 }
 :is(.lg-btn-sec, .lg-btn-quiet, .sl-link-button.secondary, .sl-link-button.minimal):focus-visible {
 	outline: 2px solid var(--lg-focus);
@@ -357,7 +397,9 @@
 }
 
 /* Floating label: the visible label sits on the field's top edge. A select
-   always holds a value, so its label is always up there. */
+   always holds a value, so its label is always up there. Its background is the
+   surface it sits on: the page by default, and a bar that has its own colour
+   sets --lg-float-bg (the code sample's bar does). */
 .lg-float {
 	position: relative;
 }
@@ -369,7 +411,7 @@
 	transform: translateY(-50%);
 	padding: 0 4px;
 	border-radius: 4px;
-	background: var(--lg-surface);
+	background: var(--lg-float-bg, var(--sl-color-bg));
 	color: var(--lg-soft);
 	font: 500 12px/1.2 var(--__sl-font);
 	white-space: nowrap;
@@ -418,6 +460,15 @@
 .lg-seg button:is(:disabled, [aria-disabled='true']) {
 	opacity: 0.45;
 	cursor: not-allowed;
+}
+/* Forced colours drop backgrounds, so there the chosen segment takes the
+   system's selection colours. */
+@media (forced-colors: active) {
+	.lg-seg button[aria-pressed='true'] {
+		forced-color-adjust: none;
+		background: Highlight;
+		color: HighlightText;
+	}
 }
 
 /* ---------- Chips ---------- */
@@ -638,7 +689,13 @@ site-search button[data-close-modal]:focus-visible {
 	padding-block: 0;
 	padding-inline: 2rem 2.25rem;
 	width: calc(var(--sl-select-width) + 2.25rem);
-	font-size: var(--sl-text-sm);
+}
+/* Small text only where Starlight uses it, from 50rem up. On a phone the
+   selects keep 16px, below which iOS zooms the page when one takes focus. */
+@media (min-width: 50rem) {
+	:is(starlight-theme-select, starlight-lang-select) select {
+		font-size: var(--sl-text-sm);
+	}
 }
 :is(starlight-theme-select, starlight-lang-select) label {
 	color: var(--lg-soft);
@@ -720,6 +777,12 @@ mobile-starlight-toc summary:focus-visible {
 mobile-starlight-toc summary:focus-visible .toggle {
 	border-color: var(--lg-focus);
 	box-shadow: 0 0 0 3px var(--lg-halo);
+}
+/* Open, the edge is already the focus colour, so focus adds the ring. */
+mobile-starlight-toc details[open] summary:focus-visible .toggle {
+	box-shadow: var(--lg-glass-hi);
+	outline: 2px solid var(--lg-focus);
+	outline-offset: 2px;
 }
 
 /* Expressive Code's copy button on code blocks: the small icon-only
