@@ -26,6 +26,11 @@ number is in its pack's `__init__.py`.
 - The error messages and traceback lines of every language but English, in the `messages` section of its 3.10, 3.11
   and 3.12 files. Fifty-three languages gained theirs, joining Spanish and Arabic, and their own release numbers moved
   with them. No word changed. [CORE-2028]
+- The first release's word history starts from the packs inside every `legesher-i18n` from 0.30.0 on: final releases and
+  post-releases, yanked ones included, and no pre-release or development release. Since 0.30.0 the `legesher` CLI
+  records each pack's release in a project's `pack_versions`, so a project set up under one of them names a release the
+  history holds: `legesher run` stops and names the difference, and `legesher migrate` moves the project. Later releases
+  keep those entries; a `legesher-i18n` published after the first release is not added (CORE-3201). [CORE-3152]
 
 ### Changed
 
