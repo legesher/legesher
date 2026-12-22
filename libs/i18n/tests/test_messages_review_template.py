@@ -176,36 +176,120 @@ def test_a_message_with_no_words_of_its_own_is_not_reviewable():
         )
 
 
-def test_a_reworded_key_states_each_wordings_versions():
-    by_key: dict[str, list[mt.EnglishMessage]] = {}
-    for message in ENGLISH:
-        by_key.setdefault(message.key, []).append(message)
-    reworded = {key: found for key, found in by_key.items() if len(found) > 1}
+#: The Python versions a pack has a version file for today.
+KNOWN = ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+
+#: ``(added, removed)`` per wording of one key, with the label each must get.
+VERSION_SHAPES = {
+    "one wording": ([("3.10", None)], ["Python 3.10+"]),
+    "reworded, with a removal": (
+        [("3.10", "3.11"), ("3.11", None)],
+        ["Python 3.10 only", "Python 3.11+"],
+    ),
+    "reworded, no removal": (
+        [("3.10", None), ("3.13", None)],
+        ["Python 3.10 to 3.12", "Python 3.13+"],
+    ),
+    "comes back after a temporary rewording": (
+        [("3.10", None), ("3.11", "3.12")],
+        ["Python 3.10, 3.12+", "Python 3.11 only"],
+    ),
+    "removed at 4.0": ([("3.10", "4.0")], ["Python 3.10 to 3.15"]),
+    "removed, nothing after it": ([("3.10", "3.12")], ["Python 3.10 to 3.11"]),
+    "reworded after the newest known version": (
+        [("3.10", None), ("3.17", None)],
+        ["Python 3.10 to 3.15", ""],
+    ),
+    "added after the oldest known version": ([("3.13", None)], ["Python 3.13+"]),
+    "added before the oldest known version": ([("3.8", None)], ["Python 3.10+"]),
+    "two temporary rewordings": (
+        [("3.10", None), ("3.11", "3.12"), ("3.13", "3.14")],
+        ["Python 3.10, 3.12, 3.14+", "Python 3.11 only", "Python 3.13 only"],
+    ),
+}
+
+
+def _versions_a_label_names(label: str, known: list[str]) -> set[str]:
+    """The known versions an ``Applies to`` label says print the wording."""
+    if not label:
+        return set()
+    assert label.startswith("Python "), label
+    body = label[len("Python ") :]
+    if body.endswith(" only"):
+        return {body[: -len(" only")]}
+    named: set[str] = set()
+    for piece in body.split(", "):
+        if piece.endswith("+"):
+            first = mt._version(piece[:-1])
+            named |= {v for v in known if mt._version(v) >= first}
+        elif " to " in piece:
+            first, last = (mt._version(part) for part in piece.split(" to "))
+            named |= {v for v in known if first <= mt._version(v) <= last}
+        else:
+            named.add(piece)
+    assert named <= set(known), label
+    return named
+
+
+@pytest.mark.parametrize("shape", VERSION_SHAPES)
+def test_the_label_and_the_wording_per_version_never_disagree(shape):
+    """One walk, three readers: the label, ``_applicable`` and the installed catalog."""
+    bounds, labels = VERSION_SHAPES[shape]
+    messages = [
+        mt.EnglishMessage("K.k", f"wording {index}", added, removed, ())
+        for index, (added, removed) in enumerate(bounds)
+    ]
+    rows = [
+        catalog._Row(
+            "K.k", m.template, "^$", m.version_added, m.version_removed, None, None, ()
+        )
+        for m in messages
+    ]
+    found = [mt.applies_to(message, messages, KNOWN) for message in messages]
+    assert found == labels
+    for message, label in zip(messages, found, strict=True):
+        installed = {
+            version
+            for version in KNOWN
+            if (row := catalog._applicable_rows(rows, mt._version(version)).get("K.k"))
+            is not None
+            and row.template_en == message.template
+        }
+        walked = {
+            version
+            for version in KNOWN
+            if mt._applicable(messages, "K.k", mt._version(version)) is message
+        }
+        assert _versions_a_label_names(label, KNOWN) == walked == installed, label
+        if label.endswith("+"):
+            # An open end is a promise about every later Python the catalog knows of.
+            for later in ((3, 16), (3, 99), (4, 0), (9, 0)):
+                assert mt._applicable(messages, "K.k", later) is message, (label, later)
+        assert "-" not in label, label
+
+
+def test_every_catalog_wording_is_labelled_by_the_walk():
+    labels: dict[str, list[str]] = {}
+    for message in REVIEWABLE:
+        label = mt.applies_to(message, ENGLISH, KNOWN)
+        walked = {
+            version
+            for version in KNOWN
+            if mt._applicable(ENGLISH, message.key, mt._version(version)) is message
+        }
+        assert _versions_a_label_names(label, KNOWN) == walked, message.key
+        labels.setdefault(message.key, []).append(label)
+    reworded = {key: found for key, found in labels.items() if len(found) > 1}
     assert reworded, "the catalog is expected to carry at least one reworded key"
     for key, found in reworded.items():
-        cells = [mt.applies_to(message, ENGLISH) for message in found]
-        assert len(set(cells)) == len(cells), (key, cells)
-        newest = max(found, key=lambda m: mt._version(m.version_added))
-        assert mt.applies_to(newest, ENGLISH) == f"Python {newest.version_added}+"
-        for message in found:
-            if message is not newest:
-                assert (
-                    mt.applies_to(message, ENGLISH)
-                    != f"Python {message.version_added}+"
-                )
+        assert len(set(found)) == len(found), (key, found)
 
 
-def test_applies_to_reads_both_ways_a_wording_ends():
-    def message(added, removed=None):
-        return mt.EnglishMessage("K.k", f"wording {added}", added, removed, ())
-
-    assert mt.applies_to(message("3.10"), [message("3.10")]) == "Python 3.10+"
-    old, new = message("3.10", "3.11"), message("3.11")
-    assert mt.applies_to(old, [old, new]) == "Python 3.10 only"
-    # No version_removed: the later wording still ends the earlier one.
-    old, new = message("3.10"), message("3.13")
-    assert mt.applies_to(old, [old, new]) == "Python 3.10 to 3.12"
-    assert mt.applies_to(new, [old, new]) == "Python 3.13+"
+def test_the_order_the_versions_are_given_in_does_not_matter():
+    old = mt.EnglishMessage("K.k", "old", "3.10", "3.11", ())
+    new = mt.EnglishMessage("K.k", "new", "3.11", None, ())
+    assert mt.applies_to(old, [old, new], list(reversed(KNOWN))) == "Python 3.10 only"
+    assert mt.applies_to(new, [new, old], ["3.9", "3.10", "3.11"]) == "Python 3.11+"
 
 
 @pytest.mark.parametrize("minor", range(9, 15))
@@ -307,11 +391,213 @@ def test_a_view_lists_only_what_an_install_would_use():
         ("A.old", "vieux mots", "Python 3.10 only"),
         ("A.old", "nouveaux mots", "Python 3.11+"),
     ]
-    assert view.lacking == (
+    assert [item.split(": ", 1)[0] for item in view.lacking] == [
         "A.named (Python 3.10)",
         "A.missing (Python 3.10)",
         "A.stale (Python 3.10)",
+    ]
+    named, missing, stale = (item.split(": ", 1)[1] for item in view.lacking)
+    assert named.startswith("3.10.yml: ") and "name" in named
+    assert missing == "the pack has no entry"
+    assert stale.startswith("3.10.yml: ") and "src" in stale
+
+
+def _small_view(layers, english):
+    return mt.build_messages_view(
+        "fr",
+        pack_name="p",
+        pack_version="0.0.1",
+        python="3.12",
+        layers=layers,
+        english=english,
+        review_text={
+            "placeholders": {"name": "A name."},
+            "groups": [],
+            "other_group": "Other",
+        },
     )
+
+
+def _entry(text, template):
+    return {"text": text, "src": message_fingerprint(template)}
+
+
+def test_a_pack_with_no_messages_lists_nothing_and_lacks_nothing():
+    english = [mt.EnglishMessage("A.plain", "plain words", "3.10", None, ())]
+    for layers in (
+        [("3.10", {"keywords": {"if": "si"}}), ("3.11", {})],
+        [("3.10", {"messages": {}}), ("3.11", {"messages": {"cpython": {}}})],
+        [("3.10", {"messages": {"v8": {"A.plain": _entry("mots", "plain words")}}})],
+    ):
+        view = _small_view(layers, english)
+        assert view.rows == () and view.lacking == ()
+    # One entry is enough for every other reviewable wording to be owed.
+    english.append(mt.EnglishMessage("A.other", "other words", "3.10", None, ()))
+    view = _small_view(
+        _layers(("3.10", {"A.plain": _entry("mots", "plain words")})), english
+    )
+    assert [row.key for row in view.rows] == ["A.plain"]
+    assert view.lacking == ("A.other (Python 3.10): the pack has no entry",)
+
+
+@pytest.mark.parametrize("codepoint", sorted(FORBIDDEN_BIDI))
+@pytest.mark.parametrize("script", ["vocalised Arabic", "pointed Hebrew", "Devanagari"])
+def test_a_sentence_with_a_hidden_direction_character_is_refused(codepoint, script):
+    english = [
+        mt.EnglishMessage(
+            "NameError.not_defined",
+            "name '{name}' is not defined",
+            "3.10",
+            None,
+            (mt.Placeholder("name", "x", None),),
+        ),
+        mt.EnglishMessage("A.plain", "plain words", "3.10", None, ()),
+    ]
+    sentence = SCRIPT_SENTENCES[script]
+    middle = sentence.index("{")
+    hidden = sentence[:middle] + chr(codepoint) + sentence[middle:]
+    view = _small_view(
+        _layers(
+            (
+                "3.10",
+                {
+                    "NameError.not_defined": _entry(
+                        hidden, "name '{name}' is not defined"
+                    ),
+                    "A.plain": _entry("mots simples", "plain words"),
+                },
+            )
+        ),
+        english,
+    )
+    assert [row.key for row in view.rows] == ["A.plain"]
+    (problem,) = view.lacking
+    assert problem.startswith("NameError.not_defined (Python 3.10): 3.10.yml: ")
+    assert f"U+{codepoint:04X}" in problem
+    assert not [ch for ch in problem if ord(ch) in FORBIDDEN_BIDI]
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        SCRIPT_SENTENCES["Sinhala with ZWJ"],
+        "نام '{name}' تعریف نمی\u200cشود",
+        "'{name}' ಹೆಸರು ವ್ಯಾಖ್ಯಾನಿಸಲಾಗಿಲ್ಲ ರ\u200d್ಯ",
+    ],
+)
+def test_joiners_are_not_direction_characters(sentence):
+    """ZWJ and ZWNJ spell words in Sinhala, Kannada, Telugu and Persian."""
+    assert "\u200d" in sentence or "\u200c" in sentence
+    english = [
+        mt.EnglishMessage(
+            "NameError.not_defined",
+            "name '{name}' is not defined",
+            "3.10",
+            None,
+            (mt.Placeholder("name", "x", None),),
+        )
+    ]
+    view = _small_view(
+        _layers(
+            ("3.10", {"NameError.not_defined": _entry(sentence, english[0].template)})
+        ),
+        english,
+    )
+    assert view.lacking == ()
+    assert [row.text for row in view.rows] == [sentence]
+
+
+#: Version files that break "one sentence per wording", and what must be named.
+BROKEN_VERSION_FILES = {
+    "a later file carries another sentence": (
+        [
+            ("3.10", {"A.plain": _entry("mots simples", "plain words")}),
+            ("3.11", {}),
+            ("3.12", {"A.plain": _entry("mots tout simples", "plain words")}),
+        ],
+        ["3.12.yml", "3.10.yml", "Python 3.12", "Python 3.10"],
+    ),
+    "a later file carries the same sentence with another status": (
+        [
+            ("3.10", {"A.plain": _entry("mots simples", "plain words")}),
+            (
+                "3.11",
+                {
+                    "A.plain": {
+                        **_entry("mots simples", "plain words"),
+                        "status": "reviewed",
+                    }
+                },
+            ),
+        ],
+        ["3.11.yml", "3.10.yml"],
+    ),
+    "the sentence first appears in a later file": (
+        [
+            ("3.10", {"A.other": _entry("autres mots", "other words")}),
+            ("3.11", {}),
+            ("3.12", {"A.plain": _entry("mots simples", "plain words")}),
+        ],
+        ["first appears in 3.12.yml", "starts at 3.10.yml"],
+    ),
+    "a later file carries an entry for another wording": (
+        [
+            ("3.10", {"A.plain": _entry("mots simples", "plain words")}),
+            ("3.11", {"A.plain": _entry("mots", "an earlier wording")}),
+        ],
+        ["3.11.yml", "3.10.yml"],
+    ),
+}
+
+
+@pytest.mark.parametrize("case", BROKEN_VERSION_FILES)
+def test_version_files_that_disagree_about_a_sentence_are_named(case):
+    files, named = BROKEN_VERSION_FILES[case]
+    english = [
+        mt.EnglishMessage("A.plain", "plain words", "3.10", None, ()),
+        mt.EnglishMessage("A.other", "other words", "3.10", None, ()),
+    ]
+    view = _small_view(_layers(*files), english)
+    assert "A.plain" not in [row.key for row in view.rows]
+    problem = next(item for item in view.lacking if item.startswith("A.plain "))
+    for part in named:
+        assert part in problem, (part, problem)
+
+
+def test_version_files_that_agree_list_the_sentence_once():
+    english = [
+        mt.EnglishMessage("A.plain", "plain words", "3.10", None, ()),
+        mt.EnglishMessage("A.back", "first words", "3.10", None, ()),
+        mt.EnglishMessage("A.back", "passing words", "3.11", "3.12", ()),
+    ]
+    first, passing = (
+        _entry("premiers mots", "first words"),
+        _entry("mots de passage", "passing words"),
+    )
+    files = [
+        ("3.10", {"A.plain": _entry("mots simples", "plain words"), "A.back": first}),
+        ("3.11", {"A.back": passing}),
+        # A later file may repeat an entry, and must when the wording comes back.
+        (
+            "3.12",
+            {"A.plain": _entry("mots simples", "plain words"), "A.back": dict(first)},
+        ),
+    ]
+    # The order the files are given in is not the order they are read in.
+    for layers in (_layers(*files), _layers(*reversed(files))):
+        view = _small_view(layers, english)
+        assert view.lacking == ()
+        assert [(row.key, row.text, row.applies_to) for row in view.rows] == [
+            ("A.plain", "mots simples", "Python 3.10+"),
+            ("A.back", "premiers mots", "Python 3.10, 3.12+"),
+            ("A.back", "mots de passage", "Python 3.11 only"),
+        ]
+    # Without the repeat, Python 3.12 would read the passing wording's entry.
+    files[2] = ("3.12", {})
+    view = _small_view(_layers(*files), english)
+    (problem,) = view.lacking
+    assert problem.startswith("A.back (Python 3.10): ")
+    assert "3.11.yml" in problem and "3.10.yml" in problem
 
 
 # ---------------------------------------------------------------------------
@@ -357,13 +643,50 @@ def test_a_sentence_markdown_would_alter_survives_in_a_code_span(script, active,
         assert mt.read_sentence_cell(cells[1]) == row.english
 
 
-@pytest.mark.parametrize(
-    "sentence", [" leading", "trailing ", "tab\there", "`", "``a`", "a|b|c"]
-)
+#: Texts whose cells are easy to confuse: spaces and backticks at the edges.
+ODD_SENTENCES = [
+    " leading",
+    "trailing ",
+    " both ",
+    "  two each  ",
+    "tab\there",
+    "`",
+    "``a`",
+    "`a`",
+    " `a` ",
+    "  `a`  ",
+    "` a `",
+    " `a`",
+    "`a` ",
+    "a|b|c",
+    "a\\|b",
+    "|",
+    " ",
+    "  ",
+    "\\",
+]
+
+
+@pytest.mark.parametrize("sentence", ODD_SENTENCES)
 def test_odd_spacing_and_backticks_round_trip(sentence):
     assert mt.needs_code_span(sentence)
     for rtl in (False, True):
-        assert mt.read_sentence_cell(mt.sentence_cell(sentence, rtl=rtl)) == sentence
+        cell = mt.sentence_cell(sentence, rtl=rtl)
+        assert mt.read_sentence_cell(cell) == sentence
+        # Through a real table row too: the cell is found between unescaped pipes.
+        assert mt.read_sentence_cell(_cells(f"| k | {cell} | x |")[1]) == sentence
+
+
+def test_no_two_sentences_share_a_cell():
+    for rtl in (False, True):
+        cells = [mt.sentence_cell(sentence, rtl=rtl) for sentence in ODD_SENTENCES]
+        assert len(set(cells)) == len(ODD_SENTENCES), sorted(cells)
+
+
+def test_a_line_break_is_refused_by_name():
+    for sentence in ("two\nlines", "two\rlines"):
+        with pytest.raises(ValueError, match="line break"):
+            mt.sentence_cell(sentence)
 
 
 def test_the_empty_right_to_left_answer_cell_reads_as_empty():
@@ -373,14 +696,23 @@ def test_the_empty_right_to_left_answer_cell_reads_as_empty():
 
 def test_real_names_in_braces_do_not_trigger_the_fallback():
     """Underscores inside a name (``{obj_type}``) are not emphasis."""
+    underscored = [
+        message
+        for message in REVIEWABLE
+        if any("_" in placeholder.name for placeholder in message.placeholders)
+    ]
+    assert underscored, "the catalog is expected to carry a name with an underscore"
     for message in REVIEWABLE:
-        if not mt.needs_code_span(message.template):
-            continue
-        # A catalog message that needs the fallback must really carry something active.
-        assert mt._MARKDOWN_ACTIVE & set(
-            message.template
-        ) or mt._MARKDOWN_SEQUENCE.search(message.template), message.key
+        # A name in braces never decides: the answer is the same with a plain
+        # word in its place.
+        plain = PLACEHOLDER.sub("x", message.template)
+        assert mt.needs_code_span(message.template) == mt.needs_code_span(plain), (
+            message.key
+        )
     assert not mt.needs_code_span("'{obj_type}' object has no attribute '{attr}'")
+    assert not mt.needs_code_span("snake_case stays plain")
+    assert mt.needs_code_span("_emphasis_ does not")
+    assert mt.needs_code_span("trailing_ does not")
 
 
 # ---------------------------------------------------------------------------
@@ -499,6 +831,39 @@ def test_a_name_with_two_meanings_gets_two_adjacent_rows():
     assert slots[3].meaning.startswith("Everywhere else: ")
     assert slots[3].examples == ("contador", "valor")
     assert not slots[0].meaning.startswith(("In `", "Everywhere else"))
+
+
+@pytest.mark.parametrize("example", ["|", "a|b", "`|`", "x | y", " | "])
+def test_an_example_with_a_pipe_stays_in_its_cell(example):
+    rows = [
+        _row(placeholders=(mt.Placeholder("name", example, None),)),
+        _row(
+            key="NameError.other", placeholders=(mt.Placeholder("name", "valor", None),)
+        ),
+    ]
+    rendered = mt.render_messages_template(_view(rows), REVIEW_TEXT)
+    section = rendered.split("## The names in braces", 1)[1].split("\n## ", 1)[0]
+    table = [line for line in section.splitlines() if line.startswith("|")]
+    assert len(table) == 3
+    assert all(len(_cells(line)) == 4 for line in table), table
+    shown = _cells(table[2])[2]
+    first, second = shown.rsplit(", ", 1)
+    assert mt.read_sentence_cell(first) == example
+    assert mt.read_sentence_cell(second) == "valor"
+
+
+def test_every_table_of_a_template_keeps_its_cell_count():
+    rows = [_row(), _row(key="traceback.frame", text="a | b", english="c | d")]
+    for rtl in (False, True):
+        rendered = mt.render_messages_template(_view(rows, rtl=rtl), REVIEW_TEXT)
+        width = 0
+        for line in rendered.splitlines():
+            if not line.startswith("|"):
+                width = 0
+                continue
+            width = width or len(_cells(line))
+            assert len(_cells(line)) == width, line
+        assert width == 7
 
 
 def test_every_group_is_used_and_no_prefix_is_listed_twice():
@@ -641,10 +1006,37 @@ def test_the_digest_ignores_what_no_row_shows():
     )
 
 
+def test_the_public_names_are_exported():
+    exported = set(mt.__all__)
+    assert len(exported) == len(mt.__all__)
+    for name in exported:
+        assert hasattr(mt, name), name
+    defined_here = {
+        name
+        for name, value in vars(mt).items()
+        if not name.startswith("_")
+        and getattr(value, "__module__", None) == mt.__name__
+    }
+    assert defined_here <= exported, sorted(defined_here - exported)
+    assert {"PlaceholderSlot", "RTL_EMPTY"} <= exported
+
+
 def test_the_review_text_file_is_plain_json_with_the_expected_parts():
     data = json.loads(mt.REVIEW_TEXT_PATH.read_text(encoding="utf-8"))
     assert {"placeholders", "placeholders_by_message", "groups", "other_group"} <= set(
         data
     )
-    for text in data["placeholders"].values():
-        assert text.endswith(".") and "\u2014" not in text
+    overrides = [
+        text
+        for names in data["placeholders_by_message"].values()
+        for text in names.values()
+    ]
+    assert overrides, "the file is expected to carry at least one override"
+    for text in [*data["placeholders"].values(), *overrides]:
+        assert isinstance(text, str) and text.strip() == text
+        assert text[:1].isupper() and text.endswith("."), text
+        assert "\u2014" not in text and "|" not in text and "\n" not in text, text
+        assert not [ch for ch in text if ord(ch) in FORBIDDEN_BIDI], text
+    for key, names in data["placeholders_by_message"].items():
+        assert any(message.key == key for message in ENGLISH), key
+        assert names, key

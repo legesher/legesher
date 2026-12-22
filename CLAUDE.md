@@ -200,8 +200,8 @@ zizmor on workflows, the local hooks that catch real mistakes are:
 - `check-changelog-on-version-bump`: a version change in core, i18n, legesher, language-server or the
   extension needs that package's `CHANGELOG.md` and the root `CHANGELOG.md` staged with it.
 - `check-internal-dep-constraints`: version bounds between workspace packages.
-- `regenerate-reference-docs`, `regenerate-schema-reference`, `update-pack-readme-counts`: rewrite generated
-  files in place; stage what they change.
+- `regenerate-reference-docs`, `regenerate-messages-review-docs`, `regenerate-schema-reference`,
+  `update-pack-readme-counts`: rewrite generated files in place; stage what they change.
 - `commitizen` and `commitizen-branch`: conventional commit messages.
 
 ## Commits, pull requests and merge evidence

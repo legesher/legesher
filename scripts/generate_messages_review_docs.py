@@ -14,8 +14,17 @@ gathers one pack's inputs: its version files, its distribution name and
 version from ``pyproject.toml``, and the Python version its words template
 (``REFERENCE.md``, ``generate_reference_docs.py``) shows.
 
-A pack with no listed message gets no file: the English pack carries no
-``messages`` section, because English is what Python prints.
+A pack with no ``messages`` section gets no file: the English pack carries
+none, because English is what Python prints. A ``MESSAGES.md`` left beside
+such a pack by an earlier run is removed, so rerunning the generator is always
+what brings the files back in line.
+
+A pack that carries messages must have a usable sentence for every message
+the template lists. When it does not (a missing entry, one written for
+another English wording, a hidden direction character, version files that
+disagree), nothing is written for that pack, the pack, the message and the
+reason are printed, and the run exits 1 after the other packs are done. A
+template is never written with rows missing.
 
 By default the files are written in place, next to each pack. ``--out DIR``
 writes ``DIR/<code>/MESSAGES.md`` instead, which is how
@@ -62,15 +71,19 @@ FILE_NAME = "MESSAGES.md"
 def load_messages_view(
     code: str,
     *,
-    packs_root: Path = PACKS_DIR,
+    packs_root: Path | None = None,
     registry: Mapping[str, Mapping[str, Any]] | None = None,
     english: Sequence[EnglishMessage] | None = None,
     review_text: Mapping[str, Any] | None = None,
 ) -> MessagesView:
-    """Build the messages view of one pack from the files under *packs_root*."""
+    """Build the messages view of one pack from the files under *packs_root*.
+
+    *packs_root* defaults to ``PACKS_DIR``, read when the call is made.
+    """
     languages = registry if registry is not None else load_languages()
-    pack_root = packs_root / code
-    layers = version_layers(find_packs_dir(code, packs_root))
+    root = packs_root if packs_root is not None else PACKS_DIR
+    pack_root = root / code
+    layers = version_layers(find_packs_dir(code, root))
     return build_messages_view(
         code,
         pack_name=pack_distribution_name(pack_root),
@@ -127,7 +140,7 @@ def main(argv: list[str] | None = None) -> None:
     review_text = load_review_text()
     generated: list[str] = []
     without: list[str] = []
-    not_listed: list[str] = []
+    removed: list[str] = []
     errors: list[str] = []
 
     for code in codes:
@@ -135,12 +148,20 @@ def main(argv: list[str] | None = None) -> None:
             view = load_messages_view(
                 code, registry=languages, english=english, review_text=review_text
             )
+            output_path = out_root / code / FILE_NAME
+            if view.lacking:
+                # Named and failed on, never written with rows missing.
+                errors.extend(
+                    f"  {code} ({view.pack_name}): {problem}"
+                    for problem in view.lacking
+                )
+                continue
             if not view.rows:
                 without.append(code)
+                if output_path.is_file():
+                    output_path.unlink()
+                    removed.append(f"{code}/{FILE_NAME}")
                 continue
-            if view.lacking:
-                not_listed.append(f"  {code}: {', '.join(view.lacking)}")
-            output_path = out_root / code / FILE_NAME
             if args.out is not None:
                 output_path.parent.mkdir(parents=True, exist_ok=True)
             output_path.write_text(
@@ -157,12 +178,12 @@ def main(argv: list[str] | None = None) -> None:
         print(line)
     if without:
         print(f"\nNo messages to list ({len(without)}): {', '.join(without)}")
-    if not_listed:
-        print(f"\nMessages a pack has no usable sentence for ({len(not_listed)}):")
-        for line in not_listed:
-            print(line)
+    if removed:
+        print(f"\nRemoved, the pack carries no messages ({len(removed)}):")
+        for path in removed:
+            print(f"  {path}")
     if errors:
-        print(f"\nErrors ({len(errors)}):")
+        print(f"\nErrors ({len(errors)}), no file written for these packs:")
         for line in errors:
             print(line)
         raise SystemExit(1)

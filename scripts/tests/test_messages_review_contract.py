@@ -14,7 +14,11 @@ message and submits it, so the file must say exactly what the pack ships:
 * a right-to-left language has every sentence in that language wrapped and
   every answer cell prefilled, and a left-to-right language carries no
   direction markup;
-* no template carries a hidden direction character.
+* no template carries a hidden direction character, and the generator
+  refuses a pack sentence that does;
+* the generator never writes a template with rows missing: a pack with an
+  unusable sentence, or version files that disagree about one, fails the run
+  by name, and a pack that stops carrying messages loses its template.
 
 Expected values are derived from the YAML, the English catalog file and the
 registry in this module, independently of the generator's own loader. The
@@ -283,6 +287,50 @@ def test_sentences_are_stored_as_the_pack_stores_them(code):
         assert sentence == unicodedata.normalize("NFC", sentence), row[0]
 
 
+@pytest.mark.parametrize("code", WITH_MESSAGES)
+def test_every_table_row_has_its_tables_cell_count(code):
+    """A pipe that is not escaped would split a cell: every table keeps one width."""
+    widths: dict[str, set[int]] = {}
+    heading, header = "", None
+    for line in _committed(code).splitlines():
+        if line.startswith("## "):
+            heading = line[3:]
+        if not line.startswith("|"):
+            header = None
+            continue
+        cells = len(re.split(r"(?<!\\)\|", line)) - 2
+        header = header or cells
+        assert cells == header, f"{code} {heading}: {line}"
+        widths.setdefault(heading, set()).add(cells)
+    assert widths["The names in braces"] == {4}
+    assert widths["Punctuation"] == {3}
+    assert widths["How to answer"] == {4}
+    tables = {title for _, title in [*TABLE_OF.values(), LAST_TABLE]} & set(widths)
+    assert tables and all(widths[title] == {7} for title in tables)
+
+
+def test_the_packs_that_spell_with_joiners_are_listed_in_full():
+    """ZWJ and ZWNJ are letters' glue, not direction characters: they stay."""
+    joined = {
+        code: sorted(
+            {
+                entry["text"]
+                for _, _, entry in _entries(code)
+                if {"\u200c", "\u200d"} & set(entry["text"])
+            }
+        )
+        for code in WITH_MESSAGES
+    }
+    joined = {code: texts for code, texts in joined.items() if texts}
+    assert len(joined) > 1, (
+        "packs are expected to carry sentences spelled with a joiner"
+    )
+    for code, texts in joined.items():
+        shown = {read_sentence_cell(row[2]) for row in _message_rows(_committed(code))}
+        assert set(texts) <= shown, code
+        assert not GENERATOR.load_messages_view(code).lacking
+
+
 def _pack_copy(tmp_path: Path, code: str) -> Path:
     root = tmp_path / "packs"
     shutil.copytree(
@@ -344,6 +392,194 @@ def test_out_writes_one_file_per_pack_with_messages_and_none_for_english(
         assert "No messages to list (1): en" in out
 
 
+def test_the_regenerate_hook_watches_everything_a_template_is_made_from():
+    config = yaml.safe_load(
+        (ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+    )
+    (hook,) = [
+        hook
+        for repo in config["repos"]
+        for hook in repo["hooks"]
+        if hook["id"] == "regenerate-messages-review-docs"
+    ]
+    package = "libs/i18n/legesher_i18n"
+    inputs = [
+        "scripts/generate_messages_review_docs.py",
+        "scripts/generate_reference_docs.py",
+        f"{package}/intake/messages_template.py",
+        f"{package}/intake/messages_review.json",
+        f"{package}/intake/review_template.py",
+        f"{package}/intake/review_parser.py",
+        f"{package}/pack_messages.py",
+        f"{package}/languages.json",
+        str(SEED.relative_to(ROOT)),
+        str((PACKS_DIR / "ar" / "pyproject.toml").relative_to(ROOT)),
+        str(
+            next(
+                (PACKS_DIR / "ar").glob("legesher_i18n_python_*/packs/3.10.yml")
+            ).relative_to(ROOT)
+        ),
+    ]
+    for path in inputs:
+        assert (ROOT / path).is_file(), path
+        assert re.search(hook["files"], path), f"the hook does not watch {path}"
+    assert not re.search(hook["files"], f"{PACKS_DIR.relative_to(ROOT)}/ar/MESSAGES.md")
+
+
 def test_an_unknown_language_is_refused_by_name(tmp_path):
     with pytest.raises(SystemExit, match="zz-nope"):
         GENERATOR.main(["--out", str(tmp_path), "--languages", "zz-nope"])
+
+
+# ---------------------------------------------------------------------------
+# What the generator refuses to write
+# ---------------------------------------------------------------------------
+
+
+def _packs_copy(tmp_path: Path, *codes: str) -> Path:
+    """Some packs with their committed templates, for the generator to run on in place."""
+    root = tmp_path / "packs"
+    for code in codes:
+        shutil.copytree(
+            PACKS_DIR / code, root / code, ignore=shutil.ignore_patterns("__pycache__")
+        )
+    return root
+
+
+def _edit_version_file(root: Path, code: str, stem: str, change) -> None:
+    (packs,) = (root / code).glob("legesher_i18n_python_*/packs")
+    path = packs / f"{stem}.yml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    change(data)
+    path.write_text(
+        yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8"
+    )
+
+
+def _run(monkeypatch, capsys, root: Path, *arguments: str) -> tuple[int, str]:
+    """Run the generator on the packs under *root*: ``(exit code, what it printed)``."""
+    monkeypatch.setattr(GENERATOR, "PACKS_DIR", root)
+    capsys.readouterr()
+    try:
+        GENERATOR.main(list(arguments))
+    except SystemExit as stop:
+        return int(stop.code or 0), capsys.readouterr().out
+    return 0, capsys.readouterr().out
+
+
+KEY = "NameError.not_defined"
+
+
+@pytest.mark.parametrize("codepoint", sorted(FORBIDDEN_BIDI))
+@pytest.mark.parametrize("code", ["ar", "hi"])
+def test_a_hidden_direction_character_in_a_pack_fails_the_run_by_name(
+    tmp_path, monkeypatch, capsys, code, codepoint
+):
+    root = _packs_copy(tmp_path, code, "fr")
+
+    def hide(data):
+        entry = data["messages"]["cpython"][KEY]
+        middle = entry["text"].index("{")
+        entry["text"] = entry["text"][:middle] + chr(codepoint) + entry["text"][middle:]
+
+    _edit_version_file(root, code, "3.10", hide)
+    status, out = _run(monkeypatch, capsys, root, "--languages", f"{code},fr")
+    assert status == 1
+    named = next(line for line in out.splitlines() if KEY in line)
+    project = tomllib.loads(
+        (root / code / "pyproject.toml").read_text(encoding="utf-8")
+    )
+    assert named.startswith(f"  {code} ({project['project']['name']}): ")
+    assert f"U+{codepoint:04X}" in named and "3.10.yml" in named
+    assert not [ch for ch in out if ord(ch) in FORBIDDEN_BIDI]
+    # Nothing is written for that pack; the other pack of the run is.
+    assert (root / code / GENERATOR.FILE_NAME).read_text(
+        encoding="utf-8"
+    ) == _committed(code)
+    assert "Generated 1 MESSAGES.md files" in out and "  fr: " in out
+    out_dir = tmp_path / "out"
+    status, _ = _run(
+        monkeypatch, capsys, root, "--out", str(out_dir), "--languages", code
+    )
+    assert status == 1 and not (out_dir / code / GENERATOR.FILE_NAME).exists()
+
+
+def test_a_pack_missing_one_sentence_fails_and_keeps_its_file(
+    tmp_path, monkeypatch, capsys
+):
+    root = _packs_copy(tmp_path, "fr", "hi")
+    _edit_version_file(
+        root, "fr", "3.10", lambda data: data["messages"]["cpython"].pop(KEY)
+    )
+    status, out = _run(monkeypatch, capsys, root, "--languages", "fr,hi")
+    assert status == 1
+    named = next(line for line in out.splitlines() if KEY in line)
+    assert named.startswith("  fr (") and "the pack has no entry" in named
+    assert (root / "fr" / GENERATOR.FILE_NAME).read_text(
+        encoding="utf-8"
+    ) == _committed("fr")
+    assert "Generated 1 MESSAGES.md files" in out and "  hi: " in out
+
+
+@pytest.mark.parametrize(
+    ("case", "named"),
+    [
+        ("another sentence in a later file", ["3.12.yml", "3.10.yml"]),
+        (
+            "the sentence only in a later file",
+            ["first appears in 3.12.yml", "3.10.yml"],
+        ),
+    ],
+)
+def test_version_files_that_disagree_fail_the_run_by_name(
+    tmp_path, monkeypatch, capsys, case, named
+):
+    root = _packs_copy(tmp_path, "th")
+    moved: dict = {}
+
+    def take(data):
+        entry = data["messages"]["cpython"][KEY]
+        moved.update(entry)
+        if case.startswith("the sentence only"):
+            del data["messages"]["cpython"][KEY]
+
+    def put(data):
+        text = moved["text"] + ("" if case.startswith("the sentence only") else " ครับ")
+        data.setdefault("messages", {}).setdefault("cpython", {})[KEY] = {
+            **moved,
+            "text": text,
+        }
+
+    _edit_version_file(root, "th", "3.10", take)
+    _edit_version_file(root, "th", "3.12", put)
+    status, out = _run(monkeypatch, capsys, root, "--languages", "th")
+    assert status == 1
+    line = next(line for line in out.splitlines() if KEY in line)
+    assert line.startswith("  th (")
+    for part in named:
+        assert part in line, (part, line)
+    assert (root / "th" / GENERATOR.FILE_NAME).read_text(
+        encoding="utf-8"
+    ) == _committed("th")
+
+
+def test_a_pack_that_stops_carrying_messages_loses_its_template(
+    tmp_path, monkeypatch, capsys
+):
+    root = _packs_copy(tmp_path, "fr", "hi")
+    for stem, data in _version_files("fr", root):
+        if "messages" in data:
+            _edit_version_file(root, "fr", stem, lambda data: data.pop("messages"))
+    stale = root / "fr" / GENERATOR.FILE_NAME
+    assert stale.is_file()
+    status, out = _run(monkeypatch, capsys, root, "--languages", "fr,hi")
+    assert status == 0, out
+    assert not stale.exists()
+    assert "No messages to list (1): fr" in out
+    assert f"fr/{GENERATOR.FILE_NAME}" in out.split("Removed", 1)[1]
+    assert (root / "hi" / GENERATOR.FILE_NAME).read_text(
+        encoding="utf-8"
+    ) == _committed("hi")
+    # A second run has nothing left to do.
+    status, out = _run(monkeypatch, capsys, root, "--languages", "fr,hi")
+    assert status == 0 and "Removed" not in out

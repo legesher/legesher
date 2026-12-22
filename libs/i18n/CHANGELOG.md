@@ -133,7 +133,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `scripts/generate_messages_review_docs.py` writes the files,
   `make check-generated` fails when one is stale, and
   `messages_review_file_name` gives a reviewer's copy its name,
-  `<tag>-messages-v<pack-version>-<username>.md`. Reading a filled copy is
+  `<tag>-messages-v<pack-version>-<username>.md`. The generator never writes
+  a file with rows missing: it fails, naming the pack, the message and the
+  reason, when a pack has no usable sentence for a listed message, when a
+  sentence carries a hidden direction character, or when the pack's version
+  files disagree about a sentence. Reading a filled copy is
   not part of this change. [CORE-3232]
 
 ### Changed

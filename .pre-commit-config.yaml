@@ -191,10 +191,12 @@ repos:
 
   # Regenerate MESSAGES.md (the messages review template) when a pack's YAML
   # or pyproject.toml version, the English message catalog, the registry, the
-  # rendering module, its text file or the generator changes (make
-  # check-generated-messages-review catches a missed regeneration in CI).
+  # rendering module, its text file, the pack message rules or the generator
+  # changes. A missed regeneration fails
+  # scripts/tests/test_messages_review_contract.py, which the scripts tests
+  # run in CI, and make check-generated-messages-review, which is run locally.
   - entry: uv run python scripts/generate_messages_review_docs.py
-    files: ^(libs/i18n/language-packs/.*/packs/.*\.yml|libs/i18n/language-packs/python/[^/]+/pyproject\.toml|libs/i18n/legesher_i18n/languages\.json|libs/i18n/legesher_i18n/db/seeds/.*\.json|libs/i18n/legesher_i18n/intake/(messages_template|review_template|review_parser)\.py|libs/i18n/legesher_i18n/intake/messages_review\.json|libs/i18n/legesher_i18n/term_definitions\.py|scripts/generate_(messages_review|reference)_docs\.py)$
+    files: ^(libs/i18n/language-packs/.*/packs/.*\.yml|libs/i18n/language-packs/python/[^/]+/pyproject\.toml|libs/i18n/legesher_i18n/languages\.json|libs/i18n/legesher_i18n/db/seeds/.*\.json|libs/i18n/legesher_i18n/intake/(messages_template|review_template|review_parser)\.py|libs/i18n/legesher_i18n/intake/messages_review\.json|libs/i18n/legesher_i18n/pack_messages\.py|libs/i18n/legesher_i18n/term_definitions\.py|scripts/generate_(messages_review|reference)_docs\.py)$
     id: regenerate-messages-review-docs
     language: system
     name: Regenerate Messages Review Templates

@@ -30,13 +30,26 @@ Rules a reader of the file can rely on:
 
 * A message is listed when its English wording has words of its own and the
   pack carries a sentence for that wording that passes the join rules an
-  install applies (``pack_messages.entry_problem``). A message whose English is
-  empty or is only a name in braces has nothing to review and is left out.
+  install applies (``pack_messages.entry_problem``) and carries no hidden
+  direction character (``pack_messages.FORBIDDEN_BIDI``). A message whose
+  English is empty or is only a name in braces has nothing to review and is
+  left out.
+* One sentence per wording. The sentence is read from the oldest version file
+  of the pack that serves a Python printing the wording, on the assumption
+  that every later version file serving that wording gives an install the
+  same entry. :func:`build_messages_view` checks the assumption and reports a
+  pack that breaks it; it never lists a sentence some install would not show.
+* A wording the pack has no usable sentence for is never dropped in silence:
+  it is named in ``MessagesView.lacking`` with the reason, and the generator
+  fails on it. A pack with no ``messages`` section at all has nothing to list
+  and nothing lacking.
 * A key with two wordings (a later Python reworded it) has one row per
-  wording; ``Applies to`` says which Python versions print each.
+  wording; ``Applies to`` says which of the pack's Python versions print
+  each, by the walk that picks the sentence (:func:`applies_to`).
 * Sentences are plain text, byte for byte as the catalog and the pack store
   them. A sentence Markdown would alter is written as a code span instead
-  (:func:`sentence_cell`); :func:`read_sentence_cell` reads either form back.
+  (:func:`sentence_cell`); :func:`read_sentence_cell` reads either form back,
+  and no two sentences share a cell.
 * For a right-to-left language (the registry's ``rtl`` flag) every sentence in
   that language sits inside ``<div dir="rtl">``, its columns are right-aligned
   and the answer cell starts as an empty pair.
@@ -78,6 +91,7 @@ from legesher_i18n.pack_messages import (
     DEFAULT_STATUS,
     MESSAGES_SECTION,
     PLACEHOLDER,
+    bidi_controls,
     entry_problem,
 )
 
@@ -86,11 +100,13 @@ __all__ = [
     "METADATA_PREFIX",
     "READ_FORMATS",
     "REVIEW_TEXT_PATH",
+    "RTL_EMPTY",
     "EnglishMessage",
     "MessageRow",
     "MessagesTemplateMetadata",
     "MessagesView",
     "Placeholder",
+    "PlaceholderSlot",
     "applies_to",
     "build_messages_view",
     "english_messages",
@@ -311,27 +327,60 @@ def _applicable(
     return best
 
 
-def applies_to(message: EnglishMessage, messages: Sequence[EnglishMessage]) -> str:
-    """Which Python versions print *message*: ``Python 3.10+``, ``Python 3.10 only``.
+def applies_to(
+    message: EnglishMessage,
+    messages: Sequence[EnglishMessage],
+    versions: Sequence[str],
+) -> str:
+    """Which of the known Python *versions* print *message*.
 
-    A wording ends where the catalog says it was removed or where a later
-    wording of the same key begins, whichever comes first.
+    ``Python 3.10+``, ``Python 3.10 only``, ``Python 3.10 to 3.12``, or a list
+    such as ``Python 3.10, 3.12+`` for a wording that comes back after a
+    temporary rewording. *versions* are the Python versions that are known:
+    for a pack, the ones it has a version file for.
+
+    The label is read off the walk that picks the wording
+    (:func:`_applicable` at each known version), so it cannot say something
+    else than what an install shows. A run that reaches the newest known
+    version ends in ``+`` only when the catalog does not end the wording at a
+    later version; a wording the catalog removes later is labelled up to the
+    newest known version. A wording no known version prints gets ``""``.
     """
-    added = _version(message.version_added)
-    ends = [
-        _version(other.version_added)
-        for other in messages
-        if other.key == message.key and _version(other.version_added) > added
+    known = sorted({_version(text): text for text in versions}.items())
+    printed = [
+        index
+        for index, (version, _) in enumerate(known)
+        if _applicable(messages, message.key, version) is message
     ]
-    if message.version_removed:
-        ends.append(_version(message.version_removed))
-    if not ends:
-        return f"Python {message.version_added}+"
-    end = min(ends)
-    last = (end[0], end[1] - 1)
-    if last <= added[:2]:
-        return f"Python {message.version_added} only"
-    return f"Python {message.version_added} to {last[0]}.{last[1]}"
+    if not printed:
+        return ""
+    runs: list[list[int]] = []
+    for index in printed:
+        if runs and runs[-1][1] == index - 1:
+            runs[-1][1] = index
+        else:
+            runs.append([index, index])
+    later = {
+        _version(boundary)
+        for other in messages
+        if other.key == message.key
+        for boundary in (other.version_added, other.version_removed)
+        if boundary and _version(boundary) > known[-1][0]
+    }
+    open_ended = all(
+        _applicable(messages, message.key, version) is message for version in later
+    )
+    pieces = []
+    for first, last in runs:
+        if last == len(known) - 1 and open_ended:
+            pieces.append(f"{known[first][1]}+")
+        elif first == last:
+            pieces.append(known[first][1])
+        else:
+            pieces.append(f"{known[first][1]} to {known[last][1]}")
+    if len(pieces) == 1 and pieces[0] == known[printed[0]][1]:
+        return f"Python {pieces[0]} only"
+    return "Python " + ", ".join(pieces)
 
 
 # ---------------------------------------------------------------------------
@@ -392,8 +441,9 @@ class MessagesView:
     pack_version: str
     python: str
     rows: tuple[MessageRow, ...]
-    #: ``<key> (Python <version_added>)`` for each reviewable wording the pack
-    #: carries no usable sentence for. Such a message is not listed.
+    #: ``<key> (Python <version_added>): <reason>`` for each reviewable wording
+    #: the pack carries no usable sentence for. Such a message is not listed,
+    #: and the generator fails on it. Empty for a pack with no messages.
     lacking: tuple[str, ...]
 
     @property
@@ -438,27 +488,84 @@ class MessagesView:
         return list(tables.items())
 
 
+def _entries(layer: Mapping[str, Any] | None, implementation: str) -> dict[str, Any]:
+    """One version file's entries for *implementation*, or ``{}``."""
+    section = (layer or {}).get(MESSAGES_SECTION)
+    entries = section.get(implementation) if isinstance(section, dict) else None
+    return entries if isinstance(entries, dict) else {}
+
+
 def _entry_at(
     layers: Sequence[tuple[str, Mapping[str, Any]]],
     implementation: str,
     key: str,
     tier: tuple[int, ...],
-) -> Any:
+) -> tuple[str | None, Any]:
     """The pack's entry for *key* as the version file *tier* serves it.
 
-    A later version file replaces an earlier file's entry for the same key,
-    whole (``LanguagePackLoader._merge_messages``), so the entry is the one in
-    the newest file at or below the tier that carries the key.
+    ``(version file, entry)``, or ``(None, None)``. A later version file
+    replaces an earlier file's entry for the same key, whole
+    (``LanguagePackLoader._merge_messages``), so the entry is the one in the
+    newest file at or below the tier that carries the key.
     """
-    found: Any = None
-    for stem, data in layers:
+    found: tuple[str | None, Any] = (None, None)
+    for stem, data in sorted(layers, key=lambda layer: _version(layer[0])):
         if _version(stem) > tier:
             continue
-        section = (data or {}).get(MESSAGES_SECTION)
-        entries = section.get(implementation) if isinstance(section, dict) else None
-        if isinstance(entries, dict) and key in entries:
-            found = entries[key]
+        entries = _entries(data, implementation)
+        if key in entries:
+            found = (stem, entries[key])
     return found
+
+
+def _sentence_for(
+    layers: Sequence[tuple[str, Mapping[str, Any]]],
+    implementation: str,
+    message: EnglishMessage,
+    served: Sequence[str],
+) -> tuple[Any, str | None]:
+    """The pack's one entry for *message*, and why it cannot be listed.
+
+    *served* are the pack's version files, oldest first, whose Python prints
+    the wording. The entry is the one the oldest of them serves. The
+    assumption behind listing a single sentence is checked here: every later
+    served file must give an install that same entry. The reason names the
+    version files when it does not hold.
+    """
+    first_file, entry = _entry_at(
+        layers, implementation, message.key, _version(served[0])
+    )
+    for stem in served[1:]:
+        file, later = _entry_at(layers, implementation, message.key, _version(stem))
+        if later == entry:
+            continue
+        if entry is None:
+            return None, (
+                f"the sentence first appears in {file}.yml, but the wording "
+                f"starts at {served[0]}.yml"
+            )
+        return None, (
+            f"Python {stem} reads a different entry from {file}.yml than "
+            f"Python {served[0]} reads from {first_file}.yml"
+        )
+    if entry is None:
+        return None, "the pack has no entry"
+    problem = entry_problem(
+        entry,
+        template_en=message.template,
+        placeholders=[p.name for p in message.placeholders],
+    )
+    if problem is not None:
+        return None, f"{first_file}.yml: {problem}"
+    if not entry["text"]:
+        return None, f"{first_file}.yml: the sentence is empty"
+    hidden = bidi_controls(entry["text"])
+    if hidden:
+        return None, (
+            f"{first_file}.yml: the sentence carries a hidden direction "
+            f"character ({', '.join(dict.fromkeys(hidden))})"
+        )
+    return entry, None
 
 
 def build_messages_view(
@@ -482,7 +589,7 @@ def build_messages_view(
         python: The Python version stamped on the first line: the newest one
             the pack's words template shows.
         layers: ``(python version, parsed YAML)`` per version file of the
-            pack, oldest first.
+            pack.
         english: The English catalog; read from the seed when omitted.
         review_text: The descriptions and groups; read from
             ``messages_review.json`` when omitted.
@@ -491,38 +598,45 @@ def build_messages_view(
 
     A wording is listed when it is :func:`reviewable`, some version file of
     the pack serves a Python that prints it, and the pack's entry there passes
-    ``pack_messages.entry_problem`` with a sentence that is not empty. Rows
-    are ordered by group, then as the catalog orders them.
+    ``pack_messages.entry_problem`` with a sentence that is not empty and
+    carries no character in ``pack_messages.FORBIDDEN_BIDI``. Rows are ordered
+    by group, then as the catalog orders them.
+
+    One sentence is listed per wording, read from the oldest version file
+    that serves it. That assumes every later version file serving the same
+    wording gives an install the same entry: a later file that carries a
+    different entry, or a sentence that first appears in a later file than
+    the wording starts at, would be shown by some installs and not by this
+    file. Either case is reported in ``lacking``, naming the key and the
+    version files, and the wording is not listed.
+
+    A reviewable wording that is not listed is named in ``lacking`` with its
+    reason. A pack with no entries at all for *implementation* (the English
+    pack) has no rows and nothing lacking.
     """
     info = (registry if registry is not None else LANGUAGE_METADATA)[code]
     catalog = (
         tuple(english) if english is not None else english_messages(implementation)
     )
     text = review_text if review_text is not None else load_review_text()
-    tiers = sorted((_version(stem) for stem, _ in layers))
+    stems = [stem for stem, _ in sorted(layers, key=lambda layer: _version(layer[0]))]
+    carried = any(_entries(data, implementation) for _, data in layers)
 
     placed: list[tuple[int, int, MessageRow]] = []
     lacking: list[str] = []
-    for position, message in enumerate(catalog):
+    for position, message in enumerate(catalog if carried else ()):
         if not reviewable(message):
             continue
         served = [
-            tier for tier in tiers if _applicable(catalog, message.key, tier) is message
+            stem
+            for stem in stems
+            if _applicable(catalog, message.key, _version(stem)) is message
         ]
         if not served:
             continue
-        entry = _entry_at(layers, implementation, message.key, served[0])
-        problem = (
-            "the pack has no entry"
-            if entry is None
-            else entry_problem(
-                entry,
-                template_en=message.template,
-                placeholders=[p.name for p in message.placeholders],
-            )
-        )
-        if problem is not None or not entry["text"]:
-            lacking.append(f"{message.key} (Python {message.version_added})")
+        entry, problem = _sentence_for(layers, implementation, message, served)
+        if problem is not None:
+            lacking.append(f"{message.key} (Python {message.version_added}): {problem}")
             continue
         order, title = group_of(message.key, text)
         placed.append(
@@ -537,7 +651,7 @@ def build_messages_view(
                     status=entry.get("status", DEFAULT_STATUS),
                     version_added=message.version_added,
                     version_removed=message.version_removed,
-                    applies_to=applies_to(message, catalog),
+                    applies_to=applies_to(message, catalog, stems),
                     placeholders=message.placeholders,
                     group=title,
                 ),
@@ -583,15 +697,41 @@ def needs_code_span(text: str) -> bool:
     return text != text.strip() or "  " in text or any(ch in text for ch in "\t\n\r")
 
 
+def _code_cell(text: str) -> str:
+    """*text* as a code span one table cell can carry and give back exactly.
+
+    The fence is one backtick longer than the longest run inside. One space is
+    added on each side when the text starts or ends with a backtick (it would
+    run into the fence) and when it both starts and ends with a space, which
+    is the one case where Markdown, and :func:`read_sentence_cell`, take a
+    space off each side. So padding is added exactly where reading removes
+    it, and two different texts never share a cell. A ``|`` is escaped, the
+    one way a table cell can carry one. An empty text is an empty cell.
+
+    Raises:
+        ValueError: for a text with a line break, which no table row can
+            carry.
+    """
+    if not text:
+        return ""
+    if "\n" in text or "\r" in text:
+        raise ValueError(f"a table cell cannot carry a line break: {text!r}")
+    runs = [len(run) for run in re.findall(r"`+", text)]
+    fence = "`" * (max(runs, default=0) + 1)
+    blank = not text.strip(" ")
+    edges = text.startswith(" ") and text.endswith(" ") and not blank
+    pad = " " if text.startswith("`") or text.endswith("`") or edges else ""
+    return f"{fence}{pad}{text}{pad}{fence}".replace("|", "\\|")
+
+
 def sentence_cell(text: str, *, rtl: bool = False) -> str:
     """One sentence as a table cell.
 
     Plain text, byte for byte. A sentence :func:`needs_code_span` flags is
-    written as a code span with any ``|`` escaped, which is the one way a
-    table cell can carry a pipe. With *rtl*, the cell is wrapped in
-    ``<div dir="rtl">``.
+    written as a code span instead (:func:`_code_cell`). With *rtl*, the cell
+    is wrapped in ``<div dir="rtl">``.
     """
-    cell = code_span(text).replace("|", "\\|") if needs_code_span(text) else text
+    cell = _code_cell(text) if needs_code_span(text) else text
     return f"{RTL_OPEN}{cell}{RTL_CLOSE}" if rtl and text else cell
 
 
@@ -599,7 +739,9 @@ def read_sentence_cell(cell: str) -> str:
     """The sentence a cell written by :func:`sentence_cell` carries.
 
     Undoes the right-to-left wrapper, the code span and the pipe escape, so a
-    sentence reads back byte for byte whichever form it was written in.
+    sentence reads back byte for byte whichever form it was written in. Inside
+    a code span one space comes off each side when the text both starts and
+    ends with one and is not spaces only, as Markdown reads a code span.
     """
     text = cell.strip()
     if text.startswith(RTL_OPEN) and text.endswith(RTL_CLOSE):
@@ -610,12 +752,7 @@ def read_sentence_cell(cell: str) -> str:
     if fence and text.endswith(fence.group()) and len(text) >= 2 * len(fence.group()):
         width = len(fence.group())
         inner = text[width:-width].replace("\\|", "|")
-        # code_span pads a sentence that starts or ends with a backtick.
-        if (
-            inner.startswith(" ")
-            and inner.endswith(" ")
-            and "`" in (inner[1:2], inner[-2:-1])
-        ):
+        if inner.startswith(" ") and inner.endswith(" ") and inner.strip(" "):
             inner = inner[1:-1]
         return inner
     return text
@@ -833,7 +970,7 @@ def _key_table(view: MessagesView, review_text: Mapping[str, Any]) -> list[str]:
         "| --- | --- | --- | :---: |",
     ]
     for slot in placeholder_slots(view.rows, review_text):
-        examples = ", ".join(code_span(example) for example in slot.examples)
+        examples = ", ".join(_code_cell(example) for example in slot.examples)
         lines.append(
             f"| `{{{slot.name}}}` | {slot.meaning} | {examples} | {slot.messages} |"
         )
@@ -846,8 +983,8 @@ def _marks_table(view: MessagesView) -> list[str]:
         "| --- | :---: | :---: |",
     ]
     for role, mark, local in sentence_marks(view.rows):
-        shown = " ".join(code_span(ch) for ch in local) if local else "none"
-        lines.append(f"| {role} | {code_span(mark)} | {shown} |")
+        shown = " ".join(_code_cell(ch) for ch in local) if local else "none"
+        lines.append(f"| {role} | {_code_cell(mark)} | {shown} |")
     return lines
 
 
