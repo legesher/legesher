@@ -333,6 +333,94 @@ def _note_keyword_names(
         click.echo(line, err=True)
 
 
+class _NothingTranslated(TranslationError):
+    """``--full`` sent names and texts to the model and got none of them back."""
+
+
+@dataclass(frozen=True)
+class _ModelOutcome:
+    """What the model did in one ``--full`` translation, for the summary line."""
+
+    #: Appended to the summary line when some items were kept as written.
+    note: str = ""
+    #: Why they were kept, as the backend reported it.
+    reasons: tuple[str, ...] = ()
+
+    def echo_reasons(self) -> None:
+        for reason in self.reasons:
+            click.echo(f"  Reason: {reason}", err=True)
+
+
+def _model_outcome(translator, label: str) -> _ModelOutcome:
+    """Check what the model did in the ``--full`` translation just made.
+
+    Raises :class:`_NothingTranslated` when it translated none of the names and
+    texts it was sent and the identifier map translated none of the file's
+    names (``TranslationCoverage.translated_nothing``): the result would be the
+    keyword-only translation, and writing it under a success line is the
+    failure this guards against. Otherwise returns the note for the
+    summary line (empty when every item was translated) and the reasons to
+    print after it.
+    """
+    coverage = translator.last_coverage
+    reasons = tuple(translator.backend.take_failures())
+    if not coverage.untranslated:
+        return _ModelOutcome()
+    if coverage.translated_nothing:
+        because = "".join(f"\n  Reason: {reason}" for reason in reasons)
+        sent = (
+            "the 1 name or text"
+            if coverage.requested == 1
+            else f"the {coverage.requested} names and texts"
+        )
+        raise _NothingTranslated(
+            f"--full translated none of {sent} it sent to the model from {label}, "
+            f"so no translation was written.{because}"
+        )
+    return _ModelOutcome(
+        note=_kept_note(coverage.untranslated, coverage.items), reasons=reasons
+    )
+
+
+def _kept_note(untranslated: int, items: int) -> str:
+    return (
+        f" ({untranslated} of {items} names and texts were not translated "
+        "and are kept as written)"
+    )
+
+
+def _require_full_mode_siblings(translator, backend) -> None:
+    """Refuse ``--full`` when an older legesher-core or legesher-i18n is installed.
+
+    The check that a failed model call reads as a failure needs
+    ``LLMTranslator.last_coverage`` (legesher-core) and
+    ``ProviderBackendAdapter.take_failures`` (legesher-i18n, which also ships
+    the style guides). An installer can keep an older sibling that the CLI's
+    version floors still accept; with one, every model call can fail while the
+    command reports success. Say so instead.
+    """
+    if hasattr(translator, "last_coverage") and callable(
+        getattr(backend, "take_failures", None)
+    ):
+        return
+    from importlib.metadata import PackageNotFoundError, version
+
+    installed = []
+    for name in ("legesher-core", "legesher-i18n"):
+        try:
+            installed.append(f"{name} {version(name)}")
+        except PackageNotFoundError:
+            installed.append(f"{name} (not installed)")
+    click.echo(
+        "Error: --full needs newer legesher-core and legesher-i18n than the ones "
+        f"installed ({', '.join(installed)}).\n"
+        "Upgrade both in the environment legesher runs from, for example:\n"
+        "  pip install --upgrade legesher-core legesher-i18n",
+        err=True,
+    )
+    sys.exit(1)
+
+
 def _create_llm_backend(
     llm_backend: str,
     llm_base_url: str | None,
@@ -530,6 +618,8 @@ def translate(
             click.echo(line, err=True)
         sys.exit(1)
 
+    failed_files = 0
+    wrote_files = True
     try:
         # Load translator based on translation direction and mode
         if full:
@@ -565,6 +655,8 @@ def translate(
                 builtin_map=base_translator.mapper.builtin_map,
                 backend=backend,
             )
+
+            _require_full_mode_siblings(translator, backend)
 
             # Inject identifier map for cross-file consistency
             if id_map is not None:
@@ -620,6 +712,7 @@ def translate(
                 note_fstrings=note_fstrings,
                 note_keyword_names=note_keyword_names,
                 fail_on_collision=fail_on_collision,
+                full_mode=full,
             )
         elif Path(input).is_file():
             # Single file mode
@@ -633,10 +726,11 @@ def translate(
                 note_fstrings=note_fstrings,
                 note_keyword_names=note_keyword_names,
                 fail_on_collision=fail_on_collision,
+                full_mode=full,
             )
         elif Path(input).is_dir():
             # Directory mode
-            _handle_directory(
+            wrote_files, failed_files = _handle_directory(
                 translator,
                 input,
                 source_lang,
@@ -647,19 +741,30 @@ def translate(
                 note_fstrings=note_fstrings,
                 note_keyword_names=note_keyword_names,
                 fail_on_collision=fail_on_collision,
+                full_mode=full,
             )
         else:
             click.echo(f"Error: Invalid input: {input}", err=True)
             sys.exit(1)
 
-        # Save identifier map after translation (if using --full + --identifier-map)
-        if full and identifier_map and hasattr(translator, "identifier_map"):
+        # Save identifier map after translation (if using --full + --identifier-map).
+        # A directory run with a failed file saves it first, so the names
+        # chosen for the files it did write are kept for the next run; a run
+        # that wrote no file leaves the map as it was.
+        if (
+            full
+            and wrote_files
+            and identifier_map
+            and hasattr(translator, "identifier_map")
+        ):
             translator.identifier_map.save(Path(identifier_map))
             click.echo(
                 f"Saved identifier map: {len(translator.identifier_map)} identifiers "
                 f"→ {identifier_map}",
                 err=True,
             )
+        if failed_files:
+            sys.exit(1)
 
     except KeyError:
         # Language not supported
@@ -684,6 +789,7 @@ def _handle_stdin(
     note_fstrings: bool = False,
     note_keyword_names: bool = False,
     fail_on_collision: bool = False,
+    full_mode: bool = False,
 ):
     """Handle translation from stdin.
 
@@ -692,9 +798,10 @@ def _handle_stdin(
         source_lang: Source language code
         target_lang: Target language code
         output: Optional output file path
+        full_mode: The translator is ``--full``'s; check what the model did
 
     Raises:
-        TranslationError: If translation fails
+        TranslationError: If translation fails, or ``--full`` translated nothing
     """
     # Read from stdin
     source_code = sys.stdin.read()
@@ -705,6 +812,7 @@ def _handle_stdin(
 
     # Translate
     translated_code = translator.translate_code(source_code, source_lang, target_lang)
+    outcome = _model_outcome(translator, "<stdin>") if full_mode else _ModelOutcome()
 
     if note_fstrings:
         _note_unread_fstring_words(
@@ -735,10 +843,13 @@ def _handle_stdin(
         output_file.parent.mkdir(parents=True, exist_ok=True)
 
         output_file.write_text(translated_code, encoding="utf-8")
-        click.echo(f"✓ Translated to {output}")
+        click.echo(f"✓ Translated to {output}{outcome.note}")
     else:
         # Write to stdout
         sys.stdout.write(translated_code)
+        if outcome.note:
+            click.echo(f"Translated{outcome.note}", err=True)
+    outcome.echo_reasons()
 
 
 def _handle_file(
@@ -751,6 +862,7 @@ def _handle_file(
     note_fstrings: bool = False,
     note_keyword_names: bool = False,
     fail_on_collision: bool = False,
+    full_mode: bool = False,
 ):
     """Handle single file translation.
 
@@ -760,9 +872,10 @@ def _handle_file(
         source_lang: Source language code
         target_lang: Target language code
         output_path: Optional output file path
+        full_mode: The translator is ``--full``'s; check what the model did
 
     Raises:
-        TranslationError: If translation fails
+        TranslationError: If translation fails, or ``--full`` translated nothing
     """
     input_file = Path(input_path)
 
@@ -779,6 +892,7 @@ def _handle_file(
 
     # Translate
     translated_code = translator.translate_code(source_code, source_lang, target_lang)
+    outcome = _model_outcome(translator, input_path) if full_mode else _ModelOutcome()
 
     if note_fstrings:
         _note_unread_fstring_words(
@@ -804,6 +918,9 @@ def _handle_file(
     if output_path is None:
         # Write to stdout
         sys.stdout.write(translated_code)
+        if outcome.note:
+            click.echo(f"Translated {input_path}{outcome.note}", err=True)
+        outcome.echo_reasons()
     else:
         output_file = Path(output_path)
 
@@ -825,7 +942,8 @@ def _handle_file(
             # (e.g., on Windows or with different filesystems)
             pass
 
-        click.echo(f"✓ Translated {input_path} → {output_path}")
+        click.echo(f"✓ Translated {input_path} → {output_path}{outcome.note}")
+        outcome.echo_reasons()
 
 
 def _handle_directory(
@@ -839,7 +957,8 @@ def _handle_directory(
     note_fstrings: bool = False,
     note_keyword_names: bool = False,
     fail_on_collision: bool = False,
-):
+    full_mode: bool = False,
+) -> tuple[bool, int]:
     """Handle recursive directory translation.
 
     Args:
@@ -848,9 +967,15 @@ def _handle_directory(
         source_lang: Source language code
         target_lang: Target language code
         output_dir: Optional output directory path
+        full_mode: The translator is ``--full``'s; a file fails when the
+            model translated none of what it was sent and the identifier map
+            translated none of its names, and the summary counts what was left
+            as written
 
-    Raises:
-        TranslationError: If translation fails
+    Returns:
+        Whether any file was written, and how many files failed. The caller
+        saves the identifier map when a file was written, then exits 1 when
+        any failed.
     """
     input_path = Path(input_dir)
 
@@ -859,7 +984,7 @@ def _handle_directory(
 
     if not py_files:
         click.echo(f"Warning: No .py files found in {input_dir}")
-        return
+        return False, 0
 
     # Determine output directory
     if output_dir is None:
@@ -887,6 +1012,10 @@ def _handle_directory(
     success_count = 0
     error_count = 0
     skipped_count = 0
+    # --full: the names and texts of the files that were written, and those the
+    # model left as written.
+    items_total = 0
+    untranslated_total = 0
 
     for i, py_file in enumerate(py_files, 1):
         # Calculate relative path
@@ -911,6 +1040,11 @@ def _handle_directory(
             # Translate
             translated_code = translator.translate_code(
                 source_code, source_lang, target_lang
+            )
+            outcome = (
+                _model_outcome(translator, str(rel_path))
+                if full_mode
+                else _ModelOutcome()
             )
 
             collisions = (
@@ -941,8 +1075,13 @@ def _handle_directory(
                 # If permission copying fails, continue anyway
                 pass
 
-            click.echo(" ✓")
+            click.echo(f" ✓{outcome.note}")
+            outcome.echo_reasons()
             success_count += 1
+            if full_mode:
+                coverage = translator.last_coverage
+                items_total += coverage.items
+                untranslated_total += coverage.untranslated
             if note_fstrings:
                 _note_unread_fstring_words(
                     translator, source_code, str(py_file), source_lang, target_lang
@@ -971,14 +1110,16 @@ def _handle_directory(
             error_count += 1
             continue
 
-    # Summary
+    # Summary. The check mark is for a run with no failed file.
     total = len(py_files)
-    click.echo(f"\n✓ Translated {success_count}/{total} files")
+    mark = "✗" if error_count else "✓"
+    kept = _kept_note(untranslated_total, items_total) if untranslated_total else ""
+    click.echo(f"\n{mark} Translated {success_count}/{total} files{kept}")
     if skipped_count > 0:
         click.echo(f"  Skipped {skipped_count} (already completed)")
     if error_count > 0:
         click.echo(f"✗ {error_count} files failed", err=True)
-        sys.exit(1)
+    return success_count > 0, error_count
 
 
 def _get_available_languages() -> list[str]:

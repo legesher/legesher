@@ -31,6 +31,7 @@ from legesher_i18n.term_definitions import (
     get_builtins_for_version,
     get_exceptions_for_version,
     get_keywords_for_version,
+    get_soft_keywords_for_version,
 )
 from legesher_i18n.version_index import VersionIndex
 from tests import language_packs_root
@@ -305,6 +306,21 @@ class TestKeywordsAgainstStdlib:
         )
         assert leg - std <= KEYWORDS_LEGESHER_ONLY, (
             f"unexpected extra keywords: {sorted((leg - std) - KEYWORDS_LEGESHER_ONLY)}"
+        )
+
+    def test_soft_keywords_reconcile(self):
+        # Which keywords are soft is the interpreter's to say as well. The
+        # engine's frozen soft-keyword sets are compared with the inventory
+        # (CORE-2931), so the inventory is compared with the interpreter here.
+        leg = set(get_soft_keywords_for_version(RUNNING_VERSION))
+        std = set(keyword.softkwlist)
+        assert std - leg <= KEYWORDS_STDLIB_ONLY, (
+            f"soft keyword(s) of CPython {RUNNING_VERSION} the inventory does "
+            f"not list as soft: {sorted((std - leg) - KEYWORDS_STDLIB_ONLY)}"
+        )
+        assert not leg - std, (
+            f"the inventory lists as soft what CPython {RUNNING_VERSION} does "
+            f"not: {sorted(leg - std)}"
         )
 
 

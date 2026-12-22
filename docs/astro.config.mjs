@@ -39,7 +39,7 @@ export default defineConfig({
 					},
 				]),
 			],
-			customCss: ['./src/styles/custom.css'],
+			customCss: ['./src/styles/custom.css', './src/styles/controls.css'],
 			components: {
 				PageTitle: './src/components/PageTitle.astro',
 				Sidebar: './src/components/Sidebar.astro',

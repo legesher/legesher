@@ -29,8 +29,8 @@ if (!label) {
 }
 ---
 <span class="lg-account-slot" data-placement={placement}>
-  <a class="lg-account" data-account-link="signed-out" href={SIGN_UP}>{label.signedOut}</a>
-  <a class="lg-account" data-account-link="signed-in" href={ACCOUNT}>{label.signedIn}</a>
+  <a class="lg-account lg-btn lg-btn-sec lg-btn-sm" data-account-link="signed-out" href={SIGN_UP}>{label.signedOut}</a>
+  <a class="lg-account lg-btn lg-btn-sec lg-btn-sm" data-account-link="signed-in" href={ACCOUNT}>{label.signedIn}</a>
 </span>
 <style>
   /* Narrow first: the sidebar placement shows, the header one does not. */
@@ -45,26 +45,7 @@ if (!label) {
     .lg-account-slot[data-placement='sidebar'] { display: none; }
   }
 
-  .lg-account {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.25rem 0.75rem;
-    border: 1px solid var(--sl-color-text-accent);
-    border-radius: 999rem;
-    color: var(--sl-color-text-accent);
-    font-size: var(--sl-text-sm);
-    font-weight: 600;
-    line-height: 1.5;
-    text-decoration: none;
-  }
-  .lg-account-slot[data-placement='header'] .lg-account { white-space: nowrap; }
-  .lg-account:hover {
-    background: var(--sl-color-accent-low);
-    color: var(--sl-color-white);
-  }
-  /* The border is close in colour to the browser's focus ring: leave a gap
-     so focus reads as a ring, not a thicker border. */
-  .lg-account:focus-visible { outline-offset: 3px; }
+  /* The look is the small secondary button (src/styles/controls.css). */
   .lg-account[data-account-link='signed-in'] { display: none; }
   :global(html[data-account='signed-in']) .lg-account[data-account-link='signed-out'] { display: none; }
   :global(html[data-account='signed-in']) .lg-account[data-account-link='signed-in'] { display: inline-flex; }

@@ -1,16 +1,16 @@
-<!-- legesher-review-template format=2 pack=legesher-i18n-python-zh pack_version=0.0.7 python=3.15 code=zh bcp47=zh-Hans digest=615b0e8231da -->
-# Chinese (中文) Language Pack | `legesher-i18n-python-zh v0.0.7`
+<!-- legesher-review-template format=2 pack=legesher-i18n-python-zh pack_version=0.0.8 python=3.15 code=zh bcp47=zh-Hans digest=24f1120b37ad -->
+# Chinese (中文) Language Pack | `legesher-i18n-python-zh v0.0.8`
 
-![legesher-i18n-python-zh v0.0.7](https://img.shields.io/badge/legesher--i18n--python--zh-v0.0.7-blue?style=for-the-badge)
+![legesher-i18n-python-zh v0.0.8](https://img.shields.io/badge/legesher--i18n--python--zh-v0.0.8-blue?style=for-the-badge)
 ![Python 3.10-3.15](https://img.shields.io/badge/Python-3.10--3.15-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script: Simplified Chinese (Han)](https://img.shields.io/badge/Script-Simplified_Chinese_%28Han%29-green?style=for-the-badge)
 ![Status: Experimental](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
 
 Write Python code in Chinese. This file lists the Chinese words Legesher understands for Python's
 programming language (keywords, built-in functions, exceptions and reserved words). To review the
-terminology shipped in the latest release `legesher-i18n-python-zh v0.0.7`, please continue.
+terminology shipped in the latest release `legesher-i18n-python-zh v0.0.8`, please continue.
 
-- [ ] Copy this file to `reviews/zh-Hans/zh-Hans-v0.0.7-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
+- [ ] Copy this file to `reviews/zh-Hans/zh-Hans-v0.0.8-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
 - [ ] Fill in [About you](#about-you).
 - [ ] Answer every row of [Keywords](#keywords) (40 rows).
 - [ ] Answer every row of [Built-in Functions](#built-in-functions) (76 rows).
@@ -58,7 +58,7 @@ the pack. On a 🔴 row, hashtags always describe the word already in the pack, 
 has a word. They also give the flag its reason: `#formal` or `#informal` for the wrong register,
 `#transliteration` for a transliteration, `#harmful` for a harmful word.
 
-Leave the `Key`, `English`, `Chinese · v0.0.7 · Python 3.15` and `Applies to` columns as they are.
+Leave the `Key`, `English`, `Chinese · v0.0.8 · Python 3.15` and `Applies to` columns as they are.
 They show which version of the language pack you are comparing against. The full guide is
 [`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
@@ -98,7 +98,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Chinese |
 | **Native Name** | 中文 |
 | **Script** | Simplified Chinese (Han) |
-| **Pack** | `legesher-i18n-python-zh` v0.0.7 |
+| **Pack** | `legesher-i18n-python-zh` v0.0.8 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `zho` |
 | **BCP 47 Tag** | `zh-Hans` |
@@ -109,7 +109,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Chinese (40 terms).
 
-| Key | English | Chinese · v0.0.7 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| Key | English | Chinese · v0.0.8 · Python 3.15 | Applies to | Response | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | -------- | --------- | -------- |
 | `keywords.and` | `and` | `和` | 3.10+ | ⬜ | | |
 | `keywords.as` | `as` | `作为` | 3.10+ | ⬜ | | |
@@ -156,7 +156,7 @@ These are Python's reserved words translated to Chinese (40 terms).
 
 Python's built-in functions and types in Chinese (76 terms).
 
-| Key | English | Chinese · v0.0.7 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| Key | English | Chinese · v0.0.8 · Python 3.15 | Applies to | Response | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | -------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__导入__` | 3.10+ | ⬜ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__惰性导入__` | 3.15+ | ⬜ | | |
@@ -239,7 +239,7 @@ Python's built-in functions and types in Chinese (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Chinese · v0.0.7 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| Key | English | Chinese · v0.0.8 · Python 3.15 | Applies to | Response | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | -------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `算术错误` | 3.10+ | ⬜ | | |
 | `exceptions.assertionerror` | `assertionerror` | `断言错误` | 3.10+ | ⬜ | | |
@@ -319,7 +319,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Chinese · v0.0.7 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| Key | English | Chinese · v0.0.8 · Python 3.15 | Applies to | Response | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | -------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `类自身` | 3.10+ | ⬜ | | |
 | `implicit_params.self` | `self` | `自身` | 3.10+ | ⬜ | | |
@@ -388,7 +388,7 @@ review; they often matter more than any single word.
 
 ## How to submit this review
 
-1. Copy this file to `reviews/zh-Hans/zh-Hans-v0.0.7-<your-github-username>.md` in the
+1. Copy this file to `reviews/zh-Hans/zh-Hans-v0.0.8-<your-github-username>.md` in the
    [in-your-language repository](https://github.com/legesher/in-your-language). The username in the name must be the
    account that opens the pull request.
 2. Give every row one sign in its `Response` column (the tags are listed at the top of this

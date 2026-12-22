@@ -184,12 +184,169 @@ exceptions:
 implicit_params:
   self: себе
   cls: самакласа
+messages:
+  cpython:
+    traceback.header:
+      text: 'Траг позива (последњи позив на крају):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Датотека "{file}", ред {line}, у {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Датотека "{file}", ред {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'Горњи изузетак је био непосредни узрок следећег изузетка:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Током обраде горњег изузетка дошло је до још једног изузетка:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: неисправна синтакса
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: неисправна синтакса. Можда сте заборавили зарез?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Недостају заграде у позиву 'print'. Да ли сте мислили на print(...)?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: овде се литералу не може доделити вредност. Можда сте мислили на '=='
+        уместо '='?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: овде се изразу не може доделити вредност. Можда сте мислили на '==' уместо
+        '='?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: незавршен литерал стринга (откривено у реду {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: незавршен литерал стринга у троструким наводницима (откривено у реду {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: заграда '{bracket}' никада није затворена
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: очекивано ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: водеће нуле нису дозвољене у децималним целобројним литералима; за окталне
+        бројеве користите префикс 0o
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: име '{name}' није дефинисано
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'име ''{name}'' није дефинисано. Да ли сте мислили на: ''{suggestion}''?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'неподржани типови операнада за {op}: ''{left}'' и ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: објекат типа '{obj_type}' се не може позвати
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: објекат типа '{obj_type}' не подржава индексирање
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: објекат типа '{obj_type}' се не може итерирати
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() прима позиционих аргумената: {expected}, али је прослеђено:
+        {given}'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}(): недостаје обавезних позиционих аргумената ({count}): ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}(): недостаје обавезних позиционих аргумената ({count}): {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: на str се може надовезати само str (не "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: објекат типа '{obj_type}' нема атрибут '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'објекат типа ''{obj_type}'' нема атрибут ''{attr}''. Да ли сте мислили
+        на: ''{suggestion}''?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: модул '{module}' нема атрибут '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: није могуће увести име '{name}' из '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Не постоји модул под именом '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: индекс листе је ван опсега
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: индекс стринга је ван опсега
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'неисправан литерал за int() са основом {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: превише вредности за распакивање (очекивано {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: недовољно вредности за распакивање (очекивано {expected}, добијено {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: дељење нулом
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: дељење нулом у покретном зарезу
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: целобројно дељење или остатак при дељењу нулом
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: очекиван је увучени блок после наредбе '{statement}' у реду {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: неочекивано увлачење
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: смањење увлачења не одговара ниједном спољашњем нивоу увлачења
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: недоследна употреба табулатора и размака у увлачењу
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Нема такве датотеке или директоријума: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: премашена је највећа дубина рекурзије
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: локалној променљивој '{name}' се приступа пре доделе вредности
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: генератор је избацио StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

@@ -1,16 +1,16 @@
-<!-- legesher-review-template format=2 pack=legesher-i18n-python-th pack_version=0.0.6 python=3.15 code=th bcp47=th digest=6dc56efc7749 -->
-# Thai (ไทย) Language Pack | `legesher-i18n-python-th v0.0.6`
+<!-- legesher-review-template format=2 pack=legesher-i18n-python-th pack_version=0.0.7 python=3.15 code=th bcp47=th digest=c70d25455d33 -->
+# Thai (ไทย) Language Pack | `legesher-i18n-python-th v0.0.7`
 
-![legesher-i18n-python-th v0.0.6](https://img.shields.io/badge/legesher--i18n--python--th-v0.0.6-blue?style=for-the-badge)
+![legesher-i18n-python-th v0.0.7](https://img.shields.io/badge/legesher--i18n--python--th-v0.0.7-blue?style=for-the-badge)
 ![Python 3.10-3.15](https://img.shields.io/badge/Python-3.10--3.15-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script: Thai](https://img.shields.io/badge/Script-Thai-green?style=for-the-badge)
 ![Status: Experimental](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
 
 Write Python code in Thai. This file lists the Thai words Legesher understands for Python's
 programming language (keywords, built-in functions, exceptions and reserved words). To review the
-terminology shipped in the latest release `legesher-i18n-python-th v0.0.6`, please continue.
+terminology shipped in the latest release `legesher-i18n-python-th v0.0.7`, please continue.
 
-- [ ] Copy this file to `reviews/th/th-v0.0.6-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
+- [ ] Copy this file to `reviews/th/th-v0.0.7-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
 - [ ] Fill in [About you](#about-you).
 - [ ] Answer every row of [Keywords](#keywords) (40 rows).
 - [ ] Answer every row of [Built-in Functions](#built-in-functions) (76 rows).
@@ -58,7 +58,7 @@ the pack. On a 🔴 row, hashtags always describe the word already in the pack, 
 has a word. They also give the flag its reason: `#formal` or `#informal` for the wrong register,
 `#transliteration` for a transliteration, `#harmful` for a harmful word.
 
-Leave the `Key`, `English`, `Thai · v0.0.6 · Python 3.15` and `Applies to` columns as they are. They
+Leave the `Key`, `English`, `Thai · v0.0.7 · Python 3.15` and `Applies to` columns as they are. They
 show which version of the language pack you are comparing against. The full guide is
 [`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
@@ -98,7 +98,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Thai |
 | **Native Name** | ไทย |
 | **Script** | Thai |
-| **Pack** | `legesher-i18n-python-th` v0.0.6 |
+| **Pack** | `legesher-i18n-python-th` v0.0.7 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `tha` |
 | **BCP 47 Tag** | `th` |
@@ -109,7 +109,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Thai (40 terms).
 
-| Key | English | Thai · v0.0.6 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| Key | English | Thai · v0.0.7 · Python 3.15 | Applies to | Response | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | -------- | --------- | -------- |
 | `keywords.and` | `and` | `และ` | 3.10+ | ⬜ | | |
 | `keywords.as` | `as` | `ในฐานะ` | 3.10+ | ⬜ | | |
@@ -156,7 +156,7 @@ These are Python's reserved words translated to Thai (40 terms).
 
 Python's built-in functions and types in Thai (76 terms).
 
-| Key | English | Thai · v0.0.6 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| Key | English | Thai · v0.0.7 · Python 3.15 | Applies to | Response | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | -------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__นำเข้า__` | 3.10+ | ⬜ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__เลื่อนนำเข้า__` | 3.15+ | ⬜ | | |
@@ -239,7 +239,7 @@ Python's built-in functions and types in Thai (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Thai · v0.0.6 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| Key | English | Thai · v0.0.7 · Python 3.15 | Applies to | Response | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | -------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `ข้อผิดพลาดเลขคณิต` | 3.10+ | ⬜ | | |
 | `exceptions.assertionerror` | `assertionerror` | `ข้อสมพันธ์ที่ไม่ถูก` | 3.10+ | ⬜ | | |
@@ -319,7 +319,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Thai · v0.0.6 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| Key | English | Thai · v0.0.7 · Python 3.15 | Applies to | Response | Suggested | Comments |
 | --- | ------- | --------------------------- | ---------- | -------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `ชั้นตนเอง` | 3.10+ | ⬜ | | |
 | `implicit_params.self` | `self` | `ตนเอง` | 3.10+ | ⬜ | | |
@@ -388,7 +388,7 @@ review; they often matter more than any single word.
 
 ## How to submit this review
 
-1. Copy this file to `reviews/th/th-v0.0.6-<your-github-username>.md` in the
+1. Copy this file to `reviews/th/th-v0.0.7-<your-github-username>.md` in the
    [in-your-language repository](https://github.com/legesher/in-your-language). The username in the name must be the
    account that opens the pull request.
 2. Give every row one sign in its `Response` column (the tags are listed at the top of this

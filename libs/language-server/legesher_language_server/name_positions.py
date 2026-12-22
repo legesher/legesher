@@ -14,6 +14,7 @@ until its keywords are English. Three positions keep their spelling:
 - the name of a keyword argument in a call or a class header.
 - a module path in ``import`` and ``from ... import``, and a module name bound
   by a plain ``import`` wherever the file uses it. Module names stay canonical.
+  ``lazy import`` and ``lazy from ... import`` (3.15) are read the same way.
 
 A name the file binds itself (a definition, a parameter, an assignment target,
 an imported name) keeps the rendering it had before, in every position, so the
@@ -56,9 +57,15 @@ KEYWORD_ARGUMENT = "keyword_argument"
 MODULE = "module"
 
 #: Soft keywords, spelled out because ``keyword.softkwlist`` depends on the
-#: running interpreter (``type`` joined it in 3.12) and packs are versioned
-#: by target grammar, not by the interpreter they run under.
-SOFT_KEYWORDS = frozenset({"_", "case", "match", "type"})
+#: running interpreter (``type`` joined it in 3.12, ``lazy`` in 3.15) and
+#: packs are versioned by target grammar, not by the interpreter they run
+#: under. One set serves every target grammar, and the pack decides what it
+#: means for a target: a pack file for a grammar older than a soft keyword
+#: has no word for it, so no word reads as it there and the English word is
+#: a name like any other. Each package's tests compare the set with the
+#: term inventory (``legesher_i18n.term_definitions``), never with the
+#: interpreter.
+SOFT_KEYWORDS = frozenset({"_", "case", "lazy", "match", "type"})
 
 _SKIPPED = frozenset({tokenize.COMMENT, tokenize.NL, tokenize.ENCODING})
 #: Format characters that occur inside words: ZWNJ and ZWJ.
@@ -135,8 +142,9 @@ class NameRoles:
 
     ``kept`` maps each NAME token that keeps its spelling to its role.
     ``bindings`` maps each NAME token at a binding site to its ``identity``.
-    ``soft_keyword_statements`` holds the ``match`` and ``case`` tokens that
-    open a statement; any other soft-keyword token is a name.
+    ``soft_keyword_statements`` holds the ``match``, ``case``, ``type`` and
+    ``lazy`` tokens that open a statement; any other soft-keyword token is a
+    name.
 
     CPython 3.10 and 3.11 tokenize a name as ``\\w+``, so a vowel sign, a
     virama or a joiner splits one word into NAME and ERRORTOKEN fragments
@@ -190,6 +198,12 @@ class _Pass:
         self.bindings: dict[int, str] = {}
         self.modules: set[str] = set()
         self.statements: set[int] = set()
+        # The ``lazy`` of each lazy import. It is the keyword even when the
+        # file imports a module spelled like it (``lazy import lazy``), so
+        # it is never kept as that module's name. The ``match``, ``case``
+        # and ``type`` that open a statement still are kept in such a file
+        # (CORE-3163).
+        self.lazy_heads: set[int] = set()
         self.words: dict[int, str] = {}
 
     # -- token helpers -------------------------------------------------------
@@ -267,6 +281,7 @@ class _Pass:
                 if (
                     self.tokens[index].type != tokenize.NAME
                     or index in kept
+                    or index in self.lazy_heads
                     or identity(self.word(index)) not in modules
                 ):
                     continue
@@ -371,6 +386,9 @@ class _Pass:
     def statement(self, statement: list[int]) -> None:
         head = statement[0]
         word = self.keyword(head)
+        if word is None and self.lazy_import(statement):
+            statement = statement[1:]
+            word = self.keyword(statement[0])
         if word == "import":
             self.import_statement(statement)
         elif word == "from":
@@ -393,6 +411,20 @@ class _Pass:
         if not self.is_name(statement[1]) or not self.is_op(statement[2], "=", "["):
             return False
         self.statements.add(statement[0])
+        return True
+
+    def lazy_import(self, statement: list[int]) -> bool:
+        """``lazy import a`` and ``lazy from a import b`` (3.15): the soft
+        keyword opens the statement and the rest is the import. No older
+        grammar lets a name stand directly before ``import`` or ``from``, so
+        the reading takes nothing from a file written for one, where ``lazy``
+        is a name everywhere."""
+        if len(statement) < 2 or self.soft_keyword(statement[0]) != "lazy":
+            return False
+        if self.keyword(statement[1]) not in ("import", "from"):
+            return False
+        self.statements.add(statement[0])
+        self.lazy_heads.add(statement[0])
         return True
 
     def import_statement(self, statement: list[int]) -> None:

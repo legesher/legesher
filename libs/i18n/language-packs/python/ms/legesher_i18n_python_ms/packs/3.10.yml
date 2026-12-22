@@ -184,12 +184,170 @@ exceptions:
 implicit_params:
   self: diri
   cls: kelasdiri
+messages:
+  cpython:
+    traceback.header:
+      text: 'Jejak balik (panggilan terkini paling akhir):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Fail "{file}", baris {line}, dalam {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Fail "{file}", baris {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'Pengecualian di atas ialah punca langsung bagi pengecualian berikut:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Semasa mengendalikan pengecualian di atas, satu lagi pengecualian berlaku:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: sintaks tidak sah
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: sintaks tidak sah. Mungkin anda terlupa koma?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Tanda kurung tiada dalam panggilan kepada 'print'. Adakah anda maksudkan
+        print(...)?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: tidak boleh memberikan nilai kepada literal di sini. Mungkin anda maksudkan
+        '==' dan bukannya '='?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: tidak boleh memberikan nilai kepada ungkapan di sini. Mungkin anda maksudkan
+        '==' dan bukannya '='?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: literal rentetan tidak ditamatkan (dikesan pada baris {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: literal rentetan berpetikan tiga tidak ditamatkan (dikesan pada baris
+        {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' tidak pernah ditutup'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: ''':'' dijangka'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: sifar di hadapan tidak dibenarkan dalam literal integer perpuluhan; gunakan
+        awalan 0o untuk integer perlapanan
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: nama '{name}' tidak ditakrifkan
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'nama ''{name}'' tidak ditakrifkan. Adakah anda maksudkan: ''{suggestion}''?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'jenis operan tidak disokong untuk {op}: ''{left}'' dan ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: objek '{obj_type}' tidak boleh dipanggil
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: objek '{obj_type}' tidak boleh diindeks
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: objek '{obj_type}' tidak boleh dilelar
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() menerima {expected} argumen kedudukan, tetapi {given} diberikan'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}() kekurangan {count} argumen kedudukan yang diperlukan: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}() kekurangan {count} argumen kedudukan yang diperlukan: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: str hanya boleh digabungkan dengan str (bukan "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: objek '{obj_type}' tiada atribut '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'objek ''{obj_type}'' tiada atribut ''{attr}''. Adakah anda maksudkan:
+        ''{suggestion}''?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: modul '{module}' tiada atribut '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: tidak dapat mengimport nama '{name}' daripada '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Tiada modul bernama '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: indeks senarai di luar julat
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: indeks rentetan di luar julat
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'literal tidak sah untuk int() dengan asas {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: terlalu banyak nilai untuk dinyahpek (dijangka {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: nilai tidak mencukupi untuk dinyahpek (dijangka {expected}, diterima {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: pembahagian dengan sifar
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: pembahagian titik terapung dengan sifar
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: pembahagian integer atau modulo dengan sifar
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: blok berinden dijangka selepas pernyataan '{statement}' pada baris {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: inden yang tidak dijangka
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: pengurangan inden tidak sepadan dengan mana-mana aras inden luar
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: penggunaan tab dan ruang yang tidak konsisten dalam inden
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Tiada fail atau direktori sedemikian: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: kedalaman rekursi maksimum telah dilampaui
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: pemboleh ubah setempat '{name}' dirujuk sebelum diberikan nilai
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: penjana menimbulkan StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-08-18'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

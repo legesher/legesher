@@ -2,7 +2,7 @@
 # ===========================
 # Common commands for development, testing, and code generation.
 
-.PHONY: help install generate generate-languages generate-docs generate-schema-reference check-generated check-generated-languages check-generated-docs check-generated-schema-reference check-generated-reference test test-all test-i18n test-core test-legesher test-language-server test-language-server-scheduled test-mcp test-mcp-scheduled test-mcp-docker test-runtime bench lint format typecheck clean vscode-compile vscode-package
+.PHONY: help install generate generate-languages generate-docs generate-schema-reference check-generated check-generated-languages check-generated-docs check-generated-schema-reference check-generated-reference test test-all test-i18n test-core test-legesher test-legesher-scheduled test-language-server test-language-server-scheduled test-mcp test-mcp-scheduled test-mcp-docker test-runtime bench lint format typecheck clean vscode-compile vscode-package
 
 # Default target
 help:
@@ -25,6 +25,7 @@ help:
 	@echo "  make test-i18n            Run i18n package tests"
 	@echo "  make test-core            Run core package tests"
 	@echo "  make test-legesher        Run legesher package tests"
+	@echo "  make test-legesher-scheduled  Release-tier CLI suite (wheel install, translate --full)"
 	@echo "  make test-language-server Run language-server tests"
 	@echo "  make test-language-server-scheduled  Release-tier language-server suite (wheel install)"
 	@echo "  make test-mcp             Run MCP server tests"
@@ -108,6 +109,10 @@ test-core:
 test-legesher:
 	@echo "Running legesher tests..."
 	cd libs/legesher && uv run pytest tests/ -v -n auto
+
+test-legesher-scheduled:
+	@echo "Running scheduled (release-tier) CLI suite..."
+	cd libs/legesher && uv run pytest tests/ -v -m scheduled
 
 test-language-server:
 	@echo "Running language-server tests..."

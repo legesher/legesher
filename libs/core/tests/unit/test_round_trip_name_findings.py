@@ -20,7 +20,9 @@ carries name findings, and any finding turns the verdict into NOT VERIFIED:
 
 from __future__ import annotations
 
+import functools
 import json
+import unicodedata
 
 import pytest
 
@@ -31,17 +33,45 @@ from legesher_core.round_trip import (
     Layer,
     verify_round_trip,
 )
+from legesher_i18n import get_active_language_codes
 from legesher_i18n.pack_loader import LanguagePackLoader
+from legesher_i18n.term_definitions import get_soft_keywords_for_version
+from tests.interpreter_gaps import (
+    unloadable_here,
+    xfail_if_return_hop_is_inert,
+    xfail_if_unloadable_here,
+)
+from tests.soft_keyword_tiers import LAZY_TIER, TIER_BEFORE_LAZY
 
 TIER = "3.10"
 
+LANGUAGES = sorted(code for code in get_active_language_codes() if code != "en")
 
-def engine_translate(language: str):
-    """A ``TranslateFn`` over the token engine for one pack."""
+
+@functools.cache
+def _token_translators(language: str, tier: str):
+    """One pair per pack and tier for the whole module: building a translator
+    costs far more than a translation, and the sweeps below ask for the same
+    pair many times."""
     forward = create_translator_from_language_pack(
-        "python", language, TIER, use_tree_sitter=False
+        "python", language, tier, use_tree_sitter=False
     )
-    reverse = forward.reverse()
+    return forward, forward.reverse()
+
+
+#: One loader for the module: each new loader looks for the installed packs
+#: again, which costs more than the load itself.
+_LOADER = LanguagePackLoader()
+
+
+@functools.cache
+def _pack(language: str, tier: str):
+    return _LOADER.load(language, target="python", version=tier)
+
+
+def engine_translate(language: str, tier: str = TIER):
+    """A ``TranslateFn`` over the token engine for one pack."""
+    forward, reverse = _token_translators(language, tier)
 
     def translate(source, source_lang, target_lang, python_version):
         return (forward if source_lang == "en" else reverse).translate_code(
@@ -52,15 +82,21 @@ def engine_translate(language: str):
 
 
 def verify(
-    source: str, source_lang: str, through_lang: str, *, language="es", translate=None
+    source: str,
+    source_lang: str,
+    through_lang: str,
+    *,
+    language="es",
+    translate=None,
+    tier=TIER,
 ):
-    pack = LanguagePackLoader().load(language, target="python", version=TIER)
+    pack = _pack(language, tier)
     return verify_round_trip(
         source,
         source_lang,
         through_lang,
-        TIER,
-        translate=translate or engine_translate(language),
+        tier,
+        translate=translate or engine_translate(language, tier),
         pack=pack,
     )
 
@@ -243,6 +279,136 @@ class TestWhatTheEngineStillRendersWrongly:
     def test_implicit_parameters_are_meant_to_be_bound(self):
         source = "clase C:\n    definir m(mismo):\n        devolver mismo\n"
         assert verify(source, "es", "en").findings == ()
+
+
+#: Every soft keyword a 3.15 pack has a word for, read from the term
+#: inventory. ``type`` is left out: it is also a builtin, so its bindings are
+#: reported as ``shadowed``.
+SOFT_KEYWORDS_AS_NAMES = [
+    soft for soft in get_soft_keywords_for_version(LAZY_TIER) if soft != "type"
+]
+
+
+class TestEverySoftKeywordIsReportedAlike:
+    """``lazy`` (3.15) used as a name is reported as ``match`` and ``case``
+    are, in every pack, and a lazy import is no finding (CORE-2931)."""
+
+    def test_the_inventory_gives_the_cases(self):
+        assert {"match", "case", "lazy"} <= set(SOFT_KEYWORDS_AS_NAMES)
+
+    @staticmethod
+    def pack(language, request):
+        xfail_if_unloadable_here(request, language, LAZY_TIER)
+        return _pack(language, LAZY_TIER)
+
+    @pytest.mark.parametrize("soft", SOFT_KEYWORDS_AS_NAMES)
+    @pytest.mark.parametrize("language", LANGUAGES)
+    def test_an_english_name(self, language, soft, request):
+        word = self.pack(language, request).keywords[soft]
+        assert word != soft, f"{language}: no word for {soft}"
+        report = verify(
+            f"{soft} = True\nprint({soft})\n",
+            "en",
+            language,
+            language=language,
+            tier=LAZY_TIER,
+        )
+        assert [(f.kind, f.layer, f.line) for f in report.findings] == [
+            (FindingKind.SOFT_KEYWORD, Layer.KEYWORDS, 1),
+            (FindingKind.SOFT_KEYWORD, Layer.KEYWORDS, 2),
+        ]
+        assert Layer.KEYWORDS not in report.verified
+
+    @pytest.mark.parametrize("soft", SOFT_KEYWORDS_AS_NAMES)
+    @pytest.mark.parametrize("language", LANGUAGES)
+    def test_a_native_name_spelled_like_the_packs_word(self, language, soft, request):
+        """The file binds the name, so it comes back as the soft keyword
+        there and as the keyword argument."""
+        word = self.pack(language, request).keywords[soft]
+        report = verify(
+            f"{word} = 1\nq1(q2, {word}=3)\n",
+            language,
+            "en",
+            language=language,
+            tier=LAZY_TIER,
+        )
+        assert [(f.kind, f.role, f.layer, f.line) for f in report.findings] == [
+            (FindingKind.SOFT_KEYWORD, None, Layer.KEYWORDS, 1),
+            (FindingKind.SOFT_KEYWORD, None, Layer.KEYWORDS, 2),
+        ]
+
+    @pytest.mark.parametrize("soft", SOFT_KEYWORDS_AS_NAMES)
+    @pytest.mark.parametrize("language", LANGUAGES)
+    def test_a_native_keyword_argument_spelled_like_the_packs_word(
+        self, language, soft, request
+    ):
+        word = self.pack(language, request).keywords[soft]
+        report = verify(
+            f"q1(q2, {word}=3)\n",
+            language,
+            "en",
+            language=language,
+            tier=LAZY_TIER,
+        )
+        assert [(f.kind, f.role, f.layer) for f in report.findings] == [
+            (FindingKind.KEPT_PACK_TERM, "keyword_argument", Layer.KEYWORDS)
+        ]
+
+    LAZY_IMPORTS = "lazy import json\nlazy from os import path\n"
+
+    def native_lazy_imports(self, language, request) -> str:
+        keyword = self.pack(language, request).keywords
+        return (
+            f"{keyword['lazy']} {keyword['import']} json\n"
+            f"{keyword['lazy']} {keyword['from']} os {keyword['import']} path\n"
+        )
+
+    @pytest.mark.parametrize("language", LANGUAGES)
+    def test_an_english_lazy_import_is_not_a_finding(self, language, request):
+        native = self.native_lazy_imports(language, request)
+        # Gap 1: the trip itself fails where the tokenizer splits the words.
+        xfail_if_return_hop_is_inert(request, self.LAZY_IMPORTS, native)
+        report = verify(
+            self.LAZY_IMPORTS, "en", language, language=language, tier=LAZY_TIER
+        )
+        assert report.findings == ()
+        assert report.verdict_line.startswith("legesher: round-trip VERIFIED")
+        assert Layer.KEYWORDS in report.verified
+
+    @pytest.mark.parametrize("language", LANGUAGES)
+    def test_a_native_lazy_import_is_not_a_finding(self, language, request):
+        native = self.native_lazy_imports(language, request)
+        report = verify(native, language, "en", language=language, tier=LAZY_TIER)
+        assert report.findings == ()
+        assert report.verdict_line.startswith("legesher: round-trip VERIFIED")
+
+    @pytest.mark.parametrize("language", LANGUAGES)
+    def test_lazy_is_a_plain_name_on_a_target_without_it(self, language, request):
+        xfail_if_unloadable_here(request, language, TIER_BEFORE_LAZY)
+        report = verify(
+            "lazy = True\nprint(lazy)\nq1(lazy=lazy)\n",
+            "en",
+            language,
+            language=language,
+            tier=TIER_BEFORE_LAZY,
+        )
+        assert report.findings == ()
+
+    def test_the_sweep_reaches_words_with_combining_marks(self):
+        # Latin proves nothing about reading a word whole.
+        loader = LanguagePackLoader()
+        marked = [
+            language
+            for language in LANGUAGES
+            if not unloadable_here(language, LAZY_TIER)
+            and any(
+                unicodedata.category(ch) in ("Mn", "Mc")
+                for ch in loader.load(
+                    language, target="python", version=LAZY_TIER
+                ).keywords["lazy"]
+            )
+        ]
+        assert len(marked) >= 5, marked
 
 
 class TestUncheckable:

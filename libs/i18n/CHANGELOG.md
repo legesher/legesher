@@ -117,6 +117,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the direction badge is gone, and a right-to-left pack still says so in a
   note above its tables and in Language Details. [CORE-3137]
 
+- 53 more language packs carry the 55 error messages and traceback lines, in a
+  `messages` section of their 3.10, 3.11 and 3.12 files, so every pack but
+  English now does. They are machine translations, not yet reviewed by native
+  speakers. Each of these packs moves one patch release and, like the Spanish
+  and Arabic packs, requires `legesher-i18n` 0.28.0 or later. The
+  `pyproject.toml` the pack exporter writes for a new pack carries the same
+  requirement. [CORE-2028]
+- `legesher_i18n.style_guides.STYLE_GUIDES_DIR` names the style-guide folder
+  for every reader. [CORE-2659]
+- `ProviderBackendAdapter.take_failures()` returns why items came back
+  untranslated since it was last called. [CORE-2659]
+
 ### Changed
 
 - The import reply no longer states how often the screening queue is read:
@@ -130,6 +142,38 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   format's shape; and the refusal text when a format 1 file's first line is
   edited to `format=2`, which now names both formats. The template metadata
   reads `format=1` and `format=2`. [CORE-3137]
+
+- `ProviderBackendAdapter.translate_batch` answers `None` for an item it could
+  not translate, not the item's original text. [CORE-2659]
+
+### Fixed
+
+- The style guides moved from `libs/i18n/style-guides/` into the package, at
+  `legesher_i18n/style-guides/`, so the wheel and the sdist carry them and
+  `StyleGuideLoader()` finds them from an installed package. [CORE-2659]
+- `AnthropicProvider.translate_batch_with_context` answers a name its model's
+  answer left out, or an empty answer, with empty text and the reason in
+  `metadata["error"]`, not with the original text. `TranslationCoordinator`
+  does not cache such a result. A caller that reads the provider's results
+  directly must treat empty text as untranslated; `legesher-core` does so from
+  this release, and a `legesher-core` up to 0.31.1 turns empty text into the
+  name `_empty`, so upgrade the two together. [CORE-2659]
+
+## [0.31.1] - 2026-12-15
+
+### Added
+
+- `term_definitions.get_soft_keywords_for_version(version)` lists the soft
+  keywords of a Python version (`match`, `case`, `type`, `lazy`), and
+  `KEYWORD_FORMS_NOT_SOFT` names the added keyword forms that are not soft
+  (`except*`). The list is compared with the running interpreter's in the
+  tests, and code that keeps a fixed soft-keyword set compares it with this
+  list. [CORE-2931]
+
+### Changed
+
+- The data contract's fixed soft-keyword set holds `lazy`, and a test
+  compares it with the term inventory. [CORE-2931]
 
 ## [0.31.0] - 2026-12-14
 

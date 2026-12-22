@@ -184,12 +184,172 @@ exceptions:
 implicit_params:
   self: féin
   cls: féinaicme
+messages:
+  cpython:
+    traceback.header:
+      text: 'Rianú glaonna (an glao is déanaí ar deireadh):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Comhad "{file}", líne {line}, in {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Comhad "{file}", líne {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'Ba é an eisceacht thuas cúis dhíreach na heisceachta seo a leanas:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Le linn na heisceachta thuas a láimhseáil, tharla eisceacht eile:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: comhréir neamhbhailí
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: comhréir neamhbhailí. An ndearna tú dearmad ar chamóg?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Lúibíní ar iarraidh sa ghlao ar 'print'. An raibh print(...) i gceist
+        agat?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: ní féidir luach a shannadh do litriúil anseo. An raibh '==' in áit '='
+        i gceist agat?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: ní féidir luach a shannadh do shlonn anseo. An raibh '==' in áit '=' i
+        gceist agat?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: litriúil teaghráin gan chríochnú (aimsithe ar líne {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: litriúil teaghráin idir trí chomhartha athfhriotail gan chríochnú (aimsithe
+        ar líne {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: níor dúnadh '{bracket}' riamh
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: bhíothas ag súil le ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: ní cheadaítear nialais tosaigh i litriúla slánuimhreacha deachúlacha;
+        úsáid an réimír 0o le haghaidh slánuimhreacha ochtnártha
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: níl an t-ainm '{name}' sainmhínithe
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: níl an t-ainm '{name}' sainmhínithe. An raibh '{suggestion}' i gceist
+        agat?
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'cineál(acha) oibreann nach dtacaítear leo do {op}: ''{left}'' agus ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: ní féidir réad den chineál '{obj_type}' a ghlaoch
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: ní féidir innéacs a úsáid ar réad den chineál '{obj_type}'
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: ní féidir atriall thar réad den chineál '{obj_type}'
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: glacann {func}() le hargóintí suímh ({expected}), ach tugadh {given}
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: 'tá argóintí suímh riachtanacha ({count}) in easnamh ar {func}(): ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: 'tá argóintí suímh riachtanacha ({count}) in easnamh ar {func}(): {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: ní féidir ach str a chomhcheangal le str (ní "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: níl an aitreabúid '{attr}' ag réad den chineál '{obj_type}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: níl an aitreabúid '{attr}' ag réad den chineál '{obj_type}'. An raibh
+        '{suggestion}' i gceist agat?
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: níl an aitreabúid '{attr}' ag an modúl '{module}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: ní féidir an t-ainm '{name}' a iompórtáil ó '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Níl aon mhodúl darb ainm '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: innéacs liosta lasmuigh den raon
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: innéacs teaghráin lasmuigh den raon
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'litriúil neamhbhailí do int() le bonn {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: an iomarca luachanna le díphacáil ({expected} ag teastáil)
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: níl dóthain luachanna le díphacáil ({expected} ag teastáil, fuarthas {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: roinnt ar nialas
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: roinnt snámhphointe ar nialas
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: slánroinnt nó modal ar nialas
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: bhíothas ag súil le bloc eangaithe tar éis an ráitis '{statement}' ar
+        líne {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: eangú gan choinne
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: ní mheaitseálann an dí-eangú aon leibhéal eangaithe seachtrach
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: úsáid neamhréireach cluaisíní agus spásanna san eangú
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Níl a leithéid de chomhad nó d''eolaire ann: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: sáraíodh uasdoimhneacht na hathchúrsála
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: tagraíodh don athróg logánta '{name}' sular sannadh luach di
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: d'ardaigh an gineadóir StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

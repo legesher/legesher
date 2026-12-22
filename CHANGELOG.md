@@ -27,6 +27,53 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the refusal when a format 1 file's first line is edited to `format=2`.
   [CORE-3137]
 
+- **Language packs**: Python's error messages and traceback lines are
+  translated in 53 more packs, in a `messages` section of their 3.10, 3.11 and
+  3.12 files, so every pack but English now carries them. Legesher's
+  tracebacks in these languages show the translated wording in place of
+  CPython's English. They are machine translations, not yet reviewed by native
+  speakers. These packs now require `legesher-i18n` 0.28.0 or later, the first
+  release that reads the section. [CORE-2028]
+
+### Fixed
+
+- **legesher-i18n**: the style guides ship inside the package, so
+  `legesher translate --full` can build its model prompts from an installed
+  wheel. The wheel did not carry them, and every model call failed with
+  `Base style guide not found: .../site-packages/style-guides/python.yml`.
+  **legesher**: `--full` no longer reports that failure as a success. When the
+  model translates none of the names and texts in a file (and the identifier
+  map translates none of its names; an entry that maps a name to itself does
+  not count), the command exits 1, prints the reason and writes
+  neither the translation nor the identifier map. When it translates only some,
+  the translation is written and the summary line says how many were kept as
+  written. With a legesher-core or legesher-i18n too old for this check, `--full`
+  stops and says to upgrade them. **legesher-core**, **legesher-i18n**: a name or
+  text the model did not translate (a failed call, an empty answer, or a name
+  the Anthropic answer left out) is never stored in the identifier map or the
+  translation cache. A map or cache written after a failed run by an earlier
+  release can hold names mapped to themselves (`"total": {"ar": "total"}`);
+  delete `.legesher/identifier_map.json` and `.legesher/cache.db`, or those
+  entries, so those names are translated again. **legesher**: a directory run
+  with a failed file saves the identifier map for the files it wrote (none, if
+  it wrote none), and its summary line starts with `✗` instead of `✓`, with or
+  without `--full`. [CORE-2659]
+
+## [0.31.1] - 2026-12-15
+
+### Fixed
+
+- **legesher-core**: a lazy import (Python 3.15) is read as an import. In
+  `lazy import input` the module name was translated as the builtin it is
+  spelled like; it is now kept as written, as in a plain `import`, in both
+  directions. Outside that statement `lazy` is treated as the other soft
+  keywords are, and it is a plain name on a target older than 3.15.
+  **legesher-language-server**: the editor's type-checker proxy reads a lazy
+  import the same way when `lazy` is typed in English. It loads the Python
+  3.10 pack tier, which has no word for `lazy`, so a lazy import written with
+  the pack's own word is not read as an import there (the tier the editor
+  loads is CORE-2345). [CORE-2931]
+
 ## [0.31.0] - 2026-12-14
 
 ### Added
@@ -1976,10 +2023,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 | Package                  | Version | Changed? |
 | ------------------------ | ------- | -------- |
-| legesher-core            | 0.31.0  | Yes      |
-| legesher-i18n            | 0.31.0  | Yes      |
-| legesher (CLI)           | 0.31.0  | —        |
-| legesher-language-server | 0.3.1   | Yes      |
+| legesher-core            | 0.31.1  | Yes      |
+| legesher-i18n            | 0.31.1  | Yes      |
+| legesher (CLI)           | 0.31.1  | —        |
+| legesher-language-server | 0.4.0   | Yes      |
 | legesher-vscode          | 0.1.8   | —        |
 
 ### Removed

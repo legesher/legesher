@@ -16,7 +16,7 @@ Rules:
 
 How multi-word terms join:
 The joining strategy is NOT a property of the script. It is declared per language
-in ``style-guides/<lang>.yml`` under ``naming.detail`` today; CORE-1602 replaces it
+in ``legesher_i18n/style-guides/<lang>.yml`` under ``naming.detail`` today; CORE-1602 replaces it
 with an enumerated ``naming.word_joiner``. That declaration is the only authority.
 This file enforces rule 3 -- that the shipped value contains no space -- and says
 nothing about how the space should have been resolved.
@@ -167,7 +167,8 @@ class LanguagePackValidator:
                         f"{section}.{term}: Translation '{value_part}' contains spaces, "
                         f"so it is not a single Python identifier. Do NOT simply "
                         f"delete the spaces — follow the multi-word convention stated "
-                        f"for this language in style-guides/<lang>.yml (naming.detail)."
+                        f"for this language in "
+                        f"libs/i18n/legesher_i18n/style-guides/<lang>.yml (naming.detail)."
                     )
 
                 # Check for punctuation (including parentheses)

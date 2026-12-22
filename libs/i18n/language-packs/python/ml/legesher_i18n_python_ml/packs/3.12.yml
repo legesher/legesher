@@ -8,13 +8,28 @@ extends: 3.11.yml
 keywords:
   type: ടൈപ്പ്
 exceptions: {}
+messages:
+  cpython:
+    SyntaxError.import_from_suggestion:
+      text: പകരം 'from ... import ...' ഉപയോഗിക്കാനാണോ ഉദ്ദേശിച്ചത്?
+      src: "b053b27c081a"
+    SyntaxError.fstring_valid_expression:
+      text: 'f-string: ''}'' ന് മുമ്പ് സാധുവായ ഒരു എക്സ്പ്രഷൻ ആവശ്യമാണ്'
+      src: "bfe717d949a3"
+    NameError.self_suggestion:
+      text: '''{name}'' എന്ന പേര് നിർവചിച്ചിട്ടില്ല. ''self.{name}'' എന്നാണോ ഉദ്ദേശിച്ചത്?'
+      src: "d2866b953d09"
+    NameError.forgot_import:
+      text: '''{name}'' എന്ന പേര് നിർവചിച്ചിട്ടില്ല. ''{module}'' ഇംപോർട്ട് ചെയ്യാൻ
+        മറന്നുപോയോ?'
+      src: "cc879a1eb956"
 metadata:
   python_version_min: '3.12'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.12'
   - '3.13'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

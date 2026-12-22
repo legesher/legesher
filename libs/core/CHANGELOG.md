@@ -9,6 +9,49 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `legesher_core.types.TranslationCoverage` and `LLMTranslator.last_coverage`:
+  how many items the last `translate_code` call sent to the backend, how many
+  came back untranslated, and how many names the identifier map translated (an
+  entry that maps a name to itself does not count). [CORE-2659]
+
+### Changed
+
+- `TextTranslationBackend.translate_batch` returns a sequence and may answer
+  `None` for an item it could not translate. `LLMTranslator` treats `None` and
+  empty text the same way: it keeps the item's original text and writes no
+  identifier-map entry for it, so a later run asks for it again. An empty
+  answer used to become the name `_empty`. [CORE-2659]
+
+## [0.31.1] - 2026-12-15
+
+### Changed
+
+- `name_positions.SOFT_KEYWORDS` holds `lazy`. A test compares the set with
+  the term inventory in `legesher-i18n`, and that package's tests compare the
+  inventory's soft keywords with the list of the interpreter running them.
+  The set serves every target grammar: a pack file for a target older than
+  3.15 has no word for `lazy`, so there it is a plain name
+  (`docs/names-and-pack-words.md`). `migration` reads the same set where it
+  read the running interpreter's list. [CORE-2931]
+
+### Fixed
+
+- A lazy import (Python 3.15) is read as an import. In `lazy import input`
+  and `lazy from input import range` the module name was translated as the
+  builtin it is spelled like, in both directions and in both backends; it is
+  now kept as written, and the imported names are the file's own, exactly as
+  without `lazy`. In `lazy import lazy` the first word is the keyword and the
+  second the module. Outside a lazy import, `lazy` is treated as the other
+  soft keywords are. [CORE-2931]
+- Round-trip verification reports a name spelled like `lazy`, or like a
+  pack's word for it, as it reports `match` and `case`: `soft_keyword` where
+  the name is used or bound, `kept_pack_term` where a native keyword argument
+  is kept. A lazy import itself is no finding. `round_trip.term_kind` calls
+  `lazy` a keyword, so `legesher translate` names it as one in its collision
+  warning. [CORE-2931]
+
 ## [0.31.0] - 2026-12-14
 
 ## [0.30.1] - 2026-12-14

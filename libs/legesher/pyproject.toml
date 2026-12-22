@@ -40,7 +40,7 @@ dependencies = [
     "legesher-runtime>=0.1.0,<1.0.0",
 ]
 name = "legesher"
-version = "0.31.0"
+version = "0.31.1"
 description = "Command-line tools to write, translate, and run Python in your own language"
 readme = "README.md"
 keywords = ["translation", "programming", "multilingual", "i18n", "cli", "developer-tools"]
@@ -103,11 +103,16 @@ addopts = [
     "-v",
     # Benchmarks run once as plain tests here; `make bench` turns timing on.
     "--benchmark-disable",
+    # `scheduled` builds the wheels into a fresh venv; deselected here, run it
+    # with `make test-legesher-scheduled`.
+    "-m",
+    "not scheduled",
 ]
 markers = [
     "unit: Unit tests",
     "integration: Integration tests",
     "slow: Slow-running tests",
+    "scheduled: release-tier suite (built wheels, fresh venv); excluded from the per-commit run",
 ]
 
 [tool.mypy]

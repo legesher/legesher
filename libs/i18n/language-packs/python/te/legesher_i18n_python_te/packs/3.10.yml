@@ -184,12 +184,168 @@ exceptions:
 implicit_params:
   self: స్వయం
   cls: తరగతిస్వయం
+messages:
+  cpython:
+    traceback.header:
+      text: 'పిలుపుల జాడ (ఇటీవలి పిలుపు చివరలో):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: ఫైల్ "{file}", పంక్తి {line}, {name} లో
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: ఫైల్ "{file}", పంక్తి {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'పై మినహాయింపు కింది మినహాయింపుకు నేరుగా కారణమైంది:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'పై మినహాయింపును నిర్వహిస్తున్నప్పుడు మరొక మినహాయింపు సంభవించింది:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: చెల్లని వాక్యనిర్మాణం
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: చెల్లని వాక్యనిర్మాణం. మీరు కామా పెట్టడం మర్చిపోయారా?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: '''print'' ను పిలిచేటప్పుడు కుండలీకరణాలు లేవు. మీరు print(...) అని రాయాలనుకున్నారా?'
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: ఇక్కడ ఒక లిటరల్‌కు విలువను కేటాయించలేరు. మీరు '=' కు బదులు '==' అని రాయాలనుకున్నారా?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: ఇక్కడ ఒక వ్యక్తీకరణకు విలువను కేటాయించలేరు. మీరు '=' కు బదులు '==' అని
+        రాయాలనుకున్నారా?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: ముగించని స్ట్రింగ్ లిటరల్ (పంక్తి {line} లో గుర్తించబడింది)
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: ముగించని మూడు కొటేషన్ల స్ట్రింగ్ లిటరల్ (పంక్తి {line} లో గుర్తించబడింది)
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' ఎప్పుడూ మూసివేయబడలేదు'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: ''':'' ఆశించబడింది'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: దశాంశ పూర్ణాంక లిటరల్‌లలో ముందు సున్నాలకు అనుమతి లేదు; అష్టాంశ పూర్ణాంకాలకు
+        0o ఉపసర్గను ఉపయోగించండి
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: '''{name}'' అనే పేరు నిర్వచించబడలేదు'
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: '''{name}'' అనే పేరు నిర్వచించబడలేదు. మీరు ''{suggestion}'' అని రాయాలనుకున్నారా?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: '{op} కు మద్దతు లేని ఆపరాండ్ రకాలు: ''{left}'' మరియు ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: '''{obj_type}'' వస్తువును పిలవలేము'
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: '''{obj_type}'' వస్తువులో సూచికను ఉపయోగించలేము'
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: '''{obj_type}'' వస్తువుపై పునరావృతం చేయలేము'
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() {expected} స్థాన ఆర్గ్యుమెంట్లను తీసుకుంటుంది, కానీ {given}
+        ఇవ్వబడ్డాయి'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}() కి అవసరమైన {count} స్థాన ఆర్గ్యుమెంట్ లేదు: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}() కి అవసరమైన {count} స్థాన ఆర్గ్యుమెంట్లు లేవు: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: str కు str ను మాత్రమే జోడించగలరు ("{other_type}" కాదు)
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: '''{obj_type}'' వస్తువుకు ''{attr}'' లక్షణం లేదు'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: '''{obj_type}'' వస్తువుకు ''{attr}'' లక్షణం లేదు. మీరు ''{suggestion}''
+        అని రాయాలనుకున్నారా?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: '''{module}'' మాడ్యూల్‌కు ''{attr}'' లక్షణం లేదు'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: '''{module}'' నుండి ''{name}'' పేరును దిగుమతి చేయలేము'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: '''{module}'' అనే పేరుతో మాడ్యూల్ లేదు'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: జాబితా సూచిక పరిధి దాటింది
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: స్ట్రింగ్ సూచిక పరిధి దాటింది
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'ఆధారం {base} తో int() కి చెల్లని లిటరల్: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: విప్పడానికి చాలా ఎక్కువ విలువలు ఉన్నాయి ({expected} ఆశించబడ్డాయి)
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: విప్పడానికి తగినన్ని విలువలు లేవు ({expected} ఆశించబడ్డాయి, {got} వచ్చాయి)
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: సున్నాతో భాగహారం
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: దశాంశ సంఖ్యను సున్నాతో భాగించడం
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: పూర్ణాంక భాగహారం లేదా శేషం సున్నాతో
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: పంక్తి {line} లోని '{statement}' ప్రకటన తర్వాత ఇండెంట్ చేసిన బ్లాక్ ఆశించబడింది
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: ఊహించని ఇండెంట్
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: ఇండెంట్ తగ్గించిన స్థానం బయటి ఏ ఇండెంటేషన్ స్థాయితోనూ సరిపోలడం లేదు
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: ఇండెంటేషన్ లో ట్యాబులు మరియు ఖాళీలు అస్థిరంగా వాడబడ్డాయి
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] అటువంటి ఫైల్ లేదా డైరెక్టరీ లేదు: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: గరిష్ఠ రికర్షన్ లోతు దాటింది
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: స్థానిక వేరియబుల్ '{name}' కు విలువ కేటాయించక ముందే దానిని ఉపయోగించారు
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: జనరేటర్ StopIteration ను లేవనెత్తింది
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

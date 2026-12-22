@@ -10,6 +10,12 @@ keywords:
 exceptions:
   baseexceptiongroup: основенисклучокгрупа
   exceptiongroup: исклучокгрупа
+messages:
+  cpython:
+    UnboundLocalError.before_assignment:
+      text: не може да се пристапи до локалната променлива '{name}' бидејќи тука нема
+        поврзана вредност
+      src: "6716c6784981"
 metadata:
   python_version_min: '3.11'
   python_version_max: '3.15'
@@ -17,7 +23,7 @@ metadata:
   - '3.11'
   - '3.12'
   - '3.13'
-  last_updated: '2026-08-13'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team
   license: Apache-2.0

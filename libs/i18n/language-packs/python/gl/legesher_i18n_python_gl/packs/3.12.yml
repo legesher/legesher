@@ -8,13 +8,27 @@ extends: 3.11.yml
 keywords:
   type: tipo_
 exceptions: {}
+messages:
+  cpython:
+    SyntaxError.import_from_suggestion:
+      text: Querías usar 'from ... import ...' no seu lugar?
+      src: "b053b27c081a"
+    SyntaxError.fstring_valid_expression:
+      text: 'f-string: precísase unha expresión válida antes de ''}'''
+      src: "bfe717d949a3"
+    NameError.self_suggestion:
+      text: 'o nome ''{name}'' non está definido. Querías dicir: ''self.{name}''?'
+      src: "d2866b953d09"
+    NameError.forgot_import:
+      text: o nome '{name}' non está definido. Esqueciches importar '{module}'?
+      src: "cc879a1eb956"
 metadata:
   python_version_min: '3.12'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.12'
   - '3.13'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team
   license: Apache-2.0

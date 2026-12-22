@@ -1,16 +1,16 @@
-<!-- legesher-review-template format=2 pack=legesher-i18n-python-id pack_version=0.0.5 python=3.15 code=id bcp47=id digest=8f141b2f54ae -->
-# Indonesian (Bahasa Indonesia) Language Pack | `legesher-i18n-python-id v0.0.5`
+<!-- legesher-review-template format=2 pack=legesher-i18n-python-id pack_version=0.0.6 python=3.15 code=id bcp47=id digest=9bf9a0a6f776 -->
+# Indonesian (Bahasa Indonesia) Language Pack | `legesher-i18n-python-id v0.0.6`
 
-![legesher-i18n-python-id v0.0.5](https://img.shields.io/badge/legesher--i18n--python--id-v0.0.5-blue?style=for-the-badge)
+![legesher-i18n-python-id v0.0.6](https://img.shields.io/badge/legesher--i18n--python--id-v0.0.6-blue?style=for-the-badge)
 ![Python 3.10-3.15](https://img.shields.io/badge/Python-3.10--3.15-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script: Latin](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
 ![Status: Experimental](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
 
 Write Python code in Indonesian. This file lists the Indonesian words Legesher understands for Python's
 programming language (keywords, built-in functions, exceptions and reserved words). To review the
-terminology shipped in the latest release `legesher-i18n-python-id v0.0.5`, please continue.
+terminology shipped in the latest release `legesher-i18n-python-id v0.0.6`, please continue.
 
-- [ ] Copy this file to `reviews/id/id-v0.0.5-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
+- [ ] Copy this file to `reviews/id/id-v0.0.6-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
 - [ ] Fill in [About you](#about-you).
 - [ ] Answer every row of [Keywords](#keywords) (40 rows).
 - [ ] Answer every row of [Built-in Functions](#built-in-functions) (76 rows).
@@ -58,7 +58,7 @@ the pack. On a 🔴 row, hashtags always describe the word already in the pack, 
 has a word. They also give the flag its reason: `#formal` or `#informal` for the wrong register,
 `#transliteration` for a transliteration, `#harmful` for a harmful word.
 
-Leave the `Key`, `English`, `Indonesian · v0.0.5 · Python 3.15` and `Applies to` columns as they
+Leave the `Key`, `English`, `Indonesian · v0.0.6 · Python 3.15` and `Applies to` columns as they
 are. They show which version of the language pack you are comparing against. The full guide is
 [`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
 
@@ -98,7 +98,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Indonesian |
 | **Native Name** | Bahasa Indonesia |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-id` v0.0.5 |
+| **Pack** | `legesher-i18n-python-id` v0.0.6 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `ind` |
 | **BCP 47 Tag** | `id` |
@@ -109,7 +109,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Indonesian (40 terms).
 
-| Key | English | Indonesian · v0.0.5 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| Key | English | Indonesian · v0.0.6 · Python 3.15 | Applies to | Response | Suggested | Comments |
 | --- | ------- | --------------------------------- | ---------- | -------- | --------- | -------- |
 | `keywords.and` | `and` | `dan` | 3.10+ | ⬜ | | |
 | `keywords.as` | `as` | `sebagai` | 3.10+ | ⬜ | | |
@@ -156,7 +156,7 @@ These are Python's reserved words translated to Indonesian (40 terms).
 
 Python's built-in functions and types in Indonesian (76 terms).
 
-| Key | English | Indonesian · v0.0.5 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| Key | English | Indonesian · v0.0.6 · Python 3.15 | Applies to | Response | Suggested | Comments |
 | --- | ------- | --------------------------------- | ---------- | -------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__impor__` | 3.10+ | ⬜ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__tundaimpor__` | 3.15+ | ⬜ | | |
@@ -239,7 +239,7 @@ Python's built-in functions and types in Indonesian (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Indonesian · v0.0.5 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| Key | English | Indonesian · v0.0.6 · Python 3.15 | Applies to | Response | Suggested | Comments |
 | --- | ------- | --------------------------------- | ---------- | -------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `kesalahanaritmatika` | 3.10+ | ⬜ | | |
 | `exceptions.assertionerror` | `assertionerror` | `kesalahanasersi` | 3.10+ | ⬜ | | |
@@ -319,7 +319,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Indonesian · v0.0.5 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| Key | English | Indonesian · v0.0.6 · Python 3.15 | Applies to | Response | Suggested | Comments |
 | --- | ------- | --------------------------------- | ---------- | -------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `kelasnya` | 3.10+ | ⬜ | | |
 | `implicit_params.self` | `self` | `diri` | 3.10+ | ⬜ | | |
@@ -388,7 +388,7 @@ review; they often matter more than any single word.
 
 ## How to submit this review
 
-1. Copy this file to `reviews/id/id-v0.0.5-<your-github-username>.md` in the
+1. Copy this file to `reviews/id/id-v0.0.6-<your-github-username>.md` in the
    [in-your-language repository](https://github.com/legesher/in-your-language). The username in the name must be the
    account that opens the pull request.
 2. Give every row one sign in its `Response` column (the tags are listed at the top of this

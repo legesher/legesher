@@ -19,11 +19,12 @@ the repository root, which is said where it applies.
   `tests/test_baseline_against_stdlib.py` on the new interpreter before trusting a new row. Sections:
   `keywords`, `builtins`, `exceptions`, `implicit_params` (`self`/`cls`), the optional vocabulary sections `symbols`
   and `variable_conventions` (`docs/pack-vocabulary.md`), and the optional `messages` section for localized error
-  messages (`docs/pack-messages.md`; es and ar carry it).
+  messages (`docs/pack-messages.md`; every pack but en carries it).
 - `scripts/` (this package's): DB writers, the regen gate, migrations, exporters. `scripts/translate/`: the
   generation pipeline, `yaml_exporter.py`, prompts. Root `scripts/` holds the REFERENCE.md and README-count
   generators.
-- `style-guides/<lang>.yml`: per-language naming and register guidance. Suggestions, not rules.
+- `legesher_i18n/style-guides/<lang>.yml`: per-language naming and register guidance. Suggestions, not rules. They
+  sit inside the package so the wheel carries them; read the folder through `STYLE_GUIDES_DIR` (`style_guides.py`).
 - `docs/quality-gates.md` is the inventory of every pack gate. `docs/translation-selection.md` is the selection
   rule. `docs/pack-maturity-ladder.md` defines `experimental`, `reviewed`, `official`.
 
@@ -132,7 +133,7 @@ by deleting spaces and punctuation, and every rule below is a way that went unno
    `"errordees"` and was approved by people who do not read Spanish.
 3. **"We keep the original" needs a test** that the originals are still retrievable, or it is not a safety net.
 4. **A validation error states a constraint, not a remedy.** "Identifiers cannot contain spaces" does not say
-   what to do instead. How a language joins a multi-word name is declared in `style-guides/<lang>.yml`
+   what to do instead. How a language joins a multi-word name is declared in `legesher_i18n/style-guides/<lang>.yml`
    (`naming.detail`) and cannot be derived from the script. Never auto-remediate before the remedy is specified.
 5. **Check the convention before a generation batch scales it.** New packs inherit whatever the existing ones do.
 

@@ -471,6 +471,41 @@ def get_keywords_for_version(version: str = "3.10") -> list[str]:
     )
 
 
+#: Keywords a release added that are not soft keywords. ``except*`` is the
+#: hard keyword ``except`` with its star, kept as a pack term of its own.
+KEYWORD_FORMS_NOT_SOFT: frozenset[str] = frozenset({"except*"})
+
+
+def get_soft_keywords_for_version(version: str = "3.10") -> list[str]:
+    """Get the soft keywords of a specific Python version, oldest first.
+
+    A soft keyword is reserved only in its own statement (``match x:``,
+    ``type X = int``, ``lazy import x``) and is an ordinary name everywhere
+    else. Every keyword a release has added since the base list is one,
+    except the forms in ``KEYWORD_FORMS_NOT_SOFT``. The ``_`` wildcard of
+    ``match`` is a soft keyword of the grammar that no pack gives a word, so
+    it is not a term and is not listed.
+
+    Code that keeps its own fixed set of soft keywords, so that its answer
+    does not follow the running interpreter, compares that set with this
+    list in its tests.
+
+    Args:
+        version: Python version string (e.g., '3.10', '3.13', '3.15')
+
+    Returns:
+        List of soft keyword strings for that version
+
+    Raises:
+        ValueError: If ``version`` is not an ``X.Y`` version string
+    """
+    return [
+        term
+        for term in _added_through(version, "keyword")
+        if term not in KEYWORD_FORMS_NOT_SOFT
+    ]
+
+
 def get_builtins_for_version(version: str = "3.10") -> list[str]:
     """Get all builtins applicable to a specific Python version.
 
@@ -663,6 +698,7 @@ __all__ = [
     "EXCEPTIONS_3_15",
     "VERSION_ADDITIONS",
     "NEWEST_REGISTERED_VERSION",
+    "KEYWORD_FORMS_NOT_SOFT",
     "SPECIAL_CONSTANTS",
     "IMPLICIT_PARAMS",
     "HELPER_TERMS",
@@ -672,6 +708,7 @@ __all__ = [
     "YAML_SECTION_CATEGORIES",
     # Functions
     "get_keywords_for_version",
+    "get_soft_keywords_for_version",
     "get_builtins_for_version",
     "get_exceptions_for_version",
     "get_implicit_params_for_version",

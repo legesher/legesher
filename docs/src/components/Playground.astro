@@ -145,7 +145,7 @@ const firstLang = offered.find((l) => l.code === defaultLang);
           <div id="pg-editor" class="pg-editor" role="tabpanel" aria-labelledby={`pg-tab-${samples[0]?.slug}`} />
           <p id="pg-pro-note" class="pg-pro-note" dir="ltr" lang="en" hidden>{proNote}</p>
           <div class="pg-codefoot">
-            <span class="pg-seg pg-planseg" role="group" aria-label="Plan">
+            <span class="pg-seg pg-planseg lg-seg" role="group" aria-label="Plan">
               <button type="button" data-plan="community" aria-pressed="true">Community</button>
               <button
                 type="button"
@@ -159,7 +159,7 @@ const firstLang = offered.find((l) => l.code === defaultLang);
               </button>
             </span>
             <span id="pg-pro-none" class="sr-only">No Pro view yet.</span>
-            <span class="pg-seg pg-viewseg" role="group" aria-label="Show the code in">
+            <span class="pg-seg pg-viewseg lg-seg" role="group" aria-label="Show the code in">
               <button id="pg-view-source" type="button" aria-pressed="true" dir="auto">
                 {firstLang?.native ?? 'English'}
               </button>
@@ -177,7 +177,7 @@ const firstLang = offered.find((l) => l.code === defaultLang);
           <div class="pg-output-head">
             <span>Output</span>
             <span id="pg-status" class="pg-status" role="status" aria-live="polite" dir="auto" hidden />
-            <button id="pg-run" type="button" class="pg-run" dir="auto">Run ▶</button>
+            <button id="pg-run" type="button" class="pg-run lg-btn lg-btn-main lg-btn-sm" dir="auto">Run ▶</button>
           </div>
           <pre id="pg-output" class="pg-output" aria-live="polite" tabindex="0" />
         </div>
@@ -187,21 +187,21 @@ const firstLang = offered.find((l) => l.code === defaultLang);
   ) : (
     <section id="pg-root" class="pg not-content" aria-label="Python playground">
       <div class="pg-toolbar">
-        <label class="pg-lang-label">
-          Language
-          <select id="pg-lang" aria-label="Editor language" dir="ltr">
+        <label class="pg-lang-label lg-float lg-select">
+          <span class="lg-float-label">Language</span>
+          <select id="pg-lang" class="lg-field" aria-label="Editor language" dir="ltr">
             {offered.map((l) => <option value={l.code}>{l.native} ({l.code})</option>)}
           </select>
         </label>
-        <label class="pg-lang-label">
-          Sample
-          <select id="pg-sample" aria-label="Code sample" dir="ltr">
+        <label class="pg-lang-label lg-float lg-select">
+          <span class="lg-float-label">Sample</span>
+          <select id="pg-sample" class="lg-field" aria-label="Code sample" dir="ltr">
             {samples.map((s) => <option value={s.slug}>{s.label}</option>)}
           </select>
         </label>
-        <button id="pg-run" type="button" class="pg-run" dir="auto">Run ▶</button>
-        <button id="pg-share" type="button" class="pg-secondary" dir="auto">Copy link</button>
-        <button id="pg-toggle" type="button" class="pg-secondary" dir="auto">Show English</button>
+        <button id="pg-run" type="button" class="pg-run lg-btn lg-btn-main" dir="auto">Run ▶</button>
+        <button id="pg-share" type="button" class="pg-secondary lg-btn lg-btn-sec" dir="auto">Copy link</button>
+        <button id="pg-toggle" type="button" class="pg-secondary lg-btn lg-btn-sec" dir="auto">Show English</button>
         <span id="pg-view-note" class="pg-status" dir="auto" hidden>English view</span>
         <span id="pg-status" class="pg-status" role="status" aria-live="polite" dir="auto" hidden></span>
       </div>
@@ -751,43 +751,12 @@ const firstLang = offered.find((l) => l.code === defaultLang);
     gap: 1rem;
     flex-wrap: wrap;
   }
-  .pg-lang-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.875rem;
-  }
-  .pg-toolbar select {
-    background: var(--sl-color-bg);
-    color: inherit;
-    border: 1px solid var(--sl-color-gray-5);
-    border-radius: 0.25rem;
-    padding: 0.25rem 0.4rem;
-  }
-  .pg-run {
-    background: var(--sl-color-accent);
-    color: var(--sl-color-black);
-    border: none;
-    border-radius: 0.25rem;
-    padding: 0.4rem 1rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .pg-run:disabled {
-    opacity: 0.6;
-    cursor: progress;
-  }
-  .pg-secondary {
-    background: transparent;
-    color: inherit;
-    border: 1px solid var(--sl-color-gray-5);
-    border-radius: 0.25rem;
-    padding: 0.4rem 1rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .pg-secondary:disabled {
-    opacity: 0.6;
+  /* The selects are glass fields with floating labels, Run is the main
+     button and the others secondary (src/styles/controls.css). A control is
+     disabled here only while a run is busy, so it shows the busy pointer. */
+  .pg .pg-run:disabled,
+  .pg .pg-secondary:disabled,
+  .pg .pg-lang-label select:disabled {
     cursor: progress;
   }
   .pg-status {
@@ -869,21 +838,33 @@ const firstLang = offered.find((l) => l.code === defaultLang);
     border-bottom: 1px solid var(--sl-color-gray-5);
     overflow-x: auto;
   }
+  /* A file tab is a piece of the editor, so its top corners are the 4px of a
+     piece inside a control, its edge the controls' 1.5px, its height the
+     small 36px. The chosen tab's edge covers the strip's line below it. */
   .pg-tabs [role='tab'] {
     flex: none;
-    margin-bottom: -1px;
-    padding: 0.45rem 0.8rem;
+    min-height: 36px;
+    margin-bottom: -1.5px;
+    padding: 0 0.8rem;
     background: none;
-    border: 1px solid transparent;
+    border: 1.5px solid transparent;
     border-bottom: 0;
-    border-radius: 0.375rem 0.375rem 0 0;
+    border-radius: 4px 4px 0 0;
     font-family: var(--__sl-font-mono, ui-monospace, monospace);
     font-size: 0.8rem;
     color: var(--sl-color-gray-2);
     cursor: pointer;
+    transition:
+      background-color 0.15s var(--lg-ease),
+      color 0.15s;
   }
-  .pg-tabs [role='tab']:hover {
+  .pg-tabs [role='tab']:not([aria-selected='true']):hover {
+    background: var(--lg-hover);
     color: var(--sl-color-white);
+  }
+  .pg-tabs [role='tab']:focus-visible {
+    outline: 2px solid var(--lg-focus);
+    outline-offset: -2px;
   }
   .pg-tabs [role='tab'][aria-selected='true'] {
     background: var(--lg-code-bg);
@@ -936,62 +917,33 @@ const firstLang = offered.find((l) => l.code === defaultLang);
     border-top: 1px solid var(--sl-color-gray-5);
     background: var(--sl-color-bg);
   }
-  .pg-seg {
-    display: inline-flex;
-    align-items: stretch;
-    border: 1px solid var(--sl-color-gray-5);
-    border-radius: 0.375rem;
-    overflow: hidden;
-  }
-  .pg-seg > * + * {
-    border-inline-start: 1px solid var(--sl-color-gray-5);
-  }
-  .pg-seg button {
-    min-height: 2rem;
-    padding: 0 0.75rem;
-    background: none;
-    border: 0;
-    font: inherit;
-    font-size: 0.8125rem;
-    color: var(--sl-color-gray-2);
-    cursor: pointer;
-  }
-  .pg-seg button[hidden] {
-    display: none;
-  }
-  .pg-seg button[aria-pressed='true'] {
-    background: var(--sl-color-gray-6);
-    color: var(--sl-color-white);
-    font-weight: 600;
-  }
-  .pg-seg button:disabled,
-  .pg-seg button[aria-disabled='true'] {
-    cursor: default;
-    opacity: 0.55;
-  }
-  .pg-seg button:focus-visible,
-  .pg-pick:focus-within {
-    outline: 2px solid var(--sl-color-accent);
-    outline-offset: -2px;
-  }
+  /* Both switches are segmented controls (src/styles/controls.css). */
   /* The language half: the language's name, then an arrow over which the
-     list of languages sits, so a click on the arrow opens the list. */
+     list of languages sits, so a click on the arrow opens the list. The two
+     read as one segment. */
   .pg-viewseg #pg-view-source {
     padding-inline-end: 0.35rem;
-  }
-  .pg-viewseg #pg-view-source + .pg-pick {
-    border-inline-start: 0;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
   }
   .pg-viewseg #pg-view-source[aria-pressed='true'] + .pg-pick {
-    background: var(--sl-color-gray-6);
-    color: var(--sl-color-white);
+    background: var(--lg-main);
+    color: var(--lg-on-main);
   }
   .pg-pick {
     position: relative;
     display: inline-flex;
     align-items: center;
+    align-self: stretch;
+    margin-inline-start: -4px;
     padding-inline: 0.2rem 0.5rem;
-    color: var(--sl-color-gray-2);
+    border-start-end-radius: 4px;
+    border-end-end-radius: 4px;
+    color: var(--lg-ink);
+  }
+  .pg-pick:focus-within {
+    outline: 2px solid var(--lg-focus);
+    outline-offset: 2px;
   }
   .pg-pick select {
     position: absolute;
@@ -1029,7 +981,6 @@ const firstLang = offered.find((l) => l.code === defaultLang);
   }
   .pg-side .pg-output-head .pg-run {
     margin-inline-start: auto;
-    padding: 0.25rem 0.85rem;
     text-transform: none;
     letter-spacing: normal;
   }

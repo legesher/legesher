@@ -5,12 +5,26 @@ extends: 3.11.yml
 keywords:
   type: 타입
 exceptions: {}
+messages:
+  cpython:
+    SyntaxError.import_from_suggestion:
+      text: 대신 'from ... import ...'를 사용하려고 했나요?
+      src: "b053b27c081a"
+    SyntaxError.fstring_valid_expression:
+      text: 'f-string: ''}'' 앞에 올바른 식이 필요합니다'
+      src: "bfe717d949a3"
+    NameError.self_suggestion:
+      text: 이름 '{name}'이(가) 정의되지 않았습니다. 'self.{name}'을(를) 쓰려고 했나요?
+      src: "d2866b953d09"
+    NameError.forgot_import:
+      text: 이름 '{name}'이(가) 정의되지 않았습니다. '{module}'을(를) 가져오는 것을 잊었나요?
+      src: "cc879a1eb956"
 metadata:
   python_version_min: '3.12'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.12'
-  last_updated: '2026-01-26'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

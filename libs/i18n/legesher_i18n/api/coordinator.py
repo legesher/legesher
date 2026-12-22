@@ -17,6 +17,16 @@ from .usage_tracker import UsageRecord, UsageTracker
 logger = logging.getLogger(__name__)
 
 
+def answered(result: TranslationResult) -> bool:
+    """Whether a result carries a translation.
+
+    Empty or blank text, or a result marked as an error, is an item the
+    provider did not translate. The coordinator does not cache such a result,
+    and the backend adapter answers ``None`` for it.
+    """
+    return bool(result.text and result.text.strip()) and result.provider != "error"
+
+
 class TranslationCoordinator:
     """
     Coordinates translation requests across multiple providers with automatic fallback.
@@ -425,16 +435,19 @@ class TranslationCoordinator:
         for j, i in enumerate(miss_indexes):
             result = batch_results[j]
             results[i] = result
-            # Cache with the item's context-aware key.
-            context_hash = context_fingerprint(items[i].get("context"))
-            self.cache.set(
-                items[i]["text"],
-                source_lang,
-                target_lang,
-                result.text,
-                result.provider,
-                context_hash=context_hash,
-            )
+            # Cache with the item's context-aware key. A failed item (empty
+            # text, or marked as an error) is not an answer: caching it would
+            # serve the failure again on the next run.
+            if answered(result):
+                context_hash = context_fingerprint(items[i].get("context"))
+                self.cache.set(
+                    items[i]["text"],
+                    source_lang,
+                    target_lang,
+                    result.text,
+                    result.provider,
+                    context_hash=context_hash,
+                )
             # Track usage — batch-level tokens/cost ride on the result that
             # carries them (the first of each provider sub-batch).
             if self.usage_tracker and result.billed_characters:
