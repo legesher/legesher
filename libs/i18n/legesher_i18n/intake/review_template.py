@@ -437,3 +437,24 @@ def review_file_name(
     if pack_version is None:
         return f"{folder}-{github_username}.md"
     return f"{folder}-{github_username}-{pack_version}.md"
+
+
+#: What marks a messages review file in its name (``ar-messages-v0.0.8-<user>.md``),
+#: so it never shares a name with the words review of the same pack version.
+MESSAGES_REVIEW_FILE_MARK = "messages"
+
+
+def messages_review_file_name(
+    folder: str, github_username: str, pack_version: str
+) -> str:
+    """The file name of one messages review, in ``reviews/<folder>/``.
+
+    ``<folder>-messages-v<pack_version>-<username>.md``: the words review's
+    name (:func:`review_file_name`) with :data:`MESSAGES_REVIEW_FILE_MARK`
+    before the version. The version is the messages template's
+    ``pack_version`` pin.
+    """
+    return (
+        f"{folder}-{MESSAGES_REVIEW_FILE_MARK}-"
+        f"{REVIEW_FILE_VERSION_PREFIX}{pack_version}-{github_username}.md"
+    )

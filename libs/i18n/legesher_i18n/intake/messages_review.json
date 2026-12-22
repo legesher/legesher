@@ -1,0 +1,43 @@
+{
+  "_comment": "Reviewer-facing text for the messages review template (legesher_i18n.intake.messages_template). The English message catalog carries a name and an example for each name in braces, never a description, so the descriptions live here. 'placeholders' holds one sentence per name; 'placeholders_by_message' overrides it for one message key where the same name stands for something else. 'groups' decides which table a message is listed in, by the part of its key before the first dot; a key no group names is listed under 'other_group'.",
+  "placeholders": {
+    "file": "The path of the file that was running.",
+    "line": "A line number in that file. Always a number.",
+    "name": "A name from the person's own code. A variable, a parameter, or something they tried to import.",
+    "bracket": "The bracket that was opened and never closed.",
+    "statement": "The Python statement the indented block belongs to, such as `if` or `for`.",
+    "suggestion": "The closest existing name Python found.",
+    "module": "The name of a module.",
+    "op": "The operator, as a symbol.",
+    "left": "The Python type of the value on the left of the operator.",
+    "right": "The Python type of the value on the right of the operator.",
+    "obj_type": "The Python type of the value.",
+    "other_type": "The Python type of the value that is not text.",
+    "func": "The name of the function that was called.",
+    "expected": "How many were expected. Always a number.",
+    "given": "How many were given. Always a number.",
+    "got": "How many arrived. Always a number.",
+    "count": "How many are missing. Always a number.",
+    "names": "The names of the missing parameters. Python has already put quotes around each one and joined them, in English.",
+    "attr": "The attribute that was asked for.",
+    "base": "The number base. Always a number.",
+    "value": "The text that could not be read as a number, with its own quotes.",
+    "errno": "The operating system's error number.",
+    "filename": "The path that was not found, with its own quotes."
+  },
+  "placeholders_by_message": {
+    "traceback.frame": {
+      "name": "Where that line ran. The name of a function, or `<module>` for code outside any function."
+    }
+  },
+  "groups": [
+    {"title": "Traceback lines", "prefixes": ["traceback"]},
+    {"title": "Syntax and indentation errors", "prefixes": ["SyntaxError", "IndentationError", "TabError"]},
+    {"title": "Name errors", "prefixes": ["NameError", "UnboundLocalError"]},
+    {"title": "Type errors", "prefixes": ["TypeError"]},
+    {"title": "Attribute and import errors", "prefixes": ["AttributeError", "ImportError", "ModuleNotFoundError"]},
+    {"title": "Index, key and value errors", "prefixes": ["IndexError", "KeyError", "ValueError"]},
+    {"title": "Arithmetic errors", "prefixes": ["ZeroDivisionError"]}
+  ],
+  "other_group": "Other errors"
+}
