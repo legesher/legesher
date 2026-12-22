@@ -355,9 +355,161 @@ def _comments_after(raw: str, before: bool) -> tuple[bool, int | None]:
             before = True
 
 
+#: Where a browser ends a comment: the first ``-->`` or ``--!>``.
+_COMMENT_END_RE = re.compile(r"--!?>")
+_TAG_SPACE = "\t\n\f "
+
+
+def _left_in_tag(raw: str) -> str | None:
+    """Whether a browser reading HTML *raw* ends inside a tag, as GitHub passes it on.
+
+    ``"quote"``: inside a quoted attribute value, which runs on to the next
+    such quote mark wherever it is, hiding every box until then. ``"tag"``:
+    inside a tag, or a ``<?…`` or ``<!…``, which runs on to the next ``>``, the
+    end of the next element's opening tag. ``None``: neither, or inside a
+    comment. Read in one pass, as a browser reads it: a comment ends at the
+    first ``-->`` or ``--!>``. A comment open before *raw* is not followed:
+    every box after it is doubtful already.
+    """
+    raw += "\n"  # GitHub ends every HTML block with a line ending
+    position = 0
+    while (start := raw.find("<", position)) != -1:
+        following = raw[start + 1 : start + 2]
+        if raw.startswith("<!--", start):
+            if raw.startswith(">", start + 4):
+                position = start + 5
+            elif raw.startswith("->", start + 4):
+                position = start + 6
+            elif (close := _COMMENT_END_RE.search(raw, start + 4)) is None:
+                return None
+            else:
+                position = close.end()
+            continue
+        name = start + 1
+        if following == "/":
+            name += 1
+            if raw.startswith(">", name):  # ``</>`` shows nothing
+                position = name + 1
+                continue
+        letter = raw[name : name + 1]
+        if following in ("!", "?") or (
+            following == "/" and not (letter.isascii() and letter.isalpha())
+        ):
+            close_at = raw.find(">", start + 2)
+            if close_at == -1:
+                return "tag"
+            position = close_at + 1
+            continue
+        if not (letter.isascii() and letter.isalpha()):
+            position = start + 1  # a ``<`` that opens nothing is text
+            continue
+        position = _tag_end(raw, name)
+        if isinstance(position, str):
+            return position
+    return None
+
+
+def _tag_end(raw: str, position: int) -> int | str:
+    """Where the tag whose name starts at *position* ends, or where *raw* leaves it open.
+
+    The HTML tokenizer's tag states: an attribute value opens with a quote
+    mark only right after its ``=``, and runs to the same mark.
+    """
+    length = len(raw)
+    while position < length and raw[position] not in _TAG_SPACE + "/>":
+        position += 1
+    while position < length:
+        character = raw[position]
+        if character in _TAG_SPACE + "/":
+            position += 1
+            continue
+        if character == ">":
+            return position + 1
+        position += 1  # an attribute's name, which may start with ``=``
+        while position < length and raw[position] not in _TAG_SPACE + "/>=":
+            position += 1
+        while position < length and raw[position] in _TAG_SPACE:
+            position += 1
+        if not raw.startswith("=", position):
+            continue
+        position += 1
+        while position < length and raw[position] in _TAG_SPACE:
+            position += 1
+        if position >= length:
+            return "tag"
+        if raw[position] in "\"'":
+            close_at = raw.find(raw[position], position + 1)
+            if close_at == -1:
+                return "quote"
+            position = close_at + 1
+            continue
+        while position < length and raw[position] not in _TAG_SPACE + ">":
+            position += 1
+    return "tag"
+
+
+def _irregular_comment(text: str, before: bool) -> tuple[bool, bool]:
+    """Whether *text* holds a comment GitHub may end elsewhere than a browser, and whether one is open after it.
+
+    A browser ends a comment at the first ``-->`` or ``--!>``. GitHub ends one
+    at that ``-->`` unless a dash comes right before it (``--->``): then GitHub
+    shows the comment as text, or runs it on to a later ``-->`` and passes what
+    lies between on as HTML. *before*: whether one was open before *text*.
+    Code spans are read too, and the text in one pass.
+    """
+    position = 0
+    while True:
+        if before:
+            close = _COMMENT_END_RE.search(text, position)
+            if close is None:
+                return False, True
+            if close.group() == "--!>" or (
+                close.start() > position and text[close.start() - 1] == "-"
+            ):
+                return True, False
+            position, before = close.end(), False
+        start = text.find("<!--", position)
+        if start == -1:
+            return False, False
+        position = start + 4
+        if text.startswith(">", position):
+            position += 1
+        elif text.startswith("->", position):
+            position += 2
+        else:
+            before = True
+
+
+#: A processing instruction or CDATA section GitHub passes on inline. GitHub
+#: ends one at ``?>`` or ``]]>``; a browser at its first ``>``.
+_EARLY_RE = re.compile(r"<(?:\?|!\[CDATA\[)")
+
+
+def _ends_early(text: str) -> bool:
+    """Whether a browser may read HTML in *text* that GitHub passes on inside a ``<?…?>`` or ``<![CDATA[…]]>``.
+
+    What follows the browser's end up to GitHub's is read as HTML: a ``<`` there
+    can open a comment or a tag that hides or changes every box after it. One
+    GitHub may end on a later line counts too. Read in one pass: GitHub's end
+    is the first after the opening, and the next opening is looked for after it.
+    """
+    position = 0
+    while (opening := _EARLY_RE.search(text, position)) is not None:
+        close = "?>" if opening.group() == "<?" else "]]>"
+        end = text.find(close, opening.end())
+        if end == -1:
+            return True
+        stop = text.find(">", opening.end())
+        if "<" in text[stop + 1 : end]:
+            return True
+        position = end + len(close)
+    return False
+
+
 #: What a browser shows nothing of in raw HTML: a tag, and a bogus comment
-#: (``<?…>``, ``<!…>``, a CDATA section), which runs to the first ``>``.
-_HIDDEN_HTML_RE = re.compile(rf"{_OPEN_TAG}|{_CLOSING_TAG}|<[!?][^>]*>")
+#: (``<?…>``, ``<!…>``, a CDATA section), which runs to the first ``>``, or
+#: on past the end when none follows.
+_HIDDEN_HTML_RE = re.compile(rf"{_OPEN_TAG}|{_CLOSING_TAG}|<[!?][^>]*(?:>|\Z)")
 
 
 #: Elements a browser shows as blocks of their own: text inside or after one
@@ -401,14 +553,19 @@ def _html_text(raw: str) -> str:
 #: Inline tags that only style words GitHub shows as they are: taken out of a
 #: box's words, as every closing tag is. Any other opening tag stays as text,
 #: so the words read as reworded: a strikethrough (``<del>``, ``<s>``) changes
-#: what a statement says. GitHub shows the tags its tag filter names as text.
+#: what a statement says, as does a direction tag (``<bdo>`` reverses it).
+#: GitHub shows the tags its tag filter names as text.
 _PLAIN_TAGS = frozenset(
-    "a abbr b bdi bdo big br cite code data dfn em font i ins kbd mark small span "
+    "a abbr b big br cite code data dfn em font i ins kbd mark small span "
     "strong sub sup time tt u var wbr".split()
 )
-#: An element that, left open, strikes or folds away every box after it.
-_WRAP_OPEN_RE = re.compile(r"<(?:del|s|strike|details)(?=[ \t/>])[^>]*>", re.IGNORECASE)
-_WRAP_CLOSE_RE = re.compile(r"</(?:del|s|strike|details)[ \t]*>", re.IGNORECASE)
+#: An element that, left open, strikes, reverses, folds away or hides every
+#: box after it. Where a browser closes one is not followed: an opening
+#: anywhere before a box, in code or other HTML too, makes the box doubtful.
+_WRAP_OPEN_RE = re.compile(
+    r"<(?:bdo|del|details|dialog|noscript|object|s|strike|template)(?=[\s/>]|$)",
+    re.IGNORECASE,
+)
 _SPAN_RE = re.compile(r"`[^`]*`")
 
 
@@ -526,7 +683,7 @@ def _block(
     return None
 
 
-def _boxes(description: str) -> tuple[list[tuple[bool, str, bool]], list[str]]:
+def _boxes(description: str) -> tuple[list[tuple[bool, str, str | None]], list[str]]:
     """``(ticked, words, doubt)`` of every box GitHub shows, and the words of boxes set elsewhere.
 
     *doubt* is ``None`` for a box GitHub shows with its own words alone, and
@@ -541,16 +698,21 @@ def _boxes(description: str) -> tuple[list[tuple[bool, str, bool]], list[str]]:
     know whether its paragraph takes lazy lines and whether an HTML block in
     it leaves a comment open. An HTML comment GitHub passes on unclosed hides
     what follows up to the next ``-->``; if a quote's comment did, what
-    follows is shown inside the quote. A box is doubtful when GitHub can show
-    other words with its own: an HTML block with text of its own breaks into
-    its words inside its item (in a tight list GitHub shows that text right
-    after them), or its item holds a comment GitHub passes on unclosed and
-    something follows a later ``-->``. A ``<?…`` or ``<!…`` an HTML block
-    leaves open loses the next element's opening tag, so a numbered list or a
-    quote right after it shows its boxes as plain ones, each a doubtful copy of
-    its words. The second list holds the boxes in a quote, a numbered list or
-    indented four spaces or more, and lines shown as code that look like
-    boxes, which the template never writes.
+    follows is shown inside the quote.
+
+    A box is doubtful when GitHub may hide it, or show it with other words,
+    struck through, reversed or folded away. That is so when HTML GitHub passes
+    on breaks into its words inside its item and shows text or runs on from
+    them (in a tight list GitHub shows it right after them); when its item
+    holds a comment, a quoted attribute value, a ``<?…?>`` or a
+    ``<![CDATA[…]]>`` that a browser may read differently from GitHub; and for
+    every box after any of these, or after a strike, direction, fold or hiding
+    element opens anywhere (where a browser closes it is not followed). A
+    ``<?…``, ``<!…`` or tag an HTML block leaves open loses the next element's
+    opening tag, so a numbered list or a quote right after it shows its boxes
+    as plain ones, each a doubtful copy of its words. The second list holds
+    the boxes in a quote, a numbered list or indented four spaces or more, and
+    lines shown as code that look like boxes, which the template never writes.
     """
     text = description[:_MAX_DESCRIPTION].lstrip("\ufeff")
     text = text.replace("\r\n", "\n").replace("\r", "\n")
@@ -559,13 +721,13 @@ def _boxes(description: str) -> tuple[list[tuple[bool, str, bool]], list[str]]:
     items: list[int] = []  # the column each open list item's words start at
     empty: list[bool] = []  # whether that item holds nothing yet
     owners: list[int | None] = []  # the box each item opened with, if any
-    # An HTML comment GitHub passes on unclosed: the closing tags after it are
-    # lost in it, so once a browser ends it, what follows can land in the
-    # words of a box whose item holds it. A browser ends it at the first
-    # ``-->``, which may sit inside other HTML (a declaration, an attribute)
-    # where this reader does not follow it, so such a box, and every box after
-    # the comment, is doubtful.
-    left_open = False  # a comment was left open before the line being read
+    # An HTML comment or quoted attribute value GitHub passes on unclosed: the
+    # closing tags after it are lost in it, so once a browser ends it, what
+    # follows can land in the words of a box whose item holds it. A browser
+    # ends it where this reader does not follow (a ``-->`` inside other HTML,
+    # a quote mark in GitHub's own HTML), so such a box, and every box after
+    # it, is doubtful, including the boxes the reader takes as hidden.
+    left_open = False  # one was left open before the line being read
     tainted: dict[int, str] = {}  # box: words GitHub may show with its own
 
     def read_html(
@@ -604,7 +766,15 @@ def _boxes(description: str) -> tuple[list[tuple[bool, str, bool]], list[str]]:
                 (box, tainted.get(box, "")) for box in inside if box is not None
             )
             quote_state["comment"] = quote_state["comment"] or in_quote
-        bogus = not after and _bogus_left_open(html_text)
+        left_in = _left_in_tag(html_text)
+        if left_in == "quote":
+            # A quoted attribute value runs on to the next such quote mark,
+            # wherever GitHub's own HTML puts one: what it hides is not known.
+            left_open = True
+            tainted.update(
+                (box, tainted.get(box, "")) for box in inside if box is not None
+            )
+        bogus = not after and (left_in == "tag" or _bogus_left_open(html_text))
         if bogus and in_quote:
             quote_state["rest"] = True  # it runs to the end of the quote's closing tag
         quote_state["swallow"] = bogus and not in_quote
@@ -612,10 +782,11 @@ def _boxes(description: str) -> tuple[list[tuple[bool, str, bool]], list[str]]:
 
     # A comment a quote's HTML block leaves open swallows the quote's closing
     # tag; once a later ``-->`` closes the comment, every box after it is shown
-    # inside the quote ("rest"). A ``<?…`` or ``<!…`` an HTML block leaves open
-    # swallows the next element's opening tag ("swallow"): a numbered list or a
-    # quote right after it shows its boxes as plain ones ("unwrapped"), so each
-    # is a doubtful copy of its words.
+    # inside the quote ("rest"), and so is every box after a ``<?…`` or ``<!…``
+    # the quote's HTML block leaves open. Outside a quote, a ``<?…``, ``<!…``
+    # or tag an HTML block leaves open swallows the next element's opening tag
+    # ("swallow"): a numbered list or a quote right after it shows its boxes
+    # as plain ones ("unwrapped"), so each is a doubtful copy of its words.
     quote_state = {
         "comment": False,
         "rest": False,
@@ -642,10 +813,23 @@ def _boxes(description: str) -> tuple[list[tuple[bool, str, bool]], list[str]]:
     # Whether the open paragraph has an inline comment still open: one may
     # span its lines, and its ``-->`` ends a comment left open before.
     para_open = False
+    raw_open = False  # the same, as a browser ends comments, code spans included
 
     def read_inline(raw_line: str, continues: bool) -> None:
-        """Read a line of a paragraph, once; a complete comment in it ends an open one."""
-        nonlocal hidden, para_open
+        """Read a line of a paragraph, once; a complete comment in it ends an open one.
+
+        A ``<?…?>``, ``<![CDATA[…]]>`` or comment a browser ends before GitHub
+        does may leave a comment or a tag open in what GitHub passes on: every
+        box after it is doubtful, and so is every box whose item is open. HTML
+        in a code span counts too.
+        """
+        nonlocal hidden, para_open, left_open, raw_open
+        irregular, raw_open = _irregular_comment(raw_line, raw_open and continues)
+        if irregular or _ends_early(raw_line):
+            left_open = True
+            tainted.update(
+                (box, tainted.get(box, "")) for box in owners if box is not None
+            )
         para_open, completed = _inline_comments(
             _SPAN_RE.sub("", raw_line), para_open and continues
         )
@@ -654,16 +838,10 @@ def _boxes(description: str) -> tuple[list[tuple[bool, str, bool]], list[str]]:
             if quote_state["comment"]:
                 quote_state["comment"], quote_state["rest"] = False, True
 
-    wraps = 0  # strike or fold elements opened and not closed so far
+    wrapped = False  # a strike, direction, fold or hiding element has opened
     for line in (row.expandtabs(4) for row in text.split("\n")):
-        if fence is None and "<" in line:
-            plain = _SPAN_RE.sub("", line)
-            wraps = max(
-                wraps
-                + len(_WRAP_OPEN_RE.findall(plain))
-                - len(_WRAP_CLOSE_RE.findall(plain)),
-                0,
-            )
+        if not wrapped and "<" in line and _WRAP_OPEN_RE.search(line):
+            wrapped = True
         # Where the line's words end. Only spaces (tabs are spaces by now)
         # make a line blank; another kind of space is a character.
         last = len(line.rstrip(" "))
@@ -797,10 +975,11 @@ def _boxes(description: str) -> tuple[list[tuple[bool, str, bool]], list[str]]:
                 if task is not None:
                     words = [task.group("label") or ""]
                     # A numbered box, or one indented four spaces or more, is
-                    # set where the template never puts it.
-                    if hidden:
-                        words = None
-                    elif (
+                    # set where the template never puts it. A box the reader
+                    # takes as hidden in a comment is still read: a browser may
+                    # end that comment earlier (at ``--!>``), and every box
+                    # after a comment left open is doubtful.
+                    if (
                         quote_state["unwrapped"]
                         and marker.group("number") is not None
                         and first <= 3
@@ -815,9 +994,9 @@ def _boxes(description: str) -> tuple[list[tuple[bool, str, bool]], list[str]]:
                     else:
                         boxes.append((task.group("mark") in "xX", words))
                         owners[-1] = len(boxes) - 1
-                        # Struck through or folded away on GitHub, or after a
-                        # comment left open, which can hide it.
-                        if wraps or left_open:
+                        # Struck through, reversed or folded away on GitHub,
+                        # or after a comment or tag left open, which can hide it.
+                        if wrapped or left_open:
                             tainted.setdefault(len(boxes) - 1, "")
                     read_inline(line[start:], False)
                     paragraph = True
@@ -915,23 +1094,43 @@ def _boxes(description: str) -> tuple[list[tuple[bool, str, bool]], list[str]]:
     return [box for box in read if box[1]], [words for words in moved_words if words]
 
 
+def _choice(words: str, choices: tuple[str, ...], prefixed: int | None) -> int | None:
+    """Which of *choices* a box's *words* are (case aside), by position, if any."""
+    folded = words.casefold()
+    for index, choice in enumerate(choices):
+        if folded == _words(choice).casefold() or (
+            index == prefixed and folded.startswith(_NAME_PREFIX)
+        ):
+            return index
+    return None
+
+
 def _one(
     boxes: list[tuple[bool, str]],
     choices: tuple[str, ...],
     *,
     prefixed: int | None = None,
+    doubtful: list[tuple[bool, str, str | None]] | None = None,
 ) -> tuple[int | None, list[str]]:
-    """The one choice ticked, by position, and the words of the ticked boxes that matched."""
-    ticked: list[tuple[int, str]] = []
-    for mark, words in boxes:
-        folded = words.casefold()
-        for index, choice in enumerate(choices):
-            if folded == _words(choice).casefold() or (
-                index == prefixed and folded.startswith(_NAME_PREFIX)
-            ):
-                if mark:
-                    ticked.append((index, words))
-                break
+    """The one choice ticked, by position, and the words of the ticked boxes that matched.
+
+    A ticked *doubtful* box that is a choice, by its own words or the words
+    GitHub may show, leaves none: GitHub may show it ticked too.
+    """
+    ticked = [
+        (index, words)
+        for mark, words in boxes
+        if mark and (index := _choice(words, choices, prefixed)) is not None
+    ]
+    if any(
+        mark
+        and (
+            _choice(words, choices, prefixed) is not None
+            or _choice(shown or "", choices, prefixed) is not None
+        )
+        for mark, words, shown in doubtful or ()
+    ):
+        return None, [words for _, words in ticked]
     if len({index for index, _ in ticked}) != 1 or len(ticked) != 1:
         return None, [words for _, words in ticked]
     return ticked[0][0], [ticked[0][1]]
@@ -982,7 +1181,8 @@ def read_declarations(description: str | None) -> Declarations:
     # A doubtful box (:func:`_boxes`) is a copy of its own words and of the
     # words GitHub may show instead, never a tick.
     boxes = [(mark, words) for mark, words, doubt in read if doubt is None]
-    doubtful = [(words, doubt) for _, words, doubt in read if doubt is not None]
+    doubted = [(mark, words, doubt) for mark, words, doubt in read if doubt is not None]
+    doubtful = [(words, doubt) for _, words, doubt in doubted]
     problems: list[str] = []
     notes: list[str] = []
     ticked: dict[str, bool] = {}
@@ -1037,9 +1237,9 @@ def read_declarations(description: str | None) -> Declarations:
             )
         elif doubts:
             problems.append(
-                f"Required: HTML around the box '{statement}' can make GitHub hide it, "
-                "or show it with other words, struck through or folded away; remove "
-                "that HTML and tick the box"
+                f"Required: HTML in or above the box '{statement}' can make GitHub hide "
+                "it, or show it with other words, struck through, reversed or folded "
+                "away; remove that HTML and tick the box"
             )
         elif field in moved and not marks:
             problems.append(
@@ -1060,14 +1260,14 @@ def read_declarations(description: str | None) -> Declarations:
         elif not marks[0]:
             problems.append(f"Required: the box '{statement}' is not ticked")
 
-    relationship, _ = _one(boxes, RELATIONSHIPS)
+    relationship, _ = _one(boxes, RELATIONSHIPS, doubtful=doubted)
     if relationship is None:
         notes.append(
             "the relationship boxes in the pull request description do not tick "
             "exactly one: recorded at the 'contributor' rung, the safe default; ask in "
             "the reply"
         )
-    choice, words = _one(boxes, CREDITS, prefixed=2)
+    choice, words = _one(boxes, CREDITS, prefixed=2, doubtful=doubted)
     credit: tuple[str, str | None] | None = None
     if choice is not None and CREDIT_KEYS[choice] == "name":
         name = _typed_name(words[0])

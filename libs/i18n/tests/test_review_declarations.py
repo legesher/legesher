@@ -539,19 +539,21 @@ def test_a_fence_after_a_blank_line_inside_a_box_ends_with_its_item() -> None:
     assert read_declarations(text).problems == ()
 
 
-def test_a_comment_left_open_inside_a_box_hides_the_rest() -> None:
+def test_a_comment_left_open_inside_a_box_makes_the_rest_doubtful() -> None:
     """GitHub passes the comment on as HTML, and a browser reads the rest inside it."""
     text = without(COC).replace(
         f"- [x] {PRIVACY}\n", f"- [x] {PRIVACY}\n  <!-- a note\n- [x] {COC}\n", 1
     )
     problems = read_declarations(text).problems
-    assert any("is missing" in problem and COC in problem for problem in problems)
     # The box whose item holds the comment is doubtful: a later ``-->`` a
-    # browser reads would put what follows into its words.
-    assert any(
-        "HTML around the box" in problem and PRIVACY in problem for problem in problems
-    )
+    # browser reads would put what follows into its words. The box after it is
+    # read too, doubtful: a browser may end the comment before it (at ``--!>``).
     assert len(problems) == 2
+    for statement in (COC, PRIVACY):
+        assert any(
+            "HTML in or above the box" in problem and statement in problem
+            for problem in problems
+        )
 
 
 def test_words_after_a_comment_closed_later_never_pass_as_the_box_alone() -> None:
@@ -562,7 +564,7 @@ def test_words_after_a_comment_closed_later_never_pass_as_the_box_alone() -> Non
     )
     problems = read_declarations(text).problems
     assert any(LICENSE in problem for problem in problems)
-    assert all("HTML around the box" in problem for problem in problems)
+    assert all("HTML in or above the box" in problem for problem in problems)
 
 
 @pytest.mark.parametrize("underline", ["  ===", "  ---", "  -"])
@@ -780,7 +782,7 @@ def test_a_box_after_a_comment_left_open_is_doubtful_once_it_closes() -> None:
     """GitHub shows it; a browser may also end the comment where the reader cannot tell."""
     text = without(COC) + f"\n- note\n  <!-- a\n<!-- b -->\n- [x] {COC}\n"
     (problem,) = read_declarations(text).problems
-    assert "HTML around the box" in problem and COC in problem
+    assert "HTML in or above the box" in problem and COC in problem
 
 
 # --- CORE-3167 review 4: what GitHub shows in a box's item ---------------------------
@@ -811,7 +813,7 @@ def test_a_line_of_other_space_is_not_blank(space: str) -> None:
 def test_an_html_block_breaking_into_a_box_makes_it_doubtful(line: str) -> None:
     """In a tight list GitHub shows the block's text right after the box's words."""
     (problem,) = read_declarations(after(LICENSE, line)).problems
-    assert "HTML around the box" in problem and LICENSE in problem
+    assert "HTML in or above the box" in problem and LICENSE in problem
 
 
 def test_an_html_block_never_completes_a_statement() -> None:
@@ -851,9 +853,10 @@ def test_a_quote_holding_code_takes_no_lazy_line() -> None:
     assert "is missing" in problem and COC in problem
 
 
-def test_a_comment_left_open_in_a_quote_hides_the_rest() -> None:
+def test_a_comment_left_open_in_a_quote_makes_the_rest_doubtful() -> None:
     read = read_declarations("> <!-- quoting the template\n\n" + description())
-    assert read.missing_block
+    assert len(read.problems) == len(REQUIRED)
+    assert all("HTML in or above the box" in problem for problem in read.problems)
 
 
 def test_a_doubtful_second_copy_still_counts_as_a_copy() -> None:
@@ -895,7 +898,7 @@ def test_a_comment_spanning_lines_ends_one_left_open() -> None:
         + f"\n- note\n  <!--\ntext <!-- open\nclose --> text\n- [x] {COC}\n"
     )
     (problem,) = read_declarations(text).problems
-    assert "HTML around the box" in problem and COC in problem
+    assert "HTML in or above the box" in problem and COC in problem
 
 
 # --- CORE-3167 review 5 -----------------------------------------------------------------
@@ -911,7 +914,7 @@ def test_html_without_text_breaking_into_a_box_makes_it_doubtful(block: str) -> 
     (problem,) = read_declarations(
         after(LICENSE, block + "\n  except my comments")
     ).problems
-    assert "HTML around the box" in problem and LICENSE in problem
+    assert "HTML in or above the box" in problem and LICENSE in problem
 
 
 def test_a_bogus_comment_left_open_in_a_quote_keeps_what_follows_quoted() -> None:
@@ -928,22 +931,34 @@ def test_a_strike_or_fold_left_open_makes_every_box_after_it_doubtful(
 ) -> None:
     problems = read_declarations(opening + "\n\n" + description()).problems
     assert len(problems) == len(REQUIRED)
-    assert all("HTML around the box" in problem for problem in problems)
+    assert all("HTML in or above the box" in problem for problem in problems)
 
 
-def test_a_closed_fold_before_the_block_changes_nothing() -> None:
+def test_a_closed_fold_before_the_block_still_makes_every_box_doubtful() -> None:
+    """Where a browser closes a fold is not followed: the check asks for it to go."""
     text = (
         "<details><summary>Notes</summary>\n\nA note.\n\n</details>\n\n" + description()
     )
-    assert read_declarations(text).problems == ()
+    problems = read_declarations(text).problems
+    assert len(problems) == len(REQUIRED)
+    assert all("HTML in or above the box" in problem for problem in problems)
 
 
 def test_a_strikethrough_in_a_box_s_words_is_a_rewording() -> None:
     text = description().replace(
         f"- [x] {COC}", "- [x] I agree to the <del>Code of Conduct</del>."
     )
-    (problem,) = read_declarations(text).problems
-    assert "reworded" in problem and COC in problem
+    problems = read_declarations(text).problems
+    assert any(
+        "reworded" in problem and COC in problem and "<del>" in problem
+        for problem in problems
+    )
+    # Every box after the opening is doubtful: the reader does not follow
+    # where a browser closes it.
+    assert any(
+        "HTML in or above the box" in problem and PRIVACY in problem
+        for problem in problems
+    )
 
 
 @pytest.mark.timing
@@ -955,20 +970,24 @@ def test_a_long_paragraph_is_read_in_one_pass() -> None:
 
 
 @pytest.mark.parametrize("tag", ["<del>", "<details>"])
-def test_a_strike_or_fold_tag_in_a_code_span_changes_nothing(tag: str) -> None:
-    """GitHub shows a code span's tag as text; it opens nothing."""
+def test_a_strike_or_fold_tag_in_a_code_span_still_makes_every_box_doubtful(
+    tag: str,
+) -> None:
+    """Code spans are not followed: GitHub's rule for their ends is not the reader's."""
     text = f"Write `{tag}` to fold or strike a note.\n\n" + description()
-    assert read_declarations(text).problems == ()
+    problems = read_declarations(text).problems
+    assert len(problems) == len(REQUIRED)
+    assert all("HTML in or above the box" in problem for problem in problems)
 
 
-def test_a_comment_in_a_code_span_ends_none_left_open() -> None:
-    """A code span's ``<!--`` and ``-->`` are text: the box after stays hidden."""
+def test_a_box_after_a_comment_left_open_is_doubtful_however_it_closes() -> None:
+    """A code span's ``<!--`` and ``-->`` are text: GitHub hides the box after."""
     text = (
         without(COC)
         + f"\n- note\n  <!--\ntext `<!-- open` and `close -->` text\n- [x] {COC}\n"
     )
     (problem,) = read_declarations(text).problems
-    assert "is missing" in problem and COC in problem
+    assert "HTML in or above the box" in problem and COC in problem
 
 
 # --- CORE-3167 review 5: a comment a browser ends where the reader cannot tell -----
@@ -988,7 +1007,7 @@ def test_no_box_after_a_comment_left_open_passes(line: str) -> None:
     text = f"<div><!--\n\n{line}\n\n" + description()
     problems = read_declarations(text).problems
     assert len(problems) == len(REQUIRED)
-    assert all("HTML around the box" in problem for problem in problems)
+    assert all("HTML in or above the box" in problem for problem in problems)
 
 
 @pytest.mark.parametrize(
@@ -1008,7 +1027,7 @@ def test_a_comment_closed_inside_other_html_never_passes_the_box(closer: str) ->
         + f"\n- [x] {LICENSE}\n  <!--\n\ntext {closer} except my comments\n"
     )
     (problem,) = read_declarations(text).problems
-    assert "HTML around the box" in problem and LICENSE in problem
+    assert "HTML in or above the box" in problem and LICENSE in problem
 
 
 def test_a_comment_opener_inside_a_declaration_never_hides_a_copy() -> None:
@@ -1025,3 +1044,286 @@ def test_a_numbered_box_after_a_bogus_comment_left_open_in_a_quote_stays_quoted(
     (problem,) = read_declarations(text).problems
     assert COC in problem
     assert "keep the block as the pull request template gives it" in problem
+
+
+# --- CORE-3167 review 6: HTML a browser reads where GitHub passes on text or other HTML ---
+
+
+def every_box_doubtful(text: str) -> None:
+    problems = read_declarations(text).problems
+    assert len(problems) == len(REQUIRED), problems
+    assert all("HTML in or above the box" in problem for problem in problems)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "note <?x > <!-- ?>",
+        "note <![CDATA[ > <!-- ]]>",
+        "note <?x > <a title=' ?>",
+        "note <?x\nmore > <!-- ?>",
+        "# A heading <?x > <!-- ?>",
+        "> A quote <?x > <!-- ?>",
+        "| a | <?x > <!-- ?> |\n| - | - |",
+        "note `<?x > <!-- ?>` in code",
+    ],
+    ids=[
+        "instruction",
+        "cdata",
+        "attribute",
+        "spanning-lines",
+        "heading",
+        "quote",
+        "table",
+        "code-span",
+    ],
+)
+def test_html_a_browser_reads_inside_an_instruction_makes_every_box_doubtful(
+    line: str,
+) -> None:
+    """GitHub passes ``<?…?>`` on whole; a browser ends it at the first ``>``."""
+    every_box_doubtful(f"{line}\n\n" + description())
+
+
+@pytest.mark.parametrize(
+    "line", ["note <?x ?>", "note <![CDATA[ x ]]>", "note <?x a?b ?>"]
+)
+def test_an_instruction_a_browser_ends_where_github_does_changes_nothing(
+    line: str,
+) -> None:
+    assert read_declarations(f"{line}\n\n" + description()).problems == ()
+
+
+def test_html_inside_an_instruction_in_a_box_s_words_makes_every_box_after_doubtful() -> (
+    None
+):
+    """The box's own words read as reworded: GitHub shows the instruction as text."""
+    text = description().replace(f"- [x] {COC}", f"- [x] {COC} <?x > <!-- ?>")
+    read = read_declarations(text)
+    assert read.ticked["coc_agreed"] is False
+    assert any(
+        "HTML in or above the box" in problem and PRIVACY in problem
+        for problem in read.problems
+    )
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "note <!-- x ---> <a title=' -->",
+        "note <!-- x --!> <a title=' -->",
+        "note <!-- a\nb ---> <a title=' -->",
+    ],
+    ids=["dash-before-end", "bang-end", "spanning-lines"],
+)
+def test_a_comment_a_browser_ends_before_github_makes_every_box_doubtful(
+    line: str,
+) -> None:
+    """GitHub runs ``<!-- x --->`` on to the next ``-->``; a browser ends it at once."""
+    every_box_doubtful(f"{line}\n\n" + description())
+
+
+@pytest.mark.parametrize("comment", ["<!-- a --->", "<!-- a --!> b -->"])
+def test_a_comment_in_a_box_s_words_that_github_may_show_makes_it_doubtful(
+    comment: str,
+) -> None:
+    text = description().replace(
+        f"- [x] {COC}", f"- [x] I agree {comment} to the Code of Conduct."
+    )
+    problems = read_declarations(text).problems
+    assert any(
+        "HTML in or above the box" in problem and COC in problem for problem in problems
+    )
+
+
+@pytest.mark.parametrize(
+    "opening",
+    [
+        "<div title='",
+        '<div title="',
+        "<p class=x title='",
+        "<div a = '",
+        "> <div title='",
+        "<div\ntitle='",
+        "<!--\n--!> <a title='\n-->",
+        "<!--> <div title=' -->",
+        "<!---> <div title=' -->",
+    ],
+    ids=[
+        "single",
+        "double",
+        "second-attribute",
+        "spaced",
+        "in-a-quote",
+        "next-line",
+        "after-a-comment",
+        "after-an-empty-comment",
+        "after-a-dash-comment",
+    ],
+)
+def test_an_attribute_value_left_open_makes_every_box_doubtful(opening: str) -> None:
+    """It runs on to the next such quote mark in GitHub's HTML, hiding what lies between."""
+    every_box_doubtful(f"{opening}\n\n" + description())
+
+
+@pytest.mark.parametrize(
+    "block", ["<div title='x'>", '<div title="x" data-a=b>', "<div title='>'>"]
+)
+def test_an_attribute_value_closed_in_its_block_changes_nothing(block: str) -> None:
+    assert read_declarations(f"{block}\n\n" + description()).problems == ()
+
+
+@pytest.mark.parametrize("opening", ["<div", "<div title=x", "</div"])
+def test_a_tag_left_open_before_a_numbered_box_shows_it_plain(opening: str) -> None:
+    """The tag runs to the end of the list's own opening tag: the box shows plain."""
+    text = description() + f"\n{opening}\n\n1. [ ] {COC}\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and COC in problem
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        "note </s> <s>",
+        "note ` <s> `` b",
+        "note \\` <s> ` b",
+        "``x <s>``",
+        "```<s>\n```",
+        "    <s>",
+        "<!-- <s> -->",
+        '<a title="<s>">x</a>',
+        'note <s\ntitle="x">',
+        "<details\n>",
+        "<details open>",
+        "<DEL>",
+        "note <strike\ttitle=x>",
+        '<bdo dir="rtl">',
+        "<noscript>",
+        "<template>",
+        "<object>",
+        "<dialog>",
+    ],
+)
+def test_a_strike_fold_or_direction_opening_anywhere_makes_every_box_doubtful(
+    html: str,
+) -> None:
+    """A browser may close it or not: where is not followed, so the check asks for it to go."""
+    every_box_doubtful(f"{html}\n\n" + description())
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        "<span>x</span>",
+        "<sup>1</sup>",
+        "<summary>x</summary>",
+        "<section>",
+        "<delta>",
+        "<sx>",
+    ],
+)
+def test_other_tags_before_the_block_change_nothing(html: str) -> None:
+    assert read_declarations(f"{html}\n\n" + description()).problems == ()
+
+
+def test_a_direction_tag_in_a_box_s_words_is_a_rewording() -> None:
+    """``<bdo dir="rtl">`` shows the statement's letters in reverse."""
+    text = description().replace(f"- [x] {COC}", f'- [x] <bdo dir="rtl">{COC}</bdo>')
+    read = read_declarations(text)
+    assert read.ticked["coc_agreed"] is False
+    assert any("reworded" in problem and COC in problem for problem in read.problems)
+
+
+@pytest.mark.parametrize(
+    "opening",
+    ['<a title="<!--">', "<!X <!-- >", "- note\n  <!-- x --!>"],
+    ids=["attribute", "declaration", "bang-end"],
+)
+def test_a_box_the_reader_takes_as_hidden_still_counts_as_a_copy(opening: str) -> None:
+    """A browser ends none of these as the reader does: GitHub shows the box after."""
+    text = description() + f"\n{opening}\n\n- [ ] {COC}\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and COC in problem
+
+
+@pytest.mark.parametrize(
+    ("choices", "field", "extra"),
+    [
+        ({"credit": "my GitHub handle"}, "credit", "anonymous"),
+        ({"relationship": "fluent"}, "relationship", "native speaker"),
+    ],
+    ids=["credit", "relationship"],
+)
+def test_a_ticked_choice_the_reader_doubts_leaves_no_choice(
+    choices: dict, field: str, extra: str
+) -> None:
+    """GitHub may show both ticked: the safe default stands, never the other tick."""
+    picks = {"relationship": None, "credit": None, **choices}
+    text = description(**picks) + f'\n<a title="<!--">\n\n- [x] {extra}\n'
+    read = read_declarations(text)
+    assert getattr(read, field) is None
+    assert any(f"{field} boxes" in note for note in read.notes)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "<s " * 21_000,
+        "<div title=x " * 5_000,
+        "<!-- x -->" * 6_000,
+        "<?x ?>" * 10_000,
+        "x <!-- a -- b -->" * 4_000,
+        "<!---->" * 9_000,
+        "x " + "<?" * 30_000 + "?>",
+    ],
+    ids=[
+        "wrap-openings",
+        "tag",
+        "comments",
+        "instructions",
+        "inline-comments",
+        "dashes",
+        "nested-instructions",
+    ],
+)
+@pytest.mark.timing
+def test_html_of_many_parts_is_read_in_one_pass(line: str) -> None:
+    """64,000 characters of ``<s `` took half a second when each opening searched for its ``>``.
+
+    Each takes a few milliseconds read in one pass, and a search to the end
+    per part takes a tenth of a second or more.
+    """
+    read, elapsed = timed(line + "\n\n" + description())
+    assert read.problems is not None
+    assert_within(elapsed, 100, "64,000 characters of HTML parts")
+
+
+@pytest.mark.timing
+def test_bogus_comment_openers_in_a_box_s_item_are_read_in_one_pass() -> None:
+    """30,000 ``<!`` took two thirds of a second when each searched the rest for a ``>``."""
+    text = description().replace(f"- [x] {COC}", f"- [x] {COC}\n  <?x " + "<!" * 30_000)
+    read, elapsed = timed(text)
+    assert any(COC in problem for problem in read.problems)
+    assert_within(elapsed, 100, "30,000 bogus comment openers")
+
+
+def test_html_a_browser_reads_inside_an_instruction_in_a_box_s_item_makes_it_doubtful() -> (
+    None
+):
+    """A later ``-->`` a browser reads would put what follows into the box's item."""
+    text = without(COC) + f"\n- [x] {COC}\n\n  note <?x > <!-- ?>\n"
+    (problem,) = read_declarations(text).problems
+    assert "HTML in or above the box" in problem and COC in problem
+
+
+def test_an_attribute_value_left_open_in_a_box_s_item_makes_it_doubtful() -> None:
+    text = without(COC) + f"\n- [x] {COC}\n\n  <div title='\n"
+    (problem,) = read_declarations(text).problems
+    assert "HTML in or above the box" in problem and COC in problem
+
+
+def test_a_choice_github_may_show_with_more_words_leaves_no_choice() -> None:
+    """GitHub shows "native" and the comment's text after it: "native speaker", ticked."""
+    text = description(relationship="fluent") + "\n- [x] native\n  <!-- x -->speaker\n"
+    read = read_declarations(text)
+    assert read.relationship is None
