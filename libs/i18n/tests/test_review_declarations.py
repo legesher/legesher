@@ -501,19 +501,22 @@ def test_a_list_with_words_inside_the_box_ends_its_words(line: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("opening", "closing"),
+    ("opening", "closing", "named"),
     [
-        ("<div>", "</div>"),
-        ("<table>", "</table>"),
-        ("<details>", "</details>"),
-        ('<DIV class="x">', "</DIV>"),
+        ("<div>", "</div>", "is missing"),
+        ('<DIV class="x">', "</DIV>", "is missing"),
+        # After an opening that is not safe the box line counts as a copy.
+        ("<table>", "</table>", "HTML in or above the box"),
+        ("<details>", "</details>", "HTML in or above the box"),
     ],
 )
-def test_a_box_inside_an_html_block_is_not_read(opening: str, closing: str) -> None:
+def test_a_box_inside_an_html_block_is_not_read(
+    opening: str, closing: str, named: str
+) -> None:
     """GitHub shows the lines of an HTML block as they are, up to the next blank line."""
     text = without(COC) + f"\n{opening}\n- [x] {COC}\n\n{closing}\n"
     (problem,) = read_declarations(text).problems
-    assert "is missing" in problem and COC in problem
+    assert named in problem and COC in problem
 
 
 def test_an_html_block_line_after_a_box_ends_its_words() -> None:
@@ -586,9 +589,16 @@ def test_a_box_five_spaces_after_its_marker_is_code() -> None:
     assert "keep the block as the pull request template gives it" in problem
 
 
-def test_a_comment_holding_two_dashes_is_still_a_comment() -> None:
-    text = description().replace(f"- [x] {COC}", f"- [x] {COC}<!-- one -- two -->")
-    assert read_declarations(text).problems == ()
+@pytest.mark.parametrize(
+    "comment",
+    ["<!-- one -- two -->", "<!-->", "<!--->", "\\<!-- -->"],
+    ids=["two-dashes", "short", "dash", "escaped"],
+)
+def test_a_comment_in_a_box_s_words_makes_it_doubtful(comment: str) -> None:
+    """GitHub shows an escaped one as text, and how a browser ends others varies."""
+    text = description().replace(f"- [x] {COC}", f"- [x] {COC[:-1]}{comment}.")
+    (problem,) = read_declarations(text).problems
+    assert "HTML in or above the box" in problem and COC in problem
 
 
 # --- the reader's work grows with a line's length, never faster (CORE-3167 review 2) -----
@@ -684,12 +694,11 @@ def test_an_html_block_in_an_item_without_a_box_ends_with_that_item() -> None:
     [
         "I agree to the <span>Code</span> of Conduct.",
         'I agree to the <a href="https://example.org/coc">Code of Conduct</a>.',
-        "I agree to the<!--> Code of Conduct.",
-        "I agree to the<!---> Code of Conduct.",
+        "I agree to the <code>Code</code> of <b>Conduct</b>.",
     ],
-    ids=["span", "link", "short-comment", "dash-comment"],
+    ids=["span", "link", "styles"],
 )
-def test_inline_html_shows_nothing(words: str) -> None:
+def test_plain_inline_tags_show_nothing(words: str) -> None:
     text = description().replace(f"- [x] {COC}", f"- [x] {words}")
     assert read_declarations(text).problems == ()
 
@@ -853,6 +862,13 @@ def test_a_quote_holding_code_takes_no_lazy_line() -> None:
     assert "is missing" in problem and COC in problem
 
 
+def test_a_quote_s_paragraph_takes_a_line_four_spaces_in() -> None:
+    """The quoted line goes on the paragraph, so the next is lazy, and a tag line after it opens a block."""
+    text = without(COC) + f"\n> words\n>     more\nlazy\n<x-tag a=1>\n- [x] {COC}\n"
+    (problem,) = read_declarations(text).problems
+    assert "is missing" in problem and COC in problem
+
+
 def test_a_comment_left_open_in_a_quote_makes_the_rest_doubtful() -> None:
     read = read_declarations("> <!-- quoting the template\n\n" + description())
     assert len(read.problems) == len(REQUIRED)
@@ -944,14 +960,13 @@ def test_a_closed_fold_before_the_block_still_makes_every_box_doubtful() -> None
     assert all("HTML in or above the box" in problem for problem in problems)
 
 
-def test_a_strikethrough_in_a_box_s_words_is_a_rewording() -> None:
+def test_a_strikethrough_in_a_box_s_words_makes_it_doubtful() -> None:
     text = description().replace(
         f"- [x] {COC}", "- [x] I agree to the <del>Code of Conduct</del>."
     )
     problems = read_declarations(text).problems
     assert any(
-        "reworded" in problem and COC in problem and "<del>" in problem
-        for problem in problems
+        "HTML in or above the box" in problem and COC in problem for problem in problems
     )
     # Every box after the opening is doubtful: the reader does not follow
     # where a browser closes it.
@@ -1202,9 +1217,25 @@ def test_a_tag_left_open_before_a_numbered_box_shows_it_plain(opening: str) -> N
         "<template>",
         "<object>",
         "<dialog>",
+        # CORE-3167 review 7: every element that is not safe.
+        "<svg>\n<![CDATA[",
+        "<math>",
+        "<rp>",
+        "<ruby>",
+        "<blockquote>",
+        "<table>",
+        "<tr>",
+        "<caption>",
+        "<bdi>",
+        "<video>",
+        "<select>",
+        "<label>",
+        "<sub>" * 12,
+        "<small title=1>" * 3,
+        "<code>a</code> <code>b</code> <tt>c</tt>",
     ],
 )
-def test_a_strike_fold_or_direction_opening_anywhere_makes_every_box_doubtful(
+def test_an_opening_that_is_not_safe_anywhere_makes_every_box_doubtful(
     html: str,
 ) -> None:
     """A browser may close it or not: where is not followed, so the check asks for it to go."""
@@ -1216,22 +1247,40 @@ def test_a_strike_fold_or_direction_opening_anywhere_makes_every_box_doubtful(
     [
         "<span>x</span>",
         "<sup>1</sup>",
+        "<sup>1</sup> <sub>2</sub>",
+        "<code>x</code>",
         "<summary>x</summary>",
         "<section>",
+        "<link>",
+        '<img src="x.png" alt="x">',
         "<delta>",
         "<sx>",
+        "List<T> and Map<K, V>",
     ],
 )
 def test_other_tags_before_the_block_change_nothing(html: str) -> None:
     assert read_declarations(f"{html}\n\n" + description()).problems == ()
 
 
-def test_a_direction_tag_in_a_box_s_words_is_a_rewording() -> None:
+def test_every_safe_or_shrinking_name_is_an_element() -> None:
+    """A misspelt name would leave the element it meant among the ones refused, or safe by mistake."""
+    from legesher_i18n.intake import review_declarations as module
+
+    assert module._SAFE_ELEMENTS <= module._ELEMENTS
+    assert module._SHRINKING_ELEMENTS <= module._ELEMENTS
+    assert not module._SAFE_ELEMENTS & module._SHRINKING_ELEMENTS
+
+
+@pytest.mark.parametrize("tag", ['<bdo dir="rtl">', "<bdi>"])
+def test_a_direction_tag_in_a_box_s_words_makes_it_doubtful(tag: str) -> None:
     """``<bdo dir="rtl">`` shows the statement's letters in reverse."""
-    text = description().replace(f"- [x] {COC}", f'- [x] <bdo dir="rtl">{COC}</bdo>')
+    text = description().replace(f"- [x] {COC}", f"- [x] {tag}{COC}</b>")
     read = read_declarations(text)
     assert read.ticked["coc_agreed"] is False
-    assert any("reworded" in problem and COC in problem for problem in read.problems)
+    assert any(
+        "HTML in or above the box" in problem and COC in problem
+        for problem in read.problems
+    )
 
 
 @pytest.mark.parametrize(
@@ -1327,3 +1376,157 @@ def test_a_choice_github_may_show_with_more_words_leaves_no_choice() -> None:
     text = description(relationship="fluent") + "\n- [x] native\n  <!-- x -->speaker\n"
     read = read_declarations(text)
     assert read.relationship is None
+
+
+# --- CORE-3167 review 7: lines the reader never read, and HTML in a box's words ------
+
+
+@pytest.mark.parametrize(
+    "quote",
+    [
+        "> - a\n>     <!--",
+        "> - a\n>\n>     <div title='",
+        "> I checked the forms:\n>     <?x > <!-- ?>",
+        "> > a\n>     <?x > <!-- ?>",
+        "> 1.  a\n>\n>     <!--",
+        "> # A quoted heading <?x > <!-- ?>",
+    ],
+    ids=[
+        "item-comment",
+        "item-attribute",
+        "paragraph",
+        "nested-quote",
+        "numbered",
+        "heading",
+    ],
+)
+def test_html_four_spaces_in_a_quote_makes_every_box_doubtful(quote: str) -> None:
+    """GitHub reads the line as the item's or the paragraph's words, never as code."""
+    every_box_doubtful(f"{quote}\n\n" + description())
+
+
+def test_a_line_four_spaces_in_a_quote_s_item_makes_the_boxes_after_doubtful() -> None:
+    """GitHub takes ``b`` into the item and ``c`` lazily; the tag line then opens a block holding the box."""
+    text = without(LICENSE) + f'\n> - a\n>     b\nc\n<a title="x">\n- [x] {LICENSE}\n'
+    (problem,) = read_declarations(text).problems
+    assert "HTML in or above the box" in problem and LICENSE in problem
+
+
+@pytest.mark.parametrize(
+    "tag", ["table", "tr", "td", "th", "tbody", "thead", "tfoot", "caption", "section"]
+)
+def test_a_tag_that_is_no_block_on_github_runs_its_text_on_from_a_box(tag: str) -> None:
+    """A browser drops a table's tags outside a table, and GitHub drops ``<section>``."""
+    problems = read_declarations(
+        after(LICENSE, f"  <{tag}>\n  except my comments")
+    ).problems
+    assert any(
+        "HTML in or above the box" in problem and LICENSE in problem
+        for problem in problems
+    )
+
+
+def test_text_after_a_table_in_a_box_s_item_makes_it_doubtful() -> None:
+    """A browser moves text after an open table to before it: onto the box's line."""
+    text = description().replace(
+        f"- [x] {COC}\n", f"- [x] {COC}\n  <table>\n\n<span>\nexcept my comments\n\n"
+    )
+    problems = read_declarations(text).problems
+    assert any(
+        "HTML in or above the box" in problem and COC in problem for problem in problems
+    )
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        "<q>anonymous</q>",
+        "<?x?>anonymous",
+        "<![CDATA[x]]>anonymous",
+        "<img src=x>anonymous",
+        "<foo>anonymous</foo>",
+    ],
+)
+def test_a_ticked_choice_whose_words_hold_html_leaves_no_credit(html: str) -> None:
+    """GitHub shows "anonymous" ticked beside the handle: the safe default stands."""
+    text = description(credit="my GitHub handle") + f"\n- [x] {html}\n"
+    read = read_declarations(text)
+    assert read.credit is None
+    assert any("credit boxes" in note for note in read.notes)
+
+
+def test_a_ticked_relationship_whose_words_hold_html_leaves_none() -> None:
+    text = description(relationship="native speaker") + "\n- [x] <q>learning</q>\n"
+    assert read_declarations(text).relationship is None
+
+
+@pytest.mark.parametrize(
+    "words", ["I <?x?> agree to the Code of Conduct.", f"{COC}<svg>"]
+)
+def test_a_statement_whose_words_hold_html_counts_as_a_copy(words: str) -> None:
+    """GitHub shows the statement twice, one box unticked."""
+    text = without(COC) + f"\n- [ ] {words}\n- [x] {COC}\n"
+    problems = read_declarations(text).problems
+    assert any("2 times" in problem and COC in problem for problem in problems)
+
+
+def test_a_ticked_box_github_shows_without_words_is_no_choice() -> None:
+    text = description(credit="my GitHub handle") + "\n- [x] <img src=x>\n"
+    read = read_declarations(text)
+    assert read.credit == ("handle", None)
+    assert read.problems == ()
+
+
+def test_a_box_line_in_an_html_block_after_an_unsafe_opening_counts_as_ticked() -> None:
+    """Once the reader is unsure what follows, GitHub may show the line as a box."""
+    text = description(credit="my GitHub handle") + "\n<table>\n- [x] anonymous\n"
+    assert read_declarations(text).credit is None
+
+
+def test_a_box_line_in_a_fence_after_an_irregular_comment_counts_as_a_copy() -> None:
+    """A browser ends the comment early: what GitHub shows after it is not known."""
+    text = description() + f"\nnote <!-- x ---> y\n\n```\n- [ ] {COC}\n```\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and COC in problem
+
+
+@pytest.mark.timing
+def test_html_in_a_box_s_words_is_read_in_one_pass() -> None:
+    """Each kind of ``<?…``, ``<![CDATA[…`` and ``<!…`` searches for its end at most once."""
+    words = "<?" * 10_000 + "<![CDATA[" * 3_000 + "<!x" * 10_000 + "<b " * 5_000
+    text = description().replace(f"- [x] {COC}", f"- [x] {COC} {words}")
+    read, elapsed = timed(text)
+    assert any(COC in problem for problem in read.problems)
+    assert_within(elapsed, 100, "HTML of many parts in a box's words")
+
+
+def test_html_in_a_code_span_in_a_box_s_words_is_read_as_it_is() -> None:
+    """GitHub shows a code span's characters as they are: the typed name keeps them."""
+    text = description(credit=None) + "\n- [x] this name: `<q>Madi</q>`\n"
+    assert read_declarations(text).credit == ("name", "<q>Madi</q>")
+
+
+def test_a_box_without_words_github_shows_with_a_statement_counts_as_a_copy() -> None:
+    """GitHub drops ``<section>`` and shows its words on the empty box's line."""
+    text = description() + f"\n- [ ] <span></span>\n  <section>{COC}\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and COC in problem
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "I agree to the <q>Code of Conduct</q>.",
+        "I agree to the <img src=x>Code of Conduct.",
+        "I agree to the\n  <bdo dir=rtl>Code of Conduct.</bdo>",
+        "I agree to the\n  <del>Code of Conduct.</del>",
+    ],
+    ids=["quote-marks", "image", "direction-next-line", "strike-next-line"],
+)
+def test_a_tag_that_is_not_plain_in_a_box_s_words_makes_it_doubtful(words: str) -> None:
+    """GitHub shows the words otherwise; on the box's second line no opening before it applies."""
+    text = description().replace(f"- [x] {COC}", f"- [x] {words}")
+    problems = read_declarations(text).problems
+    assert any(
+        "HTML in or above the box" in problem and COC in problem for problem in problems
+    )
