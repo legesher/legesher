@@ -94,7 +94,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   CommonMark reads them; an HTML comment left open hides what follows up to
   the next `-->`; inline HTML shows nothing; and a statement wrapped onto the
   next line, a backslash escape and a character reference read as they
-  render. It names each Required statement that is missing,
+  render. A box GitHub can hide, or show with other words, struck through or
+  folded away, is never a tick: one whose item holds HTML that runs on from
+  its words or a comment left open, every box after a comment left open, and
+  every box after an unclosed `<del>`, `<s>`, `<strike>` or `<details>`; the
+  check names it and asks for that HTML to be removed. It names each
+  Required statement that is missing,
   unticked, reworded (a change of case included) or moved into a quote, a
   numbered list or an indented list; refuses a description last saved by
   anyone but the pull request's author or by an account GitHub no longer
