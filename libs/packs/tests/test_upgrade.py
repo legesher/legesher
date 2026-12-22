@@ -221,13 +221,38 @@ def test_the_second_builds_version_is_the_next_minor(version, expected):
     assert raise_minor(version) == expected
 
 
+@pytest.mark.parametrize(
+    ("version", "expected"),
+    [("0.9.3", (0, 9, 3)), ("0.9.3.dev12", (0, 9, 3)), ("10.0.21", (10, 0, 21))],
+)
+def test_a_versions_three_numbers_are_read_whole(version, expected):
+    assert release_numbers(version) == expected
+
+
 def test_the_second_build_is_an_upgrade_from_a_development_release():
     # The comparison ``test_the_second_build_is_installed_over_the_first``
     # makes, at the version a rehearsal branch declares.
     assert release_numbers(raise_minor("0.1.0.dev1")) > release_numbers("0.1.0.dev1")
 
 
-@pytest.mark.parametrize("version", ["0.1", "0.1.0rc1", "0.1.0.post1", "v0.1.0", ""])
+@pytest.mark.parametrize(
+    "version",
+    [
+        "0.1",
+        "0.1.0rc1",
+        "0.1.0.post1",
+        "v0.1.0",
+        "",
+        "0.1.0.dev",
+        "0.1.0.dev1.dev2",
+        # Refused by the release script too: a leading zero, and a digit that
+        # is not ASCII (ARABIC-INDIC DIGIT ZERO and ONE).
+        "0.01.0",
+        "0.1.0.dev01",
+        "0.\u0660.5",
+        "0.1.0.dev\u0661",
+    ],
+)
 def test_a_version_the_release_run_would_not_build_is_refused(version):
     with pytest.raises(ValueError, match="not a package version"):
         raise_minor(version)
