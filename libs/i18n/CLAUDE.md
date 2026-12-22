@@ -21,8 +21,8 @@ the repository root, which is said where it applies.
   and `variable_conventions` (`docs/pack-vocabulary.md`), and the optional `messages` section for localized error
   messages (`docs/pack-messages.md`; every pack but en carries it).
 - `scripts/` (this package's): DB writers, the regen gate, migrations, exporters. `scripts/translate/`: the
-  generation pipeline, `yaml_exporter.py`, prompts. Root `scripts/` holds the REFERENCE.md and README-count
-  generators.
+  generation pipeline, `yaml_exporter.py`, prompts. Root `scripts/` holds the REFERENCE.md, MESSAGES.md and
+  README-count generators.
 - `legesher_i18n/style-guides/<lang>.yml`: per-language naming and register guidance. Suggestions, not rules. They
   sit inside the package so the wheel carries them; read the folder through `STYLE_GUIDES_DIR` (`style_guides.py`).
 - `docs/quality-gates.md` is the inventory of every pack gate. `docs/translation-selection.md` is the selection
@@ -176,7 +176,7 @@ skips an incomplete section rather than shipping it half-filled.
    budget ceiling can be enforced. A locale whose response was cut off or declined is listed by that reason.
 5. Regenerate the packs of every locale whose translations changed (`export_language`, "Changing pack values"
    step 2): the exporter writes their `messages` sections. Then the pack version bump, the regen gate and the
-   REFERENCE.md regeneration, as for any pack change.
+   REFERENCE.md and MESSAGES.md regeneration, as for any pack change.
 6. The durable-home push.
 
 A database whose partition predates the provenance columns is refused by every write path until
@@ -214,6 +214,15 @@ and `intake/review_parser.py` are one contract (`scripts/tests/test_review_templ
 writes review file format 2 (a Response column, every row answered); a format 1 file still reads against the
 format 1 template it was copied from, and the parser's docstring defines both. Contributor guidance: `REVIEWING.md`
 here; the markdown lane's rules: `REVIEWING.md` in the in-your-language repository.
+
+Each pack that carries messages also has `MESSAGES.md`, the messages review template: every error message and
+traceback line in English beside the pack's sentence, with a key of the names in braces, the pack's punctuation and
+the same five signs. `intake/messages_template.py` renders it (texts and table grouping in
+`intake/messages_review.json`), root `scripts/generate_messages_review_docs.py` writes it, and
+`scripts/tests/test_messages_review_contract.py` holds it to the packs. A reviewer's copy is named
+`reviews/<tag>/<tag>-messages-v<pack-version>-<username>.md` (`messages_review_file_name`). The template is
+generated and checked for drift; reading a filled copy is not built yet, so `check-review-files` and the import
+commands below know nothing of it.
 
 Merging a review pull request only accepts the file. An import records it. Run from `libs/i18n`; every command
 below except `check-review-files` writes `--db build/translations_v2.db` by default:

@@ -34,6 +34,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   CPython's English. They are machine translations, not yet reviewed by native
   speakers. These packs now require `legesher-i18n` 0.28.0 or later, the first
   release that reads the section. [CORE-2028]
+- **i18n**: a messages review template for every language pack. Each of the
+  55 packs that carry error messages has a generated `MESSAGES.md` listing
+  every message in English beside the pack's sentence, with a key of the
+  names in braces, the pack's punctuation, and a Response cell to answer per
+  message. Right-to-left languages get their sentences and answer cells
+  wrapped to read right to left. `make check-generated` fails when a
+  template is stale. [CORE-3232]
 
 ### Fixed
 

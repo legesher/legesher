@@ -129,6 +129,26 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `ProviderBackendAdapter.take_failures()` returns why items came back
   untranslated since it was last called. [CORE-2659]
 
+- A messages review template for every language pack. Each pack that carries
+  error messages has a generated `MESSAGES.md` beside its `REFERENCE.md`: every
+  message and traceback line a pack ships, in English beside the pack's
+  sentence, with the Python versions it applies to, a Response cell that
+  starts as `⬜`, room for the reviewer's own sentence and a Comments column.
+  The file opens with a checklist, a key that says what Python puts in each
+  name in braces (`{file}`, `{line}`, `{name}` and the rest, with examples),
+  the punctuation the pack's own sentences use beside the English marks, and
+  the five signs. Sentences are plain text; one that carries a character
+  Markdown acts on is shown as code so it reads back byte for byte. For a
+  right-to-left language every sentence in that language is wrapped so it
+  reads right to left, and the answer cell starts with the same wrapper. A
+  message with no words of its own (three empty ones and `KeyError.key`) is
+  not listed, and a key with two wordings gets one row per wording.
+  `scripts/generate_messages_review_docs.py` writes the files,
+  `make check-generated` fails when one is stale, and
+  `messages_review_file_name` gives a reviewer's copy its name,
+  `<tag>-messages-v<pack-version>-<username>.md`. Reading a filled copy is
+  not part of this change. [CORE-3232]
+
 ### Changed
 
 - The import reply no longer states how often the screening queue is read:
