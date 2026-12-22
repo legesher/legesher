@@ -19,15 +19,21 @@ file current.
 its blocks as cmark-gfm, GitHub's Markdown engine, does:
 
 * line endings ``\\r\\n``, ``\\r`` or ``\\n``; a tab reaches the next stop of
-  four columns; a tick is ``[x]`` or ``[X]``;
+  four columns;
 * a box is GitHub's task list item: a ``-``, ``*`` or ``+`` item, its marker
   at most three spaces in, with one to four spaces before the box (five or
-  more make the rest code);
+  more make the rest code) and a space or tab after it, on a line that opens
+  with that marker (cmark-gfm reads the whole line: a box after a second
+  marker, in a quote or at the end of its line is text); GitHub ticks it when
+  ``[x]`` or ``[X]`` stands anywhere on that line, and a box ticked only that
+  way is doubtful;
 * a box's words are its item's paragraph, as CommonMark joins one: a line
   indented to the words continues them unless it opens a block that may
   interrupt a paragraph (a numbered item from 2 or an empty item may not); a
   line not indented to them continues them, lazily, unless it opens any
-  block; an underline makes the words a heading, and GitHub keeps the box;
+  block; a box with nothing after it on its line takes words only from a
+  line indented into its item; an underline makes the words a heading, and
+  GitHub keeps the box;
 * a list item without a box holds its blocks the same way, and a block
   opened inside an item ends with the item, at the first line not indented
   to its words;
@@ -37,7 +43,8 @@ its blocks as cmark-gfm, GitHub's Markdown engine, does:
   long, with nothing after it; a line that opens with an inline code span is
   not a fence), indented code, and CommonMark's seven HTML blocks (``<pre>``
   and its kin to their closing tag, a comment to ``-->``, a block tag such as
-  ``<div>``, ``<table>`` or ``<details>``, or any other tag alone on a line
+  ``<div>``, ``<table>`` or ``<details>`` (cmark-gfm's list, ``<source>``
+  among them, ``<search>`` not), or any other tag alone on a line
   where it does not interrupt a paragraph, to the next blank line); an HTML
   comment GitHub passes on unclosed hides what follows up to the next
   ``-->`` a browser reads, boxes included, and one left open in a quote
@@ -55,8 +62,8 @@ its blocks as cmark-gfm, GitHub's Markdown engine, does:
   every box after a quoted line four spaces or more in, once a list item has
   opened in that quote (the reader keeps no items in a quote); and every box
   after any element opens that is not safe (one that shows what follows as
-  it is), or after a third element GitHub shows smaller opens, closed or
-  not; it is named with the advice to remove the HTML, and counts as a copy
+  it is), after a third element GitHub shows smaller opens, closed or not,
+  or after a tag GitHub's tag filter passes on (``<title/x>``); it is named with the advice to remove the HTML, and counts as a copy
   of its words and of the words GitHub may show; after any of these, a line
   that looks like a box inside a fence or an HTML block counts as a copy
   too;
@@ -64,7 +71,13 @@ its blocks as cmark-gfm, GitHub's Markdown engine, does:
   renders (``\\"`` and ``&quot;`` are ``"``), and an inline tag that only
   styles words shows nothing, all except inside a code span;
 * other text before and after the block is not read, and boxes may be in any
-  order: a box is known by its words, spacing aside;
+  order: a box is known by its words, spacing aside (any Unicode space is a
+  space; a control or format character, a line separator, a line tabulation
+  or a form feed is not); a box whose words GitHub may show as a statement or
+  a choice though they are not its words (a mark GitHub hides, a character
+  that shows nothing, a letter from another script that looks Latin, a
+  direction control that reorders them) counts as a copy of it, never a
+  tick, and so does a ticked box GitHub shows numbered or indented;
 * a Required statement is named when it is missing, unticked, reworded (a
   change of case included) or listed more than once, and when its box is
   quoted, numbered, indented four spaces or more or shown as code, where the
@@ -94,6 +107,7 @@ import difflib
 import html
 import re
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass
 
 __all__ = [
@@ -173,8 +187,13 @@ _FENCE_RE = re.compile(r"(?P<fence>`{3,}|~{3,})(?P<info>.*)$")
 _HEADING_RE = re.compile(r"#{1,6}(?:[ \t]|$)")
 _UNDERLINE_RE = re.compile(r"(?:=+|-+)[ \t]*$")
 _MARKER_RE = re.compile(r"(?:[-*+]|(?P<number>\d{1,9})[.)])(?=[ \t]|$)")
-#: GitHub's task list: a list item whose words open with a box.
-_TASK_RE = re.compile(r"\[(?P<mark>[ xX])\](?:[ \t]+(?P<label>.*))?$")
+#: GitHub's task list: a list item whose words open with a box. The label
+#: keeps the space after the box, and a line tabulation or form feed there.
+_TASK_RE = re.compile(r"\[(?P<mark>[ xX])\](?P<label>[ \t\v\f].*)?$")
+#: cmark-gfm's task list reads a box only on a line that opens, from its first
+#: column, with one list marker and the box, a space or tab after it: a box
+#: after a second marker, in a quote or at the end of its line is text.
+_TASKLIST_RE = re.compile(r"[ \t\v\f]*(?:[-+*]|[0-9]+[.)])[ \t\v\f]+\[[ xX]\][ \t\v\f]")
 _TAG_NAME = r"[A-Za-z][A-Za-z0-9-]*"
 _ATTRIBUTE = (
     r"[ \t]+[A-Za-z_:][A-Za-z0-9_.:-]*"
@@ -182,14 +201,15 @@ _ATTRIBUTE = (
 )
 _OPEN_TAG = rf"<{_TAG_NAME}(?:{_ATTRIBUTE})*[ \t]*/?>"
 _CLOSING_TAG = rf"</{_TAG_NAME}[ \t]*>"
-#: CommonMark's block tags: a line that opens or closes one starts an HTML
-#: block that runs to the next blank line.
+#: cmark-gfm's block tags (CommonMark 0.29's: ``source``, not ``search``): a
+#: line that opens or closes one starts an HTML block that runs to the next
+#: blank line.
 _HTML_BLOCK_TAGS = (
     "address article aside base basefont blockquote body caption center col "
     "colgroup dd details dialog dir div dl dt fieldset figcaption figure footer "
     "form frame frameset h1 h2 h3 h4 h5 h6 head header hr html iframe legend li "
-    "link main menu menuitem nav noframes ol optgroup option p param search "
-    "section summary table tbody td tfoot th thead title tr track ul"
+    "link main menu menuitem nav noframes ol optgroup option p param section "
+    "source summary table tbody td tfoot th thead title tr track ul"
 ).split()
 #: The HTML blocks, in CommonMark's order, each with what ends it (``None``:
 #: a blank line). GitHub shows their lines as they are, a box among them.
@@ -213,10 +233,25 @@ _HTML_BLOCKS: tuple[tuple[re.Pattern[str], re.Pattern[str] | None], ...] = (
 #: The seventh kind: any other complete tag alone on its line, which cannot
 #: interrupt a paragraph.
 _TAG_LINE_RE = re.compile(rf"(?:{_OPEN_TAG}|{_CLOSING_TAG})[ \t]*$")
-#: The tags GitHub's tag filter shows as text, never as HTML.
+#: The tags GitHub's tag filter shows as text, never as HTML, when a space,
+#: ``>`` or ``/>`` follows the name. After ``/`` and anything else (``<title/x>``)
+#: the filter passes the tag on, and a browser reads what follows as its text.
 _FILTERED_TAGS = frozenset(
     "iframe noembed noframes plaintext script style textarea title xmp".split()
 )
+#: What a browser and GitHub show as a space. A control or format character
+#: (U+001F, U+0085, U+200B, U+FEFF), a line or paragraph separator, a line
+#: tabulation and a form feed are not spaces: they stay in a box's words.
+_SPACE_RE = re.compile(r"[ \t\n\r\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+")
+#: The characters that reorder what follows them on GitHub's page.
+_DIRECTION_CONTROLS = frozenset(
+    "\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
+)
+#: Characters that look alike in GitHub's fonts, once case is folded, read as one.
+_LOOKALIKE = str.maketrans({"i": "l", "1": "l", "|": "l", "0": "o"})
+#: A Markdown link's destination and title, or a reference, which GitHub
+#: never shows as words.
+_LINK_TARGET_RE = re.compile(r"\]\([^)]*\)|\]\[[^\]]*\]")
 #: A backslash escape (ASCII punctuation), a character reference, or an
 #: inline HTML tag, which shows nothing unless GitHub filters it.
 _RENDERED_RE = re.compile(
@@ -274,7 +309,50 @@ class Declarations:
 
 
 def _words(label: str) -> str:
-    return " ".join(label.split())
+    """*label* with each run of spaces (:data:`_SPACE_RE`) read as one, none at either end."""
+    return " ".join(part for part in _SPACE_RE.split(label) if part)
+
+
+def _key(words: str) -> str:
+    """What *words* look like on GitHub's page: letters and digits alone, case and lookalikes aside.
+
+    A link's destination, a mark GitHub hides, a character that shows
+    nothing, an accent, a space and any punctuation leave no trace; a
+    compatibility form reads as its plain letter (fullwidth ``ａ`` as ``a``).
+    """
+    text = (
+        unicodedata.normalize("NFKD", _LINK_TARGET_RE.sub("", words))
+        .casefold()
+        .translate(_LOOKALIKE)
+    )
+    kept = "".join(c for c in text if unicodedata.category(c)[0] in "LN")
+    return kept.replace("rn", "m").replace("vv", "w")
+
+
+def _same(key: str, known: str, reordered: bool) -> bool:
+    """Whether a box's *key* may show as the *known* one.
+
+    A letter from another script may be one that looks Latin, so it matches
+    any letter in its place. *reordered*: the words hold a direction control,
+    which can show their letters in any order.
+    """
+    if len(key) != len(known):
+        return False
+    if reordered:
+        left = Counter(known)
+        left.subtract(c for c in key if c.isascii())
+        return min(left.values(), default=0) >= 0
+    return all(a == b or not a.isascii() for a, b in zip(key, known))
+
+
+def _visible(words: str) -> str:
+    """*words* with each character that shows no glyph named, as ``[U+200B]``."""
+    return "".join(
+        f"[U+{ord(c):04X}]"
+        if unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp")
+        else c
+        for c in words
+    )
 
 
 def _without_comments(label: str) -> str:
@@ -683,6 +761,11 @@ def _bare(label: str) -> str:
     return _words("".join(pieces))
 
 
+def _ticks(line: str) -> bool:
+    """Whether cmark-gfm ticks a box on *line*: ``[x]`` or ``[X]`` anywhere on it."""
+    return "[x]" in line or "[X]" in line
+
+
 def _rule_span(line: str, last: int) -> tuple[int, int] | None:
     """Where on *line* a thematic break may start: from the first to the last place.
 
@@ -779,8 +862,12 @@ def _block(
 
 def _boxes(
     description: str,
-) -> tuple[list[tuple[bool, str, tuple[str, ...] | None]], list[str]]:
-    """``(ticked, words, doubt)`` of every box GitHub shows, and the words of boxes set elsewhere.
+) -> tuple[
+    list[tuple[bool, str, tuple[str, ...] | None]],
+    list[str],
+    list[tuple[bool, str, tuple[str, ...]]],
+]:
+    """``(ticked, words, doubt)`` of every box GitHub shows, the words of boxes set elsewhere, and the ticked ones GitHub shows there.
 
     *doubt* is ``None`` for a box GitHub shows with its own words alone, and
     otherwise the words GitHub may show instead (its own words among them
@@ -812,9 +899,14 @@ def _boxes(
     an HTML block is a doubtful copy of its words, ticked as it reads. A
     ``<?…``, ``<!…`` or tag an HTML block leaves open loses the next element's
     opening tag, so a numbered list or a quote right after it shows its boxes
-    as plain ones, each a doubtful copy of its words. The second list holds
-    the boxes in a quote, a numbered list or indented four spaces or more, and
+    as plain ones, each a doubtful copy of its words. A box GitHub ticks only
+    for an ``[x]`` later on its line is doubtful, and one it shows that the
+    reader cannot place (a line tabulation or form feed before it) is a
+    doubtful copy of what follows it. The second list holds the boxes in a
+    quote, a numbered list or indented four spaces or more, the boxes GitHub
+    shows as text (after a second marker, or at the end of their line), and
     lines shown as code that look like boxes, which the template never writes.
+    The third holds those GitHub shows as ticked boxes.
     """
     text = description[:_MAX_DESCRIPTION].lstrip("\ufeff")
     text = text.replace("\r\n", "\n").replace("\r", "\n")
@@ -902,7 +994,13 @@ def _boxes(
         "swallow": False,
         "unwrapped": False,
     }
-    unwrapped_copies: list[list[str]] = []
+    unwrapped_copies: list[tuple[bool, list[str]]] = []
+    # Boxes GitHub shows that the reader cannot place (a line tabulation or
+    # form feed before the box), and boxes GitHub shows set where the template
+    # never puts them (numbered, indented): never a tick, and a ticked one
+    # that is a choice leaves no choice.
+    odd_boxes: list[tuple[bool, list[str]]] = []
+    shown_elsewhere: list[tuple[bool, list[str]]] = []
     # Once the reader is unsure what follows (``left_open``, ``wrapped``), a
     # line that looks like a box inside a block the reader reads as code or
     # HTML may be one GitHub shows: a doubtful copy, ticked as it reads.
@@ -913,7 +1011,10 @@ def _boxes(
             found = _ELSEWHERE_RE.match(line)
             if found is not None:
                 block_copies.append(
-                    (found.group("mark") in "xX", [found.group("label") or ""])
+                    (
+                        found.group("mark") in "xX" or _ticks(line),
+                        [found.group("label") or ""],
+                    )
                 )
 
     paragraph = False  # a paragraph is open in the innermost container
@@ -964,7 +1065,17 @@ def _boxes(
             for opening in _OPENING_RE.finditer(line):
                 name = opening.group("name").lower()
                 shrinks += name in _SHRINKING_ELEMENTS
-                if name in _WRAPPING_ELEMENTS or shrinks > _SHRINKS_ALLOWED:
+                if (
+                    name in _WRAPPING_ELEMENTS
+                    or shrinks > _SHRINKS_ALLOWED
+                    # Past the tag filter (``<title/x>``), a browser reads
+                    # every line after it as the element's text.
+                    or (
+                        name in _FILTERED_TAGS
+                        and line.startswith("/", opening.end())
+                        and not line.startswith("/>", opening.end())
+                    )
+                ):
                     wrapped = True
                     break
         # Where the line's words end. Only spaces (tabs are spaces by now)
@@ -1032,7 +1143,7 @@ def _boxes(
                 is None
             ):
                 if words is not None:  # a lazy line: its paragraph and items stay open
-                    words.append(line.strip())
+                    words.append(line.strip(" "))
                 read_inline(line, True)
                 continue
             del items[depth:], empty[depth:], owners[depth:]
@@ -1051,7 +1162,7 @@ def _boxes(
                     is None
                 ):
                     if words is not None:
-                        words.append(line.strip())
+                        words.append(line.strip(" "))
                     read_inline(line, True)
                     continue
                 paragraph, words, quoted = False, None, False
@@ -1074,7 +1185,7 @@ def _boxes(
                 quote_state["unwrapped"] = False  # the list or quote has ended
             if block is None:
                 if words is not None:
-                    words.append(line[position:].strip())
+                    words.append(line[position:].strip(" "))
                 read_inline(line[position:], paragraph)
                 paragraph = True
                 break
@@ -1099,35 +1210,65 @@ def _boxes(
                 items.append(start)
                 empty.append(not filled)
                 owners.append(None)
-                task = _TASK_RE.match(line, start) if filled and gap <= 4 else None
+                opens = filled and gap <= 4  # the item's words start on this line
+                task = _TASK_RE.match(line, start) if opens else None
+                # GitHub's task list reads the whole line (_TASKLIST_RE), ticks
+                # the box when ``[x]`` or ``[X]`` stands anywhere on it, and
+                # takes its words from three columns after the item's start.
+                listed = _TASKLIST_RE.match(line) if opens else None
+                if listed is not None and listed.end() - 4 != start:
+                    # A line tabulation or form feed before the box: GitHub
+                    # shows a box whose words the reader cannot place, a
+                    # doubtful copy of what follows.
+                    words = [line[start + 3 :]]
+                    odd_boxes.append((_ticks(line), words))
+                    read_inline(line[start:], False)
+                    paragraph = True
+                    break
                 if task is not None:
-                    words = [task.group("label") or ""]
-                    # A numbered box, or one indented four spaces or more, is
-                    # set where the template never puts it. A box the reader
-                    # takes as hidden in a comment is still read: a browser may
-                    # end that comment earlier (at ``--!>``), and every box
-                    # after a comment left open is doubtful.
-                    if (
+                    label = task.group("label") or ""
+                    words = [label]
+                    ticked = listed is not None and _ticks(line)
+                    # A box GitHub shows as text (after a second marker, or at
+                    # the end of its line), a numbered box, or one indented
+                    # four spaces or more, is set where the template never
+                    # puts it. A box the reader takes as hidden in a comment is
+                    # still read: a browser may end that comment earlier (at
+                    # ``--!>``), and every box after a comment left open is
+                    # doubtful.
+                    if listed is None:
+                        elsewhere.append(words)
+                    elif (
                         quote_state["unwrapped"]
                         and marker.group("number") is not None
                         and first <= 3
                     ):
-                        unwrapped_copies.append(words)
+                        unwrapped_copies.append((ticked, words))
                     elif (
                         marker.group("number") is not None
                         or first > 3
                         or quote_state["rest"]
                     ):
                         elsewhere.append(words)
+                        shown_elsewhere.append((ticked, words))
                     else:
-                        boxes.append((task.group("mark") in "xX", words))
+                        boxes.append((ticked, words))
                         owners[-1] = len(boxes) - 1
                         # Struck through, reversed or folded away on GitHub,
-                        # or after a comment or tag left open, which can hide it.
-                        if wrapped or left_open:
+                        # or after a comment or tag left open, which can hide
+                        # it; or ticked only by an ``[x]`` later on its line,
+                        # which another task list reader may not tick.
+                        if (
+                            wrapped
+                            or left_open
+                            or (ticked and task.group("mark") == " ")
+                        ):
                             tainted.setdefault(len(boxes) - 1, "")
                     read_inline(line[start:], False)
-                    paragraph = True
+                    # A box with nothing after it on its line opens no
+                    # paragraph: only a line indented into its item gives it
+                    # words, never a lazy one.
+                    paragraph = listed is None or bool(label.strip(" "))
                     break
                 paragraph, words = False, None
                 position = start
@@ -1135,10 +1276,11 @@ def _boxes(
             if kind == "quote":
                 moved = _ELSEWHERE_RE.match(line)
                 words = None if moved is None else [moved.group("label") or ""]
-                if words is not None:
-                    (
-                        unwrapped_copies if quote_state["unwrapped"] else elsewhere
-                    ).append(words)
+                if words is not None:  # GitHub shows a quoted box as text
+                    if quote_state["unwrapped"]:
+                        unwrapped_copies.append((False, words))
+                    else:
+                        elsewhere.append(words)
                 inner = _quote_content(line, first, last)
                 lead = inner
                 while lead is not None and lead < last and line[lead] == " ":
@@ -1234,18 +1376,25 @@ def _boxes(
             ]
         read.append((ticked, rendered, tuple(shown) or None))
     read += [
-        (False, copy, (copy,))
-        for copy in (_rendered(" ".join(parts)) for parts in unwrapped_copies)
-    ] + [
         (ticked, copy, (copy,))
         for ticked, copy in (
-            (ticked, _rendered(" ".join(parts))) for ticked, parts in block_copies
+            (ticked, _rendered(" ".join(parts)))
+            for ticked, parts in (*unwrapped_copies, *block_copies, *odd_boxes)
         )
     ]
     moved_words = [_rendered(" ".join(parts)) for parts in elsewhere]
-    return [box for box in read if box[1] or any(box[2] or ())], [
-        words for words in moved_words if words
+    placed = [
+        (True, copy, (copy,))
+        for ticked, copy in (
+            (ticked, _rendered(" ".join(parts))) for ticked, parts in shown_elsewhere
+        )
+        if ticked and copy
     ]
+    return (
+        [box for box in read if box[1] or any(box[2] or ())],
+        [words for words in moved_words if words],
+        placed,
+    )
 
 
 def _choice(words: str, choices: tuple[str, ...], prefixed: int | None) -> int | None:
@@ -1310,6 +1459,46 @@ def _known(words: str) -> bool:
     )
 
 
+#: Every statement and choice the reader knows, each with its :func:`_key`.
+_KNOWN_KEYS: tuple[tuple[str, str], ...] = tuple(
+    (text, _key(text))
+    for text in (
+        *(_words(statement) for statement in REQUIRED.values()),
+        *RELATIONSHIPS,
+        *CREDITS[:2],
+    )
+)
+_NAME_KEY = _key(_NAME_PREFIX)
+
+
+def _alike(texts: tuple[str, ...]) -> tuple[str, ...]:
+    """The statements and choices any of *texts* may show as on GitHub's page, though not word for word.
+
+    The name choice counts by its opening words. A text with no Latin letter
+    or digit is never alike: that is another language, not a lookalike.
+    """
+    found: list[str] = []
+    for text in texts:
+        if _known(text):
+            continue
+        key = _key(text)
+        if not any(c.isascii() for c in key):
+            continue
+        reordered = not _DIRECTION_CONTROLS.isdisjoint(text)
+        for known, known_key in _KNOWN_KEYS:
+            if known not in found and _same(key, known_key, reordered):
+                found.append(known)
+        head = key if reordered else key[: len(_NAME_KEY)]
+        if CREDITS[2] not in found and (
+            _same(head, _NAME_KEY, False)
+            if not reordered
+            else sum((Counter(_NAME_KEY) - Counter(head)).values())
+            <= sum(not c.isascii() for c in head)
+        ):
+            found.append(CREDITS[2])
+    return tuple(found)
+
+
 def _closest(words: str, matchers: dict[str, difflib.SequenceMatcher]) -> str | None:
     """The Required field whose statement *words* rewords, if any is close enough."""
     scores: dict[str, float] = {}
@@ -1330,12 +1519,19 @@ def _closest(words: str, matchers: dict[str, difflib.SequenceMatcher]) -> str | 
 
 def read_declarations(description: str | None) -> Declarations:
     """Read the declarations a pull request *description* carries."""
-    read, elsewhere = _boxes(description or "")
+    read, elsewhere, placed = _boxes(description or "")
     # A doubtful box (:func:`_boxes`) is a copy of its own words and of the
     # words GitHub may show instead, never a tick.
     boxes = [(mark, words) for mark, words, doubt in read if doubt is None]
     doubted = [(mark, words, shown) for mark, words, shown in read if shown is not None]
     doubtful = [(words, doubt) for _, words, doubt in doubted]
+    # A box whose words GitHub may show as a statement or a choice, though not
+    # word for word (:func:`_alike`), is a copy of it, never a tick.
+    near = [
+        (mark, words, shown or (), alike)
+        for mark, words, shown in read
+        if (alike := _alike((words, *(shown or ()))))
+    ]
     problems: list[str] = []
     notes: list[str] = []
     ticked: dict[str, bool] = {}
@@ -1363,6 +1559,7 @@ def read_declarations(description: str | None) -> Declarations:
         or any(_known(words) for words, _ in doubtful)
         or bool(reworded)
         or bool(moved)
+        or bool(near)
     )
     if not found_any:
         return Declarations(
@@ -1380,12 +1577,19 @@ def read_declarations(description: str | None) -> Declarations:
         )
 
     for field, statement in REQUIRED.items():
-        marks = [mark for mark, words in boxes if words == _words(statement)]
-        doubts = sum(_words(statement) in (words, *shown) for words, shown in doubtful)
-        ticked[field] = len(marks) == 1 and marks[0] and not doubts
-        if len(marks) + doubts > 1:
+        known = _words(statement)
+        marks = [mark for mark, words in boxes if words == known]
+        doubts = sum(known in (words, *shown) for words, shown in doubtful)
+        alike = [
+            words
+            for _, words, shown, texts in near
+            if known in texts and known not in (words, *shown)
+        ]
+        copies = len(marks) + doubts + len(alike)
+        ticked[field] = len(marks) == 1 and marks[0] and not doubts and not alike
+        if copies > 1:
             problems.append(
-                f"Required: the box '{statement}' appears {len(marks) + doubts} times; "
+                f"Required: the box '{statement}' appears {copies} times; "
                 "keep it once and tick it"
             )
         elif doubts:
@@ -1400,10 +1604,11 @@ def read_declarations(description: str | None) -> Declarations:
                 "the pull request template never puts it; keep the block as the pull "
                 "request template gives it and tick the box there"
             )
-        elif field in reworded and not marks:
+        elif (field in reworded or alike) and not marks:
             problems.append(
                 f"Required: the box '{statement}' was reworded (it reads "
-                f"'{reworded[field]}'); put back its words and tick it"
+                f"'{_visible(alike[0] if alike else reworded[field])}'); put back its "
+                "words and tick it"
             )
         elif not marks:
             problems.append(
@@ -1413,6 +1618,9 @@ def read_declarations(description: str | None) -> Declarations:
         elif not marks[0]:
             problems.append(f"Required: the box '{statement}' is not ticked")
 
+    # A ticked box GitHub shows set elsewhere, or one alike a choice, may show
+    # that choice ticked too.
+    doubted += placed + [(mark, words, texts) for mark, words, _, texts in near]
     relationship, _ = _one(boxes, RELATIONSHIPS, doubtful=doubted)
     if relationship is None:
         notes.append(

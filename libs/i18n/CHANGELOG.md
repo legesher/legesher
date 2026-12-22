@@ -91,25 +91,33 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   as GitHub renders it, building its blocks as cmark-gfm, GitHub's Markdown
   engine, does: list items and the blocks inside them, paragraphs and their
   lazy lines, fences, indented code and the seven kinds of HTML block read as
-  CommonMark reads them; an HTML comment left open hides what follows up to
-  the next `-->`; inline HTML shows nothing; and a statement wrapped onto the
-  next line, a backslash escape and a character reference read as they
-  render. A box GitHub can hide, or show with other words, struck through,
-  reversed or folded away, is never a tick: one whose words hold HTML other
-  than plain styling tags (a comment included); one whose item holds HTML
-  that runs on from its words, or a comment, quoted attribute value, `<?…?>`
-  or `<![CDATA[…]]>` that a browser reads differently from GitHub; every box
-  after any of these, or after a quoted line four spaces or more in once a
-  list item has opened in that quote; and every box after an element opens
-  anywhere, closed or not, other than the ones that show what follows as it
-  is (links, images, line breaks, rules, paragraphs, lists, headings 1 to 4
-  and the inline styles), or after a third opening of an element GitHub
-  shows smaller (`<sub>`, `<sup>`, `<small>`, `<code>`, `<pre>` and their
-  kin). The check names it and asks for that HTML to be removed; it counts as
-  a copy of its words and of the words GitHub may show, and a choice such a
-  box ticks leaves the relationship or credit at its safe default. It names
-  each Required statement that is missing,
-  unticked, reworded (a change of case included) or moved into a quote, a
+  CommonMark reads them; a box only where GitHub's task list shows one (right
+  after the line's first marker, with a space or tab after it), ticked when
+  `[x]` stands anywhere on its line; an HTML comment left open hides what
+  follows up to the next `-->`; inline HTML shows nothing; and a statement
+  wrapped onto the next line, a backslash escape and a character reference
+  read as they render. A box GitHub can hide, or show with other words, struck
+  through, reversed or folded away, is never a tick: one whose words hold HTML
+  other than plain styling tags (a comment included); one whose item holds
+  HTML that runs on from its words, or a comment, quoted attribute value,
+  `<?…?>` or `<![CDATA[…]]>` that a browser reads differently from GitHub;
+  every box after any of these, or after a quoted line four spaces or more in
+  once a list item has opened in that quote; and every box after an element
+  opens anywhere, closed or not, other than the ones that show what follows as
+  it is (links, images, line breaks, rules, paragraphs, lists, headings 1 to 4
+  and the inline styles), or after a third opening of an element GitHub shows
+  smaller (`<sub>`, `<sup>`, `<small>`, `<code>`, `<pre>` and their kin), or
+  after a tag GitHub's tag filter passes on (`<title/x>`). The check names it
+  and asks for that HTML to be removed; it counts as a copy of its words and
+  of the words GitHub may show, and a choice such a box ticks leaves the
+  relationship or credit at its safe default. So does a box GitHub ticks only
+  for an `[x]` later on its line. A box whose words may look like a statement
+  or a choice on the page without being its words (emphasis, a character that
+  shows nothing, a letter from another script that looks Latin, a digit that
+  looks like a letter, a direction control) is a copy of it, never a tick, and
+  so is a ticked box GitHub shows numbered or indented; a control character is
+  not a space. It names each Required statement that is missing, unticked,
+  reworded (a change of case included) or moved into a quote, a
   numbered list or an indented list; refuses a description last saved by
   anyone but the pull request's author or by an account GitHub no longer
   names (an empty `--description-editor`), and a pull request whose format 2

@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pytest
 
+from legesher_i18n.intake import review_declarations as declarations_module
 from legesher_i18n.intake.review_declarations import (
     CREDIT_HEADING,
     CREDITS,
@@ -1530,3 +1531,293 @@ def test_a_tag_that_is_not_plain_in_a_box_s_words_makes_it_doubtful(words: str) 
     assert any(
         "HTML in or above the box" in problem and COC in problem for problem in problems
     )
+
+
+# --- CORE-3167 review 8: GitHub's task list, words that look alike, the tag filter -------
+
+
+@pytest.mark.parametrize(
+    "form", ["<{}/x>", "<{}//>", "<{}/ >"], ids=["x", "slashes", "space"]
+)
+@pytest.mark.parametrize("name", sorted(declarations_module._FILTERED_TAGS))
+def test_a_filtered_tag_github_passes_on_makes_every_box_after_it_doubtful(
+    name: str, form: str
+) -> None:
+    """GitHub's tag filter shows ``<title>`` as text, but not ``<title/x>``: a browser reads the rest as its text."""
+    text = f"<div>{form.format(name)}\n\n" + description()
+    problems = read_declarations(text).problems
+    assert len(problems) == len(REQUIRED)
+    assert all("HTML in or above the box" in problem for problem in problems)
+
+
+@pytest.mark.parametrize(
+    "form", ["<{}>", "<{}/>", "<{} x>"], ids=["plain", "self-closing", "attribute"]
+)
+@pytest.mark.parametrize("name", sorted(declarations_module._FILTERED_TAGS))
+def test_a_filtered_tag_github_shows_as_text_changes_nothing(
+    name: str, form: str
+) -> None:
+    text = f"<div>{form.format(name)}\n\n" + description()
+    assert read_declarations(text).problems == ()
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "anonymous <!-- [x] -->",
+        '<a title="[x]">anonymous</a>',
+        '[anonymous](#x "[x]")',
+        "<![CDATA[x]]>anonymous",
+        'anonymous <span title="[X]"></span>',
+    ],
+    ids=["comment", "attribute", "link-title", "cdata", "capital"],
+)
+def test_an_x_anywhere_on_an_unticked_box_s_line_leaves_no_choice(words: str) -> None:
+    """cmark-gfm ticks a box when ``[x]`` or ``[X]`` stands anywhere on its line."""
+    text = description(credit="my GitHub handle") + f"\n- [ ] {words}\n"
+    assert read_declarations(text).credit is None
+
+
+def test_an_x_anywhere_on_an_unticked_relationship_line_leaves_no_relationship() -> (
+    None
+):
+    text = description() + "\n- [ ] learning <!-- [x] -->\n"
+    assert read_declarations(text).relationship is None
+
+
+def test_a_statement_ticked_only_by_an_x_later_on_its_line_is_doubtful() -> None:
+    """GitHub shows it ticked; another task list reader may not."""
+    text = description().replace(
+        f"- [x] {COC}", f'- [ ] {COC} <span title="[x]"></span>'
+    )
+    (problem,) = read_declarations(text).problems
+    assert "HTML" in problem and COC in problem
+
+
+def test_a_box_line_in_an_html_block_ticked_by_an_x_later_on_it_leaves_no_choice() -> (
+    None
+):
+    text = (
+        description(credit="my GitHub handle")
+        + "\n<table>\n- [ ] anonymous <!-- [x] -->\n"
+    )
+    assert read_declarations(text).credit is None
+
+
+@pytest.mark.parametrize(
+    "box",
+    ["- [x]\n  {}", "- - [x] {}", "* + [x] {}", "1. - [x] {}"],
+    ids=["line-end", "two-bullets", "star-plus", "number-bullet"],
+)
+def test_a_box_github_shows_as_text_is_set_where_the_template_never_puts_it(
+    box: str,
+) -> None:
+    """GitHub's task list needs a space after the box, and the box right after the line's first marker."""
+    text = description().replace(f"- [x] {COC}\n", box.format(COC) + "\n")
+    (problem,) = read_declarations(text).problems
+    assert COC in problem and "never puts it" in problem
+
+
+@pytest.mark.parametrize(
+    "box",
+    ["- [x]\n{}", "- [x]\n  {}", "- - [x] {}", "1. - [x] {}"],
+    ids=["lazy", "indented", "two-bullets", "number-bullet"],
+)
+def test_a_choice_github_shows_as_text_is_no_choice(box: str) -> None:
+    text = (
+        description(credit="my GitHub handle") + "\n" + box.format("anonymous") + "\n"
+    )
+    read = read_declarations(text)
+    assert read.credit == ("handle", None)
+    assert read.problems == ()
+
+
+def test_a_box_with_nothing_after_it_on_its_line_takes_no_lazy_line() -> None:
+    """GitHub shows an empty box, then the next line as a paragraph of its own."""
+    text = description(credit="my GitHub handle") + "\n- [x] \nanonymous\n"
+    assert read_declarations(text).credit == ("handle", None)
+    text = description().replace(f"- [x] {COC}\n", f"- [x] \n{COC}\n")
+    (problem,) = read_declarations(text).problems
+    assert COC in problem and "missing" in problem
+
+
+def test_a_box_with_nothing_after_it_on_its_line_takes_an_indented_line() -> None:
+    text = description(credit=None) + "\n- [x] \n  anonymous\n"
+    assert read_declarations(text).credit == ("anonymous", None)
+
+
+@pytest.mark.parametrize(
+    "box",
+    ["- \v[x] anonymous", "- \f[x] anonymous", "- [x]\vanonymous"],
+    ids=["tabulation-before", "form-feed-before", "tabulation-after"],
+)
+def test_a_box_github_shows_with_a_control_beside_it_leaves_no_choice(box: str) -> None:
+    """GitHub ticks the box and shows ``] anonymous`` or a tabulation before the word."""
+    text = description(credit="my GitHub handle") + f"\n{box}\n"
+    assert read_declarations(text).credit is None
+
+
+def test_a_ticked_box_github_shows_numbered_leaves_no_choice() -> None:
+    text = description(credit="my GitHub handle") + "\n1. [x] anonymous\n"
+    assert read_declarations(text).credit is None
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "*anonymous*",
+        "`anonymous`",
+        "[anonymous](https://example.org)",
+        "anonymous\u200b",
+        "anony\u00admous",
+        "\u2060anonymous",
+        "\u200eanonymous",
+        "\ufeffanonymous",
+        "\u0430nonymous",
+        "\uff41\uff4e\uff4f\uff4e\uff59\uff4d\uff4f\uff55\uff53",
+        "\u202esuomynona",
+        "anon\u202esuomy",
+        "anonymous.",
+        "anonyrnous",
+        "&#97;nonymous",
+    ],
+    ids=[
+        "emphasis",
+        "code",
+        "link",
+        "zero-width-space",
+        "soft-hyphen",
+        "word-joiner",
+        "left-to-right-mark",
+        "byte-order-mark",
+        "cyrillic-a",
+        "fullwidth",
+        "reversed",
+        "half-reversed",
+        "full-stop",
+        "r-n",
+        "reference",
+    ],
+)
+def test_words_github_shows_as_a_choice_leave_no_choice(words: str) -> None:
+    """A ticked box that looks like ``anonymous`` on the page may be read as that choice."""
+    text = description(credit="my GitHub handle") + f"\n- [x] {words}\n"
+    read = read_declarations(text)
+    assert read.credit is None
+    assert any("credit" in note for note in read.notes)
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["*learning*", "Iearning", "1earning", "|earning", "fluent", "flu\u0435nt"],
+    ids=["emphasis", "capital-i", "digit-one", "bar", "plain", "cyrillic-e"],
+)
+def test_words_github_shows_as_a_relationship_leave_no_relationship(
+    words: str,
+) -> None:
+    """A second ticked relationship, word for word or only alike, leaves none."""
+    text = description() + f"\n- [x] {words}\n"
+    assert read_declarations(text).relationship is None
+
+
+@pytest.mark.parametrize(
+    "words", ["an0nymous", "AN0NYM0US"], ids=["digit-zero", "capitals-and-zeros"]
+)
+def test_a_digit_that_looks_like_a_letter_leaves_no_choice(words: str) -> None:
+    text = description(credit="my GitHub handle") + f"\n- [x] {words}\n"
+    assert read_declarations(text).credit is None
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "\u0928\u092e\u0938\u094d\u0924\u0947",
+        "\u0645\u064e\u062c\u0652\u0647\u064f\u0648\u0644",
+        "\u0dc1\u0dca\u200d\u0dbb\u0dd3",
+        "\u0e44\u0e21\u0e48\u0e23\u0e30\u0e1a\u0e38",
+        # As many letters as the name choice's opening words, or more.
+        "\u0905\u0928\u093e\u092e \u092f\u094b\u0917\u0926\u093e\u0928\u0915\u0930\u094d\u0924\u093e",
+        "\u533f\u540d\u306e\u8ca2\u732e\u8005\u3067\u3059",
+    ],
+    ids=[
+        "devanagari",
+        "vocalised-arabic",
+        "sinhala-zwj",
+        "thai",
+        "devanagari-long",
+        "cjk",
+    ],
+)
+def test_words_in_another_script_are_no_lookalike(words: str) -> None:
+    """Only a box with a Latin letter can look like a choice: other scripts are words of their own."""
+    text = (
+        description(credit="my GitHub handle")
+        + f"\n- [x] {words}\n- [x] {words}\u200b\n"
+    )
+    read = read_declarations(text)
+    assert read.credit == ("handle", None)
+    assert read.problems == ()
+
+
+@pytest.mark.parametrize(
+    "copy",
+    [
+        f"*{COC}*",
+        f"{COC}\u200b",
+        COC.replace("Conduct", "C\u043enduct"),
+        COC.replace("Code", "Co\u00adde"),
+    ],
+    ids=["emphasis", "zero-width-space", "cyrillic-o", "soft-hyphen"],
+)
+def test_a_statement_github_shows_twice_is_named_when_one_copy_looks_alike(
+    copy: str,
+) -> None:
+    text = description() + f"\n- [ ] {copy}\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and COC in problem
+
+
+def test_a_reworded_statement_names_the_characters_that_show_nothing() -> None:
+    text = description().replace(f"- [x] {COC}", f"- [x] {COC}\u200b")
+    (problem,) = read_declarations(text).problems
+    assert "reworded" in problem and "[U+200B]" in problem
+
+
+@pytest.mark.parametrize(
+    "copy",
+    [
+        COC.replace("Code of", "Code\x1fof"),
+        COC.replace("Code of", "Code\x85of"),
+        COC.replace("Code of", "Code\u2028of"),
+        f"{COC}\n  \x85",
+    ],
+    ids=["unit-separator", "next-line", "line-separator", "next-line-alone"],
+)
+def test_a_control_character_is_not_a_space(copy: str) -> None:
+    """A browser shows no space for it, so the words are not the statement's."""
+    text = description().replace(f"- [x] {COC}", f"- [x] {copy}")
+    (problem,) = read_declarations(text).problems
+    assert COC in problem
+
+
+@pytest.mark.parametrize(
+    "space", ["\u00a0", "\u3000", "\u202f"], ids=["no-break", "ideographic", "narrow"]
+)
+def test_a_unicode_space_is_a_space(space: str) -> None:
+    text = description().replace(f"- [x] {COC}", f"- [x] {COC.replace(' ', space)}")
+    assert read_declarations(text).problems == ()
+
+
+def test_a_source_tag_starts_an_html_block_and_a_search_tag_does_not() -> None:
+    """cmark-gfm keeps CommonMark 0.29's block tags: ``source``, not ``search``."""
+    swallowed = without(COC) + f"\nnote\n<source>\n- [x] {COC}\n"
+    (problem,) = read_declarations(swallowed).problems
+    assert COC in problem and "missing" in problem
+    shown = without(COC) + f"\nnote\n<search>\n- [x] {COC}\n"
+    assert read_declarations(shown).problems == ()
+
+
+def test_a_declaration_in_a_box_s_words_leaves_no_choice() -> None:
+    """GitHub hides ``<!DOCTYPE html>`` and shows ``anonymous`` ticked."""
+    text = description(credit="my GitHub handle") + "\n- [x] <!DOCTYPE html>anonymous\n"
+    assert read_declarations(text).credit is None
