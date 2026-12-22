@@ -26,6 +26,17 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   with a tag emoji, one problem for a table in the other format's shape, and
   the refusal when a format 1 file's first line is edited to `format=2`.
   [CORE-3137]
+- **i18n**: a messages review template for every language pack. Each of the
+  55 packs that carry error messages has a generated `MESSAGES.md` listing
+  every message in English beside the pack's sentence, with a key of the
+  names in braces, the pack's punctuation, and a Response cell to answer per
+  message. Right-to-left languages get their sentences and answer cells
+  wrapped to read right to left. `make check-generated` fails when a
+  template is stale. [CORE-3232]
+
+## [0.32.0] - 2026-12-22
+
+### Added
 
 - **Language packs**: Python's error messages and traceback lines are
   translated in 53 more packs, in a `messages` section of their 3.10, 3.11 and
@@ -34,13 +45,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   CPython's English. They are machine translations, not yet reviewed by native
   speakers. These packs now require `legesher-i18n` 0.28.0 or later, the first
   release that reads the section. [CORE-2028]
-- **i18n**: a messages review template for every language pack. Each of the
-  55 packs that carry error messages has a generated `MESSAGES.md` listing
-  every message in English beside the pack's sentence, with a key of the
-  names in braces, the pack's punctuation, and a Response cell to answer per
-  message. Right-to-left languages get their sentences and answer cells
-  wrapped to read right to left. `make check-generated` fails when a
-  template is stale. [CORE-3232]
 
 ### Fixed
 
@@ -2030,9 +2034,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 | Package                  | Version | Changed? |
 | ------------------------ | ------- | -------- |
-| legesher-core            | 0.31.1  | Yes      |
-| legesher-i18n            | 0.31.1  | Yes      |
-| legesher (CLI)           | 0.31.1  | —        |
+| legesher-core            | 0.32.0  | Yes      |
+| legesher-i18n            | 0.32.0  | Yes      |
+| legesher (CLI)           | 0.32.0  | —        |
 | legesher-language-server | 0.4.0   | Yes      |
 | legesher-vscode          | 0.1.8   | —        |
 

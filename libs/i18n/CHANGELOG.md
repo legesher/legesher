@@ -116,19 +116,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and its version, the Python range (`3.10-3.15`), its script and its status;
   the direction badge is gone, and a right-to-left pack still says so in a
   note above its tables and in Language Details. [CORE-3137]
-
-- 53 more language packs carry the 55 error messages and traceback lines, in a
-  `messages` section of their 3.10, 3.11 and 3.12 files, so every pack but
-  English now does. They are machine translations, not yet reviewed by native
-  speakers. Each of these packs moves one patch release and, like the Spanish
-  and Arabic packs, requires `legesher-i18n` 0.28.0 or later. The
-  `pyproject.toml` the pack exporter writes for a new pack carries the same
-  requirement. [CORE-2028]
-- `legesher_i18n.style_guides.STYLE_GUIDES_DIR` names the style-guide folder
-  for every reader. [CORE-2659]
-- `ProviderBackendAdapter.take_failures()` returns why items came back
-  untranslated since it was last called. [CORE-2659]
-
 - A messages review template for every language pack. Each pack that carries
   error messages has a generated `MESSAGES.md` beside its `REFERENCE.md`: every
   message and traceback line a pack ships, in English beside the pack's
@@ -162,6 +149,24 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   format's shape; and the refusal text when a format 1 file's first line is
   edited to `format=2`, which now names both formats. The template metadata
   reads `format=1` and `format=2`. [CORE-3137]
+
+## [0.32.0] - 2026-12-22
+
+### Added
+
+- 53 more language packs carry the 55 error messages and traceback lines, in a
+  `messages` section of their 3.10, 3.11 and 3.12 files, so every pack but
+  English now does. They are machine translations, not yet reviewed by native
+  speakers. Each of these packs moves one patch release and, like the Spanish
+  and Arabic packs, requires `legesher-i18n` 0.28.0 or later. The
+  `pyproject.toml` the pack exporter writes for a new pack carries the same
+  requirement. [CORE-2028]
+- `legesher_i18n.style_guides.STYLE_GUIDES_DIR` names the style-guide folder
+  for every reader. [CORE-2659]
+- `ProviderBackendAdapter.take_failures()` returns why items came back
+  untranslated since it was last called. [CORE-2659]
+
+### Changed
 
 - `ProviderBackendAdapter.translate_batch` answers `None` for an item it could
   not translate, not the item's original text. [CORE-2659]
