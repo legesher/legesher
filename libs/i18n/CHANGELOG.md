@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-22
+
 ### Added
 
 - 53 more language packs carry the 55 error messages and traceback lines, in a
