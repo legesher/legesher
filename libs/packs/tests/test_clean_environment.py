@@ -306,9 +306,10 @@ def test_the_legesher_i18n_wheel_requires_legesher_packs(probes):
 
     The range is what an installer reads, so it is checked in the wheel's own
     metadata, and the legesher-packs installed beside it must satisfy it. On
-    a rehearsal branch the package is a development release, which no range
-    of a minor line admits; there the wheel is built with the lower bound at
-    that release (``upgrade_fixture.packs_requirement_for``).
+    a rehearsal branch of a new minor the package is ``X.Y.0.devN``, which
+    PEP 440 puts below the range of its minor line; there the wheel is built
+    with the lower bound at that release
+    (``upgrade_fixture.packs_requirement_for``).
     """
     report = probes["both"]
     declared = [

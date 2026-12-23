@@ -52,6 +52,8 @@ from pathlib import Path
 
 import pytest
 import yaml
+from packaging.requirements import Requirement
+from packaging.specifiers import SpecifierSet
 from legesher_core.round_trip import compiles
 from legesher_i18n.language_registry import get_language_name
 
@@ -66,6 +68,7 @@ from tests.upgrade_fixture import (
     TREE,
     Build,
     Change,
+    FixtureError,
     build_engine_wheels,
     build_first,
     build_i18n_wheel,
@@ -73,9 +76,11 @@ from tests.upgrade_fixture import (
     has_combining_mark,
     harness_languages,
     new_word_for,
+    packs_requirement_for,
     raise_minor,
     release_numbers,
     taken_words,
+    tree_packs_requirement,
     word_for,
 )
 
@@ -230,6 +235,60 @@ def test_the_second_builds_version_is_the_next_minor(version, expected):
 )
 def test_a_versions_three_numbers_are_read_whole(version, expected):
     assert release_numbers(version) == expected
+
+
+#: The release the tree's package version is, or rehearses on a rehearsal
+#: branch, as three numbers.
+TREE_RELEASE = release_numbers(declared_version())
+
+
+def _version_under_test(kind: str) -> str:
+    major, minor, patch = TREE_RELEASE
+    nxt = raise_minor(f"{major}.{minor}.{patch}")
+    return {
+        "the release": f"{major}.{minor}.{patch}",
+        "a patch rehearsal": f"{major}.{minor}.{patch + 1}.dev1",
+        "the next minor": nxt,
+        "a rehearsal of the next minor": f"{nxt}.dev1",
+    }[kind]
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "the release",
+        "a patch rehearsal",
+        "the next minor",
+        "a rehearsal of the next minor",
+    ],
+)
+def test_the_engine_wheel_admits_the_packs_version_under_test(kind):
+    """The range ``packs_requirement_for`` gives an engine wheel (CORE-3104).
+
+    The tree's own requirement while it admits the version; the next minor's
+    range otherwise, with a development release as the lower bound, because
+    PEP 440 puts ``X.Y.0.devN`` below ``X.Y.0``.
+    """
+    version = _version_under_test(kind)
+    requirement = Requirement(packs_requirement_for(version))
+    assert requirement.specifier.contains(version, prereleases=True), (
+        f"{requirement} does not admit {version}"
+    )
+    if kind in ("the release", "a patch rehearsal"):
+        assert requirement == Requirement(tree_packs_requirement())
+        return
+    _, minor, _ = release_numbers(version)
+    lower = version if kind.startswith("a rehearsal") else f"0.{minor}.0"
+    assert requirement.specifier == SpecifierSet(f">={lower},<0.{minor + 1}.0")
+    major, tree_minor, patch = TREE_RELEASE
+    assert not requirement.specifier.contains(f"{major}.{tree_minor}.{patch}"), (
+        f"{requirement} still admits the release before"
+    )
+
+
+def test_an_engine_range_from_1_0_is_refused():
+    with pytest.raises(FixtureError, match="CORE-2183"):
+        packs_requirement_for("1.0.0")
 
 
 def test_the_second_build_is_an_upgrade_from_a_development_release():

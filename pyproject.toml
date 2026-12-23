@@ -183,7 +183,7 @@ commit_author = "github-actions[bot] <github-actions[bot]@users.noreply.github.c
 # The foundation's three packages. Paths are relative to the working
 # directory, which is the repository root in every train. libs/i18n includes
 # the language packs: the legesher-i18n wheel still bundles a copy, which the
-# loader reads only when legesher-packs is not installed.
+# loader reads for any pack an installed legesher-packs does not provide.
 path_filters = ["libs/core", "libs/i18n", "libs/legesher"]
 allowed_tags = [
     "feat", "fix", "docs", "style", "refactor",
