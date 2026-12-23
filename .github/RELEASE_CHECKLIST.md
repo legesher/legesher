@@ -340,10 +340,24 @@ files, and the run checks that.
 
 ```bash
 ./scripts/sync-foundation-versions.py
+python scripts/write_foundation_sibling_floors.py
 git add -A
 git commit -m "chore: sync foundation versions"
 git push origin main
 ```
+
+The second line sets the floors the three packages place on each other to that version,
+as a release does.
+
+### The foundation release stopped at "Build failed, aborting release"
+
+**Cause:** semantic-release's build command is `scripts/write_foundation_sibling_floors.py`,
+which writes the floors the three packages place on each other into the release commit.
+It refused to write one. Its `error:` line in the log names the requirement and the
+reason, for example an upper bound the new version does not satisfy. Nothing was
+committed, tagged or pushed.
+
+**Fix:** Correct that requirement in a pull request, then run the workflow again.
 
 ### Release commit triggered another release
 

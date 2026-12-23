@@ -248,6 +248,13 @@ Facts that change what you write:
   root.
 - The foundation train attaches only the three packages' wheels and sdists to its GitHub release; the root
   config builds and uploads nothing.
+- The foundation release writes the floors its three packages place on each other. The root config's
+  `build_command` runs `scripts/write_foundation_sibling_floors.py` between the version bump and the release
+  commit, and it sets each floor to the version being cut. Do not edit those floors in a pull request:
+  `scripts/tests/test_foundation_sibling_floors.py` fails one that does, and a foundation package may use a
+  sibling's new API with no floor change. A floor on a package with its own version line (`legesher-runtime`
+  from the CLI, a foundation package from `legesher-mcp`) is still raised by hand, and
+  `scripts/tests/test_internal_dependency_floors.py` checks it.
 - The MCP, language-server and pack trains refuse to run unless the last reachable tag equals
   `project.version`; a package with no baseline tag cannot release until one is pushed. Do not hand-edit the
   version of the foundation, `legesher-mcp` or `legesher-language-server`; their trains write it. Language packs
