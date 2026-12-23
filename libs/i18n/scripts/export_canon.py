@@ -78,14 +78,17 @@ TARGET_OVERRIDE_ENV_VAR = "LEGESHER_HF_TARGET_OVERRIDE"
 #: twin, so excluding them loses no information at all.
 TARGET_PL_SCOPE = "python"
 
-#: Ukrainian holds exactly six selections -- ``def``, ``print``, ``return``,
-#: ``if``, ``str``, ``none`` -- every one of them ``language-showcase-draft``.
-#: That is marketing demo material rather than canon, there is no shipped uk
-#: pack behind it, and six cherry-picked words beside 51 locales at 183 rows
-#: each reads as a broken language rather than an early one. Excluding it also
-#: makes canon and packs agree at 51 locales, which is one less number to
-#: explain.
-EXCLUDED_LOCALES: frozenset[str] = frozenset({"uk"})
+#: Locales held back from the artifact. Empty today.
+#:
+#: Ukrainian sat here while it was six showcase words with no pack behind it:
+#: six cherry-picked words beside full vocabularies read as a broken language
+#: rather than an early one. The Ukrainian pack has shipped since, so it
+#: publishes like every other locale, and canon, corpus and packs carry the
+#: same set of languages.
+#:
+#: The filter stays for the next language that is seeded before it is built.
+#: Name the locale here and say why.
+EXCLUDED_LOCALES: frozenset[str] = frozenset()
 
 #: ``decided_by`` -> published role.
 #:
@@ -129,6 +132,26 @@ ROLE_BY_DECIDER: dict[str, str] = {
     # decider into decided_by, so both labels reach the export.
     "CORE-1839": "automated",
     "CORE-1973": "automated",
+    # First-words batches for a new language: the registry entry, the style
+    # guide and one generation run, with each word selected by the batch from
+    # model-drafted and prior-art candidates. Ukrainian, Nepali, Swahili,
+    # Filipino and Xhosa, in that order. Batch work, mapped as such
+    # (2026-12-23). A word a speaker has since endorsed shows that on the
+    # ``status`` axis, not here.
+    "CORE-1644": "automated",
+    "CORE-2477": "automated",
+    "CORE-2478": "automated",
+    "CORE-2479": "automated",
+    "CORE-2480": "automated",
+    # Six Ukrainian words (``def``, ``print``, ``return``, ``if``, ``str``,
+    # ``None``) a model drafted for the language showcase before the pack
+    # existed. They are still Ukrainian's selected words and keep their
+    # original label, so the label reaches the export now that Ukrainian does.
+    "language-showcase-draft": "automated",
+    # The Python 3.15 words (``lazy``, ``frozendict``, ``sentinel``,
+    # ``__lazy_import__``, ``ImportCycleError``): one generation run across
+    # every pack.
+    "CORE-2833": "automated",
 }
 
 #: Reviewer handles are matched by SHAPE, never enumerated.
@@ -362,6 +385,8 @@ def build_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     # match -- silently, with no error and no gap in the output. A count that
     # does not reconcile means the artifact is missing decisions it should
     # carry, which is worse than an export that fails.
+    # An empty exclusion set renders as ``NOT IN ()``, which SQLite accepts
+    # and which excludes nothing.
     marks = ", ".join("?" for _ in EXCLUDED_LOCALES)
     expected = conn.execute(
         f"SELECT count(*) FROM canon_selections WHERE pl_scope = ? "
