@@ -136,7 +136,7 @@ ROLE_BY_DECIDER: dict[str, str] = {
     # guide and one generation run, with each word selected by the batch from
     # model-drafted and prior-art candidates. Ukrainian, Nepali, Swahili,
     # Filipino and Xhosa, in that order. Batch work, mapped as such
-    # (2026-12-23). A word a speaker has since endorsed shows that on the
+    # (2026-12-23). A word a speaker has endorsed shows that on the
     # ``status`` axis, not here.
     "CORE-1644": "automated",
     "CORE-2477": "automated",

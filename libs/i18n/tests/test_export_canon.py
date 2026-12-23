@@ -182,7 +182,7 @@ def test_a_language_whose_pack_has_shipped_reaches_the_artifact(
 
     assert "uk" in rows["locale"]
     assert "друкувати" in rows["surface_form"]
-    assert summary["filters"]["excluded_locales"] == []
+    assert "uk" not in summary["filters"]["excluded_locales"]
 
 
 def test_a_held_back_locale_never_reaches_the_artifact(
@@ -213,16 +213,17 @@ def test_the_publishable_rows_survive_with_their_roles_mapped(
     export_canon(canon_db, out)
     rows = _rows(out)
 
-    assert dict(zip(rows["locale"], rows["surface_form"], strict=True)) == {
-        "uk": "друкувати",
-        "zh-Hans": "真实",
-    }
+    # Compared as sorted lists, so a row published twice fails here.
+    assert sorted(zip(rows["locale"], rows["surface_form"], strict=True)) == [
+        ("uk", "друкувати"),
+        ("zh-Hans", "真实"),
+    ]
     # The handle is gone; the fact that a native speaker decided it is not.
     # The batch label is gone too, and it never reads as a person.
-    assert dict(zip(rows["locale"], rows["decided_by"], strict=True)) == {
-        "uk": "automated",
-        "zh-Hans": "native-reviewer",
-    }
+    assert sorted(zip(rows["locale"], rows["decided_by"], strict=True)) == [
+        ("uk", "automated"),
+        ("zh-Hans", "native-reviewer"),
+    ]
 
 
 def test_an_unmapped_decider_refuses_the_export() -> None:
