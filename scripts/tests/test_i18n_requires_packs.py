@@ -15,6 +15,10 @@ this range is the only place the pairing is written down.
 
 In the workspace the requirement resolves to ``libs/packs`` itself, so a minor
 raised in the tree locks before that release is on the index.
+
+On a TestPyPI rehearsal branch the package is a development release of the
+release it rehearses (``X.Y.Z.devN``, ``.github/RELEASE_CHECKLIST.md``), and
+it counts as that release here.
 """
 
 from __future__ import annotations
@@ -55,7 +59,8 @@ def _packs_requirements() -> list[Requirement]:
 
 
 def _minor_line(version: Version) -> set[str]:
-    """The range of ``version``'s minor line, below 1.0."""
+    """The range of ``version``'s minor line, below 1.0. A development release
+    is on the line of the release it rehearses."""
     if version.major != 0:
         pytest.fail(
             f"{PACKS_NAME} is at {version}: what its version numbers mean from 1.0 "
@@ -93,7 +98,10 @@ def test_the_range_is_the_packs_packages_minor_line():
         f'"{PACKS_NAME}{",".join(sorted(expected))}" '
         "(move the range with every minor of the packs package)"
     )
-    assert requirement.specifier.contains(packs_version, prereleases=True)
+    rehearsed = Version(packs_version.base_version)
+    assert requirement.specifier.contains(rehearsed), (
+        f"{requirement} does not admit {rehearsed}"
+    )
 
 
 def test_the_workspace_resolves_legesher_packs_to_the_tree():

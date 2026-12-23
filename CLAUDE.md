@@ -25,7 +25,7 @@ Python `>=3.10,<4.0`; development uses 3.13 (`.python-version`).
 | `docs/`                                  |                               | Astro Starlight site for docs.legesher.io (pnpm)                               |
 
 Internal dependencies point one way: `legesher-packs` depends on nothing; `legesher-i18n` requires it, on the
-range of its current minor line (`>=0.1.0,<0.2.0` while it is 0.1.x), and depends on no other package here; core,
+range of its current minor line (`>=X.Y.0,<X.(Y+1).0`), and depends on no other package here; core,
 runtime, language-server and the per-language packs build on `legesher-i18n`; the CLI and the MCP server build on
 core. Run the `legesher-packs` tests from the root (`make test-packs`). Each package's
 `pyproject.toml` (`package.json` for the extension) holds its version; do not copy version numbers into docs.

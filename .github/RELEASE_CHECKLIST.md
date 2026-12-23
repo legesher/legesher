@@ -148,13 +148,17 @@ PyPI checks requirements at install time, not at upload. An upload out of order 
 then fails to install, and the version number is consumed. Dispatch in this order and
 confirm each upload before the next:
 
-1. `runtime`, only when `legesher-runtime` has a new version (see "Versioning" in
+1. `legesher-packs`, through its own workflow ("legesher-packs and the dataset" below),
+   only when `legesher-i18n`'s range on it names a minor the index does not hold yet. It
+   goes before `foundation` so that no published `legesher-i18n` requires a
+   `legesher-packs` the index lacks.
+2. `runtime`, only when `legesher-runtime` has a new version (see "Versioning" in
    `libs/runtime/README.md`). It goes before `foundation` so that a failed runtime upload
    leaves no published CLI requiring a runtime the index lacks. After the upload, tag
    `runtime-vX.Y.Z`, annotated, on the commit the run built from.
-2. `foundation`: `legesher-core`, `legesher-i18n` and `legesher` in one run.
-3. `mcp`: `legesher-mcp`.
-4. `language-server`: `legesher-language-server`.
+3. `foundation`: `legesher-core`, `legesher-i18n` and `legesher` in one run.
+4. `mcp`: `legesher-mcp`.
+5. `language-server`: `legesher-language-server`.
 
 On the first publish, check installs once the whole set is up: `legesher-runtime` requires
 `legesher-i18n>=0.23.0`, which is on the index only after `foundation` has uploaded. On
@@ -225,6 +229,11 @@ number moves when a word is changed, removed or added, a language is added, or t
 format changes; a patch release changes none of those. The run writes the tags
 `legesher-packs-v<version>` and, when the dataset moves, `language-packs-v<version>`.
 
+`legesher-i18n` requires `legesher-packs` on the package's current minor line, and the
+loader reads the words from the installed package before the copy bundled in
+`legesher-i18n`. So a changed word reaches users through a `legesher-packs` release and
+`legesher-i18n`'s range moving to its minor line.
+
 ### Before the first run
 
 A pending publisher for `legesher-packs` on PyPI and on TestPyPI, from the `Legesher`
@@ -257,7 +266,10 @@ those entries, and adds no `legesher-i18n` published since (CORE-3201).
 
 1. In a pull request, set the package's new version and add its changelog entry. If any
    pack file changed since the dataset's last release, raise `DATASET_VERSION` in the same
-   pull request; the run refuses otherwise.
+   pull request; the run refuses otherwise. When the version starts a new minor line, move
+   `legesher-i18n`'s range on `legesher-packs` to that line in the same pull request
+   (`scripts/tests/test_i18n_requires_packs.py` fails otherwise), and release the package
+   before the foundation release that carries the moved range (see "Order of dispatch").
 2. Rehearse. On a branch `rehearsal/legesher-packs-<version>` from `main`, set the
    package's version to a development release (`0.1.0.dev1`), push the branch, and
    dispatch the workflow on it with index `testpypi`. The run passes every gate, uploads to

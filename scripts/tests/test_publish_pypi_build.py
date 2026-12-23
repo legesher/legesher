@@ -293,19 +293,28 @@ def test_the_publish_set_carries_every_package_it_requires() -> None:
 
 @pytest.mark.parametrize("name", sorted(PUBLISHED_ELSEWHERE))
 def test_a_package_published_elsewhere_is_built_there(name: str) -> None:
-    """The exemption above holds only while that workflow builds the package."""
+    """The exemption above holds only while that workflow builds the package
+    and uploads to PyPI."""
     workflow, step_name, command = PUBLISHED_ELSEWHERE[name]
     document = yaml.safe_load(workflow.read_text(encoding="utf-8"))
-    runs = [
-        str(step.get("run", ""))
-        for job in document["jobs"].values()
-        for step in job.get("steps", [])
-        if step.get("name") == step_name
+    steps = [
+        step for job in document["jobs"].values() for step in job.get("steps", [])
     ]
+    runs = [str(step.get("run", "")) for step in steps if step.get("name") == step_name]
     assert len(runs) == 1, f"{workflow.name} has no single {step_name!r} step"
     assert command in runs[0], (
         f"{workflow.name}'s {step_name!r} step no longer runs {command!r}, so "
         f"nothing may publish {name}, which the publish set requires"
+    )
+    uploads = [
+        step
+        for step in steps
+        if str(step.get("uses", "")).startswith("pypa/gh-action-pypi-publish@")
+        and "== 'pypi'" in str(step.get("if", ""))
+    ]
+    assert uploads, (
+        f"{workflow.name} has no step that uploads to PyPI, so nothing may "
+        f"publish {name}, which the publish set requires"
     )
     assert name in _workspace_members(), (
         f"{name} is not a workspace member, so the closure check cannot see "

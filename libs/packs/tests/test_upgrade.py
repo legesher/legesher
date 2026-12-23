@@ -11,7 +11,9 @@ monorepo tree cannot be found.
 
 Code is written under the first build: an English program, localized by the
 installed engine, is stored as its author would keep it. Then the second build
-is installed over the first, and:
+is installed over the first, together with a legesher-i18n wheel whose range
+on legesher-packs has moved to the second build's minor line (CORE-3104), as
+an upgrade of legesher-i18n brings it, and:
 
 * the checks that pass today: the loader reads the second build's words and
   release number, and the stored file no longer reads back, which records the
@@ -66,6 +68,7 @@ from tests.upgrade_fixture import (
     Change,
     build_engine_wheels,
     build_first,
+    build_i18n_wheel,
     build_second,
     has_combining_mark,
     harness_languages,
@@ -335,6 +338,16 @@ def first_build(tmp_path_factory) -> Build:
     return build_first(tmp_path_factory.mktemp("first"), LANGUAGES)
 
 
+@pytest.fixture(scope="session")
+def upgraded_i18n_wheel(first_build, tmp_path_factory) -> Path:
+    """legesher-i18n from this tree, its range moved to the second build's
+    minor line. The second build's version is the same for every language."""
+    return build_i18n_wheel(
+        tmp_path_factory.mktemp("upgraded-i18n") / "wheel",
+        raise_minor(first_build.version),
+    )
+
+
 @dataclass
 class Upgrade:
     """One language's upgrade, set up: the first build was installed, code was
@@ -403,7 +416,9 @@ class Upgrade:
 
 
 @pytest.fixture(scope="module")
-def upgrade(request, engine_wheels, first_build, tmp_path_factory) -> Upgrade:
+def upgrade(
+    request, engine_wheels, first_build, upgraded_i18n_wheel, tmp_path_factory
+) -> Upgrade:
     code = request.param
     base = tmp_path_factory.mktemp(f"upgrade-{code}")
     second, change = build_second(first_build, code, base / "second", LANGUAGES)
@@ -437,8 +452,22 @@ def upgrade(request, engine_wheels, first_build, tmp_path_factory) -> Upgrade:
     )
     upgrade.stored = dict(upgrade.before["localized"])
 
-    # The upgrade.
-    _run(["uv", "pip", "install", "--python", python, str(second.wheel)])
+    # The upgrade: legesher-packs on its next minor, with the legesher-i18n
+    # that admits it. The upgraded legesher-i18n has the same version number,
+    # so it is reinstalled by name.
+    _run(
+        [
+            "uv",
+            "pip",
+            "install",
+            "--python",
+            python,
+            "--reinstall-package",
+            "legesher-i18n",
+            str(second.wheel),
+            str(upgraded_i18n_wheel),
+        ]
+    )
     upgrade.after = upgrade.probe({"read_back": upgrade.stored})
 
     # The migration reads old words from the word history alone: the bundled
@@ -516,6 +545,19 @@ def test_the_second_build_is_installed_over_the_first(upgrade):
     assert release_numbers(after) > release_numbers(before), (
         f"{before} to {after} is not an upgrade"
     )
+
+
+@pytest.mark.parametrize("upgrade", ANY_PYTHON, indirect=True)
+def test_every_requirement_holds_after_the_upgrade(upgrade):
+    """legesher-i18n requires legesher-packs on one minor line, so the second
+    build is reached only beside a legesher-i18n that admits it (CORE-3104)."""
+    result = subprocess.run(
+        ["uv", "pip", "check", "--python", str(venv_python(upgrade.venv))],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.mark.parametrize("upgrade", ANY_PYTHON, indirect=True)

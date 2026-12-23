@@ -6,6 +6,11 @@ keyword is changed and that language's own release number is raised. The
 second build also raises the package's version the way a changed word does
 (the minor number, below 1.0), so installing it over the first is an upgrade.
 
+legesher-i18n requires legesher-packs on one minor line (CORE-3104), so an
+install reaches the second build only with a legesher-i18n whose range has
+moved to it, as the pull request that raises the minor moves it.
+``packs_requirement_for`` gives the range an engine wheel is built with.
+
 No word is written here. The word that changes is read from the pack's own
 tables when the pair is built, and the new word is made from it: the old word
 written twice, or longer again where the pack already uses that spelling.
@@ -46,12 +51,22 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import yaml
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
+from packaging.version import Version
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10
+    import tomli as tomllib
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = PACKAGE_ROOT.parents[1]
 TREE = REPO_ROOT / "libs" / "i18n" / "language-packs"
 TARGET = "python"
 HISTORY_WRITER = REPO_ROOT / "libs" / "i18n" / "scripts" / "build_word_history.py"
+I18N_SOURCE = REPO_ROOT / "libs" / "i18n"
+PACKS_NAME = "legesher-packs"
 
 #: The English keyword whose word the second build changes. This is Python's
 #: own word, not a rendering; CORE-1893's example is the Swedish word for it.
@@ -263,6 +278,49 @@ def raise_minor(version: str) -> str:
     return f"{major}.{minor + 1}.0"
 
 
+def tree_packs_requirement() -> str:
+    """legesher-i18n's requirement on legesher-packs, as its pyproject.toml writes it."""
+    pyproject = I18N_SOURCE / "pyproject.toml"
+    dependencies = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"][
+        "dependencies"
+    ]
+    found = [
+        text
+        for text in dependencies
+        if canonicalize_name(Requirement(text).name) == PACKS_NAME
+    ]
+    if len(found) != 1:
+        raise FixtureError(
+            f"{pyproject} should require {PACKS_NAME} once, found {found}"
+        )
+    return found[0]
+
+
+def packs_requirement_for(version: str) -> str:
+    """The requirement a legesher-i18n wheel is built with to sit beside
+    legesher-packs ``version``.
+
+    The tree's own requirement while it admits ``version``. Otherwise the
+    range of ``version``'s minor line, which is what the pull request that
+    raises the minor writes (``scripts/tests/test_i18n_requires_packs.py``).
+    A development release counts as the release it rehearses: PEP 440 puts
+    ``X.Y.0.devN`` below ``X.Y.0``, so on a rehearsal branch, where the
+    release run's package-suite gate runs these tests, the lower bound is the
+    development release itself.
+    """
+    declared = tree_packs_requirement()
+    if Requirement(declared).specifier.contains(version, prereleases=True):
+        return declared
+    major, minor, _ = release_numbers(version)
+    if major != 0:
+        raise FixtureError(
+            f"{PACKS_NAME} {version}: the range for a version from 1.0 on is not "
+            "decided (CORE-2183)"
+        )
+    lower = version if Version(version).is_devrelease else f"0.{minor}.0"
+    return f"{PACKS_NAME}>={lower},<0.{minor + 1}.0"
+
+
 def _replace_version(path: Path, pattern: re.Pattern[str], new: str) -> str:
     """Replace the one version line ``pattern`` finds; return the old value."""
     text = path.read_bytes().decode("utf-8")
@@ -405,14 +463,17 @@ def build_wheel(package: Path, out: Path, settings: dict[str, str]) -> Path:
     return wheels[0]
 
 
-def copy_of_i18n(dest: Path) -> Path:
-    """What the legesher-i18n wheel is built from, outside the source tree.
+def copy_of_i18n(dest: Path, packs_version: str) -> Path:
+    """What a legesher-i18n wheel to sit beside legesher-packs ``packs_version``
+    is built from, outside the source tree.
 
     Its build hook copies the packs into ``legesher_i18n/bundled_packs/`` and
-    skips the copy when that folder exists, so a build in the source tree that
-    is interrupted can leave a partial copy that the next build ships.
+    skips the copy when that folder exists. A build in a working tree that is
+    interrupted can leave a partial copy there; the copy made here leaves it
+    out, so the wheel holds what the hook copies from a fresh checkout. The
+    requirement on legesher-packs is ``packs_requirement_for(packs_version)``.
     """
-    source = REPO_ROOT / "libs" / "i18n"
+    source = I18N_SOURCE
     dest.mkdir()
     for name in ("pyproject.toml", "README.md", "LICENSE", "pdm_build.py"):
         shutil.copy2(source / name, dest / name)
@@ -421,7 +482,28 @@ def copy_of_i18n(dest: Path) -> Path:
     )
     for folder in ("legesher_i18n", "language-packs"):
         shutil.copytree(source / folder, dest / folder, ignore=ignore)
+    declared = tree_packs_requirement()
+    wanted = packs_requirement_for(packs_version)
+    if wanted != declared:
+        pyproject = dest / "pyproject.toml"
+        text = pyproject.read_text(encoding="utf-8")
+        if text.count(f'"{declared}"') != 1:
+            raise FixtureError(f"{pyproject}: expected {declared!r} once")
+        pyproject.write_text(
+            text.replace(f'"{declared}"', f'"{wanted}"'), encoding="utf-8"
+        )
     return dest
+
+
+def build_i18n_wheel(out: Path, packs_version: str) -> Path:
+    """A legesher-i18n wheel from this tree that admits legesher-packs
+    ``packs_version``, built against the published names, into ``out``,
+    which must not exist yet."""
+    out.mkdir(parents=True)
+    source = copy_of_i18n(out.parent / f"{out.name}-source", packs_version)
+    _uv_build(source, out, "--no-sources")
+    (wheel,) = sorted(out.glob("legesher_i18n-*.whl"))
+    return wheel
 
 
 def build_engine_wheels(
@@ -431,12 +513,14 @@ def build_engine_wheels(
     built from this tree against the published names, not the workspace,
     into ``out``, which must not exist yet.
 
-    The legesher-i18n wheel still bundles the packs, as its next release
-    will, so a loader beside an installed legesher-packs has the bundled copy
-    to choose instead.
+    The legesher-i18n wheel admits the legesher-packs version in the tree,
+    and still bundles the packs, so a loader beside an installed
+    legesher-packs has the bundled copy to choose instead.
     """
     out.mkdir(parents=True)
-    _uv_build(copy_of_i18n(out.parent / f"{out.name}-i18n-source"), out, "--no-sources")
+    packs_version = package_version(PACKAGE_ROOT / "pyproject.toml")
+    source = copy_of_i18n(out.parent / f"{out.name}-i18n-source", packs_version)
+    _uv_build(source, out, "--no-sources")
     for name in packages:
         _uv_build(REPO_ROOT / "libs" / name, out, "--no-sources")
     return sorted(out.glob("*.whl"))

@@ -36,24 +36,25 @@ from pathlib import Path
 
 import pytest
 
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python 3.10
-    import tomli as tomllib
-
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
+from packaging.version import Version
 from legesher_i18n.language_registry import get_active_language_codes
 from legesher_i18n.pack_loader import LanguagePackLoader, _tier_versions
 from legesher_i18n.schema_validator import interpreter_needed_for_identifier
 
-from tests.upgrade_fixture import copy_of_i18n, identifier_values
+from tests.upgrade_fixture import (
+    copy_of_i18n,
+    identifier_values,
+    packs_requirement_for,
+    tree_packs_requirement,
+)
 from tests.conftest import (
-    REPO_ROOT,
     TARGET,
     TREE,
     VERSION_IN_INIT,
     build,
+    declared_version,
     minimal_env,
     module_dir,
     tree_release_number,
@@ -132,12 +133,13 @@ from legesher_i18n.language_registry import get_active_language_codes
 from legesher_i18n.pack_loader import LanguagePackLoader, _tier_versions
 
 
-def tables(root):
+def pack_files(root):
     if not root.is_dir():
         return None
     return {
         p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
-        for p in sorted(root.rglob("*.yml"))
+        for p in sorted(root.rglob("*"))
+        if p.suffix == ".yml" or p.name == "__init__.py"
     }
 
 
@@ -150,9 +152,9 @@ report = {
     "bundled_root": str(bundled_root),
     "i18n_requires": requires("legesher-i18n") or [],
     "packs_version": version("legesher-packs"),
-    "tables": {
-        "package": tables(legesher_packs.ROOT / "python"),
-        "bundled": tables(bundled_root / "python"),
+    "pack_files": {
+        "package": pack_files(legesher_packs.ROOT / "python"),
+        "bundled": pack_files(bundled_root / "python"),
     },
     "languages": {},
 }
@@ -190,7 +192,7 @@ def probes(tmp_path_factory) -> dict[str, dict]:
         [
             "uv",
             "build",
-            str(copy_of_i18n(base / "i18n")),
+            str(copy_of_i18n(base / "i18n", declared_version())),
             "--no-sources",
             "--wheel",
             "--out-dir",
@@ -303,7 +305,10 @@ def test_the_legesher_i18n_wheel_requires_legesher_packs(probes):
     """The built wheel declares what libs/i18n/pyproject.toml declares (CORE-3104).
 
     The range is what an installer reads, so it is checked in the wheel's own
-    metadata, and the legesher-packs installed beside it must satisfy it.
+    metadata, and the legesher-packs installed beside it must satisfy it. On
+    a rehearsal branch the package is a development release, which no range
+    of a minor line admits; there the wheel is built with the lower bound at
+    that release (``upgrade_fixture.packs_requirement_for``).
     """
     report = probes["both"]
     declared = [
@@ -314,36 +319,42 @@ def test_the_legesher_i18n_wheel_requires_legesher_packs(probes):
     assert len(declared) == 1, report["i18n_requires"]
     (requirement,) = declared
     assert requirement.marker is None, str(requirement)
-    in_pyproject = [
-        Requirement(text)
-        for text in tomllib.loads(
-            (REPO_ROOT / "libs" / "i18n" / "pyproject.toml").read_text(encoding="utf-8")
-        )["project"]["dependencies"]
-        if canonicalize_name(Requirement(text).name) == "legesher-packs"
-    ]
-    assert [requirement.specifier] == [r.specifier for r in in_pyproject]
     assert requirement.specifier.contains(report["packs_version"], prereleases=True), (
         f"the installed legesher-packs {report['packs_version']} is outside {requirement}"
     )
+    built_with = Requirement(packs_requirement_for(report["packs_version"]))
+    assert requirement.specifier == built_with.specifier, (
+        f"the wheel requires {requirement}, not {built_with}"
+    )
+    if not Version(report["packs_version"]).is_devrelease:
+        in_pyproject = Requirement(tree_packs_requirement())
+        assert requirement.specifier == in_pyproject.specifier, (
+            f"the wheel requires {requirement}; libs/i18n/pyproject.toml "
+            f"declares {in_pyproject}"
+        )
 
 
-def test_the_bundled_copy_is_every_pack_table_byte_for_byte(probes):
+def test_the_bundled_copy_holds_the_packages_pack_files_byte_for_byte(probes):
     """The fallback inside the legesher-i18n wheel is whole, and the same files.
 
-    The build hook skips its copy when ``bundled_packs/`` already exists, so an
-    interrupted build can leave a partial copy that the next build ships.
+    Every pack table and each language's ``__init__.py`` (its release number)
+    in legesher-packs is in the bundled copy with the same bytes, and the
+    copy has no pack file the package lacks. The wheel is built the way the
+    hook builds it from a fresh checkout (``upgrade_fixture.copy_of_i18n``), so
+    this checks the hook's copy rules; a partial ``bundled_packs/`` left in a
+    working tree by an interrupted build is not in what this builds.
     """
-    tables = probes["both"]["tables"]
-    assert tables["bundled"] is not None, (
+    files = probes["both"]["pack_files"]
+    assert files["bundled"] is not None, (
         "the legesher-i18n wheel carries no bundled copy"
     )
-    assert tables["package"], "the legesher-packs wheel carries no pack table"
-    missing = sorted(set(tables["package"]) - set(tables["bundled"]))
-    extra = sorted(set(tables["bundled"]) - set(tables["package"]))
+    assert files["package"], "the legesher-packs wheel carries no pack file"
+    missing = sorted(set(files["package"]) - set(files["bundled"]))
+    extra = sorted(set(files["bundled"]) - set(files["package"]))
     differ = sorted(
         name
-        for name in set(tables["package"]) & set(tables["bundled"])
-        if tables["package"][name] != tables["bundled"][name]
+        for name in set(files["package"]) & set(files["bundled"])
+        if files["package"][name] != files["bundled"][name]
     )
     assert not (missing or extra or differ), (
         f"missing from the bundled copy: {missing[:10]} ({len(missing)}); "
