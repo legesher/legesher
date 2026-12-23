@@ -9,6 +9,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- `scripts/export_canon.py` exports a canon rebuilt from today's pack
+  database. Seven `decided_by` labels such a rebuild brings had no role, and
+  the export refused at the first one: the first-words batches for Ukrainian,
+  Nepali, Swahili, Filipino and Xhosa, the six Ukrainian showcase words, and
+  the Python 3.15 words. Each now maps to `automated`. Ukrainian is no longer
+  held back from the artifact, because its pack has shipped, so the canon
+  carries the same languages as the corpus and the packs. [CORE-3249]
+
 ## [0.32.0] - 2026-12-22
 
 ### Added
