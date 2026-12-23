@@ -307,7 +307,8 @@ This lets the apps iterate without waiting on the foundation.
 
 All 56 language packs ship in one package, `legesher-packs`, released together with the Hugging Face dataset
 `legesher/language-packs` by `release-packs.yml`. The package has its own version line, and each language keeps its
-own release number, the same in the package and in the dataset:
+own release number, the same in the package and in the dataset. Installing `legesher` or `legesher-i18n` brings every
+pack with it:
 
 - `legesher-packs` - Every language's pack files for Python
 - Supported: am, ar, bn, bs, ca, cs, cy, da, de, el, en, es, fa, fi, fr, ga, gd, gl, gu, he, hi, hr, hu, id, it, ja, kn,

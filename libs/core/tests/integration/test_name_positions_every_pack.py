@@ -107,8 +107,8 @@ def translators(code: str, tree_sitter: bool, version: str = RUNNING_VERSION):
     return forward, forward.reverse()
 
 
-#: One loader for the module: each new loader looks for the installed packs
-#: again, which costs more than the load itself.
+#: One loader for the module: each new loader finds the pack sources again
+#: and loads every pack afresh.
 _LOADER = LanguagePackLoader()
 
 

@@ -1086,14 +1086,18 @@ def test_the_card_never_tells_a_reader_to_install_an_unpublished_package(
 
     No ``legesher-i18n-python-<locale>`` was ever published (CORE-626), and
     none is planned: every pack ships in ``legesher-packs`` (CORE-2414). The
-    card once named those distributions as the shipping unit; it names the one
-    package, and still tells no one to install anything.
+    card names that one package, never a pairing as the thing that ships, and
+    tells no one to install anything.
     """
     card = (exported / "README.md").read_text(encoding="utf-8")
 
     assert "`legesher-packs`" in card
     assert "legesher-i18n-python-" not in card, (
         "the card names a per-language distribution that was never published"
+    )
+    assert "shipping unit" not in card, (
+        "the card calls each pairing the shipping unit; every pack ships in "
+        "legesher-packs (CORE-2414)"
     )
     assert "pip install" not in card, (
         "the card tells the reader to install a package that is not published"
@@ -1215,12 +1219,19 @@ def test_the_release_tag_is_built_from_the_declared_version() -> None:
 def test_the_gate_refuses_every_tag_that_is_not_a_packs_tag() -> None:
     """The repo tags a lot, and only one shape names a revision of THIS dataset.
 
-    `v0.24.0`, `mcp-v0.1.0` and the per-pack `i18n-python-ar-v0.0.4` all sit on
-    release commits. Accepting any of them would stamp a version string this
+    `v0.24.0`, `mcp-v0.1.0` and `legesher-packs-v0.1.0` all sit on release
+    commits, and the retired per-pack shape `i18n-python-ar-v0.0.4` stays
+    refused. Accepting any of them would stamp a version string this
     dataset does not have -- which is the failure the gate exists to prevent,
     not a near-miss of it.
     """
-    for tag in ("v0.24.0", "mcp-v0.1.0", "i18n-python-ar-v0.0.4", "scratch"):
+    for tag in (
+        "v0.24.0",
+        "mcp-v0.1.0",
+        "legesher-packs-v0.1.0",
+        "i18n-python-ar-v0.0.4",
+        "scratch",
+    ):
         with pytest.raises(export_packs.ExportRefused, match="not 'language-packs-v"):
             export_packs.require_reproducible_source(_source(tag=tag))
 

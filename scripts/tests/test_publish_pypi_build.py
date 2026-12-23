@@ -285,11 +285,15 @@ def test_every_published_package_has_a_target_of_its_own() -> None:
 
 
 def test_every_registry_language_is_a_pack_member() -> None:
-    """The guards below read the pack members; an empty set would pass them all."""
+    """The guards below read the pack members; a language missing from them
+    would pass those guards unseen, and an empty set would pass them all."""
     registry = json.loads(LANGUAGES.read_text(encoding="utf-8"))["languages"]
-    assert len(PACK_MEMBERS) == len(registry), (
-        f"{len(PACK_MEMBERS)} pack members in the workspace, {len(registry)} "
-        "languages in the registry"
+    expected = {_normalized(f"legesher-i18n-python-{code}") for code in registry}
+    missing = sorted(expected - PACK_MEMBERS)
+    extra = sorted(PACK_MEMBERS - expected)
+    assert not missing and not extra, (
+        f"registry languages with no pack member: {missing}; pack members with "
+        f"no registry language: {extra}"
     )
 
 
@@ -311,6 +315,29 @@ def test_target_builds_into_dist(option: str, stub_bin: Path, tmp_path: Path) ->
     assert not packs, (
         f"target {option!r} builds the language packs {packs} on their own; "
         "they ship in legesher-packs, from release-packs.yml (CORE-2414)"
+    )
+
+
+#: Every package each target builds, so a failure in any one package of a
+#: target that builds several is covered.
+BUILDS = [(option, name) for option in OPTIONS for name in sorted(_expected(option))]
+
+
+@needs_bash
+@pytest.mark.parametrize(("option", "package"), BUILDS)
+def test_a_failed_build_fails_the_step(
+    option: str, package: str, stub_bin: Path, tmp_path: Path
+) -> None:
+    """A build that fails stops the step, so nothing is uploaded after it.
+
+    Every target relies on the shell's ``-e``: an ``|| true``, or a loop that
+    swallows a status, would leave the step green and upload a partial set.
+    """
+    proc = _run_build(option, stub_bin, tmp_path / "workspace", fail=package)
+
+    assert proc.returncode != 0, (
+        f"target {option!r} stayed green when the build of {package} failed:\n"
+        f"{proc.stdout}{proc.stderr}"
     )
 
 
