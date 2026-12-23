@@ -142,7 +142,8 @@ def test_a_foundation_sibling_floor_names_the_foundation_version(
     package: str, requirement: Requirement
 ) -> None:
     lower = [clause for clause in requirement.specifier if clause.operator == ">="]
-    assert [clause.version for clause in lower] == [TREE_VERSION], (
+    # As versions: a prerelease is "0.33.0-rc.1" in the file and "0.33.0rc1" here.
+    assert [Version(clause.version) for clause in lower] == [Version(TREE_VERSION)], (
         f"{package} requires {requirement}, but the foundation is at {TREE_VERSION}. The "
         "foundation release writes this floor with its version; do not edit it by hand. "
         "Restore it with: uv run python scripts/write_foundation_sibling_floors.py"
@@ -470,6 +471,35 @@ def test_check_refuses_a_current_floor_the_next_release_could_not_write(
         assert _snapshot(root) == before
 
 
+def test_check_refuses_a_current_floor_whose_text_is_another_string(
+    tmp_path: Path,
+) -> None:
+    """The requirement is spelled with an escape, and another key holds its
+    plain text once. The count agrees by accident, and nothing is stale, but
+    the next release would write the other key: the check refuses it now."""
+    root = _tree(tmp_path)
+    assert _run(root).returncode == 0
+    path = root / "libs/core/pyproject.toml"
+    current = '"legesher-i18n>=0.33.0,<1.0.0"'
+    text = path.read_text(encoding="utf-8")
+    assert text.count(current) == 1
+    path.write_text(
+        text.replace(current, current.replace(">=", "\\u003E="))
+        + f"\n[tool.example]\nnote = {current}\n",
+        encoding="utf-8",
+    )
+    assert "legesher-i18n>=0.33.0,<1.0.0" in _project(path)["dependencies"]
+    before = _snapshot(root)
+    for arguments in (("--check",), ()):
+        result = _run(root, *arguments)
+        assert result.returncode == 1, result.stdout
+        assert (
+            "error: libs/core/pyproject.toml: a string that holds a sibling "
+            "requirement is not the requirement itself" in result.stderr
+        ), result.stderr
+        assert _snapshot(root) == before
+
+
 REFUSALS = {
     "versions-differ": (
         {"core": CORE_TOML.replace("{version}", "0.32.0")},
@@ -570,7 +600,7 @@ REFUSALS = {
             )
             + '\n[tool.example]\nnote = "legesher-i18n>=0.28.0,<1.0.0"\n'
         },
-        "the rewrite changed more than the sibling floors",
+        "a string that holds a sibling requirement is not the requirement itself",
     ),
 }
 

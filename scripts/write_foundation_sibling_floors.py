@@ -237,19 +237,40 @@ def plan(root: Path = ROOT) -> tuple[Version, dict[Path, str], list[Floor]]:
                     raise FloorError(f"{relative}: {requirement!r}: {error}") from None
                 if name in names and name != own:
                     slots.setdefault(requirement, []).append((requirements, index))
-        # Every requirement is checked and found in the file as it is, stale
-        # or not, so one the next release could not rewrite fails --check now.
-        edits: list[tuple[str, str]] = []
+        # Every requirement is found in the file as it is, stale or not, so
+        # one the next release could not rewrite fails --check now.
+        located = {
+            requirement: _quoted(text, requirement, len(held), relative)
+            for requirement, held in slots.items()
+        }
+        # The strings found must be the requirements themselves. With a
+        # stand-in written over each, the file has to parse to the same
+        # document with the stand-in in those list slots and nowhere else.
+        trial = text
+        for number, (requirement, held) in enumerate(slots.items()):
+            stand_in = f"sibling-floor-{number}"
+            for old in located[requirement]:
+                trial = trial.replace(old, old[0] + stand_in + old[-1])
+            for requirements, index in held:
+                requirements[index] = stand_in
+        proved = tomllib.loads(trial) == expected
+        for requirement, held in slots.items():
+            for requirements, index in held:
+                requirements[index] = requirement
+        if not proved:
+            raise FloorError(
+                f"{relative}: a string that holds a sibling requirement is not the "
+                "requirement itself, so the floors cannot be rewritten safely"
+            )
+
         for requirement, held in slots.items():
             rewritten = _with_floor(requirement, version, relative)
-            quoted = _quoted(text, requirement, len(held), relative)
             floors.extend(Floor(path, requirement, rewritten) for _ in held)
             if rewritten != requirement:
-                edits.extend((old, old[0] + rewritten + old[-1]) for old in quoted)
+                for old in located[requirement]:
+                    text = text.replace(old, old[0] + rewritten + old[-1])
                 for requirements, index in held:
                     requirements[index] = rewritten
-        for old, new in edits:
-            text = text.replace(old, new)
         # The edit is made in the text, to keep comments and layout. Parsed
         # again, the file must differ from the original in those strings only.
         if tomllib.loads(text) != expected:
