@@ -24,9 +24,10 @@ Three things are checked here.
   sdists that the workflow's "Build packages" step then builds must declare
   them. Nothing is pushed, and no index is written to.
 
-The release half needs ``git`` and python-semantic-release. Its build half
-also needs ``uv`` and PyPI, for the build backend: offline, outside CI, that
-half skips; in CI it fails.
+The release half needs ``git``, python-semantic-release and Python 3.11 or
+later (the workflow step reads ``pyproject.toml`` with ``tomllib``); below
+that it skips. Its build half also needs ``uv`` and PyPI, for the build
+backend: offline, outside CI, that half skips; in CI it fails.
 """
 
 from __future__ import annotations
@@ -144,7 +145,7 @@ def test_a_foundation_sibling_floor_names_the_foundation_version(
     assert [clause.version for clause in lower] == [TREE_VERSION], (
         f"{package} requires {requirement}, but the foundation is at {TREE_VERSION}. The "
         "foundation release writes this floor with its version; do not edit it by hand. "
-        "Restore it with: python scripts/write_foundation_sibling_floors.py"
+        "Restore it with: uv run python scripts/write_foundation_sibling_floors.py"
     )
 
 
@@ -219,9 +220,9 @@ full = ['legesher_core[treesitter]<1.0.0,>=0.30.0']
 """
 
 
-def _tree(tmp_path: Path, version: str = "0.33.0", **overrides: str) -> Path:
+def _tree(tmp_path: Path, version: str = "0.33.0", **overrides: str | bytes) -> Path:
     root = tmp_path / "tree"
-    files = {
+    files: dict[str, str | bytes] = {
         "pyproject.toml": ROOT_TOML,
         "libs/i18n/pyproject.toml": I18N_TOML,
         "libs/core/pyproject.toml": CORE_TOML,
@@ -238,7 +239,10 @@ def _tree(tmp_path: Path, version: str = "0.33.0", **overrides: str) -> Path:
     for name, text in files.items():
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(text.replace("{version}", version).encode("utf-8"))
+        # Bytes are written as given: a file that is not UTF-8 has no text.
+        if isinstance(text, str):
+            text = text.replace("{version}", version).encode("utf-8")
+        path.write_bytes(text)
     return root
 
 
@@ -348,14 +352,27 @@ def test_every_other_byte_survives(tmp_path: Path, script: str, newline: str) ->
     before = path.read_bytes()
     assert sample.encode("utf-8") in before and newline.encode() in before
     assert _run(root).returncode == 0
-    after = path.read_bytes()
-    assert after != before
-    assert after.count(sample.encode("utf-8")) == 3
-    assert after.replace(b">=0.33.0", b">=0.30.0").replace(
-        b">= 0.30.0", b">=0.30.0"
-    ) == (before.replace(b">= 0.30.0", b">=0.30.0"))
-    if newline == "\r\n":
-        assert b"\n" not in after.replace(b"\r\n", b"")
+    # The three requirements, and nothing else: the comment that looks like a
+    # floor keeps its 0.30.0.
+    expected = before
+    for old, new in (
+        (
+            b'"legesher-core[treesitter]>=0.30.0,<1.0.0"',
+            b'"legesher-core[treesitter]>=0.33.0,<1.0.0"',
+        ),
+        (
+            b"\"legesher-i18n >= 0.30.0, < 1.0.0 ; python_version >= '3.10'\"",
+            b"\"legesher-i18n >=0.33.0, < 1.0.0 ; python_version >= '3.10'\"",
+        ),
+        (
+            b"'legesher_core[treesitter]<1.0.0,>=0.30.0'",
+            b"'legesher_core[treesitter]<1.0.0,>=0.33.0'",
+        ),
+    ):
+        assert expected.count(old) == 1
+        expected = expected.replace(old, new)
+    assert path.read_bytes() == expected
+    assert f'"{sample}>=0.30.0"'.encode() in expected
 
 
 def test_check_names_each_stale_floor_and_writes_nothing(tmp_path: Path) -> None:
@@ -384,7 +401,73 @@ def test_new_version_must_match_the_files(tmp_path: Path) -> None:
         and "NEW_VERSION is 0.34.0 but the files hold 0.33.0" in wrong.stderr
     )
     assert _snapshot(root) == before
+    unreadable = _run(root, env={"NEW_VERSION": "next"})
+    assert unreadable.returncode == 1
+    assert unreadable.stderr.startswith("error: NEW_VERSION is next but the files hold")
+    assert _snapshot(root) == before
     assert _run(root, env={"NEW_VERSION": "0.33.0"}).returncode == 0
+
+
+def test_a_prerelease_is_one_version_in_either_spelling(tmp_path: Path) -> None:
+    """semantic-release writes ``0.33.0-rc.1``; read back, that is ``0.33.0rc1``."""
+    root = _tree(tmp_path, version="0.33.0-rc.1")
+    result = _run(root, env={"NEW_VERSION": "0.33.0-rc.1"})
+    assert result.returncode == 0, result.stderr
+    for package, requirement in _sibling_requirements(root):
+        assert [c.version for c in requirement.specifier if c.operator == ">="] == [
+            "0.33.0rc1"
+        ], (package, str(requirement))
+    assert _run(root, "--check", env={"NEW_VERSION": "0.33.0-rc.1"}).returncode == 0
+
+
+def test_a_requirement_held_in_two_lists_is_written_in_both(tmp_path: Path) -> None:
+    """The same string in ``dependencies`` and in an extra is two requirements,
+    and the file holds it twice: both are written, and the next run agrees."""
+    requirement = "legesher-core[treesitter]>=0.30.0,<1.0.0"
+    cli = CLI_TOML + f'everything = [\n    "{requirement}",\n]\n'
+    root = _tree(tmp_path, cli=cli)
+    path = root / "libs/legesher/pyproject.toml"
+    assert path.read_text(encoding="utf-8").count(f'"{requirement}"') == 2
+    result = _run(root)
+    assert result.returncode == 0, result.stderr
+    written = requirement.replace("0.30.0", "0.33.0")
+    assert path.read_text(encoding="utf-8").count(f'"{written}"') == 2
+    assert requirement not in path.read_text(encoding="utf-8")
+    project = _project(path)
+    assert written in project["dependencies"]
+    assert project["optional-dependencies"]["everything"] == [written]
+    assert _run(root, "--check").returncode == 0
+    assert _run(root).returncode == 0
+
+
+def test_check_refuses_a_current_floor_the_next_release_could_not_write(
+    tmp_path: Path,
+) -> None:
+    """Every floor names the version, so nothing is stale. A comment that
+    quotes one of them would stop the next release, so it stops the check."""
+    root = _tree(tmp_path)
+    assert _run(root).returncode == 0
+    assert _run(root, "--check").returncode == 0
+    path = root / "libs/core/pyproject.toml"
+    current = '"legesher-i18n>=0.33.0,<1.0.0"'
+    text = path.read_text(encoding="utf-8")
+    assert text.count(current) == 1
+    path.write_text(
+        text.replace(
+            "# The floor below is written by the release.",
+            f"# The release wrote {current} here.",
+        ),
+        encoding="utf-8",
+    )
+    before = _snapshot(root)
+    for arguments in (("--check",), ()):
+        result = _run(root, *arguments)
+        assert result.returncode == 1, result.stdout
+        assert (
+            "'legesher-i18n>=0.33.0,<1.0.0' is required in 1 place(s), and the file "
+            "holds that string 2 time(s)" in result.stderr
+        ), result.stderr
+        assert _snapshot(root) == before
 
 
 REFUSALS = {
@@ -428,7 +511,36 @@ REFUSALS = {
                 '# It was "legesher-i18n>=0.28.0,<1.0.0" before.',
             )
         },
-        "expected exactly one string 'legesher-i18n>=0.28.0,<1.0.0' in the file, found 2",
+        "'legesher-i18n>=0.28.0,<1.0.0' is required in 1 place(s), and the file holds "
+        "that string 2 time(s)",
+    ),
+    # A local version cannot follow ">=", so there is no floor to write.
+    "a-local-version": (
+        {
+            key: text.replace("{version}", "0.33.0+build.1")
+            for key, text in (
+                ("root", ROOT_TOML),
+                ("i18n", I18N_TOML),
+                ("core", CORE_TOML),
+                ("cli", CLI_TOML),
+            )
+        },
+        "is not a requirement",
+    ),
+    "a-byte-order-mark": (
+        {"core": "\ufeff" + CORE_TOML},
+        "libs/core/pyproject.toml: not valid TOML",
+    ),
+    "not-utf-8": (
+        {
+            "core": CORE_TOML.replace("{version}", "0.33.0").encode("utf-8")
+            + "# café\n".encode("latin-1")
+        },
+        "libs/core/pyproject.toml: not UTF-8",
+    ),
+    "not-toml": (
+        {"core": CORE_TOML + "dependencies = [\n"},
+        "libs/core/pyproject.toml: not valid TOML",
     ),
     "no-version-toml": (
         {"root": '[project]\nname = "workspace"\nversion = "{version}"\n'},
@@ -446,7 +558,8 @@ REFUSALS = {
                 '"legesher-i18n>=0.28.0,<1.0.0"', '"legesher-i18n\\u003E=0.28.0,<1.0.0"'
             )
         },
-        "expected exactly one string 'legesher-i18n>=0.28.0,<1.0.0' in the file, found 0",
+        "'legesher-i18n>=0.28.0,<1.0.0' is required in 1 place(s), and the file holds "
+        "that string 0 time(s)",
     ),
     # The same, with the text held once by another key: replacing that string
     # would change something that is not the requirement.
@@ -470,9 +583,14 @@ def test_it_refuses_and_changes_nothing(tmp_path: Path, case: str) -> None:
     result = _run(root)
     assert result.returncode == 1, result.stdout
     assert message in result.stderr, result.stderr
+    # One line that says why, never a traceback: the release log shows it.
+    assert result.stderr.startswith("error: ") and result.stderr.count("\n") == 1, (
+        result.stderr
+    )
     assert _snapshot(root) == before
     checked = _run(root, "--check")
     assert checked.returncode == 1 and message in checked.stderr
+    assert checked.stderr == result.stderr
 
 
 # --------------------------------------------------------------------------
@@ -545,6 +663,10 @@ def _copy_working_tree(destination: Path) -> None:
 def cycle(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     """A scratch repository: the working tree tagged as its own release, then
     one commit in which ``legesher`` imports a module core has just gained."""
+    if sys.version_info < (3, 11):
+        pytest.skip(
+            "the release step reads pyproject.toml with tomllib, which needs Python 3.11"
+        )
     repo = tmp_path_factory.mktemp("cycle") / "repo"
     repo.mkdir()
     _copy_working_tree(repo)
@@ -615,6 +737,14 @@ def _release(
     return result, outputs
 
 
+def _why(result: subprocess.CompletedProcess) -> str:
+    """What to show when a step fails: the script's own ``error:`` lines
+    first, since semantic-release ends its output with a traceback of its own."""
+    output = f"{result.stdout}\n{result.stderr}"
+    errors = [line for line in output.splitlines() if line.startswith("error: ")]
+    return "\n".join([*errors, "", output[-3000:]])
+
+
 @pytest.fixture(scope="module")
 def released(
     cycle: dict[str, Any], tmp_path_factory: pytest.TempPathFactory
@@ -624,7 +754,7 @@ def released(
     shutil.copytree(cycle["repo"], repo, symlinks=True)
     before = _git(repo, "rev-parse", "HEAD")
     result, outputs = _release(repo, work)
-    assert result.returncode == 0, f"{result.stdout[-3000:]}\n{result.stderr[-3000:]}"
+    assert result.returncode == 0, _why(result)
     return {
         **cycle,
         "repo": repo,
@@ -709,9 +839,12 @@ def test_a_floor_the_script_cannot_write_stops_the_release(
         for requirement in _project(pyproject)["dependencies"]
         if canonicalize_name(Requirement(requirement).name) == "legesher-core"
     ]
-    assert text.count(f'"{declared}"') == 1
+    # Whichever quotes the file uses, and wherever else it holds the same
+    # requirement: its text, pinned.
+    assert declared in text
     pinned = f"{declared.split('>=')[0]}=={cycle['baseline']}"
-    pyproject.write_text(text.replace(f'"{declared}"', f'"{pinned}"'), encoding="utf-8")
+    pyproject.write_text(text.replace(declared, pinned), encoding="utf-8")
+    assert pinned in _project(pyproject)["dependencies"]
     _git(repo, "commit", "--quiet", "--all", "-m", "fix(legesher): pin core by hand")
     before = _git(repo, "rev-parse", "HEAD")
     tags = _git(repo, "tag", "--list")
@@ -720,8 +853,8 @@ def test_a_floor_the_script_cannot_write_stops_the_release(
     assert result.returncode != 0, result.stdout[-2000:]
     assert (
         "needs exactly one '>=' clause to hold the floor"
-        in result.stdout + result.stderr
-    )
+        in _why(result).split("\n\n")[0]
+    ), _why(result)
     assert _git(repo, "rev-parse", "HEAD") == before
     assert _git(repo, "tag", "--list") == tags
     assert outputs.get("release_created") != "true"
@@ -783,12 +916,15 @@ def _sdist_metadata(sdist: Path) -> Message:
         return email.message_from_bytes(handle.read())
 
 
-def _requires(metadata: Message, sibling: str) -> Requirement:
-    (found,) = [
+def _requires(metadata: Message, sibling: str) -> list[Requirement]:
+    """Every requirement on ``sibling``: one from ``dependencies``, and one
+    more for each extra that names it."""
+    found = [
         requirement
         for requirement in map(Requirement, metadata.get_all("Requires-Dist") or [])
         if canonicalize_name(requirement.name) == sibling
     ]
+    assert found, f"no requirement on {sibling}"
     return found
 
 
@@ -804,13 +940,24 @@ def test_the_cli_that_uses_a_same_cycle_core_api_is_published_requiring_that_cor
 
     metadata = _wheel_metadata(built["wheels"]["legesher"])
     assert metadata["Version"] == version
-    core = _requires(metadata, "legesher-core")
-    assert f">={version}" in {str(clause) for clause in core.specifier}, str(core)
-    assert core.extras == {"treesitter"}
-    assert core.specifier.contains(version)
-    assert not core.specifier.contains(baseline), (
-        f"legesher {version} accepts legesher-core {baseline}, which has no {PROBE_MODULE}"
-    )
+    published = _requires(metadata, "legesher-core")
+    declared = [
+        requirement
+        for package, requirement in _sibling_requirements(built["repo"])
+        if (package, canonicalize_name(requirement.name))
+        == ("legesher", "legesher-core")
+    ]
+    assert len(published) == len(declared)
+    assert {frozenset(r.extras) for r in published} == {
+        frozenset(r.extras) for r in declared
+    }
+    for core in published:
+        assert f">={version}" in {str(clause) for clause in core.specifier}, str(core)
+        assert core.specifier.contains(version)
+        assert not core.specifier.contains(baseline), (
+            f"legesher {version} accepts legesher-core {baseline}, which has no "
+            f"{PROBE_MODULE}"
+        )
 
 
 def test_every_built_package_declares_the_released_floors(
@@ -827,18 +974,8 @@ def test_every_built_package_declares_the_released_floors(
         ):
             assert metadata["Version"] == version, (package, kind)
             published = _requires(metadata, sibling)
-            assert published.specifier == declared.specifier, (
-                package,
-                kind,
-                str(published),
-            )
-            assert published.specifier.contains(version), (
-                package,
-                kind,
-                str(published),
-            )
-            assert not published.specifier.contains(baseline), (
-                package,
-                kind,
-                str(published),
-            )
+            shown = (package, kind, [str(requirement) for requirement in published])
+            assert declared.specifier in [r.specifier for r in published], shown
+            for requirement in published:
+                assert requirement.specifier.contains(version), shown
+                assert not requirement.specifier.contains(baseline), shown

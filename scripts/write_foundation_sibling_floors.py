@@ -30,8 +30,11 @@ A requirement on a package with its own version line (``legesher-runtime``,
 ``scripts/tests/test_internal_dependency_floors.py`` checks it.
 
 Usage:
-    python scripts/write_foundation_sibling_floors.py            # write
-    python scripts/write_foundation_sibling_floors.py --check    # exit 1 if any floor differs
+    uv run python scripts/write_foundation_sibling_floors.py            # write
+    uv run python scripts/write_foundation_sibling_floors.py --check    # exit 1 if any floor differs
+
+``--check`` also exits 1, with the same ``error:`` line a release would stop
+on, for a requirement the script could not rewrite at the next release.
 
 ``NEW_VERSION``, which semantic-release sets for its build command, must equal
 the version found in the files when it is set.
@@ -80,9 +83,13 @@ class Floor:
 def _load(path: Path) -> tuple[str, dict]:
     try:
         text = path.read_bytes().decode("utf-8")
+        return text, tomllib.loads(text)
     except FileNotFoundError:
         raise FloorError(f"{path}: no such file") from None
-    return text, tomllib.loads(text)
+    except UnicodeDecodeError as error:
+        raise FloorError(f"{path}: not UTF-8: {error}") from None
+    except tomllib.TOMLDecodeError as error:
+        raise FloorError(f"{path}: not valid TOML: {error}") from None
 
 
 def foundation_pyprojects(root: Path = ROOT) -> list[Path]:
@@ -130,7 +137,12 @@ def _with_floor(requirement: str, version: Version, where: str) -> str:
             f"{where}: cannot find the floor of {requirement!r} to rewrite"
         )
     rewritten += marker_sep + marker
-    result = Requirement(rewritten)
+    try:
+        result = Requirement(rewritten)
+    except InvalidRequirement as error:
+        raise FloorError(
+            f"{where}: {rewritten!r} is not a requirement: {error}"
+        ) from None
     expected = {str(c) for c in parsed.specifier if c.operator != ">="} | {
         f">={version}"
     }
@@ -150,16 +162,30 @@ def _with_floor(requirement: str, version: Version, where: str) -> str:
     return rewritten
 
 
-def _replace_literal(text: str, old: str, new: str, where: str) -> str:
-    """Swap the one TOML string holding ``old`` for ``new``, leaving the rest alone."""
-    found = [(quote, text.count(f"{quote}{old}{quote}")) for quote in ('"', "'")]
-    if sum(count for _, count in found) != 1:
+def _quoted(text: str, requirement: str, places: int, where: str) -> list[str]:
+    """The TOML strings in ``text`` that hold ``requirement``, quotes included.
+
+    There must be as many as the lists that require it, or the text cannot be
+    edited without guessing: a comment or another key may quote the same
+    string, or the requirement may be spelled with an escape.
+    """
+    found = {quote: text.count(f"{quote}{requirement}{quote}") for quote in ('"', "'")}
+    if sum(found.values()) != places:
         raise FloorError(
-            f"{where}: expected exactly one string {old!r} in the file, "
-            f"found {sum(count for _, count in found)}"
+            f"{where}: {requirement!r} is required in {places} place(s), and the file "
+            f"holds that string {sum(found.values())} time(s), so it cannot be rewritten "
+            "safely"
         )
-    quote = next(quote for quote, count in found if count)
-    return text.replace(f"{quote}{old}{quote}", f"{quote}{new}{quote}")
+    return [f"{quote}{requirement}{quote}" for quote, count in found.items() if count]
+
+
+def _same_version(announced: str, version: Version) -> bool:
+    """semantic-release spells a prerelease ``0.33.0-rc.1``; the files, read
+    back, give ``0.33.0rc1``."""
+    try:
+        return Version(announced) == version
+    except InvalidVersion:
+        return False
 
 
 def plan(root: Path = ROOT) -> tuple[Version, dict[Path, str], list[Floor]]:
@@ -186,7 +212,7 @@ def plan(root: Path = ROOT) -> tuple[Version, dict[Path, str], list[Floor]]:
     except InvalidVersion as error:
         raise FloorError(str(error)) from None
     announced = os.environ.get("NEW_VERSION")
-    if announced and announced != str(version):
+    if announced and not _same_version(announced, version):
         raise FloorError(
             f"NEW_VERSION is {announced} but the files hold {version}: "
             "run this after semantic-release has written the new version"
@@ -201,19 +227,29 @@ def plan(root: Path = ROOT) -> tuple[Version, dict[Path, str], list[Floor]]:
         expected = copy.deepcopy(document)
         lists = [expected["project"].get("dependencies", [])]
         lists.extend(expected["project"].get("optional-dependencies", {}).values())
+        # Each distinct sibling requirement, with every list slot that holds it.
+        slots: dict[str, list[tuple[list, int]]] = {}
         for requirements in lists:
             for index, requirement in enumerate(requirements):
                 try:
                     name = canonicalize_name(Requirement(requirement).name)
                 except InvalidRequirement as error:
                     raise FloorError(f"{relative}: {requirement!r}: {error}") from None
-                if name not in names or name == own:
-                    continue
-                rewritten = _with_floor(requirement, version, relative)
-                floors.append(Floor(path, requirement, rewritten))
-                if rewritten != requirement:
-                    text = _replace_literal(text, requirement, rewritten, relative)
+                if name in names and name != own:
+                    slots.setdefault(requirement, []).append((requirements, index))
+        # Every requirement is checked and found in the file as it is, stale
+        # or not, so one the next release could not rewrite fails --check now.
+        edits: list[tuple[str, str]] = []
+        for requirement, held in slots.items():
+            rewritten = _with_floor(requirement, version, relative)
+            quoted = _quoted(text, requirement, len(held), relative)
+            floors.extend(Floor(path, requirement, rewritten) for _ in held)
+            if rewritten != requirement:
+                edits.extend((old, old[0] + rewritten + old[-1]) for old in quoted)
+                for requirements, index in held:
                     requirements[index] = rewritten
+        for old, new in edits:
+            text = text.replace(old, new)
         # The edit is made in the text, to keep comments and layout. Parsed
         # again, the file must differ from the original in those strings only.
         if tomllib.loads(text) != expected:
@@ -239,7 +275,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         version, texts, floors = plan(root)
     except FloorError as error:
-        print(f"error: {error}", file=sys.stderr)
+        # One line: a parser's message can run on to a drawing of the input.
+        print(f"error: {str(error).splitlines()[0]}", file=sys.stderr)
         return 1
     if not floors:
         print(
@@ -257,7 +294,8 @@ def main(argv: list[str] | None = None) -> int:
         if stale:
             print(
                 f"\nThe foundation release writes these floors with its version ({version}). "
-                "Do not edit them by hand; run this script without --check to restore them."
+                "Do not edit them by hand. Restore them with: "
+                "uv run python scripts/write_foundation_sibling_floors.py"
             )
             return 1
         print(f"All {len(floors)} foundation sibling floors name {version}.")
