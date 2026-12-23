@@ -231,9 +231,35 @@ def raise_patch(release: str) -> str:
     return f"{major}.{minor}.{patch + 1}"
 
 
+#: A number as the release run and the build hook read one: ASCII digits, no
+#: leading zero (``scripts/release_packs.py``, ``libs/packs/pdm_build.py``).
+_NUMBER = r"(?:0|[1-9][0-9]*)"
+#: The versions the release run builds: a release, or on a TestPyPI rehearsal
+#: branch a development release of one. The same shape as the release
+#: script's ``REHEARSAL``.
+_PACKAGE_VERSION = re.compile(
+    rf"(?P<major>{_NUMBER})\.(?P<minor>{_NUMBER})\.(?P<patch>{_NUMBER})"
+    rf"(?:\.dev{_NUMBER})?"
+)
+
+
+def release_numbers(version: str) -> tuple[int, int, int]:
+    """The three numbers of ``X.Y.Z`` or of ``X.Y.Z.devN``.
+
+    Read from the package's version, and from a language's own release
+    number, which is always ``X.Y.Z``. A development release counts as the
+    release it rehearses, so the harness also runs on a rehearsal branch,
+    where the release run's package-suite gate runs it.
+    """
+    match = _PACKAGE_VERSION.fullmatch(version)
+    if not match:
+        raise ValueError(f"{version!r} is not a package version (X.Y.Z or X.Y.Z.devN)")
+    return int(match["major"]), int(match["minor"]), int(match["patch"])
+
+
 def raise_minor(version: str) -> str:
     """The package's next version when a word changes (below 1.0, the minor)."""
-    major, minor, _ = (int(n) for n in version.split("."))
+    major, minor, _ = release_numbers(version)
     return f"{major}.{minor + 1}.0"
 
 

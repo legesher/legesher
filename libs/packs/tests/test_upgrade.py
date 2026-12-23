@@ -70,6 +70,8 @@ from tests.upgrade_fixture import (
     has_combining_mark,
     harness_languages,
     new_word_for,
+    raise_minor,
+    release_numbers,
     taken_words,
     word_for,
 )
@@ -202,6 +204,60 @@ def test_the_languages_come_from_the_registry():
     swedish, marked = LANGUAGES
     assert swedish == "sv"
     assert has_combining_mark(word_for(TREE, marked)[0]), marked
+
+
+@pytest.mark.parametrize(
+    ("version", "expected"),
+    [
+        ("0.1.0", "0.2.0"),
+        ("0.9.3", "0.10.0"),
+        # A TestPyPI rehearsal builds a development release, and the release
+        # run's package-suite gate runs this harness on that branch.
+        ("0.1.0.dev1", "0.2.0"),
+        ("0.9.3.dev12", "0.10.0"),
+    ],
+)
+def test_the_second_builds_version_is_the_next_minor(version, expected):
+    assert raise_minor(version) == expected
+
+
+@pytest.mark.parametrize(
+    ("version", "expected"),
+    [("0.9.3", (0, 9, 3)), ("0.9.3.dev12", (0, 9, 3)), ("10.0.21", (10, 0, 21))],
+)
+def test_a_versions_three_numbers_are_read_whole(version, expected):
+    assert release_numbers(version) == expected
+
+
+def test_the_second_build_is_an_upgrade_from_a_development_release():
+    # The comparison ``test_the_second_build_is_installed_over_the_first``
+    # makes, at the version a rehearsal branch declares.
+    assert release_numbers(raise_minor("0.1.0.dev1")) > release_numbers("0.1.0.dev1")
+
+
+@pytest.mark.parametrize(
+    "version",
+    [
+        "0.1",
+        "0.1.0rc1",
+        "0.1.0.post1",
+        "v0.1.0",
+        "",
+        "0.1.0.dev",
+        "0.1.0.dev1.dev2",
+        # Refused by the release script too: a leading zero, and a digit that
+        # is not ASCII (ARABIC-INDIC DIGIT ZERO and ONE).
+        "0.01.0",
+        "0.1.0.dev01",
+        "0.\u0660.5",
+        "0.1.0.dev\u0661",
+    ],
+)
+def test_a_version_the_release_run_would_not_build_is_refused(version):
+    with pytest.raises(ValueError, match="not a package version"):
+        raise_minor(version)
+    with pytest.raises(ValueError, match="not a package version"):
+        release_numbers(version)
 
 
 # -- the builds and the environment ---------------------------------------------
@@ -452,16 +508,14 @@ def _under(path: str | None, root: str) -> bool:
     )
 
 
-def _number(text: str) -> tuple[int, ...]:
-    return tuple(int(part) for part in text.split("."))
-
-
 @pytest.mark.parametrize("upgrade", ANY_PYTHON, indirect=True)
 def test_the_second_build_is_installed_over_the_first(upgrade):
     before, after = upgrade.before["package_version"], upgrade.after["package_version"]
     assert before == upgrade.first.version == declared_version(), "not the real package"
     assert after == upgrade.second.version
-    assert _number(after) > _number(before), f"{before} to {after} is not an upgrade"
+    assert release_numbers(after) > release_numbers(before), (
+        f"{before} to {after} is not an upgrade"
+    )
 
 
 @pytest.mark.parametrize("upgrade", ANY_PYTHON, indirect=True)
@@ -486,9 +540,9 @@ def test_the_languages_release_number_is_the_second_builds(upgrade):
     assert change.first_release == tree_release_number(change.language)[1]
     assert before["init_release"] == before["manifest_release"] == change.first_release
     assert after["init_release"] == after["manifest_release"] == change.second_release
-    assert _number(change.second_release) > _number(change.first_release), (
-        f"{change.first_release} to {change.second_release} does not raise the number"
-    )
+    assert release_numbers(change.second_release) > release_numbers(
+        change.first_release
+    ), f"{change.first_release} to {change.second_release} does not raise the number"
 
 
 @pytest.mark.parametrize("upgrade", READING, indirect=True)

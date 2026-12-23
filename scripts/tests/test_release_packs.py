@@ -45,6 +45,9 @@ def _load() -> Any:
 rp = _load()
 HOOK = rp.build_hook()
 NUMBERS = rp.release_numbers(rp.PACK_TREE)
+#: The legesher-i18n wheels the script names by checksum, read before any
+#: test replaces them.
+NAMED_WHEELS = dict(rp.I18N_WHEELS)
 SHA = "a" * 40
 OTHER = "b" * 40
 
@@ -187,7 +190,13 @@ def tree(monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.fixture
-def net() -> FakeNet:
+def net(monkeypatch: pytest.MonkeyPatch) -> FakeNet:
+    """PyPI with one legesher-i18n, and the Hub at the dataset's last release.
+
+    The wheels the script names are real files the stand-in cannot serve, so
+    the script names none here; the tests of those names set them back.
+    """
+    monkeypatch.setattr(rp, "I18N_WHEELS", {})
     fake = FakeNet()
     fake.put_release(
         "pypi", rp.I18N_PACKAGE, "9.9.9", _bundled_i18n_wheel(), latest=True
@@ -209,6 +218,210 @@ def test_the_first_release_publishes_both_and_compares_with_legesher_i18n(
     bundled = Path(plan.baseline["dir"])
     assert rp.release_numbers(bundled) == NUMBERS
     assert json.loads((tmp_path / "plan.json").read_text())["version"] == "0.1.0"
+
+
+# -- the first release's history starts from what legesher-i18n bundled -------
+
+
+def _i18n_on_pypi(net: FakeNet, wheels: dict[str, bytes], also: tuple[str, ...]) -> str:
+    """Put ``wheels`` on PyPI as legesher-i18n releases; the newest is the latest.
+
+    ``also`` names versions the project lists and nothing here may fetch.
+    """
+    base = rp.INDEXES["pypi"].base
+    for version, wheel in wheels.items():
+        net.put_release("pypi", rp.I18N_PACKAGE, version, wheel)
+    latest = max(wheels, key=rp.release_order)
+    project = json.loads(net.bodies[f"{base}/pypi/{rp.I18N_PACKAGE}/{latest}/json"])
+    project["releases"] = dict.fromkeys([*wheels, *also], [])
+    net.put_json(f"{base}/pypi/{rp.I18N_PACKAGE}/json", project)
+    return latest
+
+
+def _around_the_first() -> tuple[str, str, str]:
+    """``PACK_VERSIONS_SINCE``, a release after it, and a newer minor."""
+    first = rp.PACK_VERSIONS_SINCE
+    x, y, z = (int(part) for part in first.split("."))
+    return first, f"{x}.{y}.{z + 1}", f"{x}.{y + 1}.0"
+
+
+def test_the_first_release_starts_its_history_from_every_legesher_i18n_that_recorded_releases(
+    tree, net, tmp_path, monkeypatch
+):
+    wheel = _bundled_i18n_wheel()
+    first = rp.PACK_VERSIONS_SINCE
+    x, y, z = (int(part) for part in first.split("."))
+    before, later, newest = f"{x}.{y - 1}.9", f"{x}.{y}.{z + 1}", f"{x}.{y + 1}.0"
+    development = f"{x}.{y + 2}.0.dev1"
+    # One of them is a wheel the script names by its own checksum.
+    monkeypatch.setattr(rp, "I18N_WHEELS", {later: hashlib.sha256(wheel).hexdigest()})
+    latest = _i18n_on_pypi(
+        net, dict.fromkeys([first, later, newest], wheel), also=(before, development)
+    )
+    plan = rp.plan("pypi", "main", SHA, tmp_path, net)
+    assert plan.baseline["version"] == latest == newest
+    assert [seed["version"] for seed in plan.history_seeds] == [first, later]
+    for seed in plan.history_seeds:
+        assert rp.release_numbers(Path(seed["dir"])) == NUMBERS
+    base = rp.INDEXES["pypi"].base
+    for version in (before, development):
+        assert f"{base}/pypi/{rp.I18N_PACKAGE}/{version}/json" not in net.asked
+    reread = rp.Plan.read(tmp_path)
+    assert reread.history_seeds == plan.history_seeds
+
+
+def test_a_rehearsal_starts_its_history_the_same_way(tree, net, tmp_path, monkeypatch):
+    monkeypatch.setattr(rp, "I18N_WHEELS", {})
+    tree["version"] = "0.1.0.dev1"
+    wheel = _bundled_i18n_wheel()
+    first = rp.PACK_VERSIONS_SINCE
+    _i18n_on_pypi(net, {first: wheel, "9.9.9": wheel}, also=())
+    plan = rp.plan("testpypi", "rehearsal/one", SHA, tmp_path, net)
+    assert [seed["version"] for seed in plan.history_seeds] == [first]
+
+
+def test_a_release_after_the_first_fetches_no_legesher_i18n(tree, net, tmp_path):
+    tree["version"] = "0.2.0"
+    tree["tags"]["legesher-packs-v0.1.0"] = OTHER
+    net.put_release(
+        "pypi", rp.PACKAGE, "0.1.0", _wheel({"legesher_packs/manifest.json": b"{}"})
+    )
+    _i18n_on_pypi(
+        net, dict.fromkeys([rp.PACK_VERSIONS_SINCE, "9.9.9"], b"never read"), also=()
+    )
+    plan = rp.plan("pypi", "main", SHA, tmp_path, net)
+    assert plan.history_seeds == []
+    assert not [url for url in net.asked if rp.I18N_PACKAGE in url]
+
+
+def test_a_named_wheel_with_other_bytes_is_refused_whatever_the_index_says(
+    tree, net, tmp_path, monkeypatch
+):
+    wheel = _bundled_i18n_wheel()
+    first = rp.PACK_VERSIONS_SINCE
+    monkeypatch.setattr(
+        rp, "I18N_WHEELS", {first: hashlib.sha256(b"the wheel released").hexdigest()}
+    )
+    # The index states the checksum of the bytes it serves, so only the name
+    # in the script can tell.
+    _i18n_on_pypi(net, {first: wheel, "9.9.9": wheel}, also=())
+    with pytest.raises(
+        rp.ReleaseRefused,
+        match=rf"{rp.I18N_PACKAGE} {re.escape(first)} on PyPI is not the wheel",
+    ):
+        rp.plan("pypi", "main", SHA, tmp_path, net)
+
+
+def test_the_script_names_the_wheels_that_first_recorded_pack_releases():
+    assert rp.PACK_VERSIONS_SINCE in rp.I18N_WHEELS
+    for version, checksum in rp.I18N_WHEELS.items():
+        assert rp.Version.parse(version) >= rp.Version.parse(rp.PACK_VERSIONS_SINCE)
+        assert re.fullmatch(r"[0-9a-f]{64}", checksum), version
+
+
+def test_an_index_page_that_lists_no_releases_is_refused(
+    tree, net, tmp_path, monkeypatch
+):
+    """The named wheels are a floor. A project page without its releases
+    (the key is deprecated in PyPI's JSON) is not read as none to start from."""
+    monkeypatch.setattr(rp, "I18N_WHEELS", NAMED_WHEELS)
+    project = json.loads(
+        net.bodies[f"{rp.INDEXES['pypi'].base}/pypi/{rp.I18N_PACKAGE}/json"]
+    )
+    assert "releases" not in project
+    named = ", ".join(sorted(NAMED_WHEELS, key=rp.release_order))
+    with pytest.raises(
+        rp.ReleaseRefused,
+        match=rf"PyPI does not list {rp.I18N_PACKAGE} {re.escape(named)},",
+    ):
+        rp.plan("pypi", "main", SHA, tmp_path, net)
+
+
+def test_a_listing_without_a_named_release_is_refused(tree, net, tmp_path, monkeypatch):
+    wheel = _bundled_i18n_wheel()
+    first, later, newest = _around_the_first()
+    checksum = hashlib.sha256(wheel).hexdigest()
+    monkeypatch.setattr(rp, "I18N_WHEELS", {first: checksum, later: checksum})
+    _i18n_on_pypi(net, {first: wheel, newest: wheel}, also=())
+    with pytest.raises(
+        rp.ReleaseRefused,
+        match=rf"PyPI does not list {rp.I18N_PACKAGE} {re.escape(later)},",
+    ):
+        rp.plan("pypi", "main", SHA, tmp_path, net)
+
+
+def test_a_named_release_that_is_the_baseline_needs_no_listing(
+    tree, net, tmp_path, monkeypatch
+):
+    wheel = _bundled_i18n_wheel()
+    first, _, newest = _around_the_first()
+    checksum = hashlib.sha256(wheel).hexdigest()
+    monkeypatch.setattr(rp, "I18N_WHEELS", {first: checksum, newest: checksum})
+    _i18n_on_pypi(net, {first: wheel, newest: wheel}, also=())
+    base = rp.INDEXES["pypi"].base
+    project = json.loads(net.bodies[f"{base}/pypi/{rp.I18N_PACKAGE}/json"])
+    del project["releases"][newest]
+    net.put_json(f"{base}/pypi/{rp.I18N_PACKAGE}/json", project)
+    plan = rp.plan("pypi", "main", SHA, tmp_path, net)
+    assert plan.baseline["version"] == newest
+    assert [seed["version"] for seed in plan.history_seeds] == [first]
+
+
+def test_a_release_the_index_lists_and_does_not_serve_is_refused(tree, net, tmp_path):
+    wheel = _bundled_i18n_wheel()
+    first, later, newest = _around_the_first()
+    _i18n_on_pypi(net, {first: wheel, newest: wheel}, also=(later,))
+    with pytest.raises(
+        rp.ReleaseRefused,
+        match=rf"PyPI lists {rp.I18N_PACKAGE} {re.escape(later)} and does not serve it",
+    ):
+        rp.plan("pypi", "main", SHA, tmp_path, net)
+
+
+def test_an_earlier_release_without_bundled_packs_is_refused(tree, net, tmp_path):
+    first, _, newest = _around_the_first()
+    _i18n_on_pypi(
+        net,
+        {
+            first: _wheel({"legesher_i18n/__init__.py": b""}),
+            newest: _bundled_i18n_wheel(),
+        },
+        also=(),
+    )
+    with pytest.raises(
+        rp.ReleaseRefused,
+        match=rf"{rp.I18N_PACKAGE} {re.escape(first)} carries no bundled packs",
+    ):
+        rp.plan("pypi", "main", SHA, tmp_path, net)
+
+
+def test_the_history_starts_from_what_pip_installs_oldest_first(tree, net, tmp_path):
+    """Whatever order the index lists them in. A post-release is what pip
+    installs by default, so a project may have recorded its packs; a
+    pre-release or a development release it installs only when asked."""
+    wheel = _bundled_i18n_wheel()
+    first, later, newest = _around_the_first()
+    post = f"{first}.post1"
+    candidate, development = f"{newest}rc1", f"{newest}.dev1"
+    _i18n_on_pypi(
+        net,
+        dict.fromkeys([newest, later, post, first], wheel),
+        also=(candidate, development),
+    )
+    plan = rp.plan("pypi", "main", SHA, tmp_path, net)
+    assert plan.baseline["version"] == newest
+    assert [seed["version"] for seed in plan.history_seeds] == [first, post, later]
+    base = rp.INDEXES["pypi"].base
+    for version in (candidate, development):
+        assert f"{base}/pypi/{rp.I18N_PACKAGE}/{version}/json" not in net.asked
+
+
+def test_the_releases_a_history_starts_from_are_named_oldest_first():
+    """PyPI's latest is not the newest when the newest was yanked, and a
+    yanked release may have been installed, so it is a seed and the
+    baseline comes before it."""
+    seeds = [{"version": "0.31.1", "dir": ""}, {"version": "0.30.0", "dir": ""}]
+    assert rp.history_sources(seeds, "0.31.0") == ["0.30.0", "0.31.0", "0.31.1"]
 
 
 @pytest.mark.parametrize(
@@ -611,7 +824,9 @@ def previous_release(tmp_path, monkeypatch):
     )
     written: dict[str, str] = {}
 
-    def fake_writer(packs_root: Path, history_dir: Path, prior: Path | None) -> None:
+    def fake_writer(
+        packs_root: Path, history_dir: Path, prior: Path | None, **_: Any
+    ) -> None:
         _history(
             history_dir,
             {c: {n: written.get(c, f"sha256:{c}")} for c, n in NUMBERS.items()},
@@ -679,6 +894,346 @@ def test_a_history_file_of_another_format_or_language_is_refused(tmp_path, conte
     path.write_text(json.dumps(content), encoding="utf-8")
     with pytest.raises(rp.ReleaseRefused, match="not a format 1 history"):
         rp.history_digest(tmp_path, MARKED, "0.0.1")
+
+
+# -- words(): the first release, with the real writer -------------------------
+
+
+def _latin_language() -> str:
+    """A language other than English whose 3.10 keywords are Latin letters."""
+    for code in NUMBERS:
+        if code in ("en", MARKED):
+            continue
+        tier = (
+            rp.PACK_TREE
+            / rp.TARGET
+            / code
+            / f"legesher_i18n_{rp.TARGET}_{code}"
+            / "packs"
+            / "3.10.yml"
+        )
+        words = (yaml.safe_load(tier.read_text(encoding="utf-8")) or {}).get(
+            "keywords"
+        ) or {}
+        if words and all(
+            unicodedata.name(ch, "").startswith("LATIN")
+            for w in words.values()
+            for ch in str(w)
+        ):
+            return code
+    raise AssertionError("no pack has Latin keywords")
+
+
+LATIN = _latin_language()
+VERSION_LINE = re.compile(r'^__version__ = "([^"]+)"$', re.MULTILINE)
+
+
+def _earlier(number: str) -> str:
+    """A release number before ``number`` that no pack in the tree carries."""
+    x, y, z = (int(part) for part in number.split("."))
+    return f"{x}.{y}.{z - 1}" if z else f"{x}.{y - 1}.999" if y else f"{x - 1}.999.999"
+
+
+def _copy_packs(root: Path, codes: tuple[str, ...], *, earlier: bool = False) -> Path:
+    """The tree's packs for ``codes`` under ``root``, in the tree's layout.
+
+    ``earlier`` makes them a release before: the newest Python tier is left
+    out and each release number is lowered, which is how the packs inside
+    legesher-i18n 0.30 stand to the tree that gained the 3.15 tier.
+    """
+    target = root / rp.TARGET
+    target.mkdir(parents=True)
+    shutil.copy(rp.PACK_TREE / rp.TARGET / "version-index.yml", target)
+    for code in codes:
+        module = f"legesher_i18n_{rp.TARGET}_{code}"
+        source = rp.PACK_TREE / rp.TARGET / code / module
+        (target / code / module / "packs").mkdir(parents=True)
+        tiers = sorted(
+            (source / "packs").glob("*.yml"),
+            key=lambda p: tuple(int(n) for n in p.stem.split(".")),
+        )
+        for tier in tiers[:-1] if earlier else tiers:
+            shutil.copy(tier, target / code / module / "packs")
+        init = (source / "__init__.py").read_text(encoding="utf-8")
+        if earlier:
+            init, count = VERSION_LINE.subn(
+                lambda m: f'__version__ = "{_earlier(m[1])}"', init
+            )
+            assert count == 1
+        (target / code / module / "__init__.py").write_text(init, encoding="utf-8")
+    return root
+
+
+@pytest.fixture
+def first_release(tmp_path, monkeypatch):
+    """A first release of two packs, after one legesher-i18n that bundled a
+    release before and a latest one that bundles the tree's."""
+    codes = (LATIN, MARKED)
+    work = tmp_path / "work"
+    work.mkdir()
+    tree_now = _copy_packs(tmp_path / "tree", codes)
+    bundled_before = _copy_packs(tmp_path / "bundled-before", codes, earlier=True)
+    bundled_latest = _copy_packs(tmp_path / "bundled-latest", codes)
+    monkeypatch.setattr(rp, "PACK_TREE", tree_now)
+    _plan_file(
+        work,
+        version="0.1.0",
+        tag="legesher-packs-v0.1.0",
+        previous=None,
+        baseline={
+            "kind": rp.I18N_PACKAGE,
+            "version": "9.9.9",
+            "dir": str(bundled_latest),
+        },
+        history_seeds=[{"version": rp.PACK_VERSIONS_SINCE, "dir": str(bundled_before)}],
+        migration_checks="pass",
+    )
+    return work, codes
+
+
+def _releases(history: Path, code: str) -> dict[str, str]:
+    return json.loads(
+        (history / rp.TARGET / f"{code}.json").read_text(encoding="utf-8")
+    )["releases"]
+
+
+def test_the_first_history_holds_the_releases_legesher_i18n_bundled(first_release):
+    work, codes = first_release
+    report = rp.words(work)
+    assert {e["words"] for e in report["languages"].values()} == {"same"}
+    for code in codes:
+        now, before = NUMBERS[code], _earlier(NUMBERS[code])
+        releases = _releases(work / "history", code)
+        assert set(releases) == {before, now}, code
+        assert releases[before] != releases[now], "the tier added words"
+        assert rp.history_digest(work / "history", code, before) == releases[before]
+
+
+def test_a_project_set_up_on_a_bundled_release_is_told_and_can_migrate(
+    first_release, tmp_path, monkeypatch
+):
+    """What the history is for: the release a project recorded under
+    legesher-i18n 0.30 reads back, so the mismatch is reported with its
+    words and ``legesher migrate`` moves the project to the tree's release."""
+    from click.testing import CliRunner
+    from legesher import pack_version_check
+    from legesher.cli.main import cli
+    from legesher_i18n import word_history
+
+    work, codes = first_release
+    rp.words(work)
+    monkeypatch.setattr(
+        word_history, "installed_history_root", lambda: work / "history"
+    )
+    home = tmp_path / "home"
+    home.mkdir()
+    for name in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(name, str(home))
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(home / "gitconfig"))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    for code in codes:
+        now, before = NUMBERS[code], _earlier(NUMBERS[code])
+        project = tmp_path / f"project-{code}"
+        project.mkdir()
+        subprocess.run(["git", "init", "-q"], cwd=project, check=True)
+        config = project / ".legesher" / "config.yml"
+        config.parent.mkdir()
+        config.write_text(
+            yaml.safe_dump({"language": code, "pack_versions": {code: before}}),
+            encoding="utf-8",
+        )
+        (found,) = pack_version_check.mismatches({code: before}, [code])
+        assert (found.named, found.installed) == (before, now)
+        assert found.words_differ is True, f"{code} {before} is not in the history"
+        monkeypatch.chdir(project)
+        result = CliRunner().invoke(
+            cli, ["migrate", ".", "--lang", code, "--to", now, "--write"], input=""
+        )
+        assert result.exit_code == 0, result.output
+        entry = yaml.safe_load(config.read_text(encoding="utf-8"))["pack_versions"]
+        assert entry == {code: now}
+        assert pack_version_check.mismatches(entry, [code]) == []
+
+
+def _module(root: Path, code: str) -> Path:
+    return root / rp.TARGET / code / f"legesher_i18n_{rp.TARGET}_{code}"
+
+
+def _edit_a_word(root: Path, code: str) -> None:
+    """Change one word of ``code``'s oldest tier under ``root``, and not its
+    release number."""
+    tier = _module(root, code) / "packs" / "3.10.yml"
+    data = yaml.safe_load(tier.read_text(encoding="utf-8"))
+    term = sorted(data["keywords"])[0]
+    data["keywords"][term] = f"{data['keywords'][term]}x"
+    tier.write_text(
+        yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8"
+    )
+
+
+def _next_release(work: Path, codes: tuple[str, ...], root: Path) -> Path:
+    """The plan of the release after ``work``'s, which it published."""
+    published = root / "previous"
+    shutil.copytree(work / "history", published / "history")
+    (published / "manifest.json").write_text(
+        json.dumps(
+            {
+                "format": HOOK.MANIFEST_FORMAT,
+                "languages": {"python": {code: NUMBERS[code] for code in codes}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    _plan_file(root, migration_checks="pass")
+    return root
+
+
+def test_the_release_after_the_first_keeps_what_the_first_history_started_from(
+    first_release, tmp_path
+):
+    work, codes = first_release
+    rp.words(work)
+    following = _next_release(work, codes, tmp_path / "next")
+    rp.words(following)
+    for code in codes:
+        assert set(_releases(following / "history", code)) == {
+            _earlier(NUMBERS[code]),
+            NUMBERS[code],
+        }
+
+
+def test_a_language_one_bundled_release_lacks_keeps_the_releases_before_it(
+    first_release, tmp_path
+):
+    """A legesher-i18n between two others that carried no pack for one of
+    the languages: the release the first carried is not dropped."""
+    work, codes = first_release
+    plan_path = work / "plan.json"
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    _, later, _ = _around_the_first()
+    middle = _copy_packs(tmp_path / "bundled-middle", (LATIN,), earlier=True)
+    plan["history_seeds"].append({"version": later, "dir": str(middle)})
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+    rp.words(work)
+    for code in codes:
+        assert set(_releases(work / "history", code)) == {
+            _earlier(NUMBERS[code]),
+            NUMBERS[code],
+        }, code
+
+
+@pytest.mark.parametrize(
+    "seed_version",
+    # Older than the baseline, and newer: PyPI's latest, the baseline, is
+    # not the newest when the newest was yanked.
+    [rp.PACK_VERSIONS_SINCE, "9.9.10"],
+)
+def test_two_legesher_i18n_releases_that_give_one_pack_release_other_words_are_refused(
+    first_release, seed_version
+):
+    """The seed's packs lack the newest tier; give them the tree's numbers.
+    Neither side is the tree, so the run names both and leaves the call. The
+    releases are added oldest first, so the newer one is refused."""
+    work, _ = first_release
+    plan_path = work / "plan.json"
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    plan["history_seeds"][0]["version"] = seed_version
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+    init = _module(Path(plan["history_seeds"][0]["dir"]), MARKED) / "__init__.py"
+    init.write_text(
+        VERSION_LINE.sub(
+            f'__version__ = "{NUMBERS[MARKED]}"', init.read_text(encoding="utf-8")
+        ),
+        encoding="utf-8",
+    )
+    older, newer = sorted([seed_version, "9.9.9"], key=rp.release_order)
+    with pytest.raises(rp.ReleaseRefused) as refused:
+        rp.words(work)
+    message = str(refused.value)
+    release = f"{MARKED} {NUMBERS[MARKED]}"
+    assert f"{release} is already in the history with other words" in message
+    assert f"while adding the packs inside {rp.I18N_PACKAGE} {newer}:" in message
+    assert (
+        f"{rp.I18N_PACKAGE} {older} and {rp.I18N_PACKAGE} {newer} "
+        f"carry {release} with different words"
+    ) in message
+
+
+def test_a_tree_pack_that_keeps_the_baselines_number_with_other_words_is_refused(
+    first_release,
+):
+    """A word edited in the tree without raising the pack's release number:
+    the number would stand for two sets of words."""
+    work, _ = first_release
+    _edit_a_word(rp.PACK_TREE, LATIN)
+    with pytest.raises(rp.ReleaseRefused) as refused:
+        rp.words(work)
+    message = str(refused.value)
+    release = f"{LATIN} {NUMBERS[LATIN]}"
+    assert f"{release} is already in the history with other words" in message
+    assert "while adding the tree's packs:" in message
+    assert f"Raise the {LATIN} pack's release number in the tree" in message
+
+
+def test_a_later_tree_pack_that_keeps_a_published_number_with_other_words_is_refused(
+    first_release, tmp_path
+):
+    work, codes = first_release
+    rp.words(work)
+    following = _next_release(work, codes, tmp_path / "next")
+    _edit_a_word(rp.PACK_TREE, LATIN)
+    with pytest.raises(
+        rp.ReleaseRefused,
+        match=rf"while adding the tree's packs: .* Raise the {LATIN} pack's release "
+        "number in the tree",
+    ):
+        rp.words(following)
+
+
+def test_a_first_history_that_lost_a_bundled_release_is_refused(
+    first_release, monkeypatch
+):
+    """Whatever the writer does, the run checks the releases are there."""
+    work, codes = first_release
+    real = rp.write_history
+
+    def forgetful(
+        packs_root: Path, history_dir: Path, prior: Path | None, **context: Any
+    ) -> None:
+        real(packs_root, history_dir, None, **context)
+
+    monkeypatch.setattr(rp, "write_history", forgetful)
+    code = min(codes)  # the first the run checks
+    before = _earlier(NUMBERS[code])
+    with pytest.raises(
+        rp.ReleaseRefused, match=rf"holds no words for {code} {re.escape(before)}"
+    ):
+        rp.words(work)
+
+
+def test_the_first_release_note_names_the_legesher_i18n_releases_it_starts_from(
+    work,
+):
+    rp.check_build(work, work / "dist", FakeNet())
+    _plan_file(
+        work,
+        sha=_head(),
+        version=HOOK_VERSION,
+        previous=None,
+        baseline={"kind": rp.I18N_PACKAGE, "version": "9.9.9", "dir": "unused"},
+        history_seeds=[
+            {"version": "0.30.0", "dir": "unused"},
+            {"version": "0.30.1", "dir": "unused"},
+        ],
+    )
+    (work / "words.json").write_text(
+        json.dumps({"baseline": "legesher-i18n 9.9.9", "languages": {}}),
+        encoding="utf-8",
+    )
+    note = rp.notes(work, None)
+    assert "legesher-i18n 0.30.0, 0.30.1 and 9.9.9" in note
+    assert "legesher migrate" in note
+    assert "—" not in note and "CORE-" not in note
 
 
 # -- the git readings, on a repository made here ----------------------------
