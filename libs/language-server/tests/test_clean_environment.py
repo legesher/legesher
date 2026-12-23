@@ -44,10 +44,11 @@ pytestmark = [
     pytest.mark.skipif(sys.platform == "win32", reason="POSIX venv layout"),
 ]
 
-#: The runtime packages an editor user gets from the index. The language packs
-#: are not installed separately: legesher-i18n bundles them, which the live
-#: session below depends on.
-WHEEL_PACKAGES = ("legesher-i18n", "legesher-language-server")
+#: The runtime packages an editor user gets from the index, built from this
+#: tree. The language packs come with legesher-i18n, which requires
+#: legesher-packs (CORE-3104); the live session below depends on them, so that
+#: wheel is built here too, rather than taken from the index.
+WHEEL_PACKAGES = ("legesher-i18n", "legesher-language-server", "legesher-packs")
 
 #: One Latin pack and two that are not: Ethiopic, and Arabic, which is
 #: right-to-left. ``def`` is the first word of each document.

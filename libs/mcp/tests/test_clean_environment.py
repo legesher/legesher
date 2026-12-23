@@ -43,10 +43,11 @@ pytestmark = [pytest.mark.anyio, pytest.mark.scheduled]
 #: that a published advisory still covers.
 OLDER_SDK = newest_covered_release_below_the_floor("mcp")
 
-#: Only the runtime packages a host would get from an index. The language
-#: packs are deliberately NOT installed separately — legesher-i18n bundles
-#: them, which is exactly the property this module verifies.
-WHEEL_PACKAGES = ("legesher-core", "legesher-i18n", "legesher-mcp")
+#: The runtime packages a host gets from an index, built from this tree. The
+#: language packs come with legesher-i18n, which requires legesher-packs
+#: (CORE-3104); that wheel is built here too, so the install never takes the
+#: packs from the index in place of the tree's.
+WHEEL_PACKAGES = ("legesher-core", "legesher-i18n", "legesher-mcp", "legesher-packs")
 
 #: A language the registry knows and a pack exists for, used for the live call.
 LIVE_LANGUAGE = "es"
@@ -207,8 +208,8 @@ def test_packs_are_discoverable_without_the_workspace(
 ) -> None:
     """Discovery must not depend on the cwd, the env, or the repo layout.
 
-    legesher-i18n ships the packs inside the wheel, so a bare install can
-    translate. If this regresses, `uvx legesher-mcp` becomes useless until
+    legesher-i18n brings the packs with it (it requires legesher-packs), so a
+    bare install can translate. If this regresses, `uvx legesher-mcp` becomes useless until
     the user hunts down pack packages by hand.
     """
     python, workdir = clean_install

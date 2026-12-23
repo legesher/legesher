@@ -35,12 +35,21 @@ import unicodedata
 from pathlib import Path
 
 import pytest
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10
+    import tomli as tomllib
+
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
 from legesher_i18n.language_registry import get_active_language_codes
 from legesher_i18n.pack_loader import LanguagePackLoader, _tier_versions
 from legesher_i18n.schema_validator import interpreter_needed_for_identifier
 
 from tests.upgrade_fixture import copy_of_i18n, identifier_values
 from tests.conftest import (
+    REPO_ROOT,
     TARGET,
     TREE,
     VERSION_IN_INIT,
@@ -115,18 +124,36 @@ SECTIONS = (
 )
 
 PROBE = """
-import json, sys
+import hashlib, json, sys
+from importlib.metadata import requires, version
 from pathlib import Path
 import legesher_i18n, legesher_packs
 from legesher_i18n.language_registry import get_active_language_codes
 from legesher_i18n.pack_loader import LanguagePackLoader, _tier_versions
 
+
+def tables(root):
+    if not root.is_dir():
+        return None
+    return {
+        p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in sorted(root.rglob("*.yml"))
+    }
+
+
 sections = sys.argv[2].split(",")
 loader = LanguagePackLoader()
 found = loader._discover_packs()
+bundled_root = Path(legesher_i18n.__file__).parent / "bundled_packs"
 report = {
     "packs_root": str(legesher_packs.ROOT),
-    "bundled_root": str(Path(legesher_i18n.__file__).parent / "bundled_packs"),
+    "bundled_root": str(bundled_root),
+    "i18n_requires": requires("legesher-i18n") or [],
+    "packs_version": version("legesher-packs"),
+    "tables": {
+        "package": tables(legesher_packs.ROOT / "python"),
+        "bundled": tables(bundled_root / "python"),
+    },
     "languages": {},
 }
 for code in get_active_language_codes():
@@ -270,6 +297,59 @@ def test_only_the_interpreter_gap_keeps_a_tier_from_loading(probes, tree_packs, 
         if "error" in pack and (code, tier) not in GAP_TIERS
     )
     assert not unexpected, "\n".join(unexpected)
+
+
+def test_the_legesher_i18n_wheel_requires_legesher_packs(probes):
+    """The built wheel declares what libs/i18n/pyproject.toml declares (CORE-3104).
+
+    The range is what an installer reads, so it is checked in the wheel's own
+    metadata, and the legesher-packs installed beside it must satisfy it.
+    """
+    report = probes["both"]
+    declared = [
+        Requirement(text)
+        for text in report["i18n_requires"]
+        if canonicalize_name(Requirement(text).name) == "legesher-packs"
+    ]
+    assert len(declared) == 1, report["i18n_requires"]
+    (requirement,) = declared
+    assert requirement.marker is None, str(requirement)
+    in_pyproject = [
+        Requirement(text)
+        for text in tomllib.loads(
+            (REPO_ROOT / "libs" / "i18n" / "pyproject.toml").read_text(encoding="utf-8")
+        )["project"]["dependencies"]
+        if canonicalize_name(Requirement(text).name) == "legesher-packs"
+    ]
+    assert [requirement.specifier] == [r.specifier for r in in_pyproject]
+    assert requirement.specifier.contains(report["packs_version"], prereleases=True), (
+        f"the installed legesher-packs {report['packs_version']} is outside {requirement}"
+    )
+
+
+def test_the_bundled_copy_is_every_pack_table_byte_for_byte(probes):
+    """The fallback inside the legesher-i18n wheel is whole, and the same files.
+
+    The build hook skips its copy when ``bundled_packs/`` already exists, so an
+    interrupted build can leave a partial copy that the next build ships.
+    """
+    tables = probes["both"]["tables"]
+    assert tables["bundled"] is not None, (
+        "the legesher-i18n wheel carries no bundled copy"
+    )
+    assert tables["package"], "the legesher-packs wheel carries no pack table"
+    missing = sorted(set(tables["package"]) - set(tables["bundled"]))
+    extra = sorted(set(tables["bundled"]) - set(tables["package"]))
+    differ = sorted(
+        name
+        for name in set(tables["package"]) & set(tables["bundled"])
+        if tables["package"][name] != tables["bundled"][name]
+    )
+    assert not (missing or extra or differ), (
+        f"missing from the bundled copy: {missing[:10]} ({len(missing)}); "
+        f"only in the bundled copy: {extra[:10]} ({len(extra)}); "
+        f"different bytes: {differ[:10]} ({len(differ)})"
+    )
 
 
 def test_with_both_present_every_pack_file_comes_from_the_package(probes):

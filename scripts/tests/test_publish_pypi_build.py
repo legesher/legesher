@@ -49,6 +49,17 @@ LANGUAGES = REPO / "libs" / "i18n" / "legesher_i18n" / "languages.json"
 # and the CLI; `runtime` carries the tracebacks package the CLI requires.
 PUBLISH_SET = frozenset({"foundation", "runtime", "mcp", "language-server"})
 
+# Packages the publish set requires that another workflow publishes, with the
+# step that builds each there. legesher-i18n requires legesher-packs
+# (CORE-3104), which release-packs.yml builds and uploads (CORE-3102).
+PUBLISHED_ELSEWHERE = {
+    "legesher-packs": (
+        REPO / ".github" / "workflows" / "release-packs.yml",
+        "Build legesher-packs",
+        "uv build libs/packs",
+    ),
+}
+
 # GitHub runs a `run:` block on Linux as `bash --noprofile --norc -eo pipefail`.
 BASH = ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c"]
 
@@ -273,10 +284,32 @@ def test_the_publish_set_carries_every_package_it_requires() -> None:
     unpublished: dict[str, list[str]] = {}
     for name in sorted(published):
         required = _internal_requirements(pyprojects[name], set(pyprojects))
-        for requirement in sorted(required - published):
+        for requirement in sorted(required - published - set(PUBLISHED_ELSEWHERE)):
             unpublished.setdefault(requirement, []).append(name)
     assert not unpublished, (
         f"required by the publish set but published by none of its targets: {unpublished}"
+    )
+
+
+@pytest.mark.parametrize("name", sorted(PUBLISHED_ELSEWHERE))
+def test_a_package_published_elsewhere_is_built_there(name: str) -> None:
+    """The exemption above holds only while that workflow builds the package."""
+    workflow, step_name, command = PUBLISHED_ELSEWHERE[name]
+    document = yaml.safe_load(workflow.read_text(encoding="utf-8"))
+    runs = [
+        str(step.get("run", ""))
+        for job in document["jobs"].values()
+        for step in job.get("steps", [])
+        if step.get("name") == step_name
+    ]
+    assert len(runs) == 1, f"{workflow.name} has no single {step_name!r} step"
+    assert command in runs[0], (
+        f"{workflow.name}'s {step_name!r} step no longer runs {command!r}, so "
+        f"nothing may publish {name}, which the publish set requires"
+    )
+    assert name in _workspace_members(), (
+        f"{name} is not a workspace member, so the closure check cannot see "
+        "who requires it"
     )
 
 
