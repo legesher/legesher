@@ -41,11 +41,12 @@ OPT_JS = "opt_" + "c" * 24
 
 @pytest.fixture
 def canon_db(tmp_path: Path) -> Path:
-    """A v2 database holding exactly the rows the three filters must remove.
+    """A v2 database holding one row of each kind the export has to tell apart.
 
-    One publishable Chinese row decided by a native reviewer, one Ukrainian
-    showcase row, and one Arabic JavaScript row. If any filter regresses, a
-    test here fails with the specific row that got through.
+    One Chinese row decided by a native reviewer, one Ukrainian row decided by
+    a batch label, and one Arabic JavaScript row the target filter must remove.
+    If a filter or the role mapping regresses, a test here fails with the
+    specific row that got through or went missing.
     """
     path = tmp_path / "v2.db"
     conn = sqlite3.connect(path)
@@ -111,7 +112,8 @@ def canon_db(tmp_path: Path) -> Path:
                 "Native speaker review correction",
                 "libs/i18n/canon/zh-Hans.toml",
             ),
-            # Showcase material, six words and no pack behind it.
+            # Publishable: a batch-decided word in a language whose pack has
+            # shipped. The label is a process, never a person.
             (
                 2,
                 "uk",
@@ -166,25 +168,62 @@ def test_javascript_selections_never_reach_the_artifact(
     assert summary["filters"]["pl_scope"] == "python"
 
 
-def test_the_showcase_locale_never_reaches_the_artifact(
+def test_a_language_whose_pack_has_shipped_reaches_the_artifact(
     canon_db: Path, tmp_path: Path
 ) -> None:
+    """Ukrainian was held back while it was six showcase words; it is not now.
+
+    Leaving a shipped language out would make the canon disagree with the
+    corpus and the packs about which languages exist.
+    """
     out = tmp_path / "out"
-    export_canon(canon_db, out)
-    assert "uk" not in _rows(out)["locale"]
+    summary = export_canon(canon_db, out)
+    rows = _rows(out)
+
+    assert "uk" in rows["locale"]
+    assert "друкувати" in rows["surface_form"]
+    assert "uk" not in summary["filters"]["excluded_locales"]
 
 
-def test_the_publishable_row_survives_with_its_role_mapped(
+def test_a_held_back_locale_never_reaches_the_artifact(
+    canon_db: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The locale filter still works for the next language seeded before it is built.
+
+    The row count has to reconcile with the filter applied, and the ledger has
+    to name what was held back so a reader can see the gap is deliberate.
+    """
+    from scripts import export_canon as exporter
+
+    monkeypatch.setattr(exporter, "EXCLUDED_LOCALES", frozenset({"uk"}))
+    out = tmp_path / "out"
+    summary = export_canon(canon_db, out)
+    rows = _rows(out)
+
+    assert "uk" not in rows["locale"]
+    assert "друкувати" not in rows["surface_form"]
+    assert rows["locale"] == ["zh-Hans"]
+    assert summary["filters"]["excluded_locales"] == ["uk"]
+
+
+def test_the_publishable_rows_survive_with_their_roles_mapped(
     canon_db: Path, tmp_path: Path
 ) -> None:
     out = tmp_path / "out"
     export_canon(canon_db, out)
     rows = _rows(out)
 
-    assert rows["locale"] == ["zh-Hans"]
-    assert rows["surface_form"] == ["真实"]
+    # Compared as sorted lists, so a row published twice fails here.
+    assert sorted(zip(rows["locale"], rows["surface_form"], strict=True)) == [
+        ("uk", "друкувати"),
+        ("zh-Hans", "真实"),
+    ]
     # The handle is gone; the fact that a native speaker decided it is not.
-    assert rows["decided_by"] == ["native-reviewer"]
+    # The batch label is gone too, and it never reads as a person.
+    assert sorted(zip(rows["locale"], rows["decided_by"], strict=True)) == [
+        ("uk", "automated"),
+        ("zh-Hans", "native-reviewer"),
+    ]
 
 
 def test_an_unmapped_decider_refuses_the_export() -> None:
@@ -230,6 +269,33 @@ def test_no_contributor_handle_appears_in_the_exporter_source() -> None:
     source = Path(export_canon.__file__).read_text(encoding="utf-8")
     handles = re.findall(r"[\"\']([a-z][a-z0-9_.-]*_review)[\"\']", source)
     assert [h for h in handles if h not in {"quality_review"}] == []
+
+
+@pytest.mark.parametrize(
+    "label",
+    [
+        # First-words batches: Ukrainian, Nepali, Swahili, Filipino, Xhosa.
+        "CORE-1644",
+        "CORE-2477",
+        "CORE-2478",
+        "CORE-2479",
+        "CORE-2480",
+        # The six showcase words Ukrainian still selects.
+        "language-showcase-draft",
+        # The Python 3.15 words, every pack.
+        "CORE-2833",
+    ],
+)
+def test_a_backfill_batch_label_is_automated(label: str) -> None:
+    """Each label a rebuild copies into ``decided_by`` has a deliberate role.
+
+    A rebuild carries the pack database's decider into the canon, so a batch
+    that lands there reaches the export under its own label. Without an entry
+    the export refuses at the first such row; with a wrong one, a batch would
+    read as a person's editorial call.
+    """
+    assert label in ROLE_BY_DECIDER
+    assert map_decider_role(label) == "automated"
 
 
 def test_a_null_decider_refuses_rather_than_defaulting() -> None:
@@ -342,7 +408,10 @@ def test_a_language_with_no_human_input_is_machine(
     out = tmp_path / "out"
     export_canon(canon_db, out)
     rows = _locale_rows(out)
-    assert rows["status"] == ["machine"]
+    assert dict(zip(rows["locale"], rows["status"], strict=True)) == {
+        "uk": "machine",
+        "zh-Hans": "machine",
+    }
 
 
 def test_one_reviewed_word_makes_a_language_experimental(
@@ -364,8 +433,16 @@ def test_one_reviewed_word_makes_a_language_experimental(
     out = tmp_path / "out"
     export_canon(canon_db, out)
     rows = _locale_rows(out)
-    assert rows["status"] == ["experimental"]
-    assert rows["experimental"] == [1]
+    # Only the language a person has touched moves; the batch-decided one
+    # stays where it was.
+    assert dict(zip(rows["locale"], rows["status"], strict=True)) == {
+        "uk": "machine",
+        "zh-Hans": "experimental",
+    }
+    assert dict(zip(rows["locale"], rows["experimental"], strict=True)) == {
+        "uk": 0,
+        "zh-Hans": 1,
+    }
 
 
 def test_a_language_is_only_reviewed_when_every_word_is(canon_db: Path) -> None:
