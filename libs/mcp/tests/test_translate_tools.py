@@ -91,9 +91,7 @@ async def test_unknown_language_is_a_clean_machine_coded_error(
 async def test_registry_language_without_a_pack_is_a_clean_error(
     client: ClientSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Simulate a registry entry whose pack is not installed (the packs ship
-    in ``legesher-packs``, apart from the registry in ``legesher-i18n``, so an
-    older packs release can lack a language the registry lists). The loader's
+    """Simulate a registry entry with no pack in any source. The loader's
     message embeds filesystem paths; the tool error must not."""
     monkeypatch.setattr(
         engine_mod,
