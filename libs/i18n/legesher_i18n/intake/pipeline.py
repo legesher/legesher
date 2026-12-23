@@ -230,9 +230,9 @@ class ImportResult:
                 "",
                 "**What happens next:** every community submission is screened",
                 "before it becomes visible in rankings or the published corpus",
-                "(see CONTRIBUTOR_PRIVACY.md and REVIEWING.md). The queue is",
-                "walked at least weekly; once your options clear the screen",
-                "they compete for the pack like every other candidate.",
+                "(see CONTRIBUTOR_PRIVACY.md and REVIEWING.md). A maintainer",
+                "screens your options; once they clear the screen they compete",
+                "for the pack like every other candidate.",
             ]
         return "\n".join(lines)
 
@@ -904,6 +904,7 @@ class BundleImporter:
                 for kind in blind.get("self_annotations", []):
                     annotations.append((blind_uid, kind))
             comments: dict[str, str] = {}
+            limited_uids: list[str] = []
             for endorsement in response.get("endorsements", []):
                 uid = add(endorsement["surface_form"], self.elicited_default)
                 if uid not in endorsed_uids:
@@ -912,14 +913,16 @@ class BundleImporter:
                     annotations.append((uid, kind))
                 if endorsement.get("comment"):
                     comments[uid] = endorsement["comment"]
-            flag_rows = [
-                (
-                    add(flag["surface_form"], self.elicited_default),
-                    flag["reason"],
-                    flag.get("comment"),
-                )
-                for flag in response.get("flags", [])
-            ]
+                # Bundle 1.2: an endorsement given with a limit (CORE-3137).
+                if endorsement.get("limited") and uid not in limited_uids:
+                    limited_uids.append(uid)
+            flag_rows = []
+            for flag in response.get("flags", []):
+                uid = add(flag["surface_form"], self.elicited_default)
+                flag_rows.append((uid, flag["reason"], flag.get("comment")))
+                # Bundle 1.2: descriptors of the flagged word itself.
+                for kind in flag.get("annotations", []):
+                    annotations.append((uid, kind))
             ranking_uids = [
                 option_uid(slug, locale, normalize_surface_form(s), pl)
                 for s in response.get("ranking", [])
@@ -934,6 +937,7 @@ class BundleImporter:
                     "blind": blind,
                     "blind_uid": blind_uid,
                     "endorsed_uids": endorsed_uids,
+                    "limited_uids": limited_uids,
                     "annotations": annotations,
                     "comments": comments,
                     "flags": flag_rows,
@@ -1360,21 +1364,41 @@ class BundleImporter:
             # (session_uid, option_uid) PK keeps it idempotent.
             for uid, info in plan["options"].items():
                 conn.execute(
-                    "INSERT OR IGNORE INTO session_options(session_uid, option_uid,"
-                    " elicited) VALUES (?, ?, ?)",
+                    "INSERT INTO session_options(session_uid, option_uid,"
+                    " elicited) VALUES (?, ?, ?)"
+                    " ON CONFLICT(session_uid, option_uid) DO NOTHING",
                     (ses_uid, uid, info["elicited"]),
                 )
 
+            kept_comments: list[str] = []
             for response in plan["responses"]:
                 # Endorsements (blind suggestion is pre-endorsed).
                 for uid in response["endorsed_uids"]:
                     live = conn.execute(
-                        "SELECT uid FROM endorsements WHERE option_uid = ? AND"
-                        " contributor_id = ? AND retracted_at IS NULL",
+                        "SELECT uid, comment FROM endorsements WHERE option_uid = ?"
+                        " AND contributor_id = ? AND retracted_at IS NULL",
                         (uid, cid),
                     ).fetchone()
                     if live:
+                        # The reviewer's live endorsement is reused, and keeps
+                        # the comment it was given first: a later review's
+                        # comment reaches the corpus only as its own record
+                        # (a limit, below), so the report says so.
                         end_uid = live[0]
+                        given = response["comments"].get(uid)
+                        # Only a comment this review gave can be one it kept.
+                        if given and given != live[1]:
+                            kept_comments.append(
+                                f"{response['slug']}: this reviewer's earlier "
+                                f"endorsement of {plan['options'][uid]['surface']} "
+                                "keeps its earlier comment; this review's comment "
+                                "differs and is not stored on it"
+                                + (
+                                    " (its limit is stored on endorsement_limits)"
+                                    if uid in response["limited_uids"]
+                                    else ""
+                                )
+                            )
                     else:
                         end_uid = endorsement_uid(uid, cid, self.method, now)
                         conn.execute(
@@ -1391,11 +1415,25 @@ class BundleImporter:
                                 now,
                             ),
                         )
+                    # ON CONFLICT names the key, so only a repeat is skipped: a
+                    # NOT NULL or CHECK failure raises, where OR IGNORE would
+                    # drop the row without a word.
                     conn.execute(
-                        "INSERT OR IGNORE INTO session_endorsements(session_uid,"
-                        " endorsement_uid) VALUES (?, ?)",
+                        "INSERT INTO session_endorsements(session_uid,"
+                        " endorsement_uid) VALUES (?, ?)"
+                        " ON CONFLICT(session_uid, endorsement_uid) DO NOTHING",
                         (ses_uid, end_uid),
                     )
+                    if uid in response["limited_uids"]:
+                        # The limit's own text, from this session: a reused
+                        # endorsement keeps its first comment. A limit with no
+                        # text fails its CHECK and the import with it.
+                        conn.execute(
+                            "INSERT INTO endorsement_limits(session_uid,"
+                            " endorsement_uid, limit_text) VALUES (?, ?, ?)"
+                            " ON CONFLICT(session_uid, endorsement_uid) DO NOTHING",
+                            (ses_uid, end_uid, response["comments"].get(uid)),
+                        )
                     endorsements_linked += 1
 
                 for rank, uid in enumerate(response["ranking_uids"], start=1):
@@ -1554,6 +1592,8 @@ class BundleImporter:
                     ],
                 )
             )
+            if kept_comments:
+                stages.append(_Stage("endorsements", "warn", kept_comments))
             report = self._report(stages)
             conn.execute(
                 "UPDATE review_sessions SET status = 'accepted',"

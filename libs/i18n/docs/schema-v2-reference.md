@@ -17,7 +17,7 @@
 
 ## Scope
 
-This page covers **schema v2 only**: the 31 tables, 21 views, 54 triggers and 27 indexes in `schema_v2.sql`. Schema v1 (`schema.py`: `terms`, `languages`, `translations`, `selected_translations`, `vocabulary_entries`, `vocabulary_translations`, `selected_vocabulary`) is a separate database and is not described here.
+This page covers **schema v2 only**: the 32 tables, 21 views, 56 triggers and 27 indexes in `schema_v2.sql`. Schema v1 (`schema.py`: `terms`, `languages`, `translations`, `selected_translations`, `vocabulary_entries`, `vocabulary_translations`, `selected_vocabulary`) is a separate database and is not described here.
 
 Requires SQLite 3.31 or later (the schema uses STORED generated columns).
 
@@ -92,7 +92,7 @@ the table they guard, wherever the SQL declares them.
 | [Triggers](#triggers) | none | none | 19 |
 | [Views](#views) | none | [`locale_fallback`](#locale_fallback), [`endorsement_counts`](#endorsement_counts), [`option_standings`](#option_standings), [`canon_resolution`](#canon_resolution), [`term_resolution`](#term_resolution), [`pack_export`](#pack_export), [`canon_coverage`](#canon_coverage), [`pack_export_conflicts`](#pack_export_conflicts), [`canon_collisions`](#canon_collisions), [`review_queue`](#review_queue), [`locale_progress`](#locale_progress), [`new_pl_reuse`](#new_pl_reuse) | 0 |
 | [Deferred](#deferred) | [`message_templates`](#message_templates), [`message_translations`](#message_translations) | none | 0 |
-| [Review Intake](#review-intake) | [`import_sources`](#import_sources), [`review_sessions`](#review_sessions), [`session_options`](#session_options), [`session_endorsements`](#session_endorsements), [`session_rankings`](#session_rankings), [`option_annotations`](#option_annotations), [`option_expansions`](#option_expansions), [`concept_commentary`](#concept_commentary), [`commentary_moderation`](#commentary_moderation), [`style_ratifications`](#style_ratifications), [`message_endorsements`](#message_endorsements) | [`latest_rankings`](#latest_rankings), [`option_promotion_status`](#option_promotion_status), [`second_endorsement_queue`](#second_endorsement_queue), [`quarantine_queue`](#quarantine_queue), [`pack_promotion_status`](#pack_promotion_status), [`terminology_export`](#terminology_export), [`transliteration_preference`](#transliteration_preference) | 33 |
+| [Review Intake](#review-intake) | [`import_sources`](#import_sources), [`review_sessions`](#review_sessions), [`session_options`](#session_options), [`session_endorsements`](#session_endorsements), [`endorsement_limits`](#endorsement_limits), [`session_rankings`](#session_rankings), [`option_annotations`](#option_annotations), [`option_expansions`](#option_expansions), [`concept_commentary`](#concept_commentary), [`commentary_moderation`](#commentary_moderation), [`style_ratifications`](#style_ratifications), [`message_endorsements`](#message_endorsements) | [`latest_rankings`](#latest_rankings), [`option_promotion_status`](#option_promotion_status), [`second_endorsement_queue`](#second_endorsement_queue), [`quarantine_queue`](#quarantine_queue), [`pack_promotion_status`](#pack_promotion_status), [`terminology_export`](#terminology_export), [`transliteration_preference`](#transliteration_preference) | 35 |
 
 ## Reference
 
@@ -3008,6 +3008,86 @@ PRIMARY KEY (session_uid, endorsement_uid)
       SELECT RAISE(ABORT,
           'session_endorsements: endorsement belongs to a different contributor than the session');
   END
+  ```
+
+  </details>
+
+### `endorsement_limits`
+
+*`WITHOUT ROWID` table.*
+
+Endorsements given with a limit (CORE-3137): the reviewer would teach the
+word, but only within a limit they state. A review file's 🟡 (endorse +
+note) answer lands here; a plain endorsement has no row, so a count of
+qualified endorsements is a join. One row per session and endorsement it
+qualifies, keyed to the [`session_endorsements`](#session_endorsements) link, so a limit always
+belongs to the session that said it, with the limit's own text: when a
+reviewer updates their file, the live endorsement is reused and keeps its
+first [`endorsements.comment`](#endorsements), so the limit given later is only here.
+Storage only: the corpus export never reads it, and `limit_text` is a
+forbidden column in every published file.
+
+**Columns**
+
+- **`session_uid`** · `TEXT` · part of the primary key · not null
+
+  The session whose answer carried the limit.
+
+- **`endorsement_uid`** · `TEXT` · part of the primary key · not null
+
+  The endorsement the limit qualifies.
+
+- **`limit_text`** · `TEXT` · not null · check `length(trim(limit_text)) > 0`
+
+  The limit as the reviewer wrote it in that session's Comments. Free
+  text, so never exported.
+
+- **`created_at`** · `TEXT` · not null · default `(datetime('now'))`
+
+  When the importer recorded it.
+
+**Constraints**
+
+```sql
+PRIMARY KEY (session_uid, endorsement_uid)
+FOREIGN KEY (session_uid, endorsement_uid)
+    REFERENCES session_endorsements(session_uid, endorsement_uid) ON DELETE RESTRICT
+```
+
+**Triggers**
+
+<a id="trg_endorsement_limits_frozen"></a>
+
+- **`trg_endorsement_limits_frozen`** · BEFORE UPDATE
+
+  A recorded limit is never edited.
+
+  Refuses with: `endorsement_limits is append-only`
+
+  <details><summary>Definition</summary>
+
+  ```sql
+  CREATE TRIGGER trg_endorsement_limits_frozen
+  BEFORE UPDATE ON endorsement_limits
+  BEGIN SELECT RAISE(ABORT, 'endorsement_limits is append-only'); END
+  ```
+
+  </details>
+
+<a id="trg_endorsement_limits_no_delete"></a>
+
+- **`trg_endorsement_limits_no_delete`** · BEFORE DELETE
+
+  A recorded limit is never deleted.
+
+  Refuses with: `endorsement_limits is append-only`
+
+  <details><summary>Definition</summary>
+
+  ```sql
+  CREATE TRIGGER trg_endorsement_limits_no_delete
+  BEFORE DELETE ON endorsement_limits
+  BEGIN SELECT RAISE(ABORT, 'endorsement_limits is append-only'); END
   ```
 
   </details>

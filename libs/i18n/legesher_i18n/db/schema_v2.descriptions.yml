@@ -1109,6 +1109,29 @@ tables:
       endorsement_uid: |
         The endorsement produced.
 
+  endorsement_limits:
+    description: |
+      Endorsements given with a limit (CORE-3137): the reviewer would teach the
+      word, but only within a limit they state. A review file's 🟡 (endorse +
+      note) answer lands here; a plain endorsement has no row, so a count of
+      qualified endorsements is a join. One row per session and endorsement it
+      qualifies, keyed to the [[session_endorsements]] link, so a limit always
+      belongs to the session that said it, with the limit's own text: when a
+      reviewer updates their file, the live endorsement is reused and keeps its
+      first [[endorsements.comment]], so the limit given later is only here.
+      Storage only: the corpus export never reads it, and `limit_text` is a
+      forbidden column in every published file.
+    columns:
+      session_uid: |
+        The session whose answer carried the limit.
+      endorsement_uid: |
+        The endorsement the limit qualifies.
+      limit_text: |
+        The limit as the reviewer wrote it in that session's Comments. Free
+        text, so never exported.
+      created_at: |
+        When the importer recorded it.
+
   session_rankings:
     description: |
       Session-scoped preference order. Separate from endorsements on purpose:
@@ -1584,6 +1607,10 @@ triggers:
   trg_session_endorsements_same_contributor: |
     A session may only claim endorsements its OWN contributor made. Linking
     someone else's endorsement to a session would misattribute evidence.
+  trg_endorsement_limits_frozen: |
+    A recorded limit is never edited.
+  trg_endorsement_limits_no_delete: |
+    A recorded limit is never deleted.
   # -- session_rankings ------------------------------------------------------
   trg_ranking_requires_endorsement: |
     You may only rank a word you endorsed (live, yours). The importer enforces

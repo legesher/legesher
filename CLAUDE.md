@@ -180,6 +180,7 @@ Regenerate these; never edit them by hand. `make check-generated` diffs each aga
 | `docs/generated/`                                     | `docs/snippets/*.py`, shipped packs, `languages.json`  | `make generate-docs`                                    |
 | `libs/i18n/docs/schema-v2-reference.md`               | `schema_v2.sql` and `schema_v2.descriptions.yml`       | `make generate-schema-reference`                        |
 | `libs/i18n/language-packs/python/*/REFERENCE.md`      | pack YAML, `languages.json`, the generator itself      | `uv run python scripts/generate_reference_docs.py`      |
+| `libs/i18n/language-packs/python/*/MESSAGES.md`       | pack YAML, `cpython_messages.json`, `languages.json`   | `uv run python scripts/generate_messages_review_docs.py` |
 | Pack README term counts                               | pack YAML                                              | `uv run python scripts/update_pack_readme_counts.py`    |
 
 The pre-commit hooks regenerate some of these when their usual inputs change, but only `make check-generated`
@@ -199,8 +200,8 @@ zizmor on workflows, the local hooks that catch real mistakes are:
 - `check-changelog-on-version-bump`: a version change in core, i18n, legesher, language-server or the
   extension needs that package's `CHANGELOG.md` and the root `CHANGELOG.md` staged with it.
 - `check-internal-dep-constraints`: version bounds between workspace packages.
-- `regenerate-reference-docs`, `regenerate-schema-reference`, `update-pack-readme-counts`: rewrite generated
-  files in place; stage what they change.
+- `regenerate-reference-docs`, `regenerate-messages-review-docs`, `regenerate-schema-reference`,
+  `update-pack-readme-counts`: rewrite generated files in place; stage what they change.
 - `commitizen` and `commitizen-branch`: conventional commit messages.
 
 ## Commits, pull requests and merge evidence

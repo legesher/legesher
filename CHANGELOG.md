@@ -9,6 +9,31 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **i18n**: review file format 2. Every pack's review template asks for one
+  sign per term in a new Response column (🟢 endorse, 🟡 endorse + note,
+  🔵 prefer another, 🔴 flag, 🟣 unsure), opens with a linked checklist and
+  the sign legend, shows the newest Python release the term inventory
+  registers (3.15), and writes every pack version as `v0.0.3`. The review check fails while a row is unanswered
+  and names it. A word in Suggested is an extra option on any row, and
+  hashtags in Comments (`#loanword`, `#formal` and five more) are recorded as
+  descriptors of the word. `#harmful` on a 🔴 row records the flag as
+  offensive, ahead of any other reason, and fails the check on any other row. A format 2 review file is named
+  `reviews/<tag>/<tag>-v<pack-version>-<github-username>.md`, and the check
+  refuses any other name. Format 1 reviews still read, check and import as
+  before, apart from three messages: a note when a format 1 comment starts
+  with a tag emoji, one problem for a table in the other format's shape, and
+  the refusal when a format 1 file's first line is edited to `format=2`.
+  [CORE-3137]
+- **i18n**: a messages review template for every language pack. Each of the
+  55 packs that carry error messages has a generated `MESSAGES.md` listing
+  every message in English beside the pack's sentence, with a key of the
+  names in braces, the pack's punctuation, and a Response cell to answer per
+  message. Right-to-left languages get their sentences and answer cells
+  wrapped to read right to left. `make check-generated` fails when a
+  template is stale. [CORE-3232]
+
 ## [0.32.0] - 2026-12-22
 
 ### Added

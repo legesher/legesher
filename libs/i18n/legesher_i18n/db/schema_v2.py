@@ -44,6 +44,7 @@ __all__ = [
     "CONTRIBUTOR_TOKEN_LENGTH",
     "DEFAULT_CONTRIBUTOR_SALT",
     "FORMAT_NET_COLUMN",
+    "LaterTableShapeError",
     "MESSAGE_PARTITION_TABLES",
     "MIN_PUBLISH_SALT_LENGTH",
     "SCHEMA_V2_PATH",
@@ -427,6 +428,86 @@ def ensure_format_char_net(conn: sqlite3.Connection) -> None:
         conn.commit()
 
 
+#: Intake tables added after the first operational databases were built.
+#: :func:`ensure_intake_screening` creates each one, with its indexes and
+#: triggers, on a database that predates it.
+LATER_INTAKE_TABLES = ("endorsement_limits",)
+#: The columns a table of :data:`LATER_INTAKE_TABLES` had in an earlier commit
+#: of the change that added it, which no release carries: the first CORE-3137
+#: commits made ``endorsement_limits`` without ``limit_text``.
+_EARLIER_SHAPES: dict[str, frozenset[str]] = {
+    "endorsement_limits": frozenset({"session_uid", "endorsement_uid", "created_at"}),
+}
+
+
+class LaterTableShapeError(ValueError):
+    """A table of :data:`LATER_INTAKE_TABLES` has columns this code does not write."""
+
+
+def _columns(conn: sqlite3.Connection, table: str) -> list[str]:
+    return [row[1] for row in conn.execute(f"PRAGMA table_info({table})")]  # nosec B608
+
+
+def ensure_later_intake_tables(conn: sqlite3.Connection) -> None:
+    """Create :data:`LATER_INTAKE_TABLES` on a database that predates them.
+
+    The DDL is read from a fresh schema, like the screening objects. Tables,
+    indexes and triggers are created IF NOT EXISTS: these tables hold rows and
+    no view reads them, so nothing stale needs dropping. Idempotent.
+
+    An existing table is kept when it has the fresh schema's columns, in any
+    order. One with exactly the columns of :data:`_EARLIER_SHAPES` and no rows
+    is dropped and made again with its triggers. Any other columns, or the
+    earlier ones holding rows, leave the table as it is, and
+    :class:`LaterTableShapeError` says what to do: a shape this code does not
+    know is never dropped, because that could lose rows.
+    """
+    scratch = sqlite3.connect(":memory:")
+    try:
+        apply_schema_v2(scratch)
+        marks = ",".join("?" for _ in LATER_INTAKE_TABLES)
+        statements = [
+            sql
+            for (sql,) in scratch.execute(
+                "SELECT sql FROM sqlite_master WHERE sql IS NOT NULL"
+                f" AND tbl_name IN ({marks}) ORDER BY rowid",  # nosec B608
+                LATER_INTAKE_TABLES,
+            )
+        ]
+        wanted = {table: _columns(scratch, table) for table in LATER_INTAKE_TABLES}
+    finally:
+        scratch.close()
+    for table, columns in wanted.items():
+        found = _columns(conn, table)
+        if not found or set(found) == set(columns):
+            continue
+        # A name from LATER_INTAKE_TABLES, never input.
+        if (
+            set(found) == _EARLIER_SHAPES.get(table)
+            and not conn.execute(
+                f"SELECT 1 FROM {table} LIMIT 1"  # nosec B608
+            ).fetchone()
+        ):
+            conn.execute(f"DROP TABLE {table}")  # nosec B608
+            continue
+        raise LaterTableShapeError(
+            f"{table} has columns this code does not write: it has "
+            f"{', '.join(found)}, and this code writes {', '.join(columns)}. It is "
+            "left as it is, because dropping it could lose rows: copy any rows it "
+            "holds somewhere else, drop the table and run this again, or start "
+            "from a freshly built database."
+        )
+    for statement in statements:
+        conn.execute(
+            re.sub(
+                r"^\s*CREATE (TABLE|INDEX|UNIQUE INDEX|TRIGGER) ",
+                lambda m: f"CREATE {m.group(1)} IF NOT EXISTS ",
+                statement,
+                count=1,
+            )
+        )
+
+
 def ensure_intake_screening(conn: sqlite3.Connection) -> None:
     """Install the CORE-1828 screening objects on a database that predates them.
 
@@ -467,6 +548,7 @@ def ensure_intake_screening(conn: sqlite3.Connection) -> None:
         conn: An open connection to the operational database.
     """
     ensure_format_char_net(conn)
+    ensure_later_intake_tables(conn)
     for kind, name, statement in screening_objects():
         if kind in ("view", "trigger"):
             conn.execute(f"DROP {kind.upper()} IF EXISTS {name}")  # nosec B608

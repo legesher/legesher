@@ -331,6 +331,30 @@ def test_session_endorsements_frozen_and_no_delete(
         seeded.execute("DELETE FROM session_endorsements")
 
 
+def test_endorsement_limits_frozen_and_no_delete(
+    seeded: sqlite3.Connection,
+) -> None:
+    seeded.execute(
+        "INSERT INTO session_endorsements(session_uid, endorsement_uid)"
+        f" VALUES ('{SES1}','end_{'1' * 24}')"
+    )
+    seeded.execute(
+        "INSERT INTO endorsement_limits(session_uid, endorsement_uid, limit_text)"
+        f" VALUES ('{SES1}','end_{'1' * 24}','formal writing only')"
+    )
+    with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+        seeded.execute("UPDATE endorsement_limits SET limit_text='changed'")
+    with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+        seeded.execute(f"UPDATE endorsement_limits SET session_uid='{SES2}'")
+    with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+        seeded.execute("DELETE FROM endorsement_limits")
+    with pytest.raises(sqlite3.IntegrityError):  # a limit always has its text
+        seeded.execute(
+            "INSERT INTO endorsement_limits(session_uid, endorsement_uid, limit_text)"
+            f" VALUES ('{SES1}','end_{'2' * 24}','  ')"
+        )
+
+
 def test_expansion_triggers_and_checks(seeded: sqlite3.Connection) -> None:
     e1 = "exp_" + "1" * 24
     with pytest.raises(

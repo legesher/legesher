@@ -1,24 +1,70 @@
-<!-- legesher-review-template format=1 pack=legesher-i18n-python-su pack_version=0.0.6 python=3.15 code=su bcp47=su digest=1807c913229f -->
-# Sundanese (Basa Sunda) · legesher-i18n-python-su 0.0.6 · Python 3.15
+<!-- legesher-review-template format=2 pack=legesher-i18n-python-su pack_version=0.0.6 python=3.15 code=su bcp47=su digest=1807c913229f -->
+# Sundanese (Basa Sunda) Language Pack | `legesher-i18n-python-su v0.0.6`
 
-![Legesher](https://img.shields.io/badge/Legesher-su-blue?style=for-the-badge&logo=python&logoColor=white)
-![Script](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
+![legesher-i18n-python-su v0.0.6](https://img.shields.io/badge/legesher--i18n--python--su-v0.0.6-blue?style=for-the-badge)
+![Python 3.10-3.15](https://img.shields.io/badge/Python-3.10--3.15-blue?style=for-the-badge&logo=python&logoColor=white)
+![Script: Latin](https://img.shields.io/badge/Script-Latin-green?style=for-the-badge)
+![Status: Experimental](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
 
-> Write Python code in Sundanese. This guide shows the Sundanese words Legesher
-> understands for Python's keywords, built-in functions, exceptions and
-> reserved words, as shipped in `legesher-i18n-python-su` 0.0.6.
+Write Python code in Sundanese. This file lists the Sundanese words Legesher understands for Python's
+programming language (keywords, built-in functions, exceptions and reserved words). To review the
+terminology shipped in the latest release `legesher-i18n-python-su v0.0.6`, please continue.
 
-This file is also the review template for this pack. To review it, copy this file to
-`reviews/su/su-<your-github-username>.md` in the
-[in-your-language repository](https://github.com/legesher/in-your-language), fill in the Suggested and
-Comments columns for the terms you want to review, and open a pull request. Untouched rows
-mean "no opinion". The full guide is
-[REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
+- [ ] Copy this file to `reviews/su/su-v0.0.6-<your-github-username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language).
+- [ ] Fill in [About you](#about-you).
+- [ ] Answer every row of [Keywords](#keywords) (40 rows).
+- [ ] Answer every row of [Built-in Functions](#built-in-functions) (76 rows).
+- [ ] Answer every row of [Exceptions](#exceptions) (71 rows).
+- [ ] Answer every row of [Reserved Words](#reserved-words) (2 rows).
+- [ ] Tick the Required boxes in [Before you submit](#before-you-submit).
+- [ ] Choose one answer on the `Credit me as` line in [Before you submit](#before-you-submit).
+- [ ] Open a pull request for this one language, with signed-off commits (`git commit -s`).
 
-The words shown are the Python 3.15 view of this pack, its newest version file.
-The pack also covers Python 3.10 to 3.14. Where an earlier Python version uses a different word, the
-"Applies to" column shows that word and its versions.
+To answer a row, replace the ⬜ in its `Response` column with the sign of one tag below,
+about the word already in the pack. Type the sign only. Every row needs one, and the review check
+fails while any row still shows ⬜.
+
+| Tag | Name | It means | Also fill in |
+| --- | ---- | -------- | ------------ |
+| 🟢 | endorse | I would teach this word as it is. | `Comments`: optional |
+| 🟡 | endorse + note | I would teach it, with a limit. | `Comments`: the limit |
+| 🔵 | prefer another | I would teach a different word. | `Suggested`: that word |
+| 🔴 | flag | Wrong meaning, harmful or wrong register. | `Comments`: why |
+| 🟣 | unsure | I don't know this one well enough. | `Comments`: why |
+| ⬜ | not answered | Not answered yet. Every row starts this way. | Replace it with one sign |
+
+`Suggested` is open on every row, so you can endorse the current word and still offer another one
+there. A word in `Suggested` adds an option and never replaces the current one. Comments and
+suggestions are welcome on every row, whatever the tag. They help us bring each term into the
+language pack. Prefer the shortest word that still reads naturally, because people type it often.
+When an idea needs a phrase, put the short word in `Suggested` and the full phrase in `Comments`,
+the way Python shortens "else if" to `elif`.
+
+Describe a word with hashtags in `Comments`:
+
+| Hashtag | What it says about the word |
+| --- | --- |
+| `#established` | People already use it: in classrooms, textbooks or programming communities. |
+| `#loanword` | Borrowed from another language, often English, and used as it is or adapted. |
+| `#coinage` | A new word, made for this concept. |
+| `#transliteration` | A word from another language, written in your script by how it sounds. |
+| `#region` | Used in one region or dialect, not everywhere the language is spoken. |
+| `#formal` | Formal register, the language of textbooks and official writing. |
+| `#informal` | Everyday, casual register. |
+| `#harmful` | Offensive or harmful. Use it with 🔴 only. |
+
+A hashtag describes the word in `Suggested` when the row has one, and otherwise the word already in
+the pack. On a 🔴 row, hashtags always describe the word already in the pack, even when `Suggested`
+has a word. They also give the flag its reason: `#formal` or `#informal` for the wrong register,
+`#transliteration` for a transliteration, `#harmful` for a harmful word.
+
+Leave the `Key`, `English`, `Sundanese · v0.0.6 · Python 3.15` and `Applies to` columns as they are.
+They show which version of the language pack you are comparing against. The full guide is
+[`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md).
+
+The words shown are this pack's words for Python 3.15, from its 3.15 version file. It also covers
+Python 3.10 to 3.14. Where an earlier Python version uses a different word, the `Applies to` column
+shows that word and its versions.
 
 ## About you
 
@@ -52,7 +98,7 @@ Do not put an email address in this file. It is public. To reach us privately, w
 | **Language** | Sundanese |
 | **Native Name** | Basa Sunda |
 | **Script** | Latin |
-| **Pack** | `legesher-i18n-python-su` 0.0.6 |
+| **Pack** | `legesher-i18n-python-su` v0.0.6 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `sun` |
 | **BCP 47 Tag** | `su` |
@@ -63,209 +109,209 @@ Do not put an email address in this file. It is public. To reach us privately, w
 
 These are Python's reserved words translated to Sundanese (40 terms).
 
-| Key | English | Sundanese · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ------------------------------- | ---------- | --------- | -------- |
-| `keywords.and` | `and` | `jeung` | 3.10+ | | |
-| `keywords.as` | `as` | `jadi` | 3.10+ | | |
-| `keywords.assert` | `assert` | `pastikeun` | 3.10+ | | |
-| `keywords.async` | `async` | `asinkron` | 3.10+ | | |
-| `keywords.await` | `await` | `dagoan` | 3.10+ | | |
-| `keywords.break` | `break` | `eureunkeun` | 3.10+ | | |
-| `keywords.case` | `case` | `kasus` | 3.10+ | | |
-| `keywords.class` | `class` | `kelas` | 3.10+ | | |
-| `keywords.continue` | `continue` | `tuluykeun` | 3.10+ | | |
-| `keywords.def` | `def` | `fungsi` | 3.10+ | | |
-| `keywords.del` | `del` | `hapus` | 3.10+ | | |
-| `keywords.elif` | `elif` | `lamun_deui` | 3.10+ | | |
-| `keywords.else` | `else` | `lamun_henteu` | 3.10+ | | |
-| `keywords.except` | `except` | `iwal` | 3.10+ | | |
-| `keywords.except*` | `except*` | `iwal*` | 3.11+ | | |
-| `keywords.False` | `False` | `Lepat` | 3.10+ | | |
-| `keywords.finally` | `finally` | `pamungkas` | 3.10+ | | |
-| `keywords.for` | `for` | `keur` | 3.10+ | | |
-| `keywords.from` | `from` | `ti` | 3.10+ | | |
-| `keywords.global` | `global` | `sakabeh` | 3.10+ | | |
-| `keywords.if` | `if` | `lamun` | 3.10+ | | |
-| `keywords.import` | `import` | `ngimpor` | 3.10+ | | |
-| `keywords.in` | `in` | `dina` | 3.10+ | | |
-| `keywords.is` | `is` | `nyaeta` | 3.10+ | | |
-| `keywords.lambda` | `lambda` | `anonim` | 3.10+ | | |
-| `keywords.lazy` | `lazy` | `engke` | 3.15+ | | |
-| `keywords.match` | `match` | `cocogkeun` | 3.10+ | | |
-| `keywords.None` | `None` | `teuaya` | 3.10+ | | |
-| `keywords.nonlocal` | `nonlocal` | `nonlokal` | 3.10+ | | |
-| `keywords.not` | `not` | `lain` | 3.10+ | | |
-| `keywords.or` | `or` | `atawa` | 3.10+ | | |
-| `keywords.pass` | `pass` | `liwat` | 3.10+ | | |
-| `keywords.raise` | `raise` | `angkat` | 3.10+ | | |
-| `keywords.return` | `return` | `balikkeun` | 3.10+ | | |
-| `keywords.True` | `True` | `Leres` | 3.10+ | | |
-| `keywords.try` | `try` | `cobaan` | 3.10+ | | |
-| `keywords.type` | `type` | `tipe` | 3.12+ | | |
-| `keywords.while` | `while` | `salami` | 3.10+ | | |
-| `keywords.with` | `with` | `kalawan` | 3.10+ | | |
-| `keywords.yield` | `yield` | `hasilkeun` | 3.10+ | | |
+| Key | English | Sundanese · v0.0.6 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | -------------------------------- | ---------- | -------- | --------- | -------- |
+| `keywords.and` | `and` | `jeung` | 3.10+ | ⬜ | | |
+| `keywords.as` | `as` | `jadi` | 3.10+ | ⬜ | | |
+| `keywords.assert` | `assert` | `pastikeun` | 3.10+ | ⬜ | | |
+| `keywords.async` | `async` | `asinkron` | 3.10+ | ⬜ | | |
+| `keywords.await` | `await` | `dagoan` | 3.10+ | ⬜ | | |
+| `keywords.break` | `break` | `eureunkeun` | 3.10+ | ⬜ | | |
+| `keywords.case` | `case` | `kasus` | 3.10+ | ⬜ | | |
+| `keywords.class` | `class` | `kelas` | 3.10+ | ⬜ | | |
+| `keywords.continue` | `continue` | `tuluykeun` | 3.10+ | ⬜ | | |
+| `keywords.def` | `def` | `fungsi` | 3.10+ | ⬜ | | |
+| `keywords.del` | `del` | `hapus` | 3.10+ | ⬜ | | |
+| `keywords.elif` | `elif` | `lamun_deui` | 3.10+ | ⬜ | | |
+| `keywords.else` | `else` | `lamun_henteu` | 3.10+ | ⬜ | | |
+| `keywords.except` | `except` | `iwal` | 3.10+ | ⬜ | | |
+| `keywords.except*` | `except*` | `iwal*` | 3.11+ | ⬜ | | |
+| `keywords.False` | `False` | `Lepat` | 3.10+ | ⬜ | | |
+| `keywords.finally` | `finally` | `pamungkas` | 3.10+ | ⬜ | | |
+| `keywords.for` | `for` | `keur` | 3.10+ | ⬜ | | |
+| `keywords.from` | `from` | `ti` | 3.10+ | ⬜ | | |
+| `keywords.global` | `global` | `sakabeh` | 3.10+ | ⬜ | | |
+| `keywords.if` | `if` | `lamun` | 3.10+ | ⬜ | | |
+| `keywords.import` | `import` | `ngimpor` | 3.10+ | ⬜ | | |
+| `keywords.in` | `in` | `dina` | 3.10+ | ⬜ | | |
+| `keywords.is` | `is` | `nyaeta` | 3.10+ | ⬜ | | |
+| `keywords.lambda` | `lambda` | `anonim` | 3.10+ | ⬜ | | |
+| `keywords.lazy` | `lazy` | `engke` | 3.15+ | ⬜ | | |
+| `keywords.match` | `match` | `cocogkeun` | 3.10+ | ⬜ | | |
+| `keywords.None` | `None` | `teuaya` | 3.10+ | ⬜ | | |
+| `keywords.nonlocal` | `nonlocal` | `nonlokal` | 3.10+ | ⬜ | | |
+| `keywords.not` | `not` | `lain` | 3.10+ | ⬜ | | |
+| `keywords.or` | `or` | `atawa` | 3.10+ | ⬜ | | |
+| `keywords.pass` | `pass` | `liwat` | 3.10+ | ⬜ | | |
+| `keywords.raise` | `raise` | `angkat` | 3.10+ | ⬜ | | |
+| `keywords.return` | `return` | `balikkeun` | 3.10+ | ⬜ | | |
+| `keywords.True` | `True` | `Leres` | 3.10+ | ⬜ | | |
+| `keywords.try` | `try` | `cobaan` | 3.10+ | ⬜ | | |
+| `keywords.type` | `type` | `tipe` | 3.12+ | ⬜ | | |
+| `keywords.while` | `while` | `salami` | 3.10+ | ⬜ | | |
+| `keywords.with` | `with` | `kalawan` | 3.10+ | ⬜ | | |
+| `keywords.yield` | `yield` | `hasilkeun` | 3.10+ | ⬜ | | |
 
 ## Built-in Functions
 
 Python's built-in functions and types in Sundanese (76 terms).
 
-| Key | English | Sundanese · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ------------------------------- | ---------- | --------- | -------- |
-| `builtins.__import__` | `__import__` | `__impor__` | 3.10+ | | |
-| `builtins.__lazy_import__` | `__lazy_import__` | `__impor_engke__` | 3.15+ | | |
-| `builtins.abs` | `abs` | `mutlak` | 3.10+ | | |
-| `builtins.aiter` | `aiter` | `iterasi_asinkron` | 3.10+ | | |
-| `builtins.all` | `all` | `kabeh` | 3.10+ | | |
-| `builtins.anext` | `anext` | `salajengna_asinkron` | 3.10+ | | |
-| `builtins.any` | `any` | `naon_wae` | 3.10+ | | |
-| `builtins.ascii` | `ascii` | `kode_ascii` | 3.10+ | | |
-| `builtins.bin` | `bin` | `biner` | 3.10+ | | |
-| `builtins.bool` | `bool` | `boolean` | 3.10+ | | |
-| `builtins.breakpoint` | `breakpoint` | `titik_eureun` | 3.10+ | | |
-| `builtins.bytearray` | `bytearray` | `deret_bait` | 3.10+ | | |
-| `builtins.bytes` | `bytes` | `bait` | 3.10+ | | |
-| `builtins.callable` | `callable` | `bisa_dipake` | 3.10+ | | |
-| `builtins.chr` | `chr` | `karakter` | 3.10+ | | |
-| `builtins.classmethod` | `classmethod` | `metode_kelas` | 3.10+ | | |
-| `builtins.compile` | `compile` | `kompilasi` | 3.10+ | | |
-| `builtins.complex` | `complex` | `kompleks` | 3.10+ | | |
-| `builtins.delattr` | `delattr` | `hapus_atribut` | 3.10+ | | |
-| `builtins.dict` | `dict` | `kamus` | 3.10+ | | |
-| `builtins.dir` | `dir` | `direktori` | 3.10+ | | |
-| `builtins.divmod` | `divmod` | `bagi_sesa` | 3.10+ | | |
-| `builtins.ellipsis` | `ellipsis` | `elipsis` | 3.10+ | | |
-| `builtins.enumerate` | `enumerate` | `itung_nomor` | 3.10+ | | |
-| `builtins.eval` | `eval` | `evaluasi` | 3.10+ | | |
-| `builtins.exec` | `exec` | `eksekusi` | 3.10+ | | |
-| `builtins.filter` | `filter` | `saring` | 3.10+ | | |
-| `builtins.float` | `float` | `desimal` | 3.10+ | | |
-| `builtins.format` | `format` | `pormat` | 3.10+ | | |
-| `builtins.frozendict` | `frozendict` | `kamus_beku` | 3.15+ | | |
-| `builtins.frozenset` | `frozenset` | `set_beku` | 3.10+ | | |
-| `builtins.getattr` | `getattr` | `kengingkeun_atribut` | 3.10+ | | |
-| `builtins.globals` | `globals` | `sakabeh_variabel` | 3.10+ | | |
-| `builtins.hasattr` | `hasattr` | `gaduh_atribut` | 3.10+ | | |
-| `builtins.hash` | `hash` | `nilai_hash` | 3.10+ | | |
-| `builtins.help` | `help` | `pitulung` | 3.10+ | | |
-| `builtins.hex` | `hex` | `heksadesimal` | 3.10+ | | |
-| `builtins.id` | `id` | `unik_id` | 3.10+ | | |
-| `builtins.input` | `input` | `asupan` | 3.10+ | | |
-| `builtins.int` | `int` | `bulat` | 3.10+ | | |
-| `builtins.isinstance` | `isinstance` | `tipe_instansi` | 3.10+ | | |
-| `builtins.issubclass` | `issubclass` | `turunan_kelas` | 3.10+ | | |
-| `builtins.iter` | `iter` | `iterasi` | 3.10+ | | |
-| `builtins.len` | `len` | `panjang` | 3.10+ | | |
-| `builtins.list` | `list` | `daptar` | 3.10+ | | |
-| `builtins.locals` | `locals` | `lokal` | 3.10+ | | |
-| `builtins.map` | `map` | `petakeun` | 3.10+ | | |
-| `builtins.max` | `max` | `panggedena` | 3.10+ | | |
-| `builtins.memoryview` | `memoryview` | `tampilan_memori` | 3.10+ | | |
-| `builtins.min` | `min` | `pangleutikna` | 3.10+ | | |
-| `builtins.next` | `next` | `salajengna` | 3.10+ | | |
-| `builtins.notimplemented` | `notimplemented` | `teudiimplementasi` | 3.10+ | | |
-| `builtins.object` | `object` | `objek` | 3.10+ | | |
-| `builtins.oct` | `oct` | `oktal` | 3.10+ | | |
-| `builtins.open` | `open` | `buka` | 3.10+ | | |
-| `builtins.ord` | `ord` | `urutan` | 3.10+ | | |
-| `builtins.pow` | `pow` | `pangkat` | 3.10+ | | |
-| `builtins.print` | `print` | `citak` | 3.10+ | | |
-| `builtins.property` | `property` | `sipat` | 3.10+ | | |
-| `builtins.range` | `range` | `rentang` | 3.10+ | | |
-| `builtins.repr` | `repr` | `representasi` | 3.10+ | | |
-| `builtins.reversed` | `reversed` | `tibalik` | 3.10+ | | |
-| `builtins.round` | `round` | `buleudkeun` | 3.10+ | | |
-| `builtins.sentinel` | `sentinel` | `pananda` | 3.15+ | | |
-| `builtins.set` | `set` | `himpunan` | 3.10+ | | |
-| `builtins.setattr` | `setattr` | `setel_atribut` | 3.10+ | | |
-| `builtins.slice` | `slice` | `potongan` | 3.10+ | | |
-| `builtins.sorted` | `sorted` | `diurutkeun` | 3.10+ | | |
-| `builtins.staticmethod` | `staticmethod` | `metode_statis` | 3.10+ | | |
-| `builtins.str` | `str` | `senar` | 3.10+ | | |
-| `builtins.sum` | `sum` | `jumlah` | 3.10+ | | |
-| `builtins.super` | `super` | `indung_kelas` | 3.10+ | | |
-| `builtins.tuple` | `tuple` | `tupel` | 3.10+ | | |
-| `builtins.type` | `type` | `tipe` | 3.10+ | | |
-| `builtins.vars` | `vars` | `variabel` | 3.10+ | | |
-| `builtins.zip` | `zip` | `gabungkeun` | 3.10+ | | |
+| Key | English | Sundanese · v0.0.6 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | -------------------------------- | ---------- | -------- | --------- | -------- |
+| `builtins.__import__` | `__import__` | `__impor__` | 3.10+ | ⬜ | | |
+| `builtins.__lazy_import__` | `__lazy_import__` | `__impor_engke__` | 3.15+ | ⬜ | | |
+| `builtins.abs` | `abs` | `mutlak` | 3.10+ | ⬜ | | |
+| `builtins.aiter` | `aiter` | `iterasi_asinkron` | 3.10+ | ⬜ | | |
+| `builtins.all` | `all` | `kabeh` | 3.10+ | ⬜ | | |
+| `builtins.anext` | `anext` | `salajengna_asinkron` | 3.10+ | ⬜ | | |
+| `builtins.any` | `any` | `naon_wae` | 3.10+ | ⬜ | | |
+| `builtins.ascii` | `ascii` | `kode_ascii` | 3.10+ | ⬜ | | |
+| `builtins.bin` | `bin` | `biner` | 3.10+ | ⬜ | | |
+| `builtins.bool` | `bool` | `boolean` | 3.10+ | ⬜ | | |
+| `builtins.breakpoint` | `breakpoint` | `titik_eureun` | 3.10+ | ⬜ | | |
+| `builtins.bytearray` | `bytearray` | `deret_bait` | 3.10+ | ⬜ | | |
+| `builtins.bytes` | `bytes` | `bait` | 3.10+ | ⬜ | | |
+| `builtins.callable` | `callable` | `bisa_dipake` | 3.10+ | ⬜ | | |
+| `builtins.chr` | `chr` | `karakter` | 3.10+ | ⬜ | | |
+| `builtins.classmethod` | `classmethod` | `metode_kelas` | 3.10+ | ⬜ | | |
+| `builtins.compile` | `compile` | `kompilasi` | 3.10+ | ⬜ | | |
+| `builtins.complex` | `complex` | `kompleks` | 3.10+ | ⬜ | | |
+| `builtins.delattr` | `delattr` | `hapus_atribut` | 3.10+ | ⬜ | | |
+| `builtins.dict` | `dict` | `kamus` | 3.10+ | ⬜ | | |
+| `builtins.dir` | `dir` | `direktori` | 3.10+ | ⬜ | | |
+| `builtins.divmod` | `divmod` | `bagi_sesa` | 3.10+ | ⬜ | | |
+| `builtins.ellipsis` | `ellipsis` | `elipsis` | 3.10+ | ⬜ | | |
+| `builtins.enumerate` | `enumerate` | `itung_nomor` | 3.10+ | ⬜ | | |
+| `builtins.eval` | `eval` | `evaluasi` | 3.10+ | ⬜ | | |
+| `builtins.exec` | `exec` | `eksekusi` | 3.10+ | ⬜ | | |
+| `builtins.filter` | `filter` | `saring` | 3.10+ | ⬜ | | |
+| `builtins.float` | `float` | `desimal` | 3.10+ | ⬜ | | |
+| `builtins.format` | `format` | `pormat` | 3.10+ | ⬜ | | |
+| `builtins.frozendict` | `frozendict` | `kamus_beku` | 3.15+ | ⬜ | | |
+| `builtins.frozenset` | `frozenset` | `set_beku` | 3.10+ | ⬜ | | |
+| `builtins.getattr` | `getattr` | `kengingkeun_atribut` | 3.10+ | ⬜ | | |
+| `builtins.globals` | `globals` | `sakabeh_variabel` | 3.10+ | ⬜ | | |
+| `builtins.hasattr` | `hasattr` | `gaduh_atribut` | 3.10+ | ⬜ | | |
+| `builtins.hash` | `hash` | `nilai_hash` | 3.10+ | ⬜ | | |
+| `builtins.help` | `help` | `pitulung` | 3.10+ | ⬜ | | |
+| `builtins.hex` | `hex` | `heksadesimal` | 3.10+ | ⬜ | | |
+| `builtins.id` | `id` | `unik_id` | 3.10+ | ⬜ | | |
+| `builtins.input` | `input` | `asupan` | 3.10+ | ⬜ | | |
+| `builtins.int` | `int` | `bulat` | 3.10+ | ⬜ | | |
+| `builtins.isinstance` | `isinstance` | `tipe_instansi` | 3.10+ | ⬜ | | |
+| `builtins.issubclass` | `issubclass` | `turunan_kelas` | 3.10+ | ⬜ | | |
+| `builtins.iter` | `iter` | `iterasi` | 3.10+ | ⬜ | | |
+| `builtins.len` | `len` | `panjang` | 3.10+ | ⬜ | | |
+| `builtins.list` | `list` | `daptar` | 3.10+ | ⬜ | | |
+| `builtins.locals` | `locals` | `lokal` | 3.10+ | ⬜ | | |
+| `builtins.map` | `map` | `petakeun` | 3.10+ | ⬜ | | |
+| `builtins.max` | `max` | `panggedena` | 3.10+ | ⬜ | | |
+| `builtins.memoryview` | `memoryview` | `tampilan_memori` | 3.10+ | ⬜ | | |
+| `builtins.min` | `min` | `pangleutikna` | 3.10+ | ⬜ | | |
+| `builtins.next` | `next` | `salajengna` | 3.10+ | ⬜ | | |
+| `builtins.notimplemented` | `notimplemented` | `teudiimplementasi` | 3.10+ | ⬜ | | |
+| `builtins.object` | `object` | `objek` | 3.10+ | ⬜ | | |
+| `builtins.oct` | `oct` | `oktal` | 3.10+ | ⬜ | | |
+| `builtins.open` | `open` | `buka` | 3.10+ | ⬜ | | |
+| `builtins.ord` | `ord` | `urutan` | 3.10+ | ⬜ | | |
+| `builtins.pow` | `pow` | `pangkat` | 3.10+ | ⬜ | | |
+| `builtins.print` | `print` | `citak` | 3.10+ | ⬜ | | |
+| `builtins.property` | `property` | `sipat` | 3.10+ | ⬜ | | |
+| `builtins.range` | `range` | `rentang` | 3.10+ | ⬜ | | |
+| `builtins.repr` | `repr` | `representasi` | 3.10+ | ⬜ | | |
+| `builtins.reversed` | `reversed` | `tibalik` | 3.10+ | ⬜ | | |
+| `builtins.round` | `round` | `buleudkeun` | 3.10+ | ⬜ | | |
+| `builtins.sentinel` | `sentinel` | `pananda` | 3.15+ | ⬜ | | |
+| `builtins.set` | `set` | `himpunan` | 3.10+ | ⬜ | | |
+| `builtins.setattr` | `setattr` | `setel_atribut` | 3.10+ | ⬜ | | |
+| `builtins.slice` | `slice` | `potongan` | 3.10+ | ⬜ | | |
+| `builtins.sorted` | `sorted` | `diurutkeun` | 3.10+ | ⬜ | | |
+| `builtins.staticmethod` | `staticmethod` | `metode_statis` | 3.10+ | ⬜ | | |
+| `builtins.str` | `str` | `senar` | 3.10+ | ⬜ | | |
+| `builtins.sum` | `sum` | `jumlah` | 3.10+ | ⬜ | | |
+| `builtins.super` | `super` | `indung_kelas` | 3.10+ | ⬜ | | |
+| `builtins.tuple` | `tuple` | `tupel` | 3.10+ | ⬜ | | |
+| `builtins.type` | `type` | `tipe` | 3.10+ | ⬜ | | |
+| `builtins.vars` | `vars` | `variabel` | 3.10+ | ⬜ | | |
+| `builtins.zip` | `zip` | `gabungkeun` | 3.10+ | ⬜ | | |
 
 ## Exceptions
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Sundanese · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ------------------------------- | ---------- | --------- | -------- |
-| `exceptions.arithmeticerror` | `arithmeticerror` | `KasalahanAritmatika` | 3.10+ | | |
-| `exceptions.assertionerror` | `assertionerror` | `KasalahanAsersi` | 3.10+ | | |
-| `exceptions.attributeerror` | `attributeerror` | `KasalahanAtribut` | 3.10+ | | |
-| `exceptions.baseexception` | `baseexception` | `PangecualianDasar` | 3.10+ | | |
-| `exceptions.baseexceptiongroup` | `baseexceptiongroup` | `GrupPangecualianDasar` | 3.11+ | | |
-| `exceptions.blockingioerror` | `blockingioerror` | `KasalahanIoNgeblok` | 3.10+ | | |
-| `exceptions.brokenpipeerror` | `brokenpipeerror` | `KasalahanPipaPeupeus` | 3.10+ | | |
-| `exceptions.buffererror` | `buffererror` | `KasalahanPanyangga` | 3.10+ | | |
-| `exceptions.byteswarning` | `byteswarning` | `PeringatanBait` | 3.10+ | | |
-| `exceptions.childprocesserror` | `childprocesserror` | `KasalahanProsesAnak` | 3.10+ | | |
-| `exceptions.connectionabortederror` | `connectionabortederror` | `KasalahanKoneksiBatal` | 3.10+ | | |
-| `exceptions.connectionerror` | `connectionerror` | `KasalahanKoneksi` | 3.10+ | | |
-| `exceptions.connectionrefusederror` | `connectionrefusederror` | `KasalahanKoneksiDitolak` | 3.10+ | | |
-| `exceptions.connectionreseterror` | `connectionreseterror` | `KasalahanKoneksiReset` | 3.10+ | | |
-| `exceptions.deprecationwarning` | `deprecationwarning` | `PeringatanTeuDipake` | 3.10+ | | |
-| `exceptions.encodingwarning` | `encodingwarning` | `PeringatanPangkodean` | 3.10+ | | |
-| `exceptions.environmenterror` | `environmenterror` | `KasalahanLingkungan` | 3.10+ | | |
-| `exceptions.eoferror` | `eoferror` | `KasalahanAkhirBerkas` | 3.10+ | | |
-| `exceptions.exception` | `exception` | `Pangecualian` | 3.10+ | | |
-| `exceptions.exceptiongroup` | `exceptiongroup` | `GrupPangecualian` | 3.11+ | | |
-| `exceptions.fileexistserror` | `fileexistserror` | `KasalahanBerkasAya` | 3.10+ | | |
-| `exceptions.filenotfounderror` | `filenotfounderror` | `KasalahanBerkasTeuKapanggih` | 3.10+ | | |
-| `exceptions.floatingpointerror` | `floatingpointerror` | `KasalahanTitikAmbang` | 3.10+ | | |
-| `exceptions.futurewarning` | `futurewarning` | `PeringatanKahareup` | 3.10+ | | |
-| `exceptions.generatorexit` | `generatorexit` | `KaluarGenerator` | 3.10+ | | |
-| `exceptions.importcycleerror` | `importcycleerror` | `KasalahanImporNgalingkar` | 3.15+ | | |
-| `exceptions.importerror` | `importerror` | `KasalahanImpor` | 3.10+ | | |
-| `exceptions.importwarning` | `importwarning` | `PeringatanImpor` | 3.10+ | | |
-| `exceptions.indentationerror` | `indentationerror` | `KasalahanIndentasi` | 3.10+ | | |
-| `exceptions.indexerror` | `indexerror` | `KasalahanIndeks` | 3.10+ | | |
-| `exceptions.interruptederror` | `interruptederror` | `KasalahanKaganggu` | 3.10+ | | |
-| `exceptions.ioerror` | `ioerror` | `KasalahanIo` | 3.10+ | | |
-| `exceptions.isadirectoryerror` | `isadirectoryerror` | `KasalahanNyaetaDirektori` | 3.10+ | | |
-| `exceptions.keyboardinterrupt` | `keyboardinterrupt` | `GangguanKibor` | 3.10+ | | |
-| `exceptions.keyerror` | `keyerror` | `KasalahanKonci` | 3.10+ | | |
-| `exceptions.lookuperror` | `lookuperror` | `KasalahanPilarian` | 3.10+ | | |
-| `exceptions.memoryerror` | `memoryerror` | `KasalahanMemori` | 3.10+ | | |
-| `exceptions.modulenotfounderror` | `modulenotfounderror` | `KasalahanModulTeuKapanggih` | 3.10+ | | |
-| `exceptions.nameerror` | `nameerror` | `KasalahanNgaran` | 3.10+ | | |
-| `exceptions.notadirectoryerror` | `notadirectoryerror` | `KasalahanLainDirektori` | 3.10+ | | |
-| `exceptions.notimplementederror` | `notimplementederror` | `KasalahanTeuDiimplementasi` | 3.10+ | | |
-| `exceptions.oserror` | `oserror` | `KasalahanOs` | 3.10+ | | |
-| `exceptions.overflowerror` | `overflowerror` | `KasalahanLimpah` | 3.10+ | | |
-| `exceptions.pendingdeprecationwarning` | `pendingdeprecationwarning` | `PeringatanBakalTeuDipake` | 3.10+ | | |
-| `exceptions.permissionerror` | `permissionerror` | `KasalahanIjin` | 3.10+ | | |
-| `exceptions.processlookuperror` | `processlookuperror` | `KasalahanPilarianProses` | 3.10+ | | |
-| `exceptions.pythonfinalizationerror` | `pythonfinalizationerror` | `kasalahanfinalisasipython` | 3.13+ | | |
-| `exceptions.recursionerror` | `recursionerror` | `KasalahanRekursi` | 3.10+ | | |
-| `exceptions.referenceerror` | `referenceerror` | `KasalahanReferensi` | 3.10+ | | |
-| `exceptions.resourcewarning` | `resourcewarning` | `PeringatanSumberdaya` | 3.10+ | | |
-| `exceptions.runtimeerror` | `runtimeerror` | `KasalahanRuntime` | 3.10+ | | |
-| `exceptions.runtimewarning` | `runtimewarning` | `PeringatanRuntime` | 3.10+ | | |
-| `exceptions.stopasynciteration` | `stopasynciteration` | `EureunIterasiAsinkron` | 3.10+ | | |
-| `exceptions.stopiteration` | `stopiteration` | `EureunIterasi` | 3.10+ | | |
-| `exceptions.syntaxerror` | `syntaxerror` | `KasalahanSintaksis` | 3.10+ | | |
-| `exceptions.syntaxwarning` | `syntaxwarning` | `PeringatanSintaksis` | 3.10+ | | |
-| `exceptions.systemerror` | `systemerror` | `kasalahansistem` | 3.10+ | | |
-| `exceptions.systemexit` | `systemexit` | `KaluarSistem` | 3.10+ | | |
-| `exceptions.taberror` | `taberror` | `KasalahanTab` | 3.10+ | | |
-| `exceptions.timeouterror` | `timeouterror` | `KasalahanWaktuBeak` | 3.10+ | | |
-| `exceptions.typeerror` | `typeerror` | `KasalahanTipe` | 3.10+ | | |
-| `exceptions.unboundlocalerror` | `unboundlocalerror` | `KasalahanLokalTeuKaiket` | 3.10+ | | |
-| `exceptions.unicodedecodeerror` | `unicodedecodeerror` | `KasalahanDekodeUnikode` | 3.10+ | | |
-| `exceptions.unicodeencodeerror` | `unicodeencodeerror` | `KasalahanEnkodeUnikode` | 3.10+ | | |
-| `exceptions.unicodeerror` | `unicodeerror` | `KasalahanUnikode` | 3.10+ | | |
-| `exceptions.unicodetranslateerror` | `unicodetranslateerror` | `KasalahanTarjamahUnikode` | 3.10+ | | |
-| `exceptions.unicodewarning` | `unicodewarning` | `PeringatanUnikode` | 3.10+ | | |
-| `exceptions.userwarning` | `userwarning` | `PeringatanPamaké` | 3.10+ | | |
-| `exceptions.valueerror` | `valueerror` | `KasalahanNilai` | 3.10+ | | |
-| `exceptions.warning` | `warning` | `Peringatan` | 3.10+ | | |
-| `exceptions.zerodivisionerror` | `zerodivisionerror` | `KasalahanBagiNol` | 3.10+ | | |
+| Key | English | Sundanese · v0.0.6 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | -------------------------------- | ---------- | -------- | --------- | -------- |
+| `exceptions.arithmeticerror` | `arithmeticerror` | `KasalahanAritmatika` | 3.10+ | ⬜ | | |
+| `exceptions.assertionerror` | `assertionerror` | `KasalahanAsersi` | 3.10+ | ⬜ | | |
+| `exceptions.attributeerror` | `attributeerror` | `KasalahanAtribut` | 3.10+ | ⬜ | | |
+| `exceptions.baseexception` | `baseexception` | `PangecualianDasar` | 3.10+ | ⬜ | | |
+| `exceptions.baseexceptiongroup` | `baseexceptiongroup` | `GrupPangecualianDasar` | 3.11+ | ⬜ | | |
+| `exceptions.blockingioerror` | `blockingioerror` | `KasalahanIoNgeblok` | 3.10+ | ⬜ | | |
+| `exceptions.brokenpipeerror` | `brokenpipeerror` | `KasalahanPipaPeupeus` | 3.10+ | ⬜ | | |
+| `exceptions.buffererror` | `buffererror` | `KasalahanPanyangga` | 3.10+ | ⬜ | | |
+| `exceptions.byteswarning` | `byteswarning` | `PeringatanBait` | 3.10+ | ⬜ | | |
+| `exceptions.childprocesserror` | `childprocesserror` | `KasalahanProsesAnak` | 3.10+ | ⬜ | | |
+| `exceptions.connectionabortederror` | `connectionabortederror` | `KasalahanKoneksiBatal` | 3.10+ | ⬜ | | |
+| `exceptions.connectionerror` | `connectionerror` | `KasalahanKoneksi` | 3.10+ | ⬜ | | |
+| `exceptions.connectionrefusederror` | `connectionrefusederror` | `KasalahanKoneksiDitolak` | 3.10+ | ⬜ | | |
+| `exceptions.connectionreseterror` | `connectionreseterror` | `KasalahanKoneksiReset` | 3.10+ | ⬜ | | |
+| `exceptions.deprecationwarning` | `deprecationwarning` | `PeringatanTeuDipake` | 3.10+ | ⬜ | | |
+| `exceptions.encodingwarning` | `encodingwarning` | `PeringatanPangkodean` | 3.10+ | ⬜ | | |
+| `exceptions.environmenterror` | `environmenterror` | `KasalahanLingkungan` | 3.10+ | ⬜ | | |
+| `exceptions.eoferror` | `eoferror` | `KasalahanAkhirBerkas` | 3.10+ | ⬜ | | |
+| `exceptions.exception` | `exception` | `Pangecualian` | 3.10+ | ⬜ | | |
+| `exceptions.exceptiongroup` | `exceptiongroup` | `GrupPangecualian` | 3.11+ | ⬜ | | |
+| `exceptions.fileexistserror` | `fileexistserror` | `KasalahanBerkasAya` | 3.10+ | ⬜ | | |
+| `exceptions.filenotfounderror` | `filenotfounderror` | `KasalahanBerkasTeuKapanggih` | 3.10+ | ⬜ | | |
+| `exceptions.floatingpointerror` | `floatingpointerror` | `KasalahanTitikAmbang` | 3.10+ | ⬜ | | |
+| `exceptions.futurewarning` | `futurewarning` | `PeringatanKahareup` | 3.10+ | ⬜ | | |
+| `exceptions.generatorexit` | `generatorexit` | `KaluarGenerator` | 3.10+ | ⬜ | | |
+| `exceptions.importcycleerror` | `importcycleerror` | `KasalahanImporNgalingkar` | 3.15+ | ⬜ | | |
+| `exceptions.importerror` | `importerror` | `KasalahanImpor` | 3.10+ | ⬜ | | |
+| `exceptions.importwarning` | `importwarning` | `PeringatanImpor` | 3.10+ | ⬜ | | |
+| `exceptions.indentationerror` | `indentationerror` | `KasalahanIndentasi` | 3.10+ | ⬜ | | |
+| `exceptions.indexerror` | `indexerror` | `KasalahanIndeks` | 3.10+ | ⬜ | | |
+| `exceptions.interruptederror` | `interruptederror` | `KasalahanKaganggu` | 3.10+ | ⬜ | | |
+| `exceptions.ioerror` | `ioerror` | `KasalahanIo` | 3.10+ | ⬜ | | |
+| `exceptions.isadirectoryerror` | `isadirectoryerror` | `KasalahanNyaetaDirektori` | 3.10+ | ⬜ | | |
+| `exceptions.keyboardinterrupt` | `keyboardinterrupt` | `GangguanKibor` | 3.10+ | ⬜ | | |
+| `exceptions.keyerror` | `keyerror` | `KasalahanKonci` | 3.10+ | ⬜ | | |
+| `exceptions.lookuperror` | `lookuperror` | `KasalahanPilarian` | 3.10+ | ⬜ | | |
+| `exceptions.memoryerror` | `memoryerror` | `KasalahanMemori` | 3.10+ | ⬜ | | |
+| `exceptions.modulenotfounderror` | `modulenotfounderror` | `KasalahanModulTeuKapanggih` | 3.10+ | ⬜ | | |
+| `exceptions.nameerror` | `nameerror` | `KasalahanNgaran` | 3.10+ | ⬜ | | |
+| `exceptions.notadirectoryerror` | `notadirectoryerror` | `KasalahanLainDirektori` | 3.10+ | ⬜ | | |
+| `exceptions.notimplementederror` | `notimplementederror` | `KasalahanTeuDiimplementasi` | 3.10+ | ⬜ | | |
+| `exceptions.oserror` | `oserror` | `KasalahanOs` | 3.10+ | ⬜ | | |
+| `exceptions.overflowerror` | `overflowerror` | `KasalahanLimpah` | 3.10+ | ⬜ | | |
+| `exceptions.pendingdeprecationwarning` | `pendingdeprecationwarning` | `PeringatanBakalTeuDipake` | 3.10+ | ⬜ | | |
+| `exceptions.permissionerror` | `permissionerror` | `KasalahanIjin` | 3.10+ | ⬜ | | |
+| `exceptions.processlookuperror` | `processlookuperror` | `KasalahanPilarianProses` | 3.10+ | ⬜ | | |
+| `exceptions.pythonfinalizationerror` | `pythonfinalizationerror` | `kasalahanfinalisasipython` | 3.13+ | ⬜ | | |
+| `exceptions.recursionerror` | `recursionerror` | `KasalahanRekursi` | 3.10+ | ⬜ | | |
+| `exceptions.referenceerror` | `referenceerror` | `KasalahanReferensi` | 3.10+ | ⬜ | | |
+| `exceptions.resourcewarning` | `resourcewarning` | `PeringatanSumberdaya` | 3.10+ | ⬜ | | |
+| `exceptions.runtimeerror` | `runtimeerror` | `KasalahanRuntime` | 3.10+ | ⬜ | | |
+| `exceptions.runtimewarning` | `runtimewarning` | `PeringatanRuntime` | 3.10+ | ⬜ | | |
+| `exceptions.stopasynciteration` | `stopasynciteration` | `EureunIterasiAsinkron` | 3.10+ | ⬜ | | |
+| `exceptions.stopiteration` | `stopiteration` | `EureunIterasi` | 3.10+ | ⬜ | | |
+| `exceptions.syntaxerror` | `syntaxerror` | `KasalahanSintaksis` | 3.10+ | ⬜ | | |
+| `exceptions.syntaxwarning` | `syntaxwarning` | `PeringatanSintaksis` | 3.10+ | ⬜ | | |
+| `exceptions.systemerror` | `systemerror` | `kasalahansistem` | 3.10+ | ⬜ | | |
+| `exceptions.systemexit` | `systemexit` | `KaluarSistem` | 3.10+ | ⬜ | | |
+| `exceptions.taberror` | `taberror` | `KasalahanTab` | 3.10+ | ⬜ | | |
+| `exceptions.timeouterror` | `timeouterror` | `KasalahanWaktuBeak` | 3.10+ | ⬜ | | |
+| `exceptions.typeerror` | `typeerror` | `KasalahanTipe` | 3.10+ | ⬜ | | |
+| `exceptions.unboundlocalerror` | `unboundlocalerror` | `KasalahanLokalTeuKaiket` | 3.10+ | ⬜ | | |
+| `exceptions.unicodedecodeerror` | `unicodedecodeerror` | `KasalahanDekodeUnikode` | 3.10+ | ⬜ | | |
+| `exceptions.unicodeencodeerror` | `unicodeencodeerror` | `KasalahanEnkodeUnikode` | 3.10+ | ⬜ | | |
+| `exceptions.unicodeerror` | `unicodeerror` | `KasalahanUnikode` | 3.10+ | ⬜ | | |
+| `exceptions.unicodetranslateerror` | `unicodetranslateerror` | `KasalahanTarjamahUnikode` | 3.10+ | ⬜ | | |
+| `exceptions.unicodewarning` | `unicodewarning` | `PeringatanUnikode` | 3.10+ | ⬜ | | |
+| `exceptions.userwarning` | `userwarning` | `PeringatanPamaké` | 3.10+ | ⬜ | | |
+| `exceptions.valueerror` | `valueerror` | `KasalahanNilai` | 3.10+ | ⬜ | | |
+| `exceptions.warning` | `warning` | `Peringatan` | 3.10+ | ⬜ | | |
+| `exceptions.zerodivisionerror` | `zerodivisionerror` | `KasalahanBagiNol` | 3.10+ | ⬜ | | |
 
 ## Reserved Words
 
@@ -273,10 +319,10 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Sundanese · 0.0.6 · Python 3.15 | Applies to | Suggested | Comments |
-| --- | ------- | ------------------------------- | ---------- | --------- | -------- |
-| `implicit_params.cls` | `cls` | `kelas_sorangan` | 3.10+ | | |
-| `implicit_params.self` | `self` | `sorangan` | 3.10+ | | |
+| Key | English | Sundanese · v0.0.6 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| --- | ------- | -------------------------------- | ---------- | -------- | --------- | -------- |
+| `implicit_params.cls` | `cls` | `kelas_sorangan` | 3.10+ | ⬜ | | |
+| `implicit_params.self` | `self` | `sorangan` | 3.10+ | ⬜ | | |
 
 ## Example Code
 
@@ -342,18 +388,17 @@ review; they often matter more than any single word.
 
 ## How to submit this review
 
-1. Copy this file to `reviews/su/su-<your-github-username>.md` in the
+1. Copy this file to `reviews/su/su-v0.0.6-<your-github-username>.md` in the
    [in-your-language repository](https://github.com/legesher/in-your-language). The username in the name must be the
    account that opens the pull request.
-2. For each term you have an opinion on: `✓` in Comments endorses the current word; `Keep` plus a
-   note endorses it with a recorded limitation; a word in Suggested plus your reasoning in Comments
-   offers another word, which adds an option and never replaces the current one. Leave the other
-   rows untouched, and leave the first line of the file and the Key, English, current-word and
-   Applies to columns as they are: the importer reads them.
+2. Give every row one sign in its `Response` column (the tags are listed at the top of this
+   file), fill in `Suggested` and `Comments` where the tag asks for them, and
+   leave the first line of the file and the `Key`, `English`, `Sundanese` and `Applies to` columns
+   as they are: the importer reads them.
 3. Fill in "About you", tick the Required boxes under "Before you submit", and open a pull request
    with one language per pull request. Sign your commits off (`git commit -s`).
 4. A second review of the same pack version updates your existing file. After a pack version bump,
-   start a new file named `su-<your-github-username>-<pack-version>.md` from the regenerated template.
+   start a new file from the regenerated template, whose name carries the new version.
 
-The guide is [REVIEWING.md](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md); the folder rules are
-in [reviews/README.md](https://github.com/legesher/in-your-language/blob/main/reviews/README.md).
+The guide is [`REVIEWING.md`](https://github.com/legesher/in-your-language/blob/main/REVIEWING.md); the folder rules are
+in [`reviews/README.md`](https://github.com/legesher/in-your-language/blob/main/reviews/README.md).

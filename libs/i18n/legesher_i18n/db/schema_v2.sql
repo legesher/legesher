@@ -886,6 +886,23 @@ BEGIN
         'session_endorsements: endorsement belongs to a different contributor than the session');
 END;
 
+CREATE TABLE endorsement_limits (
+    session_uid     TEXT NOT NULL,
+    endorsement_uid TEXT NOT NULL,
+    limit_text      TEXT NOT NULL CHECK (length(trim(limit_text)) > 0),
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (session_uid, endorsement_uid),
+    FOREIGN KEY (session_uid, endorsement_uid)
+        REFERENCES session_endorsements(session_uid, endorsement_uid) ON DELETE RESTRICT
+) WITHOUT ROWID;
+
+CREATE TRIGGER trg_endorsement_limits_frozen
+BEFORE UPDATE ON endorsement_limits
+BEGIN SELECT RAISE(ABORT, 'endorsement_limits is append-only'); END;
+CREATE TRIGGER trg_endorsement_limits_no_delete
+BEFORE DELETE ON endorsement_limits
+BEGIN SELECT RAISE(ABORT, 'endorsement_limits is append-only'); END;
+
 CREATE TABLE session_rankings (
     session_uid  TEXT NOT NULL REFERENCES review_sessions(uid) ON DELETE RESTRICT,
     concept_id   INTEGER NOT NULL REFERENCES concepts(id) ON DELETE RESTRICT,
