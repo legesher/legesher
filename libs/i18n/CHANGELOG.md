@@ -91,9 +91,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   as GitHub renders it, building its blocks as cmark-gfm, GitHub's Markdown
   engine, does: list items and the blocks inside them, paragraphs and their
   lazy lines, fences, indented code and the seven kinds of HTML block read as
-  CommonMark reads them; a box only where GitHub's task list shows one (right
-  after the line's first marker, with a space or tab after it), ticked when
-  `[x]` stands anywhere on its line; an HTML comment left open hides what
+  CommonMark reads them, with cmark-gfm's ASCII rules (a list marker's digits
+  are ASCII, a closing fence takes only spaces and tabs after it, a line
+  tabulation and a form feed are spaces inside a tag, a declaration block
+  needs an uppercase letter, and case folds in ASCII only); a box only where
+  GitHub's task list shows one (right after the line's first marker, with a
+  space, tab, line tabulation or form feed after it), ticked when `[x]` stands
+  anywhere on its line; an HTML comment left open hides what
   follows up to the next `-->`; inline HTML shows nothing; and a statement
   wrapped onto the next line, a backslash escape and a character reference
   read as they render. A box GitHub can hide, or show with other words, struck
@@ -112,11 +116,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   of the words GitHub may show, and a choice such a box ticks leaves the
   relationship or credit at its safe default. So does a box GitHub ticks only
   for an `[x]` later on its line. A box whose words may look like a statement
-  or a choice on the page without being its words (emphasis, a character that
-  shows nothing, a letter from another script that looks Latin, a digit that
-  looks like a letter, a direction control) is a copy of it, never a tick, and
-  so is a ticked box GitHub shows numbered or indented; a control character is
-  not a space. It names each Required statement that is missing, unticked,
+  or a choice on the page without being its words (emphasis; a link, image,
+  footnote mark or math around them; a character that shows nothing, a Hangul
+  filler included; a letter of another script that may look like an ASCII
+  one, as VS Code flags it, or any Latin letter outside ASCII, standing for one
+  letter or for the two of `rn` or `vv`; a digit that looks like a letter; a
+  direction control) is a copy of it, never a tick, and so is a ticked box
+  GitHub shows numbered or indented; a letter of another script that looks
+  like none keeps the words apart, and a control character is not a space.
+  The name choice is its opening words then one code span, or words with no
+  backtick, and nothing after: GitHub shows every word after the code span. It names each Required statement that is missing, unticked,
   reworded (a change of case included) or moved into a quote, a
   numbered list or an indented list; refuses a description last saved by
   anyone but the pull request's author or by an account GitHub no longer

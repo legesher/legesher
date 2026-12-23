@@ -1821,3 +1821,448 @@ def test_a_declaration_in_a_box_s_words_leaves_no_choice() -> None:
     """GitHub hides ``<!DOCTYPE html>`` and shows ``anonymous`` ticked."""
     text = description(credit="my GitHub handle") + "\n- [x] <!DOCTYPE html>anonymous\n"
     assert read_declarations(text).credit is None
+
+
+# --- CORE-3167 review 9: cmark-gfm's ASCII rules, and words that show as a choice ----------
+
+FIRST = REQUIRED["original_work"]
+
+
+@pytest.mark.parametrize(
+    "after",
+    ["\u00a0", "\x85", "\v", "\f", "\u2028", "\u3000", "\u2000", "\x1f"],
+    ids=[
+        "no-break-space",
+        "next-line",
+        "tabulation",
+        "form-feed",
+        "line-separator",
+        "ideographic-space",
+        "en-quad",
+        "unit-separator",
+    ],
+)
+def test_a_fence_closer_with_more_than_spaces_or_tabs_after_it_closes_nothing(
+    after: str,
+) -> None:
+    """cmark-gfm lets only spaces and tabs follow a closing fence: the rest stays code."""
+    read = read_declarations(f"```\nx\n```{after}\n\n" + description())
+    assert read.missing_block
+    assert not any(read.ticked.values())
+
+
+def test_a_fence_closer_with_spaces_and_tabs_after_it_closes_the_fence() -> None:
+    assert read_declarations("```\nx\n``` \t\n\n" + description()).problems == ()
+
+
+@pytest.mark.parametrize(
+    "opening",
+    [
+        "<span\f>",
+        "<div\v>",
+        "<pre\f>",
+        "</span\f>",
+        "<span id\f=x>",
+        "<span>\f",
+        "<x-y\v>",
+        "<p\v>",
+    ],
+    ids=[
+        "span-form-feed",
+        "div-tabulation",
+        "pre-form-feed",
+        "closing-form-feed",
+        "attribute-form-feed",
+        "form-feed-after",
+        "custom-tabulation",
+        "p-tabulation",
+    ],
+)
+def test_a_tag_with_a_tabulation_or_form_feed_starts_an_html_block(
+    opening: str,
+) -> None:
+    """cmark-gfm counts a line tabulation and a form feed as space in a tag."""
+    text = description().replace(f"- [x] {FIRST}", f"{opening}\n- [x] {FIRST}")
+    problems = read_declarations(text).problems
+    assert len(problems) == len(REQUIRED)
+    assert all("missing" in problem for problem in problems)
+
+
+@pytest.mark.parametrize("line", ["<span>\v", "<span\v"], ids=["after", "unclosed"])
+def test_a_tabulation_after_a_tag_or_in_an_unclosed_one_starts_no_block(
+    line: str,
+) -> None:
+    """Only a space, tab or form feed may follow the tag of a block that starts with it."""
+    text = description().replace(f"- [x] {FIRST}", f"{line}\n- [x] {FIRST}")
+    assert read_declarations(text).problems == ()
+
+
+def test_an_attribute_after_a_form_feed_left_open_makes_every_box_doubtful() -> None:
+    problems = read_declarations("<div\ftitle='\n\n" + description()).problems
+    assert len(problems) == len(REQUIRED)
+    assert all("HTML in or above the box" in problem for problem in problems)
+
+
+@pytest.mark.parametrize(
+    "marker",
+    ["\u0661.", "\u0967.", "\uff11.", "\u0e51)"],
+    ids=["arabic-indic", "devanagari", "fullwidth", "thai"],
+)
+def test_a_digit_of_another_script_starts_no_list(marker: str) -> None:
+    """cmark-gfm's list markers take ASCII digits only: the fence after one is not in an item."""
+    read = read_declarations(f"{marker} note\n   ```\n" + description())
+    assert read.missing_block
+    assert not any(read.ticked.values())
+
+
+def test_an_ascii_digit_starts_a_list_that_holds_the_fence() -> None:
+    assert read_declarations("1. note\n   ```\n" + description()).problems == ()
+
+
+def test_a_line_that_starts_with_a_digit_of_another_script_continues_the_box() -> None:
+    """GitHub shows ``anonymous ١. x`` ticked, which is no choice."""
+    text = description(credit="my GitHub handle") + "\n- [x] anonymous\n\u0661. x\n"
+    assert read_declarations(text).credit == ("handle", None)
+
+
+@pytest.mark.parametrize("opening", ["<pre>", "<textarea>"])
+@pytest.mark.parametrize(
+    "closing", ["</\u017fcript>", "</\u017ftyle>"], ids=["script", "style"]
+)
+def test_a_long_s_ends_no_block(opening: str, closing: str) -> None:
+    """``ſ`` folds to ``s`` in Python, never in cmark-gfm: the block runs on."""
+    read = read_declarations(f"{opening}\n{closing}\n" + description())
+    assert read.missing_block
+    assert not any(read.ticked.values())
+
+
+def test_a_lowercase_declaration_starts_no_block() -> None:
+    """cmark-gfm's declaration block needs an uppercase letter after ``<!``."""
+    text = description(credit="my GitHub handle") + "\n<!x y\n- [x] anonymous\n"
+    assert read_declarations(text).credit is None
+
+
+@pytest.mark.parametrize(
+    "box",
+    [
+        "- [x] [anonymous](a(b)c)",
+        '- [x] [anonymous](x "a)b")',
+        "- [x] [anonymous](<a)b>)",
+        "- [x] ![a](https://example.invalid/1.png)anonymous",
+        "- [x] anonymous\u3164",
+        "- [x] \u1d00\u0274\u1d0f\u0274\u028f\u1d0d\u1d0f\u1d1c\ua731",
+        "- [x] \u0430\u0578\u043e\u0578\u0443\u217f\u043e\u057d\u0455",
+        "- [x] $\\text{anonymous}$",
+        "- [x] $\\phantom{x}$anonymous",
+        "- [x] anonymous[^1]\n\n[^1]: x",
+        "- [x] [anonymous][r]\n\n[r]: https://example.org",
+    ],
+    ids=[
+        "nested-parentheses",
+        "title",
+        "angle-destination",
+        "image",
+        "hangul-filler",
+        "small-capitals",
+        "no-latin-letter",
+        "math-text",
+        "math-phantom",
+        "footnote",
+        "reference",
+    ],
+)
+def test_words_github_shows_as_a_choice_by_markdown_or_lookalikes_leave_no_choice(
+    box: str,
+) -> None:
+    text = description(credit="my GitHub handle") + f"\n{box}\n"
+    read = read_declarations(text)
+    assert read.credit is None
+    assert any("credit" in note for note in read.notes)
+
+
+def test_words_of_lookalikes_alone_leave_no_relationship() -> None:
+    text = description() + "\n- [x] \u04cf\u0435\u0430\uab87\u0578\u0456\u0578\u0261\n"
+    assert read_declarations(text).relationship is None
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["*this name:* `Ana`", "th\u0131s name: `Ana`"],
+    ids=["emphasis", "dotless-i"],
+)
+def test_a_name_choice_github_shows_beside_another_choice_leaves_no_choice(
+    words: str,
+) -> None:
+    text = description() + f"\n- [x] {words}\n"
+    assert read_declarations(text).credit is None
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["\u202e`anA` :eman siht", "\u202e`anA` :eman s\u0456ht"],
+    ids=["reversed", "reversed-cyrillic-i"],
+)
+def test_a_reversed_name_choice_beside_another_choice_leaves_no_choice(
+    words: str,
+) -> None:
+    text = description() + f"\n- [x] {words}\n"
+    assert read_declarations(text).credit is None
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "\u092e\u0948\u0902\u0928\u0947 \u0938\u092d\u0940 \u092b\u093c\u093e\u0907\u0932\u0947\u0902 \u0926\u0947\u0916\u0940\u0902 (56)",
+        "\u0631\u0627\u062c\u0639\u062a\u064f \u0627\u0644\u0645\u0644\u0641\u200f README \u0643\u0627\u0645\u0644\u0627\u064b",
+        "\u6211\u68c0\u67e5\u4e86\u6240\u6709\u6587\u4ef6 56 \u4e2a",
+        "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u043b \u0432\u0441\u0435 \u0444\u0430\u0439\u043b\u044b: 56",
+    ],
+    ids=["devanagari", "vocalised-arabic", "cjk", "russian"],
+)
+def test_a_ticked_box_in_another_script_with_ascii_in_it_is_no_choice(
+    words: str,
+) -> None:
+    """Letters of another script that look like no ASCII letter keep the words apart."""
+    text = description(credit="my GitHub handle") + f"\n- [x] {words}\n"
+    read = read_declarations(text)
+    assert read.credit == ("handle", None)
+    assert not any("credit" in note for note in read.notes)
+
+
+@pytest.mark.parametrize(
+    "box",
+    [
+        "- [x] this name: `Ana` `Bob`",
+        "- [x] this name: `Ana` please",
+        "- [x] this name: `Ana`\nBob",
+    ],
+    ids=["two-code-spans", "words-after", "lazy-line"],
+)
+def test_a_name_choice_with_more_than_one_code_span_is_no_name(box: str) -> None:
+    """GitHub shows every word after the code span; the reader would record only the span."""
+    text = description(credit=None) + f"\n{box}\n"
+    read = read_declarations(text)
+    assert read.credit is None
+    assert any("credit" in note for note in read.notes)
+
+
+def test_a_name_typed_without_a_code_span_is_the_name() -> None:
+    text = description(credit=None) + "\n- [x] this name: Ana Bob\n"
+    assert read_declarations(text).credit == ("name", "Ana Bob")
+
+
+def test_a_name_choice_with_words_after_its_code_span_beside_another_leaves_none() -> (
+    None
+):
+    text = description() + "\n- [x] this name: `Ana` `Bob`\n"
+    assert read_declarations(text).credit is None
+
+
+def test_a_nested_box_four_spaces_in_is_a_task() -> None:
+    """GitHub ticks a box in a list item nested in another, whatever its indent."""
+    text = description(credit="my GitHub handle") + "\n- a\n    - [x] anonymous\n"
+    assert read_declarations(text).credit is None
+
+
+def test_a_ticked_numbered_box_after_an_attribute_left_open_leaves_no_choice() -> None:
+    """A browser reads the attribute to its quote's end, and GitHub shows the box ticked after it."""
+    text = (
+        description(credit="my GitHub handle")
+        + "\n<div title='x'\n\n1. [x] anonymous\n"
+    )
+    assert read_declarations(text).credit is None
+
+
+def test_a_numbered_box_ticked_by_an_x_later_on_its_line_leaves_no_choice() -> None:
+    text = description(credit="my GitHub handle") + "\n1. [ ] anonymous <!-- [x] -->\n"
+    assert read_declarations(text).credit is None
+
+
+def _destination_end(words: str, start: int) -> int | None:
+    """A destination's end found as cmark-gfm finds it, one character at a time."""
+    depth, position = 0, start
+    while position < len(words):
+        character = words[position]
+        if character == "\\":
+            position += 2
+            continue
+        if character == "(":
+            depth += 1
+            if depth > declarations_module._LINK_DEPTH:
+                return None
+        elif character == ")":
+            if depth == 0:
+                break
+            depth -= 1
+        elif character in " \t\n":
+            break
+        position += 1
+    return min(position, len(words))
+
+
+def test_a_destination_s_end_looked_up_is_the_one_found_by_reading() -> None:
+    import random
+
+    generator = random.Random(3167)
+    for _ in range(3_000):
+        words = "".join(
+            generator.choice("](((()))\\ a\t") for _ in range(generator.randint(0, 90))
+        )
+        scan = declarations_module._LinkScan(words)
+        for start in range(len(words) + 1):
+            if start and words[start - 1] in "( \t":
+                assert scan.destination_end(start) == _destination_end(words, start), (
+                    words,
+                    start,
+                )
+
+
+def test_a_search_for_a_closing_mark_resumes_only_where_it_left_off() -> None:
+    scan = declarations_module._LinkScan('a"b"c"d')
+    assert [scan.find('"', start) for start in (0, 1, 2, 4, 6)] == [1, 1, 3, 5, -1]
+    assert scan.find(")", 0) == -1 and scan.find(")", 3) == -1
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "anony\u043cous",
+        "anony\u0433\u0578ous",
+        "anonyr\u0578ous",
+        "\u202esuo\u0578\u0433ynona",
+    ],
+    ids=["one-for-m", "two-for-m", "one-for-n", "reversed-two-for-m"],
+)
+def test_a_lookalike_stands_for_a_letter_or_the_two_that_make_one(words: str) -> None:
+    text = description(credit="my GitHub handle") + f"\n- [x] {words}\n"
+    assert read_declarations(text).credit is None
+
+
+def test_a_reordered_box_with_a_letter_more_than_a_choice_is_no_choice() -> None:
+    text = description(credit="my GitHub handle") + "\n- [x] \u202esuomynona\u0456\n"
+    assert read_declarations(text).credit == ("handle", None)
+
+
+def test_an_m_for_r_and_n_leaves_no_relationship() -> None:
+    text = description() + "\n- [x] leaming\n"
+    assert read_declarations(text).relationship is None
+
+
+@pytest.mark.parametrize(
+    "html",
+    ["<div>\n<del\v>\n\n", "<div>\n<span\vtitle='\n\n"],
+    ids=["element", "attribute"],
+)
+def test_a_tabulation_ends_no_tag_name_in_a_browser(html: str) -> None:
+    """A browser reads ``<del\\v>`` as an element named ``del\\v``, which wraps nothing."""
+    assert read_declarations(html + description()).problems == ()
+
+
+@pytest.mark.parametrize(
+    ("depth", "credit"),
+    [(32, None), (33, ("handle", None))],
+    ids=["32-deep", "33-deep"],
+)
+def test_a_destination_nested_more_than_32_deep_is_no_link(
+    depth: int, credit: tuple[str, None] | None
+) -> None:
+    """cmark-gfm shows ``[anonymous](((x)))`` as text past 32 parentheses deep."""
+    box = "- [x] [anonymous](" + "(" * depth + "x" + ")" * depth + ")"
+    text = description(credit="my GitHub handle") + f"\n{box}\n"
+    assert read_declarations(text).credit == credit
+
+
+@pytest.mark.parametrize(
+    "box",
+    ['- [x] [anon](x "t")[ymous](y "u")', "- [x] [anon](x)[ymous](y)"],
+    ids=["titles", "plain"],
+)
+def test_two_links_github_shows_as_a_choice_leave_no_choice(box: str) -> None:
+    """GitHub shows ``anonymous``: each title's closing quote is sought after its own opening."""
+    text = description(credit="my GitHub handle") + f"\n{box}\n"
+    assert read_declarations(text).credit is None
+
+
+def test_a_pre_tag_with_a_form_feed_runs_past_a_blank_line() -> None:
+    """``<pre\\f>`` opens a block that only ``</pre>`` ends."""
+    read = read_declarations("<pre\f>\n\n" + description())
+    assert read.missing_block
+
+
+@pytest.mark.parametrize(
+    ("marker", "credit"),
+    [("1.", None), ("\u0661.", ("handle", None))],
+    ids=["ascii", "arabic-indic"],
+)
+def test_a_box_after_a_digit_of_another_script_is_no_copy_after_html_left_open(
+    marker: str, credit: tuple[str, None] | None
+) -> None:
+    """Past an attribute left open, a line in an HTML block may be a box GitHub shows; not after ``١.``."""
+    text = (
+        description(credit="my GitHub handle")
+        + f"\n<div>\n<span title='x\n\n<div>\n{marker} [x] anonymous\n"
+    )
+    assert read_declarations(text).credit == credit
+
+
+def test_a_copy_with_two_vs_for_a_w_is_a_copy() -> None:
+    statement = next(s for s in REQUIRED.values() if "w" in s)
+    text = description() + f"\n- [ ] {statement.replace('w', 'vv', 1)}\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem
+
+
+def test_a_reversed_choice_with_a_lookalike_leaves_no_choice() -> None:
+    text = description(credit="my GitHub handle") + "\n- [x] \u202esuomyn\u043ena\n"
+    assert read_declarations(text).credit is None
+
+
+@pytest.mark.parametrize(
+    "blank", ["\u2028", "\u3164"], ids=["line-separator", "hangul-filler"]
+)
+def test_a_reworded_statement_names_a_separator_or_filler(blank: str) -> None:
+    text = description().replace(
+        f"- [x] {FIRST}", f"- [x] {FIRST.replace(' ', blank, 1)}"
+    )
+    (problem,) = read_declarations(text).problems
+    assert f"[U+{ord(blank):04X}]" in problem
+
+
+def test_the_lookalike_letters_are_the_ones_vs_code_flags() -> None:
+    """``_CONFUSABLE`` is derived from the ranges the VS Code extension vendors."""
+    source = ROOT / "libs" / "vs-code" / "src" / "unicodeHighlight.ts"
+    if not source.exists():
+        pytest.skip("the VS Code extension is not in this checkout")
+    table = source.read_text(encoding="utf-8").split("const AMBIGUOUS_RANGES =", 1)[1]
+    ranges = " ".join(re.findall(r"'([^']*)'", table.split(";", 1)[0])).split()
+    derived = {
+        letter
+        for code_point in declarations_module._code_points(" ".join(ranges))
+        for letter in unicodedata.normalize("NFKD", code_point).casefold()
+        if not letter.isascii() and unicodedata.category(letter)[0] in "LN"
+    }
+    assert declarations_module._CONFUSABLE == derived
+
+
+@pytest.mark.timing
+@pytest.mark.parametrize(
+    "words",
+    [
+        '](x "' * 10_000,
+        "](((" * 10_000,
+        "](<" * 10_000,
+        "[a](" * 10_000,
+        "](a" * 10_000,
+    ],
+    ids=["open-titles", "open-parentheses", "open-angles", "open-links", "no-end"],
+)
+def test_links_left_open_in_a_box_s_words_are_read_in_one_pass(words: str) -> None:
+    """Each closing mark of a link is sought to the end at most once, and parentheses nest 32 deep.
+
+    A scan from every ``](`` to the end took minutes; one that stopped 32
+    parentheses deep, a fifth to half a second.
+    """
+    text = description(credit="my GitHub handle") + f"\n- [x] {words}\n"
+    read, elapsed = timed(text)
+    assert read.credit == ("handle", None)
+    assert_within(elapsed, 100, "40,000 characters of links left open")

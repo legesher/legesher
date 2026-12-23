@@ -104,6 +104,7 @@ from __future__ import annotations
 
 import bisect
 import difflib
+import functools
 import html
 import re
 import unicodedata
@@ -178,29 +179,36 @@ _MAX_COMPARED = 64
 #: a line that fails to match is retried in every split, twice as long for
 #: each marker.
 _ELSEWHERE_RE = re.compile(
-    r"^(?:[ \t]*>)*[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+\[(?P<mark>[ xX])\]"
-    r"(?:[ \t]+(?P<label>.*))?$"
+    r"^(?:[ \t]*>)*[ \t]*(?:[-*+]|[0-9]{1,9}[.)])[ \t]+\[(?P<mark>[ xX])\]"
+    r"(?:[ \t]+(?P<label>.*))?$",
+    re.ASCII,
 )
 # The blocks a line opens, each matched where its first character stands,
 # after at most three spaces (CommonMark, as cmark-gfm builds GitHub's pages).
-_FENCE_RE = re.compile(r"(?P<fence>`{3,}|~{3,})(?P<info>.*)$")
-_HEADING_RE = re.compile(r"#{1,6}(?:[ \t]|$)")
-_UNDERLINE_RE = re.compile(r"(?:=+|-+)[ \t]*$")
-_MARKER_RE = re.compile(r"(?:[-*+]|(?P<number>\d{1,9})[.)])(?=[ \t]|$)")
+_FENCE_RE = re.compile(r"(?P<fence>`{3,}|~{3,})(?P<info>.*)$", re.ASCII)
+_HEADING_RE = re.compile(r"#{1,6}(?:[ \t]|$)", re.ASCII)
+_UNDERLINE_RE = re.compile(r"(?:=+|-+)[ \t]*$", re.ASCII)
+_MARKER_RE = re.compile(r"(?:[-*+]|(?P<number>[0-9]{1,9})[.)])(?=[ \t]|$)", re.ASCII)
 #: GitHub's task list: a list item whose words open with a box. The label
 #: keeps the space after the box, and a line tabulation or form feed there.
-_TASK_RE = re.compile(r"\[(?P<mark>[ xX])\](?P<label>[ \t\v\f].*)?$")
+_TASK_RE = re.compile(r"\[(?P<mark>[ xX])\](?P<label>[ \t\v\f].*)?$", re.ASCII)
 #: cmark-gfm's task list reads a box only on a line that opens, from its first
 #: column, with one list marker and the box, a space or tab after it: a box
 #: after a second marker, in a quote or at the end of its line is text.
-_TASKLIST_RE = re.compile(r"[ \t\v\f]*(?:[-+*]|[0-9]+[.)])[ \t\v\f]+\[[ xX]\][ \t\v\f]")
+_TASKLIST_RE = re.compile(
+    r"[ \t\v\f]*(?:[-+*]|[0-9]+[.)])[ \t\v\f]+\[[ xX]\][ \t\v\f]", re.ASCII
+)
+#: cmark-gfm's space inside a tag: a line tabulation and a form feed are
+#: spaces there, as are a line ending, a space and a tab.
+_TAG_SPACE_CLASS = r"[ \t\n\v\f\r]"
 _TAG_NAME = r"[A-Za-z][A-Za-z0-9-]*"
 _ATTRIBUTE = (
-    r"[ \t]+[A-Za-z_:][A-Za-z0-9_.:-]*"
-    r"(?:[ \t]*=[ \t]*(?:[^ \t\"'=<>`]+|'[^']*'|\"[^\"]*\"))?"
+    rf"{_TAG_SPACE_CLASS}+[A-Za-z_:][A-Za-z0-9_.:-]*"
+    rf"(?:{_TAG_SPACE_CLASS}*={_TAG_SPACE_CLASS}*"
+    r"(?:[^ \t\n\v\f\r\"'=<>`\x00]+|'[^'\x00]*'|\"[^\"\x00]*\"))?"
 )
-_OPEN_TAG = rf"<{_TAG_NAME}(?:{_ATTRIBUTE})*[ \t]*/?>"
-_CLOSING_TAG = rf"</{_TAG_NAME}[ \t]*>"
+_OPEN_TAG = rf"<{_TAG_NAME}(?:{_ATTRIBUTE})*{_TAG_SPACE_CLASS}*/?>"
+_CLOSING_TAG = rf"</{_TAG_NAME}{_TAG_SPACE_CLASS}*>"
 #: cmark-gfm's block tags (CommonMark 0.29's: ``source``, not ``search``): a
 #: line that opens or closes one starts an HTML block that runs to the next
 #: blank line.
@@ -215,24 +223,28 @@ _HTML_BLOCK_TAGS = (
 #: a blank line). GitHub shows their lines as they are, a box among them.
 _HTML_BLOCKS: tuple[tuple[re.Pattern[str], re.Pattern[str] | None], ...] = (
     (
-        re.compile(r"<(?:pre|script|style|textarea)(?:[ \t>]|$)", re.IGNORECASE),
-        re.compile(r"</(?:pre|script|style|textarea)>", re.IGNORECASE),
+        re.compile(
+            r"<(?:pre|script|style|textarea)(?:[ \t\v\f\r>]|$)",
+            re.IGNORECASE | re.ASCII,
+        ),
+        re.compile(r"</(?:pre|script|style|textarea)>", re.IGNORECASE | re.ASCII),
     ),
-    (re.compile(r"<!--"), re.compile(r"-->")),
-    (re.compile(r"<\?"), re.compile(r"\?>")),
-    (re.compile(r"<![A-Za-z]"), re.compile(r">")),
-    (re.compile(r"<!\[CDATA\["), re.compile(r"\]\]>")),
+    (re.compile(r"<!--", re.ASCII), re.compile(r"-->", re.ASCII)),
+    (re.compile(r"<\?", re.ASCII), re.compile(r"\?>", re.ASCII)),
+    # cmark-gfm keeps CommonMark 0.29's rule: an uppercase letter only.
+    (re.compile(r"<![A-Z]", re.ASCII), re.compile(r">", re.ASCII)),
+    (re.compile(r"<!\[CDATA\[", re.ASCII), re.compile(r"\]\]>", re.ASCII)),
     (
         re.compile(
-            r"</?(?:" + "|".join(_HTML_BLOCK_TAGS) + r")(?:[ \t>]|/>|$)",
-            re.IGNORECASE,
+            r"</?(?:" + "|".join(_HTML_BLOCK_TAGS) + r")(?:[ \t\v\f\r>]|/>|$)",
+            re.IGNORECASE | re.ASCII,
         ),
         None,
     ),
 )
 #: The seventh kind: any other complete tag alone on its line, which cannot
 #: interrupt a paragraph.
-_TAG_LINE_RE = re.compile(rf"(?:{_OPEN_TAG}|{_CLOSING_TAG})[ \t]*$")
+_TAG_LINE_RE = re.compile(rf"(?:{_OPEN_TAG}|{_CLOSING_TAG})[ \t\f]*$", re.ASCII)
 #: The tags GitHub's tag filter shows as text, never as HTML, when a space,
 #: ``>`` or ``/>`` follows the name. After ``/`` and anything else (``<title/x>``)
 #: the filter passes the tag on, and a browser reads what follows as its text.
@@ -247,21 +259,76 @@ _SPACE_RE = re.compile(r"[ \t\n\r\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+")
 _DIRECTION_CONTROLS = frozenset(
     "\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
 )
+#: The direction controls that can reorder any letters, not only whole runs
+#: of them: embeddings, overrides and isolates.
+_REORDERING_CONTROLS = frozenset("\u202a\u202b\u202d\u202e\u2066\u2067\u2068")
 #: Characters that look alike in GitHub's fonts, once case is folded, read as one.
 _LOOKALIKE = str.maketrans({"i": "l", "1": "l", "|": "l", "0": "o"})
-#: A Markdown link's destination and title, or a reference, which GitHub
-#: never shows as words.
-_LINK_TARGET_RE = re.compile(r"\]\([^)]*\)|\]\[[^\]]*\]")
+#: Letters and digits of other scripts that a reader can take for an ASCII
+#: letter or digit, as they stand once compatibility forms are decomposed and
+#: case is folded: the ones VS Code flags as ambiguous (microsoft/vscode
+#: ``strings.ts``, copied in ``libs/vs-code/src/unicodeHighlight.ts``), in hex.
+_CONFUSABLE_RANGES = (
+    "131 185 18D 1A8 1BD 1C0 1C3 21D 223 242 251 25C 261 263 269-26A 26F 280 28B "
+    "28F 292 294 29D 2B9 2BB-2BE 2C6 2C8 2CA-2CB 2D0 3B1-3B3 3B5-3B7 3B9-3BA "
+    "3BC-3BD 3BF 3C1 3C3-3C5 3C7 3DD 3E9 3F3 3FB 430-433 435 437 43A 43C-43E "
+    "440-443 445 44C 455-456 458 461 475 4AF 4BB 4BD 4CF 4E1 501 50D 51B 51D 561 "
+    "563 566 570 578 57C-57D 57F 581 584-585 5D5 5D8-5D9 5DF 5E1 627 647 660-661 "
+    "665 667 6BE 6C1 6D5 6F0-6F1 6F5 6F7 7C0 7CA 7F4-7F5 7FA 966 97D 9E6 9EA 9ED "
+    "A66-A67 A6A AE6 B20 B66 B68 BE6 C66 CE6 D20 D66 D6D E50 ED0 101D 1040 10E7 "
+    "10FF 1200 12D0 13A0-13A2 13A5 13A9-13AC 13AE 13B1 13B3 13B7 13BB 13BD 13C0 "
+    "13C2-13C3 13CE-13CF 13D2 13D4-13D5 13D9-13DA 13DE-13DF 13E2 13E6-13E7 13EE "
+    "13F3-13F4 142F 1433 1438 144A 144C 146D 146F 1472 148D 14AA 14BF 1541 "
+    "157C-157D 1587 15AF 15B4 15C5 15DE 15EA 15F0 15F7 16B2 16B7 16C1 16CC "
+    "16D5-16D6 1D04 1D0F 1D11 1D1C 1D20-1D22 1D26 1D83 1D8C 1E9D 1EFF 2C85 2C8F "
+    "2C93 2C95 2C99 2C9B 2C9F 2CA3 2CA5 2CA7 2CA9 2CAD 2CBB 2CC7 2CCB 2CCD 2CD1 "
+    "2CD3 2D38-2D39 2D4F 2D51 2D54-2D55 2D5D 3007 3033 30CE 4E36 4E3F A4D0-A4D4 "
+    "A4D6-A4D7 A4D9-A4DA A4DC-A4DD A4DF-A4E3 A4E6-A4E7 A4EA-A4EC A4EE A4F0 "
+    "A4F2-A4F4 A4F8-A4F9 A4FD A645 A647 A6DF A6EB A6EF A731 A75B A76B A76F A778 "
+    "A78C A799 A79F A7B5 AB32 AB35 AB3D AB47-AB48 AB4E AB52-AB53 AB5A 10282 "
+    "10286-10287 1028A 10290 10292 10295-10297 1029B 102A0-102A2 102A5 102AB "
+    "102B0-102B2 102B4 102CF 102F5 10301-10302 10309 10311 10315 10317 1031A "
+    "1031F-10320 10322 1042C 1043D 10443 10448 104DC 104EA 104F6 104FA 10513 "
+    "10516 10518 1051C-1051D 10525-10527 114D0 11706 1170A 1170E-1170F "
+    "118C0-118C4 118C6 118C8-118CA 118CC 118CE-118CF 118D2 118D5-118D8 "
+    "118DB-118DC 118E0 118E5-118E6 118E9 118EC 118EF 118F2 16F08 16F0A 16F16 "
+    "16F28 16F35 16F3A-16F3B 16F3F-16F40 16F42-16F43 1E8C7 1E8CB"
+)
+
+
+def _code_points(ranges: str) -> frozenset[str]:
+    """The characters hex *ranges* (``"131 3B1-3B3"``) name."""
+    found: set[str] = set()
+    for each in ranges.split(" "):
+        first, _, last = each.partition("-")
+        found.update(map(chr, range(int(first, 16), int(last or first, 16) + 1)))
+    return frozenset(found)
+
+
+_CONFUSABLE = _code_points(_CONFUSABLE_RANGES)
+#: Letters that show nothing on the page (the Hangul fillers).
+_BLANK_LETTERS = frozenset("\u115f\u1160\u3164\uffa0")
+#: A key's mark for a letter that may look like any ASCII letter.
+_ANY = "\x00"
+#: A reference link's label (``[text][label]``), which GitHub never shows.
+_REFERENCE_RE = re.compile(r"\]\[[^\]]*\]", re.ASCII)
+#: A footnote's mark (``[^1]``), which GitHub shows as a small number.
+_FOOTNOTE_RE = re.compile(r"\[\^[^\]]*\]", re.ASCII)
+#: Math between dollar signs, which the browser draws on GitHub's page, and
+#: a command in it (``\text``), which shows no letters of its own.
+_MATH_RE = re.compile(r"\$+[^$]+\$+", re.ASCII)
+_COMMAND_RE = re.compile(r"\\[A-Za-z]+", re.ASCII)
 #: A backslash escape (ASCII punctuation), a character reference, or an
 #: inline HTML tag, which shows nothing unless GitHub filters it.
 _RENDERED_RE = re.compile(
     r"\\(?P<escaped>[!-/:-@\[-`{-~])"
     r"|(?P<reference>&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});)"
-    rf"|(?P<tag>{_OPEN_TAG}|{_CLOSING_TAG})"
+    rf"|(?P<tag>{_OPEN_TAG}|{_CLOSING_TAG})",
+    re.ASCII,
 )
-_CODE_SPAN_SPLIT_RE = re.compile(r"(`[^`]*`)")
-_CODE_SPAN_RE = re.compile(r"`([^`]*)`")
-_VERSION_RE = re.compile(r"version (?P<version>\d+(?:\.\d+)*)")
+_CODE_SPAN_SPLIT_RE = re.compile(r"(`[^`]*`)", re.ASCII)
+_CODE_SPAN_RE = re.compile(r"`([^`]*)`", re.ASCII)
+_VERSION_RE = re.compile(r"version (?P<version>[0-9]+(?:\.[0-9]+)*)", re.ASCII)
 _NAME_PREFIX = CREDITS[2].split("`", 1)[0].strip().casefold()
 #: How close a box's words must be to a Required statement to be read as that
 #: statement reworded rather than as some other box.
@@ -313,43 +380,253 @@ def _words(label: str) -> str:
     return " ".join(part for part in _SPACE_RE.split(label) if part)
 
 
+#: How deep a link destination's parentheses may nest (cmark-gfm's limit).
+_LINK_DEPTH = 32
+#: What a destination's end depends on: an escape (which hides the next
+#: character), a parenthesis and a space.
+_LINK_TOKEN_RE = re.compile(r"\\[\s\S]?|[()]|[ \t\n]")
+
+
+class _LinkScan:
+    """What the links in *words* need, found in one pass for all of them.
+
+    A destination not in ``<…>`` runs to a space, to a ``)`` that closes
+    nothing, or fails where its parentheses nest more than
+    :data:`_LINK_DEPTH` deep; each of those is looked up from where the
+    depth of parentheses changes. A search for a closing mark resumes from
+    the last one for that mark. So links left open cost one pass however
+    many there are.
+    """
+
+    def __init__(self, words: str) -> None:
+        self.words = words
+        #: Each position just after a parenthesis outside an escape, the
+        #: depth from there on, and for each depth the positions that reach it.
+        self.changes: list[int] = []
+        self.depths: list[int] = []
+        self.reaching: dict[int, list[int]] = {}
+        self.spaces: list[int] = []
+        self.found: dict[str, tuple[int, int]] = {}
+        depth = 0
+        for token in _LINK_TOKEN_RE.finditer(words):
+            character = token.group()
+            if character in " \t\n":
+                self.spaces.append(token.start())
+                continue
+            if character == "(":
+                depth += 1
+            elif character == ")":
+                depth -= 1
+            else:  # an escape
+                continue
+            self.changes.append(token.end())
+            self.depths.append(depth)
+            self.reaching.setdefault(depth, []).append(token.end())
+
+    def find(self, mark: str, position: int) -> int:
+        """Where *mark* is next, from *position* on; -1 if nowhere."""
+        start, at = self.found.get(mark, (len(self.words) + 1, -1))
+        if start <= position and (at == -1 or position <= at):
+            return at
+        at = self.words.find(mark, position)
+        self.found[mark] = (position, at)
+        return at
+
+    def destination_end(self, start: int) -> int | None:
+        """Where a destination that starts at *start*, not in ``<…>``, ends.
+
+        ``None``: its parentheses nest too deep. *start* is never escaped: a
+        ``(`` or a space comes before it.
+        """
+        index = bisect.bisect_right(self.changes, start) - 1
+        base = self.depths[index] if index >= 0 else 0
+        index = bisect.bisect_left(self.spaces, start)
+        end = self.spaces[index] if index < len(self.spaces) else len(self.words)
+        # Each position in ``reaching`` is just after the character that
+        # brings the depth there: a ``)`` that closes nothing, or a ``(`` one
+        # too deep.
+        closing = self.reaching.get(base - 1, ())
+        index = bisect.bisect_right(closing, start)
+        if index < len(closing):
+            end = min(end, closing[index] - 1)
+        deep = self.reaching.get(base + _LINK_DEPTH + 1, ())
+        index = bisect.bisect_right(deep, start)
+        return None if index < len(deep) and deep[index] - 1 < end else end
+
+
+def _link_end(scan: _LinkScan, start: int) -> int | None:
+    """Where the destination and title of a link that opens at *start* (after ``](``) end, past its ``)``.
+
+    CommonMark's link destination: in ``<…>``, or up to a space with its
+    parentheses balanced, at most :data:`_LINK_DEPTH` deep; then an optional
+    title in quotes or parentheses. ``None``: no destination GitHub reads
+    there.
+    """
+    words = scan.words
+    length, position = len(words), start
+    while position < length and words[position] in " \t\n":
+        position += 1
+    if words.startswith("<", position):
+        close = scan.find(">", position + 1)
+        if close == -1:
+            return None
+        position = close + 1
+    else:
+        end = scan.destination_end(position)
+        if end is None:
+            return None
+        position = end
+    while position < length and words[position] in " \t\n":
+        position += 1
+    if position < length and words[position] in "\"'(":
+        mark = ")" if words[position] == "(" else words[position]
+        close = scan.find(mark, position + 1)
+        if close == -1:
+            return None
+        position = close + 1
+        while position < length and words[position] in " \t\n":
+            position += 1
+    return position + 1 if words.startswith(")", position) else None
+
+
+def _links(words: str) -> list[tuple[int, int]]:
+    """Each link's destination and title in *words*: from its ``](`` to past its ``)``."""
+    found: list[tuple[int, int]] = []
+    position = 0
+    scan: _LinkScan | None = None
+    while (opening := words.find("](", position)) != -1:
+        scan = scan or _LinkScan(words)
+        end = _link_end(scan, opening + 2)
+        if end is None:
+            position = opening + 2
+            continue
+        found.append((opening, end))
+        position = end
+    return found
+
+
+def _without_targets(words: str, links: list[tuple[int, int]], images: bool) -> str:
+    """*words* without each of its *links*' destination and title, and, if *images*, without each image whole."""
+    parts: list[str] = []
+    position = 0
+    for opening, end in links:
+        head = words[position : opening + 1]
+        if images and (alt := head.rfind("![")) != -1:
+            head = head[:alt]
+        parts.append(head)
+        position = end
+    parts.append(words[position:])
+    return "".join(parts)
+
+
 def _key(words: str) -> str:
     """What *words* look like on GitHub's page: letters and digits alone, case and lookalikes aside.
 
-    A link's destination, a mark GitHub hides, a character that shows
-    nothing, an accent, a space and any punctuation leave no trace; a
-    compatibility form reads as its plain letter (fullwidth ``ａ`` as ``a``).
+    A mark GitHub hides, a character that shows nothing, an accent, a space
+    and any punctuation leave no trace; a compatibility form reads as its
+    plain letter (fullwidth ``ａ`` as ``a``). A letter of another script that
+    may look like an ASCII letter (:data:`_CONFUSABLE`, or a Latin letter
+    outside ASCII) is kept as :data:`_ANY`; any other stays itself, and never
+    matches an ASCII letter.
     """
-    text = (
-        unicodedata.normalize("NFKD", _LINK_TARGET_RE.sub("", words))
-        .casefold()
-        .translate(_LOOKALIKE)
-    )
-    kept = "".join(c for c in text if unicodedata.category(c)[0] in "LN")
-    return kept.replace("rn", "m").replace("vv", "w")
+    text = unicodedata.normalize("NFKD", words).casefold().translate(_LOOKALIKE)
+    kept: list[str] = []
+    for c in text:
+        if c in _BLANK_LETTERS or unicodedata.category(c)[0] not in "LN":
+            continue
+        if c.isascii():
+            kept.append(c)
+        elif c in _CONFUSABLE or unicodedata.name(c, "").startswith("LATIN "):
+            kept.append(_ANY)
+        else:
+            kept.append(c)
+    # ``m`` and ``rn`` look alike; a known key holds ``m`` for both, and
+    # :func:`_pattern` lets two letters stand for its ``m`` or ``w``.
+    return "".join(kept).replace("rn", "m")
+
+
+def _keys(words: str) -> set[str]:
+    """The keys of what *words* may show on GitHub's page.
+
+    Links show without their destinations; ``[text][label]`` shows as its
+    text when the label is defined, and as it is when not; an image shows as
+    its text or as nothing (a browser shows the text only when the image does
+    not load); a footnote's mark shows as a small number; math shows its
+    letters or nothing, as the browser draws it.
+    """
+    forms: set[str] = set()
+    links = _links(words)
+    for images in (False, True):
+        shown = _FOOTNOTE_RE.sub("", _without_targets(words, links, images))
+        for text in (shown, _REFERENCE_RE.sub("]", shown)):
+            forms.add(text)
+            forms.add(
+                _MATH_RE.sub(lambda math: _COMMAND_RE.sub("", math.group()), text)
+            )
+            forms.add(_MATH_RE.sub("", text))
+    return {_key(form) for form in forms}
+
+
+#: The letter pairs that show as one letter (``rn`` as ``m``), in a key.
+_PAIRS = {"m": "rn", "w": "vv"}
+
+
+@functools.cache
+def _pattern(known: str) -> re.Pattern[str]:
+    """The keys that may show as the *known* one, in its order.
+
+    :data:`_ANY` stands for any one letter, and for the two letters of a
+    pair (``rn``, which shows as ``m``); a letter of another script that
+    looks like none never matches (it is not in *known*).
+    """
+    parts: list[str] = []
+    for c in known:
+        part = f"[{c}\\x00]"
+        if c in _PAIRS:
+            first, second = _PAIRS[c]
+            part = f"(?:{part}|[{first}\\x00][{second}\\x00])"
+        parts.append(part)
+    return re.compile("".join(parts), re.ASCII)
+
+
+def _expanded(key: str) -> str:
+    """*key* with each letter that a pair shows as written as that pair (``m`` as ``rn``)."""
+    for letter, pair in _PAIRS.items():
+        key = key.replace(letter, pair)
+    return key
+
+
+def _uncovered(key: str, known: str) -> tuple[int, int] | None:
+    """The fewest and most :data:`_ANY` marks that can stand for the letters of *known* a *key* lacks, in any order.
+
+    A mark stands for one letter or for a pair. ``None``: *key* holds a
+    letter that is not in *known*.
+    """
+    left = Counter(_expanded(known))
+    left.subtract(_expanded(key.replace(_ANY, "")))
+    if min(left.values(), default=0) < 0:
+        return None
+    rest = sum(left.values())
+    return rest - min(left["r"], left["n"]) - left["v"] // 2, rest
 
 
 def _same(key: str, known: str, reordered: bool) -> bool:
     """Whether a box's *key* may show as the *known* one.
 
-    A letter from another script may be one that looks Latin, so it matches
-    any letter in its place. *reordered*: the words hold a direction control,
-    which can show their letters in any order.
+    *reordered*: the words hold a direction control, which can show their
+    letters in another order.
     """
-    if len(key) != len(known):
-        return False
-    if reordered:
-        left = Counter(known)
-        left.subtract(c for c in key if c.isascii())
-        return min(left.values(), default=0) >= 0
-    return all(a == b or not a.isascii() for a, b in zip(key, known))
+    if not reordered:
+        return _pattern(known).fullmatch(key) is not None
+    bounds = _uncovered(key, known)
+    return bounds is not None and bounds[0] <= key.count(_ANY) <= bounds[1]
 
 
 def _visible(words: str) -> str:
     """*words* with each character that shows no glyph named, as ``[U+200B]``."""
     return "".join(
         f"[U+{ord(c):04X}]"
-        if unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp")
+        if unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") or c in _BLANK_LETTERS
         else c
         for c in words
     )
@@ -438,7 +715,7 @@ def _comments_after(raw: str, before: bool) -> tuple[bool, int | None]:
 
 
 #: Where a browser ends a comment: the first ``-->`` or ``--!>``.
-_COMMENT_END_RE = re.compile(r"--!?>")
+_COMMENT_END_RE = re.compile(r"--!?>", re.ASCII)
 _TAG_SPACE = "\t\n\f "
 
 
@@ -564,7 +841,7 @@ def _irregular_comment(text: str, before: bool) -> tuple[bool, bool]:
 
 #: A processing instruction or CDATA section GitHub passes on inline. GitHub
 #: ends one at ``?>`` or ``]]>``; a browser at its first ``>``.
-_EARLY_RE = re.compile(r"<(?:\?|!\[CDATA\[)")
+_EARLY_RE = re.compile(r"<(?:\?|!\[CDATA\[)", re.ASCII)
 
 
 def _ends_early(text: str) -> bool:
@@ -591,7 +868,9 @@ def _ends_early(text: str) -> bool:
 #: What a browser shows nothing of in raw HTML: a tag, and a bogus comment
 #: (``<?…>``, ``<!…>``, a CDATA section), which runs to the first ``>``, or
 #: on past the end when none follows.
-_HIDDEN_HTML_RE = re.compile(rf"{_OPEN_TAG}|{_CLOSING_TAG}|<[!?][^>]*(?:>|\Z)")
+_HIDDEN_HTML_RE = re.compile(
+    rf"{_OPEN_TAG}|{_CLOSING_TAG}|<[!?][^>]*(?:>|\Z)", re.ASCII
+)
 
 
 #: Elements GitHub keeps and a browser shows as blocks of their own: text
@@ -602,7 +881,7 @@ _BLOCK_ELEMENTS = frozenset(
     "blockquote dd details div dl dt figcaption figure h1 h2 h3 h4 h5 h6 hr li ol "
     "p pre summary ul".split()
 )
-_FIRST_TAG_RE = re.compile(r"\s*<(?P<name>[A-Za-z][A-Za-z0-9-]*)")
+_FIRST_TAG_RE = re.compile(r"\s*<(?P<name>[A-Za-z][A-Za-z0-9-]*)", re.ASCII)
 
 
 def _bogus_left_open(raw: str) -> bool:
@@ -678,10 +957,13 @@ _SHRINKS_ALLOWED = 2
 #: GitHub. Where a browser closes one is not followed: an opening anywhere
 #: before a box, in code or other HTML too, makes the box doubtful.
 _WRAPPING_ELEMENTS = _ELEMENTS - _SAFE_ELEMENTS - _SHRINKING_ELEMENTS
-_OPENING_RE = re.compile(r"<(?P<name>[A-Za-z][A-Za-z0-9-]*)(?=[\s/>]|$)")
-_SPAN_RE = re.compile(r"`[^`]*`")
+#: An element's opening, its name ended as a browser ends it.
+_OPENING_RE = re.compile(
+    r"<(?P<name>[A-Za-z][A-Za-z0-9-]*)(?=[\t\n\f\r />]|$)", re.ASCII
+)
+_SPAN_RE = re.compile(r"`[^`]*`", re.ASCII)
 #: Where HTML may start in a box's words once its plain tags are out.
-_HTML_START_RE = re.compile(r"<[A-Za-z!?]")
+_HTML_START_RE = re.compile(r"<[A-Za-z!?]", re.ASCII)
 #: The inline HTML that is neither a tag nor a comment, each with what ends it.
 _OTHER_HTML = (("<?", "?>"), ("<![CDATA[", "]]>"), ("<!", ">"))
 
@@ -1098,7 +1380,7 @@ def _boxes(
                     and closing is not None
                     and closing.group("fence")[0] == fence[0]
                     and len(closing.group("fence")) >= fence[1]
-                    and not closing.group("info").strip()
+                    and not closing.group("info").strip(" \t")
                 ):
                     fence = None
                 copied(line)
@@ -1397,13 +1679,26 @@ def _boxes(
     )
 
 
+def _named(words: str) -> bool:
+    """Whether *words* are the name choice as the template gives it.
+
+    Its opening words (case aside), then one code span or words without a
+    backtick, and nothing after: GitHub shows every word after the code
+    span, and the reader records only the code span.
+    """
+    if not words.casefold().startswith(_NAME_PREFIX):
+        return False
+    rest = words.split(":", 1)[1].strip(" ")
+    return "`" not in rest or (
+        rest.startswith("`") and rest.endswith("`") and rest.count("`") == 2
+    )
+
+
 def _choice(words: str, choices: tuple[str, ...], prefixed: int | None) -> int | None:
     """Which of *choices* a box's *words* are (case aside), by position, if any."""
     folded = words.casefold()
     for index, choice in enumerate(choices):
-        if folded == _words(choice).casefold() or (
-            index == prefixed and folded.startswith(_NAME_PREFIX)
-        ):
+        if folded == _words(choice).casefold() or (index == prefixed and _named(words)):
             return index
     return None
 
@@ -1450,7 +1745,7 @@ def _known(words: str) -> bool:
     """A Required statement word for word, a choice (case aside) or the name choice."""
     folded = words.casefold()
     return (
-        folded.startswith(_NAME_PREFIX)
+        _named(words)
         or any(words == _words(statement) for statement in REQUIRED.values())
         or any(
             folded == _words(choice).casefold()
@@ -1469,33 +1764,45 @@ _KNOWN_KEYS: tuple[tuple[str, str], ...] = tuple(
     )
 )
 _NAME_KEY = _key(_NAME_PREFIX)
+_NAME_PATTERN = _pattern(_NAME_KEY)
 
 
 def _alike(texts: tuple[str, ...]) -> tuple[str, ...]:
     """The statements and choices any of *texts* may show as on GitHub's page, though not word for word.
 
-    The name choice counts by its opening words. A text with no Latin letter
-    or digit is never alike: that is another language, not a lookalike.
+    The name choice counts by its opening words, and so does a name choice
+    with words after its code span. Words in another script are never alike:
+    only a letter that may look like an ASCII one (:func:`_key`) matches.
     """
     found: list[str] = []
     for text in texts:
         if _known(text):
             continue
-        key = _key(text)
-        if not any(c.isascii() for c in key):
-            continue
         reordered = not _DIRECTION_CONTROLS.isdisjoint(text)
-        for known, known_key in _KNOWN_KEYS:
-            if known not in found and _same(key, known_key, reordered):
-                found.append(known)
-        head = key if reordered else key[: len(_NAME_KEY)]
-        if CREDITS[2] not in found and (
-            _same(head, _NAME_KEY, False)
-            if not reordered
-            else sum((Counter(_NAME_KEY) - Counter(head)).values())
-            <= sum(not c.isascii() for c in head)
-        ):
-            found.append(CREDITS[2])
+        # A name typed in any script may follow the opening words, so a
+        # reordered name choice is found by those words' letters alone; a
+        # direction mark beside letters of another script reorders whole
+        # words, not letters.
+        letters_move = not _REORDERING_CONTROLS.isdisjoint(text)
+        for key in _keys(text):
+            for known, known_key in _KNOWN_KEYS:
+                if known not in found and _same(key, known_key, reordered):
+                    found.append(known)
+            if CREDITS[2] in found:
+                continue
+            if not reordered:
+                named = _NAME_PATTERN.match(key) is not None
+            else:
+                # The opening words' letters, a lookalike filling any gap;
+                # the name's own letters may be anything.
+                missing = Counter(_expanded(_NAME_KEY)) - Counter(
+                    _expanded(key.replace(_ANY, ""))
+                )
+                fewest = sum(missing.values()) - min(missing["r"], missing["n"])
+                fewest -= missing["v"] // 2
+                named = (letters_move or key.isascii()) and fewest <= key.count(_ANY)
+            if named:
+                found.append(CREDITS[2])
     return tuple(found)
 
 
