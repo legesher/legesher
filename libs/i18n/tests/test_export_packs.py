@@ -715,15 +715,17 @@ def test_the_worked_example_is_read_from_the_data(exported: Path) -> None:
     rows = pq.read_table(exported / "data" / "packs.parquet").to_pylist()
     shipped = {r["locale"]: r["package_version"] for r in rows}
 
+    # Read as prose: where the card wraps a line is not part of the claim.
+    flat = " ".join(card.split())
     version = shipped["ar"]
-    assert f"`legesher-i18n-python-ar=={version}`" in card
-    assert f"`ar` / `python` / `{version}`" in card
+    assert f"the `ar` pack at release `{version}`" in flat
+    assert f"`ar` / `python` / `{version}`" in flat
 
     # No other pack version may appear as the example, which is what makes this
     # fail on a bump rather than passing on a coincidence.
     stale = {v for v in shipped.values() if v != version}
     for other in stale:
-        assert f"legesher-i18n-python-ar=={other}" not in card
+        assert f"the `ar` pack at release `{other}`" not in flat
 
 
 def test_the_card_does_not_call_every_partition_reserved(exported: Path) -> None:
@@ -1082,14 +1084,17 @@ def test_the_card_never_tells_a_reader_to_install_an_unpublished_package(
 ) -> None:
     """An install command for a package that 404s is a lie the card tells.
 
-    Every ``legesher-i18n-python-<locale>`` is unpublished (CORE-626). The card
-    names the distributions, because the `packs` config points at them by
-    version, and stops short of telling anyone to install one. The paragraph
-    that used to say so out loud was cut; this is the floor that remains.
+    No ``legesher-i18n-python-<locale>`` was ever published (CORE-626), and
+    none is planned: every pack ships in ``legesher-packs`` (CORE-2414). The
+    card once named those distributions as the shipping unit; it names the one
+    package, and still tells no one to install anything.
     """
     card = (exported / "README.md").read_text(encoding="utf-8")
 
-    assert "legesher-i18n-python-ar" in card
+    assert "`legesher-packs`" in card
+    assert "legesher-i18n-python-" not in card, (
+        "the card names a per-language distribution that was never published"
+    )
     assert "pip install" not in card, (
         "the card tells the reader to install a package that is not published"
     )
@@ -1287,9 +1292,10 @@ def test_published_schema_is_the_four_decided_configs(exported: Path) -> None:
 def test_package_version_matches_each_pack_pyproject(exported: Path) -> None:
     """The alignment claim the card makes has to be true of the bytes.
 
-    A row reading `ar` / `0.0.4` says these words are in
-    `legesher-i18n-python-ar==0.0.4`. If the column drifts from the pyproject
-    the export is describing, the dataset misstates which package it matches.
+    A row reading `ar` / `0.0.4` says these are the words of Arabic release
+    0.0.4, the number `legesher-packs` carries for it. If the column drifts from
+    the pyproject the export is describing, the dataset misstates which release
+    it matches.
     """
     import pyarrow.parquet as pq
 

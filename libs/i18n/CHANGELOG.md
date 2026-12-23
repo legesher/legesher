@@ -9,6 +9,22 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Removed
+
+- The pack loader no longer looks for installed distributions named
+  `legesher-i18n-<target>-<language>`, which could replace what the other
+  sources found. None was ever published. It reads the monorepo tree, then an
+  installed `legesher-packs`, then the copy bundled here. [CORE-2414]
+- The `pyproject.toml` the pack exporter writes for a new pack carries no
+  `[tool.semantic_release]` section, like every pack now. [CORE-2414]
+
+### Changed
+
+- The dataset card that `export_packs.py` writes names `legesher-packs` as the
+  package the packs ship in, and reads each `package_version` as the language's
+  own release number in it. It named per-language distributions that were never
+  published. [CORE-2414]
+
 ## [0.32.0] - 2026-12-22
 
 ### Added

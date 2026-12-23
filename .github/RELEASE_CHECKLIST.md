@@ -24,9 +24,9 @@ Releases happen automatically when you merge to `main`:
 The foundation, MCP and language-server trains run in the GitHub environment
 `release`: a run waits for a maintainer's approval before it versions anything,
 only runs from `main` can enter it, and the train pushes with a short-lived token
-minted in that environment. Every train, the language-pack jobs included, makes
-its release commits and its tag in the runner and sends them in one atomic push:
-either all of it reaches `main` or none of it does.
+minted in that environment. Every train makes its release commits and its tag in
+the runner and sends them in one atomic push: either all of it reaches `main` or
+none of it does.
 
 **Foundation Suite** (core, i18n, legesher):
 
@@ -42,8 +42,8 @@ either all of it reaches `main` or none of it does.
 
 **Language packs** (`legesher-packs` and the dataset `legesher/language-packs`): not
 automatic. One dispatched run publishes both; see
-[legesher-packs and the dataset](#legesher-packs-and-the-dataset). The per-language
-train (`release-language-packs.yml`) is switched off and is being removed (CORE-2414).
+[legesher-packs and the dataset](#legesher-packs-and-the-dataset). No pack is
+released or published on its own.
 
 **Applications** (vs-code):
 
@@ -184,11 +184,10 @@ If a run in this sequence is refused at the token exchange after the first proje
 exists, nothing was uploaded: stop and record it on the release ticket before going on.
 The TestPyPI rehearsal runs the same sequence first, so it would surface there.
 
-Do not dispatch the `all-language-packs`, `i18n-python-*` or `vs-code` targets, although
-the dropdown still offers them. The language packs publish as one package,
-`legesher-packs`, from their own workflow (see
-[legesher-packs and the dataset](#legesher-packs-and-the-dataset)). `legesher-vs-code` is
-not published to PyPI.
+Do not dispatch the `vs-code` target, although the dropdown still offers it:
+`legesher-vs-code` is not published to PyPI. The language packs have no target here.
+They publish as one package, `legesher-packs`, from their own workflow (see
+[legesher-packs and the dataset](#legesher-packs-and-the-dataset)).
 
 ### TestPyPI first
 

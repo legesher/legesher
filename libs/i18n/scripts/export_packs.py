@@ -323,9 +323,10 @@ PL_TERMINOLOGY_COLUMNS: tuple[str, ...] = (
 )
 
 #: The shipping unit and its state: one row per (locale, target) pairing.
-#: ``package_version`` is the semver of that pairing's own distributable, so a
-#: reader can line a Hub revision up against PyPI without guessing; ``tier`` is
-#: the maturity of exactly this pairing.
+#: ``package_version`` is that pairing's own release number, the one
+#: ``legesher-packs`` carries for it, so a reader can line a Hub revision up
+#: against PyPI without guessing; ``tier`` is the maturity of exactly this
+#: pairing.
 PACKS_COLUMNS: tuple[str, ...] = (
     "locale",
     "target",
@@ -987,14 +988,15 @@ def terms_per_version(rows: list[dict[str, Any]]) -> dict[str, int]:
 
 
 def read_package_version(locale: str) -> str:
-    """Return the semver of ``locale``'s distributable, from its pyproject.
+    """Return ``locale``'s own release number, from its pyproject.
 
-    This is the number PyPI publishes for that pack, and publishing it here is
-    what lets a reader align the two: revision R of this dataset says Arabic is
-    at ``0.0.4``, and ``legesher-i18n-python-ar==0.0.4`` is the wheel carrying
-    those words. Without it the two artifacts version on unrelated clocks --
-    this dataset on :data:`DATASET_VERSION`, each pack on its own semver -- and
-    nothing states which pack version a given revision actually describes.
+    This is the number ``legesher-packs`` carries for that pack, and publishing
+    it here is what lets a reader align the two: revision R of this dataset says
+    Arabic is at ``0.0.4``, and the ``legesher-packs`` release that carries
+    Arabic ``0.0.4`` has those words. Without it the two artifacts version on
+    unrelated clocks -- this dataset on :data:`DATASET_VERSION`, each pack on
+    its own semver -- and nothing states which pack version a given revision
+    actually describes. No pack is published on its own (CORE-2414).
 
     Read from ``pyproject.toml`` rather than the installed distribution: the
     export must describe the packs in the tree it is exporting, not whatever
@@ -1459,7 +1461,6 @@ def render_card(
     )
     eg_locale = example["locale"]
     eg_version = example["package_version"]
-    eg_package = f"legesher-i18n-python-{eg_locale}"
     # A range, not a list. Five cells' worth of versions in one column is a
     # column nobody can read; the per-version facts are in `pl_versions`.
     target_versions = f"`{VERSIONS[0]}`-`{VERSIONS[-1]}`"
@@ -1630,9 +1631,10 @@ that differ.
 
 The shipping unit, one row per (locale, target) pairing.
 
-* `package_version`: the semver of this pairing's own distributable. A row
-  reading `{eg_locale}` / `{TARGET}` / `{eg_version}` means these are the words
-  in `{eg_package}=={eg_version}`. Each pairing versions on its own clock
+* `package_version`: this pairing's own release number, the one
+  `legesher-packs` carries for it. A row reading `{eg_locale}` / `{TARGET}` /
+  `{eg_version}` means these are the words of the `{eg_locale}` pack at release
+  `{eg_version}`. Each pairing versions on its own clock
 * `tier`: the maturity of exactly this pairing
 * `pl_versions`: the target versions this pack covers
 
@@ -1651,10 +1653,9 @@ per-version structure the JSON leaves out.
 ## Packages
 
 Legesher uses this dataset as the language packs for coding in other natural
-languages. Each language ships as its own distribution,
-`legesher-i18n-python-<locale>`, so Arabic is `{eg_package}`, and they are
-loaded by `legesher-i18n`, which resolves a pack against the interpreter you are
-running.
+languages. The same pack files ship in one package, `legesher-packs`, which
+keeps each language's release number, and `legesher-i18n` loads them, resolving
+a pack against the interpreter you are running.
 {license_note}
 ## Citation
 

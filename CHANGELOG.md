@@ -9,6 +9,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Removed
+
+- **Release**: the per-language language-pack release train
+  (`release-language-packs.yml`), the `[tool.semantic_release]` section in each
+  of the 56 packs, and the `all-language-packs` and `i18n-python-*` targets of
+  `publish-pypi.yml`. None of them ever released or published a pack. Every
+  pack ships in one package, `legesher-packs`, which `release-packs.yml`
+  releases with the dataset revision. [CORE-2414]
+
 ## [0.32.0] - 2026-12-22
 
 ### Added
