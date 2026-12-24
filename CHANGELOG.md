@@ -9,6 +9,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- **legesher-language-server**: the server keeps the whole document after an
+  edit. One keystroke after a file opened, it held only the character typed,
+  so hover and highlighting stopped and a valid file kept a false syntax
+  error. Hover, highlighting and diagnostics now describe the file as the
+  editor holds it. [CORE-3288]
+
 ## [0.32.0] - 2026-12-22
 
 ### Added

@@ -107,6 +107,20 @@ code completion, and diagnostics in the user's native language.
 4. DocumentState created, tracked
 ```
 
+### Document Change Flow
+
+```text
+1. User edits the file
+   ↓
+2. LSP: textDocument/didChange notification with the whole document,
+   which is what the server asks for (a ranged edit is read too)
+   ↓
+3. DocumentManager.apply_changes(): each edit in order, the whole
+   document or a range counted in the client's position encoding
+   ↓
+4. DocumentState holds the text the editor holds
+```
+
 ### Translation Flow (CORE-357+)
 
 ```text

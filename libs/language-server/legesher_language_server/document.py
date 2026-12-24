@@ -13,8 +13,115 @@ and cached translations.
 # tests/test_source_map_offset_gap.py, so the gap stays visible rather than
 # being silently shipped; closing it means reworking the offset model.
 
+import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
+
+from lsprotocol.types import TextDocumentContentChangeEvent
+
+#: The unit a client counts ``Position.character`` in when it negotiated
+#: nothing else. The protocol makes UTF-16 the default.
+DEFAULT_POSITION_ENCODING = "utf-16"
+
+# The only line terminators the protocol has, the same three `split_lines_lsp`
+# splits on, and for the reason given there.
+_LINE_TERMINATOR = re.compile(r"\r\n|\r|\n")
+
+
+def _utf8_units(character: str) -> int:
+    # By code point, not by encoding the character: a document can hold an
+    # unpaired surrogate, which has no UTF-8 encoding to measure.
+    code_point = ord(character)
+    if code_point < 0x80:
+        return 1
+    if code_point < 0x800:
+        return 2
+    if code_point < 0x10000:
+        return 3
+    return 4
+
+
+def _utf16_units(character: str) -> int:
+    return 2 if ord(character) > 0xFFFF else 1
+
+
+def _utf32_units(character: str) -> int:
+    return 1
+
+
+# How many position units one character takes, per position encoding.
+_UNITS = {"utf-8": _utf8_units, "utf-16": _utf16_units, "utf-32": _utf32_units}
+
+#: The position encodings a change can be applied in.
+POSITION_ENCODINGS = frozenset(_UNITS)
+
+
+def _line_bounds(text: str, line: int) -> tuple[int, int]:
+    """Where line ``line`` starts and ends in ``text``, its terminator left out.
+
+    A line past the last one is the end of the document.
+    """
+    start = 0
+    if line > 0:
+        for count, terminator in enumerate(_LINE_TERMINATOR.finditer(text), start=1):
+            if count == line:
+                start = terminator.end()
+                break
+        else:
+            return len(text), len(text)
+    line_end = _LINE_TERMINATOR.search(text, start)
+    return start, line_end.start() if line_end else len(text)
+
+
+def offset_at_position(
+    text: str, line: int, character: int, encoding: str = DEFAULT_POSITION_ENCODING
+) -> int:
+    """The index into ``text`` of a position counted the way the client counts it.
+
+    ``character`` is in ``encoding`` units, so an emoji before it on the line
+    is two of them in UTF-16 and four in UTF-8, and one index here. As the
+    protocol says, a character past the end of its line is the end of that
+    line. A character inside a code point (the second half of a surrogate
+    pair, which no editor sends) is the boundary after it.
+    """
+    start, end = _line_bounds(text, line)
+    units_of = _UNITS[encoding]
+    units = 0
+    for index in range(start, end):
+        if units >= character:
+            return index
+        units += units_of(text[index])
+    return end
+
+
+def apply_content_changes(
+    text: str,
+    changes: Sequence[TextDocumentContentChangeEvent],
+    encoding: str = DEFAULT_POSITION_ENCODING,
+) -> str:
+    """The document after a client's edits, applied in the order it sent them.
+
+    One notification carries any number of edits, and each is written against
+    the document the edit before it left. An edit without a range is the whole
+    new document; an edit with one replaces that range. The server asks for
+    whole documents and reads both kinds, so what a client sends is what the
+    server holds (CORE-3288).
+    """
+    for change in changes:
+        change_range = getattr(change, "range", None)
+        if change_range is None:
+            text = change.text
+            continue
+        start = offset_at_position(
+            text, change_range.start.line, change_range.start.character, encoding
+        )
+        end = offset_at_position(text, change_range.end.line, change_range.end.character, encoding)
+        if end < start:
+            # A range written backwards covers the same text.
+            start, end = end, start
+        text = text[:start] + change.text + text[end:]
+    return text
 
 
 def split_lines_lsp(text: str) -> list[str]:
@@ -147,6 +254,31 @@ class DocumentManager:
 
         self._documents[uri].update(text, version)
         return self._documents[uri]
+
+    def apply_changes(
+        self,
+        uri: str,
+        changes: Sequence[TextDocumentContentChangeEvent],
+        version: int,
+        encoding: str = DEFAULT_POSITION_ENCODING,
+    ) -> DocumentState | None:
+        """Apply a client's edits to an open document.
+
+        Args:
+            uri: Document URI
+            changes: The edits of one change notification, in the order sent
+            version: New version number
+            encoding: The unit the client counts positions in
+
+        Returns:
+            Updated DocumentState or None if document not found
+        """
+        document = self._documents.get(uri)
+        if document is None:
+            return None
+
+        document.update(apply_content_changes(document.text, changes, encoding), version)
+        return document
 
     def close_document(self, uri: str) -> None:
         """Remove a document from tracking.
