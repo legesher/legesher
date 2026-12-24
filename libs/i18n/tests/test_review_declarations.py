@@ -230,11 +230,30 @@ def test_each_reworded_required_box_is_named(field: str) -> None:
     assert "reworded" in problem and statement in problem
 
 
+def test_a_reworded_box_with_a_comment_is_quoted_as_github_shows_it() -> None:
+    """The comment shows nothing on the page, so the quote leaves it out."""
+    coc = REQUIRED["coc_agreed"]
+    typo = coc.replace("agree", "agre")
+    text = description().replace(f"- [x] {coc}", f"- [x] {typo}<!-- c -->")
+    (problem,) = read_declarations(text).problems
+    assert f"it reads '{typo}'" in problem
+
+
 def test_a_required_box_listed_twice_is_named() -> None:
     statement = REQUIRED["dco"]
     text = description() + f"\n- [ ] {statement}\n"
     (problem,) = read_declarations(text).problems
     assert "2 times" in problem and statement in problem
+    assert "HTML" not in problem
+
+
+def test_a_copy_only_html_can_make_is_named_as_such() -> None:
+    """The reviewer may have written the statement once: the problem says why it counts twice."""
+    dco, coc = REQUIRED["dco"], REQUIRED["coc_agreed"]
+    text = description() + f"\n- [x] I <!-- a ---> {coc[2:]}\n"
+    problems = read_declarations(text).problems
+    (problem,) = [each for each in problems if dco in each]
+    assert "2 times" in problem and "HTML in or above" in problem
 
 
 def test_spacing_inside_a_statement_is_not_a_rewording() -> None:
@@ -1657,8 +1676,28 @@ def test_a_box_github_shows_with_a_control_beside_it_leaves_no_choice(box: str) 
     assert read_declarations(text).credit is None
 
 
-def test_a_ticked_box_github_shows_numbered_leaves_no_choice() -> None:
-    text = description(credit="my GitHub handle") + "\n1. [x] anonymous\n"
+@pytest.mark.parametrize(
+    "words",
+    [
+        "anonymous",
+        "[anonymous](u)",
+        "anon<?z?>ymous",
+        "[anonymous](u)<?z?>",
+        "<q>anonymous</q>",
+        "<!--[anonymous](u)-->",
+    ],
+    ids=[
+        "plain",
+        "linked",
+        "instruction-inside",
+        "linked-before-an-instruction",
+        "quoted",
+        "link-in-a-comment-read-as-text-too",
+    ],
+)
+def test_a_ticked_box_github_shows_numbered_leaves_no_choice(words: str) -> None:
+    """GitHub shows ``1. [x] [anonymous](u)`` as a ticked ``anonymous``: links and HTML are read there too."""
+    text = description(credit="my GitHub handle") + f"\n1. [x] {words}\n"
     assert read_declarations(text).credit is None
 
 
@@ -2494,6 +2533,11 @@ def test_a_choice_whose_letters_a_direction_control_may_reorder_leaves_no_choice
         "[Ana][r]\n\n[r]: https://example.org",
         "$Ana$",
         ":smile:",
+        "`Ana&#96;",
+        "Ana\\\n  Bo",
+        "<ana@example.org>",
+        "<https://ana.example>",
+        "[Ana]\n\n[Ana]: https://example.org",
     ],
     ids=[
         "escape",
@@ -2506,6 +2550,11 @@ def test_a_choice_whose_letters_a_direction_control_may_reorder_leaves_no_choice
         "reference-link",
         "math",
         "emoji-code",
+        "backtick-and-reference",
+        "line-broken-by-backslash",
+        "email-autolink",
+        "autolink",
+        "shortcut-reference-link",
     ],
 )
 def test_a_name_github_shows_otherwise_than_typed_is_no_name(name: str) -> None:
@@ -2517,9 +2566,183 @@ def test_a_name_github_shows_otherwise_than_typed_is_no_name(name: str) -> None:
 
 @pytest.mark.parametrize(
     ("name", "recorded"),
-    [("Tom & Jerry", "Tom & Jerry"), ("Ana\\Bo", "Ana\\Bo"), ("`**Ana**`", "**Ana**")],
-    ids=["ampersand-alone", "backslash-before-a-letter", "markup-in-a-code-span"],
+    [
+        ("Tom & Jerry", "Tom & Jerry"),
+        ("Ana\\Bo", "Ana\\Bo"),
+        ("`**Ana**`", "**Ana**"),
+        ("Ana_Bo", "Ana_Bo"),
+        ("\u0905\u0928\u093e_\u092c\u094b", "\u0905\u0928\u093e_\u092c\u094b"),
+        ("Ana:Bo", "Ana:Bo"),
+    ],
+    ids=[
+        "ampersand-alone",
+        "backslash-before-a-letter",
+        "markup-in-a-code-span",
+        "underscore-inside-a-word",
+        "underscore-inside-a-devanagari-word",
+        "colon-alone",
+    ],
 )
 def test_a_name_github_shows_as_typed_is_the_name(name: str, recorded: str) -> None:
     read = read_declarations(description(credit=None) + f"\n- [x] this name: {name}\n")
     assert read.credit == ("name", recorded)
+
+
+#: A link's title that holds the opening of a comment, a tag or a code span
+#: whose end stands after the link: cmark-gfm reads the title as plain
+#: characters, so what follows the link shows as GitHub shows it.
+TITLE_TAILS = {
+    "comment-in-title": '(x "<!--")[](-->)',
+    "comment-in-apostrophe-title": "(x '<!--')[](-->)",
+    "comment-in-parenthesis-title": "(x (<!--))[](-->)",
+    "comment-closed-in-an-image": '(x "<!--")![](-->)',
+    "comment-closed-in-an-angle-destination": '(x "<!--")[](<-->)',
+    "attribute-in-title": "(x \"<b c='\")[](<'>)",
+    "span-attribute-in-title": "(x \"<span title='\")[](<'>)",
+    "double-quoted-attribute-in-title": "(x '<i t=\"')[](<\">)",
+    "backtick-in-title": '(x "`")<b title="`z">',
+}
+
+
+@pytest.mark.parametrize("tail", TITLE_TAILS.values(), ids=TITLE_TAILS.keys())
+def test_a_choice_whose_link_title_holds_markup_leaves_no_choice(tail: str) -> None:
+    """GitHub shows ``[anonymous](x "<!--")[](-->)`` as ``anonymous``, ticked beside the handle."""
+    text = description(credit="my GitHub handle") + f"\n- [x] [anonymous]{tail}\n"
+    assert read_declarations(text).credit is None
+
+
+@pytest.mark.parametrize("tail", TITLE_TAILS.values(), ids=TITLE_TAILS.keys())
+def test_a_statement_whose_link_title_holds_markup_is_a_copy(tail: str) -> None:
+    text = description() + f"\n- [ ] [{FIRST}]{tail}\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and FIRST in problem
+
+
+@pytest.mark.parametrize(
+    "label", ["a\\]b", "a&#93;b"], ids=["escaped-bracket", "bracket-reference"]
+)
+def test_a_reference_label_is_read_as_written(label: str) -> None:
+    """``[anonymous][a\\]b]`` is a link when ``[a\\]b]`` is defined: GitHub shows ``anonymous``."""
+    definition = f"\n[{label}]: https://example.org\n"
+    choice = description(credit="my GitHub handle")
+    assert (
+        read_declarations(choice + f"\n- [x] [anonymous][{label}]\n{definition}").credit
+        is None
+    )
+    required = description() + f"\n- [ ] [{FIRST}][{label}]\n{definition}"
+    (problem,) = read_declarations(required).problems
+    assert "2 times" in problem and FIRST in problem
+
+
+@pytest.mark.parametrize(
+    "words",
+    ['anonymous<span title="``"></span>', '<span title="`">anonymous<span title="`">'],
+    ids=["code-span-closing-in-a-tag", "code-span-opening-in-a-tag"],
+)
+def test_a_tag_read_before_a_backtick_in_it_leaves_the_words_shown(words: str) -> None:
+    """cmark-gfm reads a tag that opens before a backtick whole: GitHub shows ``anonymous``."""
+    beside = description(credit="my GitHub handle") + f"\n- [x] {words}\n"
+    assert read_declarations(beside).credit is None
+    alone = description(credit=None) + f"\n- [x] {words}\n"
+    assert read_declarations(alone).credit == ("anonymous", None)
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "<!A <b>anonymous",
+        "<!A </b>anonymous",
+        '<span title="<!--">anonymous<!---->',
+        "anonymous<![CDATA[``]]>",
+        "<?`?>anonymous<?`?>",
+        "[anonymous](u)<?z?>",
+    ],
+    ids=[
+        "declaration-holding-a-tag",
+        "declaration-holding-a-closing-tag",
+        "comment-opening-in-an-attribute",
+        "backticks-in-cdata",
+        "backticks-in-instructions",
+        "link-before-an-instruction",
+    ],
+)
+def test_html_read_left_to_right_beside_a_choice_leaves_no_choice(words: str) -> None:
+    """GitHub shows each as ``anonymous`` beside the handle; the HTML makes the box doubtful."""
+    text = description(credit="my GitHub handle") + f"\n- [x] {words}\n"
+    assert read_declarations(text).credit is None
+
+
+def test_a_statement_linked_before_an_instruction_is_a_copy() -> None:
+    """GitHub hides the ``<?z?>``, so the linked statement shows as itself."""
+    text = description() + f"\n- [ ] [{FIRST}](u)<?z?>\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and FIRST in problem
+
+
+@pytest.mark.parametrize(
+    "box",
+    [
+        "- [x] <!-- --!>anonymous<!-- -->",
+        "- [x] <!-- --!><b>anonymous</b><!-- -->",
+        "- [x] <!-- --!><span title='-->\n- [x] x'<b>anonymous",
+        "- [x] this <!-- --!>name: `Ana`<!-- -->",
+        "- [x] \u0430non<!-- --!>ymous<!-- -->",
+        "- [x] \u202esuom<!-- --!>ynona<!-- -->",
+    ],
+    ids=[
+        "shown-inside",
+        "shown-in-a-tag",
+        "joined-from-the-next-box",
+        "name-choice-from-its-first-word",
+        "lookalike-first-letter",
+        "reversed",
+    ],
+)
+def test_a_box_a_browser_runs_on_from_leaves_no_choice(box: str) -> None:
+    """A browser ends a comment at ``--!>``: what GitHub passed on as one comment shows."""
+    text = description(credit="my GitHub handle") + f"\n{box}\n"
+    assert read_declarations(text).credit is None
+
+
+def test_a_box_a_browser_runs_on_from_still_shows_its_first_words() -> None:
+    """Its words up to the comment show for sure, and no choice starts with them."""
+    text = description(credit="my GitHub handle") + "\n- [x] note <!-- --!> x -->\n"
+    assert read_declarations(text).credit == ("handle", None)
+
+
+def test_a_statement_a_browser_runs_on_from_is_a_copy() -> None:
+    """GitHub may show it as the statement, beside the box that is."""
+    text = description() + f"\n- [ ] {FIRST[:12]}<!-- --!> x -->\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and FIRST in problem
+
+
+def test_a_linked_box_github_shows_where_the_reader_cannot_place_it_is_a_copy() -> None:
+    """A line tabulation before the box: a copy of its words, links read."""
+    text = description(credit="my GitHub handle") + "\n- \v[x] [anonymous](u)\n"
+    assert read_declarations(text).credit is None
+
+
+def test_a_box_a_browser_runs_on_from_cut_inside_a_letter_pair_leaves_no_choice() -> (
+    None
+):
+    """``r`` and what follows may show as ``my GitHub handle`` (``rn`` looks like ``m``)."""
+    text = description() + "\n- [x] r<!-- --!>ny GitHub handle<!-- -->\n"
+    assert read_declarations(text).credit is None
+
+
+def test_a_link_inside_html_read_as_text_too_leaves_no_choice() -> None:
+    """A renderer that reads no comment there shows ``anony`` linked, then ``mous``."""
+    text = description(credit="my GitHub handle") + "\n- [x] [anony<!--](x)mous -->\n"
+    assert read_declarations(text).credit is None
+
+
+def test_a_footnote_mark_with_an_escaped_bracket_beside_a_choice_leaves_no_choice() -> (
+    None
+):
+    """GitHub shows the mark ``[^a\\]b]`` as a small number after ``anonymous``."""
+    text = (
+        description(credit="my GitHub handle")
+        + "\n- [x] anonymous[^a\\]b]\n\n[^a\\]b]: a note\n"
+    )
+    assert read_declarations(text).credit is None
