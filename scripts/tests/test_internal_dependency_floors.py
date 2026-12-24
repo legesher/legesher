@@ -10,7 +10,9 @@ released in 0.29.0: pip accepted the pair and the CLI could not start
 For each published package with ``legesher-*`` requirements, the package's
 wheel is built from the tree and installed with every ``legesher-*``
 requirement at the lowest version PyPI has that it allows (the sibling's wheel
-from the tree when PyPI has none). In that environment:
+from the tree when PyPI has none). A sibling's wheel from the tree comes with
+the tree's wheel for each ``legesher-*`` requirement of its own that PyPI
+cannot satisfy yet. In that environment:
 
 * every module of the package is imported, and every console script loaded;
 * every sibling ``import`` statement in the package's files is resolved,
@@ -402,6 +404,7 @@ class _Run:
     def __init__(self, name: str, own: Path, base: Path, label: str, pick):
         self.chosen: list[str] = []
         pins: list[str] = []
+        from_tree: list[str] = []
         for requirement in _internal(PROJECTS[name]):
             spec = _with_extras(requirement.name, requirement.extras)
             version = pick(requirement)
@@ -409,12 +412,14 @@ class _Run:
                 sibling = canonicalize_name(requirement.name)
                 wheel = _build_wheel(sibling, base / "wheels" / sibling)
                 pins.append(f"{spec} @ {wheel.as_uri()}")
+                from_tree.append(sibling)
                 self.chosen.append(
                     f"{requirement.name}=={PROJECTS[sibling]['version']} (tree)"
                 )
             else:
                 pins.append(f"{spec}=={version}")
                 self.chosen.append(f"{requirement.name}=={version}")
+        self._pin_what_only_the_tree_has(name, from_tree, base, pins)
 
         venv = base / f"venv-{label}"
         subprocess.run(
@@ -447,6 +452,34 @@ class _Run:
         assert report["modules"], f"{name}: no module found in the installed wheel"
         self.walk: dict[str, str] = report["walk"]
         self.refs: dict[str, str] = report["refs"]
+
+    def _pin_what_only_the_tree_has(
+        self, name: str, from_tree: list[str], base: Path, pins: list[str]
+    ) -> None:
+        """A sibling built from the tree may require a ``legesher-*`` version that
+        no release carries yet: the pull request that starts a new
+        ``legesher-packs`` minor line moves ``legesher-i18n``'s range to it
+        before that release is on PyPI (CORE-3104). Each such requirement of a
+        tree-built sibling, and of what that brings in, gets the tree's wheel.
+        A requirement the package under test declares itself keeps the run's
+        choice."""
+        pinned = {name} | {canonicalize_name(r.name) for r in _internal(PROJECTS[name])}
+        queue = list(from_tree)
+        while queue:
+            sibling = queue.pop(0)
+            for requirement in _internal(PROJECTS[sibling]):
+                needed = canonicalize_name(requirement.name)
+                if needed in pinned or _allowed(requirement):
+                    continue
+                pinned.add(needed)
+                wheel = _build_wheel(needed, base / "wheels" / needed)
+                spec = _with_extras(requirement.name, requirement.extras)
+                pins.append(f"{spec} @ {wheel.as_uri()}")
+                self.chosen.append(
+                    f"{requirement.name}=={PROJECTS[needed]['version']} "
+                    f"(tree, for {sibling})"
+                )
+                queue.append(needed)
 
     def describe(self) -> str:
         return ", ".join(self.chosen)

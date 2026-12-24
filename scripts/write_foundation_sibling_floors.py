@@ -26,8 +26,10 @@ What it touches, and nothing else:
   marker, every comment and every other byte of the file stay as they were.
 
 A requirement on a package with its own version line (``legesher-runtime``,
-``legesher-packs``) is left alone: its floor is raised by hand, and
-``scripts/tests/test_internal_dependency_floors.py`` checks it.
+``legesher-packs``) is left alone. A floor on ``legesher-runtime`` is raised by
+hand, and ``scripts/tests/test_internal_dependency_floors.py`` checks it;
+``legesher-i18n``'s range on ``legesher-packs`` follows that package's minor
+line, and ``scripts/tests/test_i18n_requires_packs.py`` checks it.
 
 Usage:
     uv run python scripts/write_foundation_sibling_floors.py            # write

@@ -155,9 +155,8 @@ test-runtime:
 	@echo "Running runtime tests..."
 	cd libs/runtime && uv run pytest tests/ -v
 
-# legesher-packs (CORE-3101). Run from the root: libs/packs is not a workspace
-# member, so `uv run` inside it would make a separate environment. Serial on
-# purpose: the suite builds its wheel, sdist and clean environment once.
+# legesher-packs (CORE-3101). Run from the root, like the other suites. Serial
+# on purpose: the suite builds its wheel, sdist and clean environment once.
 test-packs:
 	@echo "Running legesher-packs tests..."
 	uv run pytest libs/packs/tests -v

@@ -11,6 +11,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- **legesher-i18n**: requires `legesher-packs` (`>=0.1.0,<0.2.0`), so `pip install legesher` installs every
+  language pack from that package, and the words are read from there. The packs inside the `legesher-i18n`
+  wheel stay in this release as a fallback; a later release removes them. [CORE-3104]
 - **legesher**, **legesher-core**: from this release on, `legesher` requires
   `legesher-core` and `legesher-i18n` at its own version or later, and
   `legesher-core` requires `legesher-i18n` the same way. The three packages
