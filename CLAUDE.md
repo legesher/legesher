@@ -254,7 +254,8 @@ Facts that change what you write:
   `scripts/tests/test_foundation_sibling_floors.py` fails one that does, and a foundation package may use a
   sibling's new API with no floor change. A floor on a package with its own version line (`legesher-runtime`
   from the CLI, a foundation package from `legesher-mcp`) is still raised by hand, and
-  `scripts/tests/test_internal_dependency_floors.py` checks it.
+  `scripts/tests/test_internal_dependency_floors.py` checks it. `legesher-i18n`'s range on `legesher-packs`
+  follows that package's minor line, and `scripts/tests/test_i18n_requires_packs.py` checks it.
 - The MCP, language-server and pack trains refuse to run unless the last reachable tag equals
   `project.version`; a package with no baseline tag cannot release until one is pushed. Do not hand-edit the
   version of the foundation, `legesher-mcp` or `legesher-language-server`; their trains write it. Language packs

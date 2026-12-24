@@ -207,6 +207,11 @@ not published to PyPI.
    three packages place on each other to the rehearsal version, as a release does, so the
    rehearsal installs the packages with the requirements a release would publish.
 
+   When `legesher-i18n`'s range on `legesher-packs` names a minor line PyPI does not hold
+   yet, release `legesher-packs` to PyPI before this rehearsal (see "Order of
+   dispatch"). The range refuses that package's development releases, so the TestPyPI
+   rehearsal of `legesher-packs` cannot satisfy it.
+
    Make that commit on a short-lived branch named `rehearsal/<name>`, which `testpypi`
    allows and `pypi` refuses, and never merge it. A branch is simpler than a commit on
    `main` that is later reverted: on `main`, the rehearsal's version changes would start
