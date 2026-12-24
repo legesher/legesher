@@ -43,13 +43,14 @@ from lsprotocol.types import (
     SetTraceParams,
     ShowMessageParams,
     TextDocumentSyncKind,
+    TextDocumentSyncOptions,
     TraceValue,
 )
 from pygls.lsp.server import LanguageServer  # pygls 2.0 import path
 
 from . import __version__
 from .config import LanguageServerConfig
-from .document import DocumentManager
+from .document import DEFAULT_POSITION_ENCODING, POSITION_ENCODINGS, DocumentManager
 from .enhanced_intelligence import INSTALL_HINT, EnhancedIntelligenceProxy, _get_pack_loader
 from .logging_setup import apply_trace_value
 from .providers import (
@@ -136,6 +137,24 @@ LEGESHER_DOCUMENT_LANGUAGE = "legesher/documentLanguage"
 # providers can use.
 _PROVIDER_PACK_VERSION = "3.10"
 
+# What the client is told to send after an edit: the whole document
+# (CORE-3288). pygls takes this in the server's constructor and writes it into
+# the `initialize` response itself. Left out, pygls tells the client to send
+# each edit as a range, which is what 0.4.0 did while its change handler read
+# every edit as a whole document.
+#
+# Whole documents, and not ranges, because pygls applies a ranged edit to a
+# copy of its own before it hands the notification to `on_did_change`. A
+# column past the end of the line, as that copy has the line, it pulls back
+# inside the line by writing to the edit itself, and two edits then arrive
+# moved: one past the end of a last line with no line ending lands a character
+# early, and one below a character that `str.splitlines` ends a line on and an
+# editor does not (U+2028, a form feed) is measured against a different line.
+# Told to expect whole documents, pygls leaves a ranged edit's positions
+# alone, so a client that sends ranges all the same is still read exactly:
+# `on_did_change` applies both kinds.
+TEXT_DOCUMENT_SYNC_KIND = TextDocumentSyncKind.Full
+
 
 def _param(params: object, name: str) -> object:
     """Read one field of a custom message's params, in whatever shape pygls gave them.
@@ -204,7 +223,9 @@ class LegesherLanguageServer(LanguageServer):
         Args:
             config: Server configuration
         """
-        super().__init__("legesher-lsp", __version__)
+        super().__init__(
+            "legesher-lsp", __version__, text_document_sync_kind=TEXT_DOCUMENT_SYNC_KIND
+        )
         self.config = config
         self.document_manager = DocumentManager()
 
@@ -329,6 +350,19 @@ class LegesherLanguageServer(LanguageServer):
         whatever ``initialize`` settled on.
         """
         return self._document_languages.get(uri, self.config.file_language)
+
+    def position_encoding(self) -> str:
+        """The unit the client counts a position's character in.
+
+        Settled by pygls at ``initialize``: the client's first choice among
+        UTF-8, UTF-16 and UTF-32, and UTF-16 when it names none. Read here to
+        apply an edit's range to the right characters. Before ``initialize``
+        nothing is settled, and the protocol's default stands.
+        """
+        capabilities = getattr(self.protocol, "server_capabilities", None)
+        encoding = getattr(capabilities, "position_encoding", None)
+        name = str(getattr(encoding, "value", encoding))
+        return name if name in POSITION_ENCODINGS else DEFAULT_POSITION_ENCODING
 
     def language_to_serve(self, uri: str) -> str | None:
         """The language to answer requests about ``uri`` in, or None if there is none.
@@ -624,9 +658,16 @@ class LegesherLanguageServer(LanguageServer):
             f"file={self.config.file_language}, working={self.config.working_language}"
         )
 
+        # pygls does not send this object. It builds the response the client
+        # receives from the server's constructor arguments and the features
+        # registered in `_register_handlers`, after this handler returns. What
+        # is declared here has to be declared there to reach a client;
+        # tests/test_document_sync.py compares the two over a real session.
         return InitializeResult(
             capabilities=ServerCapabilities(
-                text_document_sync=TextDocumentSyncKind.Full,
+                text_document_sync=TextDocumentSyncOptions(
+                    open_close=True, change=TEXT_DOCUMENT_SYNC_KIND
+                ),
                 hover_provider=True,
                 completion_provider={
                     "trigger_characters": ["."],
@@ -738,31 +779,40 @@ class LegesherLanguageServer(LanguageServer):
         Args:
             params: Document change parameters
         """
-        if params.content_changes:
-            self.document_manager.update_document(
-                uri=params.text_document.uri,
-                text=params.content_changes[0].text,
-                version=params.text_document.version,
-            )
-            logger.debug(f"Document changed: {params.text_document.uri}")
+        if not params.content_changes:
+            return
 
-            # Update translation for the language server if enabled (CORE-360)
-            uri = params.text_document.uri
-            language = (
-                self.language_to_serve(uri) if self.document_manager.has_document(uri) else None
-            )
-            if language and self.intelligence_proxy and self.intelligence_proxy.is_running():
-                try:
-                    await self.intelligence_proxy.translate_document_for_server(
-                        params.text_document.uri, params.content_changes[0].text, language
-                    )
-                except (TimeoutError, RuntimeError, ValueError) as e:
-                    logger.warning(f"Failed to update translation for the language server: {e!r}")
-                except Exception as e:
-                    logger.error(
-                        f"Unexpected error updating translation for the language server: {e!r}",
-                        exc_info=True,
-                    )
+        # Every edit in the notification, in order, each the whole document
+        # or a range (CORE-3288). Taking the first edit's text for the
+        # document left the server holding one typed character after each
+        # keystroke of a client that sends ranges.
+        uri = params.text_document.uri
+        document = self.document_manager.apply_changes(
+            uri=uri,
+            changes=params.content_changes,
+            version=params.text_document.version,
+            encoding=self.position_encoding(),
+        )
+        if document is None:
+            logger.debug(f"Change ignored for a document that is not open: {uri}")
+            return
+        logger.debug(f"Document changed: {uri}")
+
+        # Update translation for the language server if enabled (CORE-360),
+        # from the whole document as it now stands.
+        language = self.language_to_serve(uri)
+        if language and self.intelligence_proxy and self.intelligence_proxy.is_running():
+            try:
+                await self.intelligence_proxy.translate_document_for_server(
+                    uri, document.text, language
+                )
+            except (TimeoutError, RuntimeError, ValueError) as e:
+                logger.warning(f"Failed to update translation for the language server: {e!r}")
+            except Exception as e:
+                logger.error(
+                    f"Unexpected error updating translation for the language server: {e!r}",
+                    exc_info=True,
+                )
 
     async def on_did_close(self, params: DidCloseTextDocumentParams) -> None:
         """Handle document close notification.
