@@ -396,6 +396,9 @@ _PUNCTUATION = r"!-/:-@\[-`{-~"
 #: opening bracket, and a closing bracket.
 _INLINE_TOKEN_RE = re.compile(rf"\\[{_PUNCTUATION}]|`+|<|!\[|\[|\]", re.ASCII)
 _BACKTICKS_RE = re.compile(r"`+", re.ASCII)
+#: cmark-gfm opens no code span with a run of more backticks than this, and
+#: notes where it last saw a run of each length up to it.
+_MAX_BACKTICKS = 80
 #: An autolink, which cmark-gfm tries first at a ``<``: a scheme and what
 #: follows it, or an email address.
 _AUTOLINK_RE = re.compile(
@@ -446,8 +449,8 @@ class _LinkScan:
         self.marks: dict[tuple[str, str], list[int]] = {}
         #: Each link end found, by where its destination starts.
         self.ends: dict[int, int | None] = {}
-        #: Where each run of backticks starts, by its length.
-        self.backticks: dict[int, list[int]] | None = None
+        #: Every run of backticks, in order: where each starts, and its length.
+        self.backticks: tuple[list[int], list[int]] | None = None
         #: For each closing mark of inline HTML, the ``>`` after a run of it,
         #: where each run starts, and the ``>`` after a run of a closing length.
         self.closers: dict[str, tuple[list[int], list[int], list[int]]] = {}
@@ -558,15 +561,15 @@ class _LinkScan:
             self.ends[start] = _link_end(self, start)
         return self.ends[start]
 
-    def code_span_end(self, start: int, run: int) -> int:
-        """Where a code span its *run* backticks open at *start* ends; -1 if no run of as many follows."""
+    def runs(self) -> tuple[list[int], list[int]]:
+        """Where each run of backticks starts, in order, and its length."""
         if self.backticks is None:
-            self.backticks = {}
-            for found in _BACKTICKS_RE.finditer(self.words):
-                self.backticks.setdefault(len(found.group()), []).append(found.start())
-        starts = self.backticks.get(run, [])
-        index = bisect.bisect_right(starts, start)
-        return starts[index] + run if index < len(starts) else -1
+            found = list(_BACKTICKS_RE.finditer(self.words))
+            self.backticks = (
+                [each.start() for each in found],
+                [len(each.group()) for each in found],
+            )
+        return self.backticks
 
     def closer(self, mark: str, start: int) -> int:
         """Where inline HTML closed by *mark* (:data:`_HTML_CLOSERS`) that holds what follows *start* closes; -1 if it does not."""
@@ -631,6 +634,44 @@ class _LinkScan:
         return (-1, "") if close == -1 else (close + 1, "other")
 
 
+class _CodeSpans:
+    """Where code spans end, as cmark-gfm finds them in one reading of a box's words.
+
+    cmark-gfm's ``scan_to_closing_backticks``: a run of more than
+    :data:`_MAX_BACKTICKS` backticks opens nothing; any other closes at the
+    next run of as many. Each search notes where it passed the last run of
+    each length. Once one has reached the end without a closer, an opening
+    whose length was last seen before it finds none, though one may follow:
+    in ``a ``` `b` `c```, ``c`` is no code span. Openings must come in the
+    order cmark-gfm meets them, each after the end of the last code span, so
+    each search after the first that fails stops at a closer, and the runs
+    are passed once in all.
+    """
+
+    def __init__(self, scan: _LinkScan) -> None:
+        self.starts, self.lengths = scan.runs()
+        self.seen = [0] * (_MAX_BACKTICKS + 1)
+        self.searched = False  # a search has reached the end without a closer
+
+    def end(self, start: int, run: int) -> int:
+        """Where a code span its *run* backticks open at *start* ends; -1 if it does not."""
+        if run > _MAX_BACKTICKS:
+            return -1
+        after = start + run
+        if self.searched and self.seen[run] <= after:
+            return -1
+        index = bisect.bisect_left(self.starts, after)
+        while index < len(self.starts):
+            at, length = self.starts[index], self.lengths[index]
+            if length <= _MAX_BACKTICKS:
+                self.seen[length] = at
+            if length == run:
+                return at + length
+            index += 1
+        self.searched = True
+        return -1
+
+
 def _link_end(scan: _LinkScan, start: int) -> int | None:
     """Where the destination and title of a link that opens at *start* (after ``](``) end, past its ``)``.
 
@@ -681,8 +722,11 @@ def _inline_links(
     and title, or a label) ends. A code span, an autolink and, if *html*,
     inline HTML hold every bracket in them. With *references* every label is
     defined, so ``[text][label]``, ``[text][]`` and ``[text]`` are links
-    too. A link holds no link: once one is found, the brackets open before
-    it open none. Also the code spans, autolinks and inline HTML found, in
+    too. A ``]`` closes the last bracket still open, and a link holds no
+    link: once one is found, the link brackets open before it open none
+    (counted, not walked, so many images left open cost nothing). Code spans
+    follow cmark-gfm's rules for long runs and for what it remembers of the
+    runs it passed (:class:`_CodeSpans`). Also the code spans, autolinks and inline HTML found, in
     order (never inside a destination, a title or a label), whether inline
     HTML held anything, and whether a ``]`` closed a bracket with no
     destination after it, where a defined label would make a link.
@@ -690,9 +734,12 @@ def _inline_links(
     words = scan.words
     found: list[tuple[int, int, int, bool]] = []
     pieces: list[_Piece] = []
+    spans = _CodeSpans(scan)
     #: Each bracket still open: where it stands, whether it opens an image,
-    #: whether it may still open a link, and whether one opened after it.
+    #: its number in the order they opened, and whether one opened after it.
     openers: list[list[int | bool]] = []
+    opened = 0  # brackets opened so far
+    closed_before = 0  # a link bracket numbered below this opens no link
     held = labelled = False
     position = 0
     while (token := _INLINE_TOKEN_RE.search(words, position)) is not None:
@@ -701,7 +748,7 @@ def _inline_links(
         if text[0] == "\\":
             continue
         if text[0] == "`":
-            end = scan.code_span_end(start, len(text))
+            end = spans.end(start, len(text))
             if end != -1:
                 pieces.append((start, end, "code"))
                 position = end
@@ -716,12 +763,13 @@ def _inline_links(
         if text != "]":
             if openers:
                 openers[-1][3] = True
-            openers.append([start, text == "![", True, False])
+            openers.append([start, text == "![", opened, False])
+            opened += 1
             continue
         if not openers:
             continue
-        opening, image, active, bracket_after = openers.pop()
-        if not active:
+        opening, image, number, bracket_after = openers.pop()
+        if not image and number < closed_before:
             continue
         link: int | None = None
         if words.startswith("(", position):
@@ -740,11 +788,7 @@ def _inline_links(
         found.append((int(opening), start, link, bool(image)))
         position = link
         if not image:
-            for earlier in reversed(openers):
-                if not earlier[1]:
-                    if not earlier[2]:
-                        break
-                    earlier[2] = False
+            closed_before = opened
     return found, pieces, held, labelled
 
 
@@ -1115,6 +1159,28 @@ _BLOCK_ELEMENTS = frozenset(
     "p pre summary ul".split()
 )
 _FIRST_TAG_RE = re.compile(r"\s*<(?P<name>[A-Za-z][A-Za-z0-9-]*)", re.ASCII)
+#: Elements whose opening tag ends the line a box's words stand on when it
+#: stands among them: a browser starts a block or a line there, so GitHub
+#: shows the box with only the words before it, and the rest below. Their
+#: closing tag does the same when the element is open: ``</li>``, ``</ul>``
+#: and ``</ol>`` close the box's own item and list, ``</p>`` with no
+#: paragraph open makes an empty one and ``</br>`` is a line break
+#: (:data:`_CLOSES_ALWAYS`); any other only once the description opens one.
+_BREAKING_ELEMENTS = frozenset(
+    "address article aside blockquote br center dd details dialog dir div dl dt "
+    "fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr li "
+    "listing main menu nav ol p plaintext pre search section summary table ul "
+    "xmp".split()
+)
+_CLOSES_ALWAYS = frozenset("br li ol p ul".split())
+
+
+def _breaks(tag: str, opened: frozenset[str]) -> bool:
+    """Whether an inline *tag* ends the line a box's words stand on (:data:`_BREAKING_ELEMENTS`); *opened*: the names of the elements the description opens anywhere."""
+    name = _tag_name(tag)
+    return name in _BREAKING_ELEMENTS and (
+        not tag.startswith("</") or name in _CLOSES_ALWAYS or name in opened
+    )
 
 
 def _bogus_left_open(raw: str) -> bool:
@@ -1210,9 +1276,14 @@ def _reference_read(match: re.Match[str]) -> str:
     return match.group()
 
 
+def _tag_name(tag: str) -> str:
+    """The name of an inline *tag*, opening or closing, in lower case."""
+    return tag.lstrip("</").split(None, 1)[0].split("/", 1)[0].split(">", 1)[0].lower()
+
+
 def _tag_text(tag: str, bare: bool) -> str:
     """What GitHub shows of an inline *tag*: a tag its filter names as text, any other tag nothing, or, unless *bare*, an opening tag that is not plain as text."""
-    name = tag.lstrip("</").split(None, 1)[0].split("/", 1)[0].split(">", 1)[0].lower()
+    name = _tag_name(tag)
     if name in _FILTERED_TAGS:
         return tag
     if bare or tag.startswith("</") or name in _PLAIN_TAGS:
@@ -1288,20 +1359,42 @@ def _segments(
     return found
 
 
-def _render(words: str, segments: list[_Piece], bare: bool, read: bool = True) -> str:
+def _render(
+    words: str,
+    segments: list[_Piece],
+    bare: bool,
+    read: bool = True,
+    emoji: bool = False,
+) -> str:
     """*segments* of *words* (:func:`_segments`) as GitHub shows them.
 
     A code span keeps every character. A tag shows as :func:`_tag_text`
     gives it; a comment shows nothing, nor, if *bare*, does any other inline
     HTML; an autolink shows as written. In text, escapes and character
     references are read when *read*; if *bare*, what they leave that looks
-    like HTML is hidden too.
+    like HTML is hidden too. *emoji*: each emoji code in text
+    (``:smile:``), which GitHub draws as an emoji, shows as a space.
     """
-    parts: list[str] = []
+    return "".join(_lines(words, segments, bare, read, None, emoji)[0])
+
+
+def _lines(
+    words: str,
+    segments: list[_Piece],
+    bare: bool,
+    read: bool,
+    opened: frozenset[str] | None,
+    emoji: bool,
+) -> list[list[str]]:
+    """*segments* of *words* rendered as :func:`_render` does, line by line: a new line at each tag that breaks it (:func:`_breaks`, *opened* the elements the description opens), or never when *opened* is None."""
+    lines: list[list[str]] = [[]]
+    parts = lines[0]
     for start, end, kind in segments:
         piece = words[start:end]
         if kind == "text" and read:
             piece = _RENDERED_RE.sub(_reference_read, piece)
+            if emoji:
+                piece = _EMOJI_RE.sub(" ", piece)
             if bare and "<" in piece:
                 piece = _without_other(
                     _HTML_TAG_RE.sub(
@@ -1310,11 +1403,60 @@ def _render(words: str, segments: list[_Piece], bare: bool, read: bool = True) -
                     )
                 )
         elif kind == "tag":
+            if opened is not None and _breaks(piece, opened):
+                parts = []
+                lines.append(parts)
+                continue
             piece = _tag_text(piece, bare)
         elif kind == "comment" or (kind == "other" and bare):
             piece = ""
         parts.append(piece)
-    return "".join(parts)
+    return lines
+
+
+#: The most lines (:func:`_lines`) :func:`_shown_forms` reads one by one; a
+#: box with more may show any words.
+_MOST_LINES = 16
+
+
+def _shown_forms(
+    words: str,
+    segments: list[_Piece],
+    bare: bool,
+    emoji: bool,
+    opened: frozenset[str],
+) -> list[str]:
+    """The words *segments* of *words* may show as (:func:`_render`), and, with *emoji*, each with its emoji codes drawn.
+
+    As they stand; and, when a tag breaks the line (:func:`_breaks`), each
+    line between such tags, since a browser shows each on its own and a box
+    may take its words from any of them, and each line with more after it
+    as its start and then any words (:data:`_ANY_WORDS`), since the lines
+    after it may read on from it. Empty lines are left out; more than
+    :data:`_MOST_LINES` lines may show any words.
+    """
+    breaks = any(
+        kind == "tag" and _breaks(words[start:end], opened)
+        for start, end, kind in segments
+    )
+    forms: dict[str, None] = {}
+    for drawn in (False, True) if emoji else (False,):
+        forms.setdefault(_words(_render(words, segments, bare, emoji=drawn)))
+        if not breaks:
+            continue
+        lines = [
+            line
+            for parts in _lines(words, segments, bare, True, opened, drawn)
+            if (line := _words("".join(parts)))
+        ]
+        if len(lines) > _MOST_LINES:
+            forms.setdefault(_ANY_WORDS)
+            continue
+        for at, line in enumerate(lines):
+            forms.setdefault(line)
+            if at + 1 < len(lines):
+                forms.setdefault(_ANY_WORDS + line)
+    return list(forms)
 
 
 def _read_inline(label: str) -> tuple[list[tuple[int, int, int, bool]], list[_Piece]]:
@@ -1323,7 +1465,9 @@ def _read_inline(label: str) -> tuple[list[tuple[int, int, int, bool]], list[_Pi
     return found, pieces
 
 
-def _readings(label: str) -> tuple[str, bool, str]:
+def _readings(
+    label: str, opened: frozenset[str] = frozenset()
+) -> tuple[str, bool, tuple[str, ...]]:
     """A box's words as GitHub shows them, whether they hold HTML other than plain tags, and the words with every piece of HTML hidden.
 
     The words are read left to right as cmark-gfm reads them: a code span,
@@ -1332,13 +1476,22 @@ def _readings(label: str) -> tuple[str, bool, str]:
     comment, a ``<?…?>``, ``<!…>`` or ``<![CDATA[…]]>``, an autolink, an
     opening tag that is not plain, or a ``<`` before a letter, ``!`` or ``?``
     that escapes or references leave in the text: GitHub may hide it, show
-    it as text or show it otherwise, so the box is doubtful.
+    it as text or show it otherwise, so the box is doubtful. So is a tag that
+    breaks the line (:func:`_breaks`, *opened* the elements the description
+    opens): the words hidden then come also up to that tag
+    (:func:`_shown_forms`).
     """
     links, pieces = _read_inline(label)
     whole = _segments(len(label), pieces, [])
     holds_html = any(
         kind in ("comment", "other", "autolink")
-        or (kind == "tag" and _tag_text(label[start:end], bare=False))
+        or (
+            kind == "tag"
+            and (
+                _tag_text(label[start:end], bare=False)
+                or _breaks(label[start:end], opened)
+            )
+        )
         for start, end, kind in pieces
     ) or any(
         kind == "text"
@@ -1349,7 +1502,7 @@ def _readings(label: str) -> tuple[str, bool, str]:
     return (
         _words(_render(label, whole, bare=False)),
         holds_html,
-        _words(_render(label, whole, bare=True)),
+        tuple(_shown_forms(label, whole, True, False, opened)),
     )
 
 
@@ -1358,8 +1511,10 @@ def _rendered(label: str) -> str:
     return _readings(label)[0]
 
 
-def _links_out(label: str, bare: bool) -> tuple[str, ...]:
-    """What a box's words may show as with their links read as cmark-gfm reads them; nothing if they hold none.
+def _links_out(
+    label: str, bare: bool, opened: frozenset[str] = frozenset()
+) -> tuple[str, ...]:
+    """What a box's words may show as with their links read as cmark-gfm reads them, or their emoji codes drawn; nothing if they hold neither.
 
     cmark-gfm reads the words left to right (:func:`_inline_links`). A code
     span, an autolink or inline HTML that opens before a link's ``](``
@@ -1369,13 +1524,17 @@ def _links_out(label: str, bare: bool) -> tuple[str, ...]:
     footnote's mark is read as written and taken out. Inline HTML is read as
     cmark-gfm reads it, and as text too (as a renderer that does not read it
     shows it). An image shows as its text or as nothing (a browser shows the
-    text only when the image does not load). What is left is read as
-    :func:`_render` reads it (*bare*: every piece of HTML hidden).
+    text only when the image does not load). Any ``[…]`` may be a label
+    (``![zzz]`` shows as an image once ``[zzz]: x`` is defined). What is left
+    is read as :func:`_shown_forms` reads it (*bare*: every piece of HTML
+    hidden), with any emoji code drawn as GitHub draws it.
     """
-    if "](" not in label and "][" not in label and "[^" not in label:
+    emoji = _EMOJI_RE.search(_RENDERED_RE.sub(_reference_read, label)) is not None
+    if not emoji and ("[" not in label or "]" not in label):
         return ()
     scan = _LinkScan(label)
-    forms: list[str] = []
+    forms: dict[str, None] = {}
+    seen: set[tuple[_Piece, ...]] = set()
     marks = [mark.span() for mark in _FOOTNOTE_WRITTEN_RE.finditer(label)]
     for reads_html in (True, False):
         found, pieces, held, labelled = _inline_links(scan, reads_html, False)
@@ -1386,12 +1545,14 @@ def _links_out(label: str, bare: bool) -> tuple[str, ...]:
             for images in (False, True):
                 cuts = _cuts(links, images)
                 for each in (cuts, cuts + marks):
-                    if not each:
+                    if not each and not emoji:
                         continue
                     segments = _segments(len(label), run_pieces, each)
-                    form = _words(_render(label, segments, bare))
-                    if form not in forms:
-                        forms.append(form)
+                    if (whole := tuple(segments)) in seen:
+                        continue  # the same reading again: no new form
+                    seen.add(whole)
+                    for form in _shown_forms(label, segments, bare, emoji, opened):
+                        forms.setdefault(form)
         if not held:
             break
     return tuple(forms)
@@ -1401,9 +1562,10 @@ def _links_out(label: str, bare: bool) -> tuple[str, ...]:
 #: as typed, besides an escape or a character reference: emphasis (a ``_``
 #: counts only beside a space, punctuation, a symbol or neither side, as
 #: cmark-gfm opens or closes emphasis with it only there), a strikethrough, a
-#: link, math or an emoji code. (A ``<`` before a letter makes the box
-#: doubtful already.)
+#: link or math. (A ``<`` before a letter makes the box doubtful already, and
+#: an emoji code gives it a form with the emoji drawn: :func:`_links_out`.)
 _MARKUP = frozenset("*~[$")
+#: An emoji code as GitHub's emoji filter finds it in text outside code.
 _EMOJI_RE = re.compile(r":[A-Za-z0-9_+-]+:", re.ASCII)
 
 
@@ -1446,7 +1608,6 @@ def _plain_name(parts: list[str]) -> bool:
         _RENDERED_RE.sub(_reference_read, rest) == rest
         and _MARKUP.isdisjoint(rest)
         and not loose
-        and _EMOJI_RE.search(rest) is None
     )
 
 
@@ -1602,6 +1763,11 @@ def _boxes(
     """
     text = description[:_MAX_DESCRIPTION].lstrip("\ufeff")
     text = text.replace("\r\n", "\n").replace("\r", "\n")
+    # The elements the description opens anywhere, code and comments included:
+    # a closing tag in a box's words may close one (:func:`_breaks`).
+    opened = frozenset(
+        found.group("name").lower() for found in _OPENING_RE.finditer(text)
+    )
     boxes: list[tuple[bool, list[str]]] = []
     elsewhere: list[list[str]] = []
     items: list[int] = []  # the column each open list item's words start at
@@ -2067,11 +2233,12 @@ def _boxes(
     read: list[tuple[bool, str, tuple[str, ...] | None, tuple[str, ...]]] = []
     for index, (ticked, parts) in enumerate(boxes):
         label = " ".join(parts)
-        rendered, holds_html, bare = _readings(label)
-        shown = [bare] if holds_html else []
-        linked = list(_links_out(label, False))
+        rendered, holds_html, bare = _readings(label, opened)
+        shown = list(bare) if holds_html else []
+        linked = list(_links_out(label, False, opened))
         if holds_html:
-            linked += _links_out(label, True)
+            linked += _links_out(label, True, opened)
+        shown, linked = _run_on_apart(shown, linked)
         if index in tainted:
             shown += [
                 _words(each + " " + tainted[index]) for each in (rendered, *shown)
@@ -2084,14 +2251,14 @@ def _boxes(
             shown.append(_runs_on_from(label))
         read.append((ticked, rendered, tuple(shown) or None, tuple(linked)))
     read += [
-        _copy(ticked, parts)
+        _copy(ticked, parts, opened)
         for ticked, parts in (*unwrapped_copies, *block_copies, *odd_boxes)
     ]
     moved_words = [_rendered(" ".join(parts)) for parts in elsewhere]
     placed = [
         copy
         for ticked, parts in shown_elsewhere
-        if ticked and ((copy := _copy(ticked, parts))[1] or copy[3])
+        if ticked and ((copy := _copy(ticked, parts, opened))[1] or copy[3])
     ]
     return (
         [box for box in read if box[1] or any(box[2] or ()) or box[3]],
@@ -2141,38 +2308,64 @@ def _starts(key: str, known: str) -> bool:
     return len(key) in reach
 
 
-def _runs_into(start: str, known: str) -> bool:
-    """Whether a box that shows *start* and then any words may show as *known*, case and lookalikes aside."""
+def _key_in(text: str, keys: dict[str, str] | None) -> str:
+    """:func:`_key` of *text*, kept in *keys* (one reading's memo) when given."""
+    if keys is None:
+        return _key(text)
+    found = keys.get(text)
+    if found is None:
+        found = keys[text] = _key(text)
+    return found
+
+
+def _runs_into(start: str, known: str, keys: dict[str, str] | None = None) -> bool:
+    """Whether a box that shows *start* and then any words may show as *known*, case and lookalikes aside (*keys*: :func:`_key_in`)."""
     return known.casefold().startswith(start.casefold()) or _starts(
-        _key(start), _key(known)
+        _key_in(start, keys), _key_in(known, keys)
     )
 
 
-def _open_choice(start: str, choices: tuple[str, ...], prefixed: int | None) -> bool:
+def _open_choice(
+    start: str,
+    choices: tuple[str, ...],
+    prefixed: int | None,
+    keys: dict[str, str] | None = None,
+) -> bool:
     """Whether a box that shows *start* and then any words may show as one of *choices* (:func:`_choice`)."""
     for index, choice in enumerate(choices):
         if index == prefixed:
             # Its opening words, or more: what follows them may be any name.
             if (
-                _runs_into(start, _NAME_PREFIX)
-                or _NAME_PATTERN.match(_key(start)) is not None
+                _runs_into(start, _NAME_PREFIX, keys)
+                or _NAME_PATTERN.match(_key_in(start, keys)) is not None
             ):
                 return True
-        elif _runs_into(start, _words(choice)):
+        elif _runs_into(start, _words(choice), keys):
             return True
     return False
 
 
 def _copy(
-    ticked: bool, parts: list[str]
+    ticked: bool, parts: list[str], opened: frozenset[str] = frozenset()
 ) -> tuple[bool, str, tuple[str, ...], tuple[str, ...]]:
     """A doubtful copy of a box's words, ``(ticked, words, doubt, linked)``, read as every box is: every form GitHub may show among them."""
     label = " ".join(parts)
-    rendered, holds_html, bare = _readings(label)
-    linked = _links_out(label, False)
+    rendered, holds_html, bare = _readings(label, opened)
+    linked = _links_out(label, False, opened)
     if holds_html:
-        return ticked, rendered, (rendered, bare), linked + _links_out(label, True)
+        shown, more = _run_on_apart(
+            [rendered, *bare], [*linked, *_links_out(label, True, opened)]
+        )
+        return ticked, rendered, tuple(shown), tuple(more)
     return ticked, rendered, (rendered,), linked
+
+
+def _run_on_apart(shown: list[str], linked: list[str]) -> tuple[list[str], list[str]]:
+    """*shown* with the forms in *linked* that run on into any words (:data:`_ANY_WORDS`), which only the doubtful forms are read for, and *linked* without them."""
+    shown = shown + [
+        each for each in linked if each.startswith(_ANY_WORDS) and each not in shown
+    ]
+    return shown, [each for each in linked if not each.startswith(_ANY_WORDS)]
 
 
 def _named(words: str) -> bool:
@@ -2205,6 +2398,7 @@ def _one(
     *,
     prefixed: int | None = None,
     doubtful: list[tuple[bool, str, tuple[str, ...]]] | None = None,
+    keys: dict[str, str] | None = None,
 ) -> tuple[int | None, list[str]]:
     """The one choice ticked, by position, and the words of the ticked boxes that matched.
 
@@ -2219,7 +2413,7 @@ def _one(
     if any(
         mark
         and any(
-            _open_choice(each[len(_ANY_WORDS) :], choices, prefixed)
+            _open_choice(each[len(_ANY_WORDS) :], choices, prefixed, keys)
             if each.startswith(_ANY_WORDS)
             else _choice(each, choices, prefixed) is not None
             for each in (words, *shown)
@@ -2240,16 +2434,18 @@ def _typed_name(words: str) -> str | None:
     return None if typed in ("", NAME_PLACEHOLDER) else typed
 
 
+#: The Required statements as :func:`_words` gives them, and the choices
+#: other than the name choice, case folded.
+_STATEMENT_WORDS = frozenset(_words(statement) for statement in REQUIRED.values())
+_CHOICE_WORDS = frozenset(
+    _words(choice).casefold() for choice in (*RELATIONSHIPS, *CREDITS[:2])
+)
+
+
 def _known(words: str) -> bool:
     """A Required statement word for word, a choice (case aside) or the name choice."""
-    folded = words.casefold()
     return (
-        _named(words)
-        or any(words == _words(statement) for statement in REQUIRED.values())
-        or any(
-            folded == _words(choice).casefold()
-            for choice in (*RELATIONSHIPS, *CREDITS[:2])
-        )
+        _named(words) or words in _STATEMENT_WORDS or words.casefold() in _CHOICE_WORDS
     )
 
 
@@ -2276,8 +2472,9 @@ def _alike(texts: tuple[str, ...], forms: tuple[str, ...] = ()) -> tuple[str, ..
     even when word for word.
     """
     found: list[str] = []
-    for text in (*texts, *forms):
-        if text in texts and _known(text):
+    own = set(texts)
+    for text in dict.fromkeys((*texts, *forms)):
+        if text in own and _known(text):
             continue
         reordered = not _DIRECTION_CONTROLS.isdisjoint(text)
         # A name typed in any script may follow the opening words, so a
@@ -2352,6 +2549,8 @@ def read_declarations(description: str | None) -> Declarations:
     problems: list[str] = []
     notes: list[str] = []
     ticked: dict[str, bool] = {}
+    # The lookalike keys of the words compared below, made once per reading.
+    keys: dict[str, str] = {}
 
     matchers = {
         field: difflib.SequenceMatcher(None, "", statement.casefold())
@@ -2400,7 +2599,7 @@ def read_declarations(description: str | None) -> Declarations:
             known in (words, *shown)
             or any(
                 each.startswith(_ANY_WORDS)
-                and _runs_into(each[len(_ANY_WORDS) :], known)
+                and _runs_into(each[len(_ANY_WORDS) :], known, keys)
                 for each in shown
             )
             for words, shown in doubtful
@@ -2461,14 +2660,14 @@ def read_declarations(description: str | None) -> Declarations:
         if (alike := _alike((words, *shown), linked))
     ]
     doubted += [(mark, words, texts) for mark, words, _, texts in near]
-    relationship, _ = _one(boxes, RELATIONSHIPS, doubtful=doubted)
+    relationship, _ = _one(boxes, RELATIONSHIPS, doubtful=doubted, keys=keys)
     if relationship is None:
         notes.append(
             "the relationship boxes in the pull request description do not tick "
             "exactly one: recorded at the 'contributor' rung, the safe default; ask in "
             "the reply"
         )
-    choice, words = _one(boxes, CREDITS, prefixed=2, doubtful=doubted)
+    choice, words = _one(boxes, CREDITS, prefixed=2, doubtful=doubted, keys=keys)
     credit: tuple[str, str | None] | None = None
     if choice is not None and CREDIT_KEYS[choice] == "name":
         name = _typed_name(words[0])

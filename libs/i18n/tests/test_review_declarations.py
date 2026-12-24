@@ -2538,6 +2538,10 @@ def test_a_choice_whose_letters_a_direction_control_may_reorder_leaves_no_choice
         "<ana@example.org>",
         "<https://ana.example>",
         "[Ana]\n\n[Ana]: https://example.org",
+        "A+_b_+C",
+        "A=_b_=C",
+        "A^_b_^C",
+        "A|_b_|C",
     ],
     ids=[
         "escape",
@@ -2555,6 +2559,10 @@ def test_a_choice_whose_letters_a_direction_control_may_reorder_leaves_no_choice
         "email-autolink",
         "autolink",
         "shortcut-reference-link",
+        "emphasis-beside-a-plus",
+        "emphasis-beside-an-equals-sign",
+        "emphasis-beside-a-caret",
+        "emphasis-beside-a-bar",
     ],
 )
 def test_a_name_github_shows_otherwise_than_typed_is_no_name(name: str) -> None:
@@ -2746,3 +2754,238 @@ def test_a_footnote_mark_with_an_escaped_bracket_beside_a_choice_leaves_no_choic
         + "\n- [x] anonymous[^a\\]b]\n\n[^a\\]b]: a note\n"
     )
     assert read_declarations(text).credit is None
+
+
+# --- CORE-3167 review 12: backtick rules, tags that end the line, labels, emoji codes ----
+
+LONG_RUN = "`" * 81
+#: Words around *choice* (``{}``) in which cmark-gfm reads no code span where
+#: a reader pairing any two runs of backticks would, so an image hides its
+#: text and GitHub may show the choice alone: a run of more than 80 opens
+#: none; after a run that closes nothing, a code span leaves a later run of a
+#: length it passed without a closer; runs of other lengths never pair; and an
+#: autolink holds the backtick in it.
+UNREAD_CODE = {
+    "long-run": "{} ![" + LONG_RUN + '](. " zzz ' + LONG_RUN + '")',
+    "remembered-run": '![``` `.`](x) {} ![`](. " zzz `")',
+    "other-length": '{} ![``](. " zzz `")',
+    "autolink": '![<ab:`>](y) {} ![`](. " zzz ")',
+}
+
+
+@pytest.mark.parametrize("words", UNREAD_CODE.values(), ids=UNREAD_CODE.keys())
+def test_backticks_cmark_gfm_reads_as_no_code_span_leave_no_choice(words: str) -> None:
+    """``![`` … ``](. " zzz …")`` is an image, whose text GitHub may hide."""
+    text = description() + f"\n- [x] {words.format('fluent')}\n"
+    assert read_declarations(text).relationship is None
+    text = description() + f"\n- [x] {words.format('my GitHub handle')}\n"
+    assert read_declarations(text).credit is None
+
+
+@pytest.mark.parametrize("words", UNREAD_CODE.values(), ids=UNREAD_CODE.keys())
+def test_backticks_cmark_gfm_reads_as_no_code_span_make_a_copy(words: str) -> None:
+    text = description() + f"\n- [ ] {words.format(COC)}\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and COC in problem
+
+
+#: Tags that end the line a box's words stand on: GitHub shows the box with
+#: the words before the tag, and the rest below.
+LINE_ENDS = ["</p>", "</li>", "</ul>", "</ol>", "</br>", "<p>", "<div>", "<h2>", "<br>"]
+
+
+@pytest.mark.parametrize("tag", LINE_ENDS)
+def test_a_tag_that_ends_the_line_after_a_choice_leaves_no_choice(tag: str) -> None:
+    text = description() + f"\n- [x] fluent{tag}zzz\n"
+    assert read_declarations(text).relationship is None
+    text = description() + f"\n- [x] my GitHub handle{tag}zzz\n"
+    assert read_declarations(text).credit is None
+
+
+@pytest.mark.parametrize("tag", LINE_ENDS)
+def test_a_tag_that_ends_the_line_after_a_statement_makes_a_copy(tag: str) -> None:
+    text = description() + f"\n- [ ] {COC}{tag}zzz\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and COC in problem
+
+
+@pytest.mark.parametrize("tag", ["</p>", "</li>", "<br>"])
+def test_a_statement_split_by_a_tag_that_ends_the_line_is_no_tick(tag: str) -> None:
+    """GitHub shows ``I agree to the`` beside the box and the rest below."""
+    words = COC.replace("the Code", f"the {tag}Code")
+    read = read_declarations(description().replace(f"- [x] {COC}", f"- [x] {words}"))
+    assert read.ticked["coc_agreed"] is False
+    (problem,) = read.problems
+    assert "HTML in or above" in problem and COC in problem
+
+
+def test_a_closing_tag_ends_the_line_once_the_description_opens_its_element() -> None:
+    """With no ``<div>`` open a browser drops ``</div>``; once one is, it closes it."""
+    box = "\n- [x] fluent</div>zzz\n"
+    assert read_declarations(description() + box).relationship == 0
+    opened = description() + box + "\n<div>a note</div>\n"
+    assert read_declarations(opened).relationship is None
+
+
+#: Words a browser shows on a line of their own between two tags that end the
+#: line, or read on from one line into the next (`{}`: the words).
+BETWEEN_LINES = {
+    "line-break-then-paragraph": "<br>{}<p><a:b>",
+    "two-headings": "<h2>{}<h2><x@y.z>",
+    "empty-paragraph-then-item-end": "</p>{}</li>",
+    "line-break-then-block": "</br>{}<div>",
+    "paragraph-then-list-end": "<p>{}</ul>x",
+}
+
+
+@pytest.mark.parametrize("words", list(BETWEEN_LINES.values()), ids=list(BETWEEN_LINES))
+def test_a_choice_on_a_line_between_tags_leaves_no_choice(words: str) -> None:
+    text = description() + "\n- [x] " + words.format("fluent") + "\n"
+    assert read_declarations(text).relationship is None
+    text = description() + "\n- [x] " + words.format("my GitHub handle") + "\n"
+    assert read_declarations(text).credit is None
+
+
+@pytest.mark.parametrize("words", list(BETWEEN_LINES.values()), ids=list(BETWEEN_LINES))
+def test_a_statement_on_a_line_between_tags_makes_a_copy(words: str) -> None:
+    text = description() + "\n- [ ] " + words.format(COC) + "\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and COC in problem
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["<p>flu</p>ent<div>zzz", "zzz<br>flu<br>ent", "![a](x)flu<br>ent"],
+    ids=["lines-joined", "a-later-line", "an-image-before-it"],
+)
+def test_a_choice_read_on_across_lines_leaves_no_choice(words: str) -> None:
+    """A line may read on into the next: ``flu`` and ``ent`` show as ``fluent``."""
+    text = description() + f"\n- [x] {words}\n"
+    assert read_declarations(text).relationship is None
+
+
+def test_a_line_that_starts_only_once_an_image_is_cut_out_still_reads_on() -> None:
+    """Cut out, the image leaves ``flu`` (or ``my GitHub``) at the start of a line with more after it."""
+    text = description() + "\n- [x] <p>![a](x)flu</p>ent<div>zzz\n"
+    assert read_declarations(text).relationship is None
+    text = description() + "\n- [x] <p>![a](x)my GitHub</p> handle<div>zzz\n"
+    assert read_declarations(text).credit is None
+
+
+def test_a_statement_read_on_across_lines_makes_a_copy() -> None:
+    words = COC.replace("the Code", "the<br>Code")
+    (problem,) = read_declarations(description() + f"\n- [ ] {words}<p>x\n").problems
+    assert "2 times" in problem and COC in problem
+
+
+@pytest.mark.parametrize("words", ["<p>zzz", "<br>zzz<br>", "</p> <div>zzz"])
+def test_an_empty_line_shows_no_words(words: str) -> None:
+    """A line with nothing on it starts nothing: only ``zzz`` shows."""
+    read = read_declarations(description() + f"\n- [x] {words}\n")
+    assert read.relationship == 0 and not read.problems
+
+
+def test_a_box_of_more_lines_than_are_read_may_show_any_words() -> None:
+    lines = "zzz<br>" * 17
+    read = read_declarations(description() + f"\n- [x] {lines}\n")
+    assert read.relationship is None and read.credit is None
+    assert len(read.problems) == len(REQUIRED)
+    assert all("HTML in or above" in problem for problem in read.problems)
+    fewer = read_declarations(description() + "\n- [x] " + "zzz<br>" * 15 + "\n")
+    assert fewer.relationship == 0 and not fewer.problems
+
+
+#: Images and links GitHub shows by a label defined in the description.
+LABELLED = {
+    "shortcut-image": ("{} ![zzz]", "[zzz]: x"),
+    "collapsed-image": ("{} ![zzz][]", "[zzz]: x"),
+}
+
+
+@pytest.mark.parametrize(
+    ("words", "definition"), LABELLED.values(), ids=LABELLED.keys()
+)
+def test_an_image_by_a_defined_label_after_a_choice_leaves_no_choice(
+    words: str, definition: str
+) -> None:
+    text = description() + f"\n- [x] {words.format('fluent')}\n\n{definition}\n"
+    assert read_declarations(text).relationship is None
+    handle = words.format("my GitHub handle")
+    text = description() + f"\n- [x] {handle}\n\n{definition}\n"
+    assert read_declarations(text).credit is None
+    text = description() + f"\n- [ ] {words.format(COC)}\n\n{definition}\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and COC in problem
+
+
+def test_an_emoji_code_after_a_choice_leaves_no_choice() -> None:
+    """GitHub draws ``:smile:`` as an emoji, as it shows one typed as such."""
+    text = description() + "\n- [x] fluent :smile:\n"
+    assert read_declarations(text).relationship is None
+    text = description() + "\n- [x] my GitHub handle :smile:\n"
+    assert read_declarations(text).credit is None
+    text = description() + "\n- [x] fluent \\:smile\\:\n"
+    assert read_declarations(text).relationship is None
+
+
+def test_an_emoji_code_in_a_statement_makes_a_copy() -> None:
+    text = description() + f"\n- [ ] {COC[:-1]} :smile:.\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and COC in problem
+
+
+def test_an_emoji_code_in_a_code_span_is_shown_as_typed() -> None:
+    text = description() + "\n- [x] fluent `:smile:`\n"
+    assert read_declarations(text).relationship == 0
+
+
+def test_a_code_span_after_a_run_that_closes_nothing_holds_what_is_in_it() -> None:
+    """cmark-gfm still reads `` `<!--` `` as code there; only the later `` `-->` `` is text."""
+    text = description() + "\n- [x] fluent ``` `<!--` zzz `-->`\n"
+    assert read_declarations(text).relationship == 0
+
+
+def test_a_link_leaves_the_link_brackets_open_before_it_as_text() -> None:
+    """``[fluent [](x)](y)`` shows ``[fluent ](y)`` around an empty link."""
+    text = description() + "\n- [x] [fluent [](x)](y)\n"
+    assert read_declarations(text).relationship == 0
+
+
+def test_a_link_leaves_an_image_open_before_it_an_image() -> None:
+    """``![zzz [](x)](y)`` is an image whose text GitHub may hide."""
+    text = description() + "\n- [x] fluent ![zzz [](x)](y)\n"
+    assert read_declarations(text).relationship is None
+
+
+def test_a_comment_closes_only_after_two_dashes_in_three() -> None:
+    """``->`` ends no comment: ``<!-- a -> zzz -->`` hides ``zzz``."""
+    text = description() + "\n- [x] fluent <!-- a -> zzz -->\n"
+    assert read_declarations(text).relationship is None
+
+
+@pytest.mark.timing
+@pytest.mark.parametrize(
+    "words",
+    ["![" * 5_000 + "[a](x)" * 5_000, "``` " + "`a` " * 10_000, "`` `" * 10_000],
+    ids=["open-images", "remembered-runs", "unpaired-runs"],
+)
+def test_images_and_backticks_left_open_are_read_in_one_pass(words: str) -> None:
+    """A link closes the link brackets before it by a count, not by a walk past every image."""
+    text = description(credit="my GitHub handle") + f"\n- [x] {words}\n"
+    read, elapsed = timed(text)
+    assert read.credit == ("handle", None)
+    assert_within(elapsed, 100, "40,000 characters of images and backticks left open")
+
+
+@pytest.mark.timing
+def test_boxes_split_into_lines_are_read_line_by_line() -> None:
+    """Each line gives two forms, not one per run of lines."""
+    boxes = "".join(
+        "\n- [x] "
+        + "".join(f"[w{box}](x{line}) :a{line}:<br>" for line in range(15))
+        + "a"
+        for box in range(20)
+    )
+    read, elapsed = timed(description(credit="my GitHub handle") + boxes + "\n")
+    assert read.credit == ("handle", None)
+    assert_within(elapsed, 100, "20 boxes of 16 lines with links and emoji codes")

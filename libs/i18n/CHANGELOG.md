@@ -102,14 +102,20 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   wrapped onto the next line, a backslash escape and a character reference
   read as they render. A box GitHub can hide, or show with other words, struck
   through, reversed or folded away, is never a tick: one whose words hold HTML
-  other than plain styling tags (a comment included); one whose item holds
+  other than plain styling tags (a comment included), or a tag a browser ends
+  the line at (a paragraph, list, heading, rule, line break, `<div>` and the
+  other block elements; of closing tags, `</p>`, `</li>`, `</ul>`, `</ol>` and
+  `</br>` always and any other once the description opens that element), so
+  each line between such tags may show as its words, or read on into the
+  lines after it (more than 16 lines may show any words); one whose item holds
   HTML that runs on from its words, or a comment, quoted attribute value,
   `<?…?>` or `<![CDATA[…]]>` that a browser reads differently from GitHub;
   every box after any of these, or after a quoted line four spaces or more in
   once a list item has opened in that quote; and every box after an element
-  opens anywhere, closed or not, other than the ones that show what follows as
-  it is (links, images, line breaks, rules, paragraphs, lists, headings 1 to 4
-  and the inline styles), or after a third opening of an element GitHub shows
+  opens anywhere outside a box's words, closed or not, other than the ones
+  that show what follows as it is (links, images, line breaks, rules,
+  paragraphs, lists, headings 1 to 4 and the inline styles), or after a third
+  opening of an element GitHub shows
   smaller (`<sub>`, `<sup>`, `<small>`, `<code>`, `<pre>` and their kin), or
   after a tag GitHub's tag filter passes on (`<title/x>`). The check names it
   and asks for that HTML to be removed; it counts as a copy of its words and
@@ -118,10 +124,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   for an `[x]` later on its line. A box whose words may look like a statement
   or a choice on the page without being its words (emphasis; a link, image,
   footnote mark or math around them, with code spans, inline HTML and links
-  read left to right as cmark-gfm reads them, so a link's destination and
-  title are plain characters and a reference label and a footnote mark are
-  read as typed, and HTML another reading may show as text read that way
-  too; a character that shows nothing, a
+  read left to right as cmark-gfm reads them: a run of more than 80 backticks
+  opens no code span, and a run finds no closing run once a search from
+  before it has passed the end without one; `]` closes the bracket opened
+  last, and a link leaves the link brackets opened before it as text; a link's
+  destination and title are plain characters, any `[…]` may be a reference
+  label (`![zzz]` is an image once `[zzz]: x` is defined), a label and a
+  footnote mark are read as typed, and HTML another reading may show as text
+  is read that way too; an emoji code, which GitHub draws outside code; a
+  character that shows nothing, a
   Hangul filler included; a letter of another script that may look like an
   ASCII one, as VS Code flags it, or any Latin letter outside ASCII, standing
   for one letter or for the two of `rn` or `vv`; a digit that looks like a
@@ -135,10 +146,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   opening words then one code span, or words with no backtick, and nothing
   after: GitHub shows every word after the code span. A name typed without a
   code span that holds an escape, a character reference, emphasis, an
-  underscore outside a word, a strikethrough, a link, an autolink, math, an
-  emoji code or a backslash line break is no name, since GitHub shows it
-  otherwise than typed; an underscore inside a word and a colon are kept as
-  typed. When one of a Required statement's copies is a box HTML may make
+  underscore beside a space, punctuation or a symbol (`A+_b_+C` shows `b` in
+  italics), a strikethrough, a link, an autolink, math, an emoji code or a
+  backslash line break is no name, since GitHub shows it otherwise than
+  typed; an underscore between letters, digits or combining marks and a colon
+  are kept as typed. When one of a Required statement's copies is a box HTML may make
   GitHub show with its words, the check says so. It names each
   Required statement that is missing, unticked, reworded (a change of case
   included) or moved into a quote, a numbered list or an indented list;
