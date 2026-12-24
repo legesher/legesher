@@ -1,0 +1,98 @@
+{
+	"en": {
+		"title": "{name} language pack",
+		"description": "{name} language pack: the words for Python's keywords, built-in functions and exceptions.",
+		"language": "Language",
+		"native": "Native name",
+		"code": "Code",
+		"release": "Release",
+		"status": "Status",
+		"rtl": "RTL",
+		"yes": "Yes",
+		"no": "No",
+		"pythonVersions": "Python versions",
+		"range": "{from} to {to}",
+		"python": "Python",
+		"noWord": "No word yet",
+		"stages": {
+			"experimental": "Experimental",
+			"reviewed": "Reviewed",
+			"official": "Official",
+			"deprecated": "Deprecated"
+		},
+		"sections": {
+			"keywords": "Keywords",
+			"builtins": "Built-in functions",
+			"exceptions": "Exceptions",
+			"implicit_params": "Reserved words"
+		},
+		"releaseDetails": "Release details",
+		"releaseDetailsIntro": "These pages are built from this release of the language packs.",
+		"allLanguages": "All supported languages",
+		"review": "Review this language pack"
+	},
+	"es": {
+		"title": "Paquete de idioma: {name}",
+		"description": "Paquete de idioma {name}: las palabras para las palabras clave, las funciones integradas y las excepciones de Python.",
+		"language": "Idioma",
+		"native": "Nombre nativo",
+		"code": "Código",
+		"release": "Versión",
+		"status": "Estado",
+		"rtl": "RTL",
+		"yes": "Sí",
+		"no": "No",
+		"pythonVersions": "Versiones de Python",
+		"range": "{from} a {to}",
+		"python": "Python",
+		"noWord": "Aún sin palabra",
+		"stages": {
+			"experimental": "Experimental",
+			"reviewed": "Revisado",
+			"official": "Oficial",
+			"deprecated": "Obsoleto"
+		},
+		"sections": {
+			"keywords": "Palabras clave",
+			"builtins": "Funciones integradas",
+			"exceptions": "Excepciones",
+			"implicit_params": "Palabras reservadas"
+		},
+		"releaseDetails": "Detalles de la versión",
+		"releaseDetailsIntro": "Estas páginas se generan a partir de esta versión de los paquetes de idioma.",
+		"allLanguages": "Todos los idiomas compatibles",
+		"review": "Revisar este paquete de idioma"
+	},
+	"ar": {
+		"title": "حزمة اللغة: {name}",
+		"description": "حزمة اللغة {name}: كلمات Python المفتاحية ودوالها المضمنة واستثناءاتها.",
+		"language": "اللغة",
+		"native": "الاسم الأصلي",
+		"code": "الرمز",
+		"release": "الإصدار",
+		"status": "الحالة",
+		"rtl": "RTL",
+		"yes": "نعم",
+		"no": "لا",
+		"pythonVersions": "إصدارات Python",
+		"range": "{from} إلى {to}",
+		"python": "Python",
+		"noWord": "لا توجد كلمة بعد",
+		"stages": {
+			"experimental": "تجريبية",
+			"reviewed": "مُراجَعة",
+			"official": "رسمية",
+			"deprecated": "مهملة"
+		},
+		"sections": {
+			"keywords": "الكلمات المفتاحية",
+			"builtins": "الدوال المضمنة",
+			"exceptions": "الاستثناءات",
+			"implicit_params": "الكلمات المحجوزة"
+		},
+		"releaseDetails": "تفاصيل الإصدار",
+		"releaseDetailsIntro": "تُبنى هذه الصفحات من هذا الإصدار من حزم اللغات.",
+		"allLanguages": "جميع اللغات المدعومة",
+		"review": "مراجعة حزمة اللغة هذه"
+	}
+}

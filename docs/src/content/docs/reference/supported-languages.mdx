@@ -1,0 +1,55 @@
+---
+title: Supported Languages
+description: Every language supported by Legesher for coding in your native language
+---
+
+import PackLanguageList from '../../../components/PackLanguageList.astro';
+import PackReleaseDetails from '../../../components/PackReleaseDetails.astro';
+import { packTotals } from '../../../pack-reference/data';
+
+Legesher currently supports **{packTotals.languages} languages** for Python development. Each language pack consists of
+Python's {packTotals.keywords} keywords, {packTotals.builtins} builtins, and {packTotals.exceptions} exceptions in the target language, enabling you to write fully functional Python
+code in your native language.
+
+{/* VISUAL: [Demo 4] Grid showing the same code snippet in 6+ visually distinct languages (Arabic, Japanese, Chinese, Spanish, French, Hindi) */}
+
+## Language Packs
+
+{/* every-pack-stage: experimental. This page says in words that every pack is experimental;
+    docs/scripts/tests/test_pack_reference.py fails when the list below no longer agrees. */}
+
+All language packs currently have **experimental** status. Language packs are initially generated via Cohere's Aya models and then await community review before moving up to **reviewed** and **official** status.
+
+<PackLanguageList />
+
+## Release details
+
+<PackReleaseDetails />
+
+## Python Version Support
+
+All language packs support Python **{packTotals.pythonMin} through {packTotals.pythonMax}** using a version inheritance system. The base translations live in the {packTotals.pythonMin} pack, and each subsequent Python version inherits those translations while adding any new keywords introduced in that version.
+
+## Right-to-Left (RTL) Support
+
+Arabic, Hebrew, Persian, and Urdu are right-to-left languages. Legesher translates RTL keywords the same as any other
+language, and the VS Code extension's translation panel applies RTL text direction and alignment when
+an RTL language is active.
+
+{/* VISUAL: [Demo 5] Screenshot of VS Code showing Arabic or Hebrew RTL code */}
+
+## Translation Status
+
+- **Experimental**: Translations are functional but have not yet been validated by native-speaking
+  community members. This is the current status for all {packTotals.languages} packs.
+- **Reviewed**: Translations have been reviewed and approved by native speakers. This status will be
+  assigned after community validation (planned for v1.0.0).
+- **Official**: The stage after reviewed, for a pack that has passed a deeper, certified review. No pack
+  is official yet.
+
+A pack that is no longer maintained is marked **deprecated** and is excluded from active language
+lists.
+
+## Adding Your Language
+
+If your language isn't listed above, add it to your [Legesher profile](https://app.legesher.io/profile#languages); once a first draft of its pack exists, you can review it. If it is listed, help it move beyond experimental by [reviewing its pack](/contribute/review-a-language-pack/).

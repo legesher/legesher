@@ -29,6 +29,7 @@ from tests.conftest import (
 CODES = sorted(get_active_language_codes())
 PACKS = f"{PACKAGE_DIR}/"
 DATASET_URL = "https://huggingface.co/datasets/legesher/language-packs"
+CONTRIBUTE_URL = "https://github.com/legesher/in-your-language"
 
 
 def _metadata(built):
@@ -132,6 +133,22 @@ def test_metadata_names_the_dataset(built):
     )
     assert urls.get("Dataset") == DATASET_URL
     assert built.wheel.manifest["dataset"] == "legesher/language-packs"
+
+
+def test_the_package_page_links_the_dataset_and_the_review_repository(built):
+    """The package's page, the dataset card and in-your-language each name the other two.
+
+    The page is the built metadata: its project links and its description,
+    which is the README (CORE-3105).
+    """
+    metadata = _metadata(built)
+    urls = dict(value.split(", ", 1) for value in metadata.get_all("Project-URL") or [])
+    assert urls.get("Dataset") == DATASET_URL
+    assert urls.get("Contribute") == CONTRIBUTE_URL
+    description = metadata.get_payload()
+    assert description == (PACKAGE_ROOT / "README.md").read_text(encoding="utf-8")
+    for url in (DATASET_URL, CONTRIBUTE_URL):
+        assert f"]({url})" in description
 
 
 def test_the_package_declares_no_dependency(built):

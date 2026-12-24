@@ -22,7 +22,7 @@ docs/
 │           ├── getting-started.md
 │           ├── why-legesher.md
 │           └── reference/
-│               └── supported-languages.md
+│               └── supported-languages.mdx
 ├── astro.config.mjs            # Astro + Starlight configuration
 ├── package.json
 └── tsconfig.json
@@ -60,6 +60,37 @@ reader who is signed in at app.legesher.io.
 - A preview deployment or `localhost` cannot see the legesher.io cookie, so it always shows the sign-up
   link. To see the signed-in state locally, set a cookie named `__client_uat` to `1` for `localhost` in
   the browser's developer tools. `tests/account-link.spec.ts` covers both states.
+
+## Pack reference pages
+
+The Supported Languages list and each language's page (`/reference/language-packs/python-<code>/`) are built from
+one release of `legesher-packs`: the one pinned in `scripts/requirements.txt`. None of them reads the pack tree in
+this repository. The code samples on the other pages still do (`scripts/generate_snippets.py`).
+
+- `scripts/generate_pack_reference.py` reads the package installed in the interpreter that runs it and writes
+  `pack-reference/`: `index.json` (the package release, the dataset revision and one row per language) and
+  `languages/<code>.json` (one language's tables, one row per line). The data is committed, because the
+  deployed build runs without Python.
+- `integrations/pack-reference.mjs` copies that data into Astro's codegen directory at build time. With
+  `LEGESHER_GENERATE_PACK_REFERENCE=1` it runs the generator instead, with the interpreter `LEGESHER_PYTHON`
+  names (`python3` by default). The docs workflow builds this way, so its pages come from the package it
+  installed.
+- To move to a new release, change the pin, run `make generate-pack-reference` from the repository root and
+  commit both. `make check-generated-pack-reference` and `scripts/tests/test_pack_reference.py` fail while the
+  committed data differs from the pinned release.
+- A page leads with the language's own release number and its stage. The package release and the dataset
+  revision are shown once, under "Release details" (`src/components/PackReleaseDetails.astro`).
+- A language's page is at `python-<code>`, never the bare code. Astro reads a path segment equal to a site
+  locale (`ar`, `es`) as that locale, and the page's menus would follow it.
+- The "Python" column is Python's own spelling. The packs key exceptions in lowercase (`valueerror`), and the
+  generator refuses an exception it cannot spell: add a new one to `NEWER_EXCEPTIONS`.
+- Every language's page repeats the same Python names, so they are left out of the docs search and the rest of
+  the page has a low weight in it (`data-pagefind-ignore`, `data-pagefind-weight`). A search for `import` finds
+  the guides first; a search for a language finds its page.
+- Labels per locale live in `src/pack-reference/labels.json`. A locale without labels fails the build.
+  `src/pack-reference/language-names.json` holds the Spanish and Arabic names of the languages.
+- `tests/pack-reference.spec.ts` checks the built pages against the data, row by row, and what the docs search
+  finds first.
 
 ## Adding Content
 

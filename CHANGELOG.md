@@ -9,6 +9,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **docs**: a reference page for every language pack on docs.legesher.io, in
+  English, Spanish and Arabic. A page leads with the language's own release
+  number and its stage, then lists what the language calls Python's keywords,
+  built-in functions, exceptions and reserved words, with the Python version
+  each word starts at. The package release and the dataset revision are shown
+  once, as release details. [CORE-3105]
+
 ### Changed
 
 - **legesher**, **legesher-core**: from this release on, `legesher` requires
@@ -19,6 +28,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `pip install -U legesher` could keep an older `legesher-core` or
   `legesher-i18n` that lacked something the new CLI uses. Upgrading one of the
   three now brings the siblings it requires up with it. [CORE-3121]
+
+- **docs**: the Supported Languages list and the counts in its text are built
+  from the `legesher-packs` release pinned in `docs/scripts/requirements.txt`,
+  where they were written by hand. `make check-generated-pack-reference` fails
+  while the committed page data differs from that release. [CORE-3105]
 
 ## [0.32.0] - 2026-12-22
 

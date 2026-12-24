@@ -5,6 +5,7 @@ import vercel from '@astrojs/vercel';
 import starlightOpenAPI, { createOpenAPISidebarGroup } from 'starlight-openapi';
 import { readFileSync } from 'node:fs';
 import { legesherSnippets } from './integrations/legesher-snippets.mjs';
+import { packReference } from './integrations/pack-reference.mjs';
 import { ACCOUNT_MARKER_SCRIPT } from './src/account/marker-script.mjs';
 
 // Codes with a snippet variant, from the committed artifact the picker also reads.
@@ -28,6 +29,7 @@ export default defineConfig({
 	compressHTML: true,
 	integrations: [
 		legesherSnippets(),
+		packReference(),
 		starlight({
 			title: 'Legesher Documentation',
 			plugins: [

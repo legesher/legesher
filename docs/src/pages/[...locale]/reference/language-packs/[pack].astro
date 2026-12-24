@@ -1,0 +1,215 @@
+---
+// One page per language in the installed `legesher-packs`, in every site
+// locale: the language's own release number and stage first, then its tables.
+//
+// The last path segment is `<target>-<code>` (`python-ar`), never the bare
+// code. Astro reads the interface language from any path segment that is a
+// site locale, so `/reference/language-packs/ar/` would draw the English
+// page's menus in Arabic.
+//
+// Every page repeats the same Python names and headings, so the docs search
+// would list each pack for `import` ahead of the guides. The Python names are
+// left out of the index and the rest of the page weighs little in it: a
+// search for a language, or for one of its words, still finds its page.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import PackReleaseDetails from '../../../../components/PackReleaseDetails.astro';
+import {
+	languageName,
+	packIndex,
+	packLabels,
+	packLanguage,
+	packPageLocales,
+	packPageSlug,
+	stageLabel,
+} from '../../../../pack-reference/data';
+
+export function getStaticPaths() {
+	return packPageLocales.flatMap((pageLocale) =>
+		packIndex.languages.map((entry) => ({
+			// English is the site's root locale, so its pages have no prefix.
+			params: {
+				locale: pageLocale === 'en' ? undefined : pageLocale,
+				pack: packPageSlug(entry.code),
+			},
+			props: { pageLang: pageLocale, code: entry.code },
+		})),
+	);
+}
+
+const { locale } = Astro.params;
+const { pageLang, code } = Astro.props;
+const l = packLabels(pageLang);
+const pack = packLanguage(code);
+const name = languageName(pack, pageLang);
+const fill = (template: string, values: Record<string, string>) =>
+	template.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? `{${key}}`);
+
+const sections = pack.sections.map((section) => {
+	const heading = (l.sections as Record<string, string>)[section.id];
+	if (!heading) {
+		throw new Error(
+			`No heading for the pack section "${section.id}". Add it to src/pack-reference/labels.json.`,
+		);
+	}
+	return { ...section, heading };
+});
+const headings = [
+	...sections.map((section) => ({ depth: 2, slug: section.id, text: section.heading })),
+	{ depth: 2, slug: 'release-details', text: l.releaseDetails },
+];
+const wordDir = pack.rtl ? 'rtl' : 'ltr';
+const searchWeight = '0.1';
+// A version range in the page language: the text around the two versions.
+const [rangeBefore, rangeBetween, rangeAfter] = l.range.split(/\{from\}|\{to\}/);
+const prefix = locale ? `/${locale}` : '';
+const first = pack.python_versions[0];
+const last = pack.python_versions[pack.python_versions.length - 1];
+---
+
+<StarlightPage
+	frontmatter={{ title: fill(l.title, { name }), description: fill(l.description, { name }) }}
+	headings={headings}
+>
+	<dl class="pack-facts" data-pack={pack.code}>
+		<div class="pack-fact pack-fact-release">
+			<dt>{l.release}</dt>
+			<dd data-fact="release"><bdi dir="ltr">{pack.release}</bdi></dd>
+		</div>
+		<div class="pack-fact">
+			<dt>{l.status}</dt>
+			<dd data-fact="stage">{stageLabel(pack, l)}</dd>
+		</div>
+		<div class="pack-fact">
+			<dt>{l.native}</dt>
+			<dd><bdi lang={pack.bcp47} dir={wordDir}>{pack.native}</bdi></dd>
+		</div>
+		<div class="pack-fact">
+			<dt>{l.code}</dt>
+			<dd><code dir="ltr">{pack.code}</code></dd>
+		</div>
+		<div class="pack-fact">
+			<dt>{l.pythonVersions}</dt>
+			<dd>
+				{
+					first === last ? (
+						<bdi dir="ltr">{first}</bdi>
+					) : (
+						<Fragment>
+							{rangeBefore}<bdi dir="ltr">{first}</bdi>{rangeBetween}<bdi dir="ltr">{last}</bdi>{rangeAfter}
+						</Fragment>
+					)
+				}
+			</dd>
+		</div>
+	</dl>
+
+	{
+		sections.map((section) => (
+			<Fragment>
+				<h2 id={section.id} data-pagefind-weight={searchWeight}>{section.heading}</h2>
+				<table class="pack-terms" data-section={section.id} data-pagefind-weight={searchWeight}>
+					<thead data-pagefind-ignore>
+						<tr>
+							<th scope="col">{l.python}</th>
+							<th scope="col">{name}</th>
+							<th scope="col">{l.pythonVersions}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{section.rows.map((row) => (
+							<tr data-term={`${section.id}.${row.term}`}>
+								<th scope="row" data-pagefind-ignore>
+									<code dir="ltr" lang="en">{row.english}</code>
+								</th>
+								<td data-word>
+									{row.word === null ? (
+										<span class="pack-no-word">{l.noWord}</span>
+									) : (
+										<bdi class="pack-word" lang={pack.bcp47} dir={wordDir}>{row.word}</bdi>
+									)}
+								</td>
+								<td>
+									<bdi dir="ltr">{row.from}+</bdi>
+									{row.earlier?.map(([from, to, word]) => (
+										<span class="pack-earlier">
+											{from === to ? (
+												<bdi dir="ltr">{from}</bdi>
+											) : (
+												<Fragment>
+													{rangeBefore}<bdi dir="ltr">{from}</bdi>{rangeBetween}<bdi dir="ltr">{to}</bdi>{rangeAfter}
+												</Fragment>
+											)}:{' '}
+											<bdi class="pack-word" lang={pack.bcp47} dir={wordDir}>{word}</bdi>
+										</span>
+									))}
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</Fragment>
+		))
+	}
+
+	<h2 id="release-details" data-pagefind-ignore>{l.releaseDetails}</h2>
+	<div data-pagefind-ignore>
+		<PackReleaseDetails />
+	</div>
+	<p class="pack-links" data-pagefind-ignore>
+		<a href={`${prefix}/reference/supported-languages/`}>{l.allLanguages}</a>
+		<a href={`${prefix}/contribute/review-a-language-pack/`}>{l.review}</a>
+	</p>
+</StarlightPage>
+
+<style>
+	.pack-facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		margin-block: 0 1.5rem;
+	}
+	.pack-fact {
+		border: 1px solid var(--sl-color-hairline);
+		border-radius: 8px;
+		padding: 0.5rem 0.875rem;
+		margin: 0;
+		min-width: 6.5rem;
+	}
+	.pack-fact dt {
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-3);
+		font-weight: 400;
+	}
+	.pack-facts .pack-fact dd {
+		margin: 0;
+		padding: 0;
+		color: var(--sl-color-white);
+		font-weight: 600;
+	}
+	.pack-facts .pack-fact-release dd {
+		font-size: var(--sl-text-xl);
+		line-height: 1.2;
+	}
+	.pack-terms th[scope='row'] {
+		font-weight: 400;
+		text-align: start;
+	}
+	/* A pack's words are set in the page's text font, which has every script
+	   the packs are written in; a code font does not. */
+	.pack-word {
+		color: var(--sl-color-white);
+	}
+	.pack-earlier {
+		display: block;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+	.pack-no-word {
+		color: var(--sl-color-gray-3);
+	}
+	.pack-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1.25rem;
+	}
+</style>
