@@ -269,6 +269,58 @@ those entries, and adds no `legesher-i18n` published since (CORE-3201).
 4. The run installs the package from PyPI in a clean environment, checks it against the
    tree and the Hub, and writes the GitHub release, whose note states both versions and
    each language's own number. It is not marked as the repository's latest release.
+5. Show the release where language contributors take part: open
+   [the in-your-language pull request](#the-in-your-language-pull-request).
+
+### The in-your-language pull request
+
+Language contributors take part in `legesher/in-your-language`. That repository holds no
+pack files and publishes nothing, so each release is shown there by one pull request,
+opened by hand after the run. The plan job builds what it carries and saves it as the
+artifact `legesher-packs-in-your-language`:
+
+| In the bundle | What it is |
+| --- | --- |
+| `in-your-language/releases/legesher-packs-<version>.md` | the release note: each language whose words changed, its release number before and after, and each changed word before and after |
+| `in-your-language/reference/<tag>.md` | every language's reference page, byte for byte as the tree holds it at the release commit |
+| `PULL_REQUEST.md` | the pull request's title on the first line, then its text |
+| `bundle.json` | the record: what changed, as data, and the checksum of every file above |
+
+`scripts/packs_release_bundle.py` builds and checks it, `scripts/packs_release_credits.py`
+writes its credit list, and `scripts/tests/test_packs_release_bundle.py` tests both.
+
+1. Download the artifact and check it:
+
+   ```bash
+   gh run download <run id> -n legesher-packs-in-your-language -D <bundle>
+   uv run python scripts/packs_release_bundle.py check --bundle <bundle>
+   ```
+
+2. Add the reviewer credits. The run names nobody, because the review store is not in it.
+   With a working copy of the v2 database (`libs/i18n/CLAUDE.md`, "Durable home & sync
+   ritual"), write the credit list outside every repository and add it:
+
+   ```bash
+   uv run python scripts/packs_release_credits.py --bundle <bundle> \
+     --db libs/i18n/build/translations_v2.db --out <a folder outside the repository>/credits.json
+   uv run python scripts/packs_release_bundle.py credit --bundle <bundle> \
+     --credits <the same folder>/credits.json
+   ```
+
+   Each language with a changed word then ends with one "Reviewed by" line. It names a
+   reviewer only when they chose to be credited by their handle or by a name
+   (`CONTRIBUTOR_PRIVACY.md`). Every other reviewer is counted, and no name stands beside a
+   word. The credit list names people, so it is never committed; the script refuses to
+   write it inside this repository.
+3. In a checkout of `legesher/in-your-language`, on a new branch, copy the contents of
+   `<bundle>/in-your-language/` over the repository root, delete the page of any language
+   the release removed (the pull request text lists them), and open one pull request with
+   the title and the text from `<bundle>/PULL_REQUEST.md`. Whoever opens it does not merge
+   it: a maintainer of that repository reads the note and merges it.
+
+A bundle holds release notes and reference pages only: `check` refuses a pack file, a
+workflow or any file its record does not name. No job of the release run holds a credential
+for `legesher/in-your-language`.
 
 ### What the run refuses
 
