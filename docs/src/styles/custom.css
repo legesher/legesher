@@ -71,6 +71,7 @@
  * In the sidebar the badge is a status label, not a warning: one soft amber
  * pill, the same on every entry, including the page you are reading (where
  * Starlight would otherwise switch it to an outline in the link's colours).
+ * The language pack pages are in no sidebar, so they carry it themselves.
  */
 :root {
 	--lg-badge-review-bg: #3a2f12;
@@ -82,7 +83,8 @@
 	--lg-badge-review-border: #e2c46e;
 	--lg-badge-review-text: #6b4e00;
 }
-#starlight__sidebar .sl-badge {
+#starlight__sidebar .sl-badge,
+.pack-needs-review .sl-badge {
 	background-color: var(--lg-badge-review-bg);
 	border-color: var(--lg-badge-review-border);
 	color: var(--lg-badge-review-text);

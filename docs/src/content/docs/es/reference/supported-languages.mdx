@@ -1,0 +1,57 @@
+---
+title: Idiomas compatibles
+description: Todos los idiomas compatibles con Legesher para programar en tu idioma nativo
+sidebar:
+  badge:
+    text: revisión
+    variant: default
+---
+
+import PackLanguageList from '../../../../components/PackLanguageList.astro';
+import PackReleaseDetails from '../../../../components/PackReleaseDetails.astro';
+import { packTotals } from '../../../../pack-reference/data';
+
+Legesher es actualmente compatible con **{packTotals.languages} idiomas** para el desarrollo en Python. Cada paquete de idioma incluye
+las {packTotals.keywords} palabras clave, las {packTotals.builtins} funciones integradas y las {packTotals.exceptions} excepciones de Python en el idioma de destino, lo que te
+permite escribir código Python plenamente funcional en tu idioma nativo.
+
+{/* VISUAL: [Demo 4] Grid showing the same code snippet in 6+ visually distinct languages (Arabic, Japanese, Chinese, Spanish, French, Hindi) */}
+
+## Paquetes de idioma
+
+{/* every-pack-stage: experimental. This page says in words that every pack is experimental;
+    docs/scripts/tests/test_pack_reference.py fails when the list below no longer agrees. */}
+
+Todos los paquetes de idioma tienen actualmente el estado **experimental**. Los paquetes se generan inicialmente con los modelos Aya de Cohere y después esperan la revisión de la comunidad para pasar a los estados **revisado** y **oficial**.
+
+<PackLanguageList />
+
+## Detalles de la versión
+
+<PackReleaseDetails />
+
+## Compatibilidad con versiones de Python
+
+Todos los paquetes de idioma son compatibles con Python **{packTotals.pythonMin} a {packTotals.pythonMax}** mediante un sistema de herencia de versiones. Las traducciones base viven en el paquete {packTotals.pythonMin}, y cada versión posterior de Python hereda esas traducciones e incorpora las palabras clave nuevas introducidas en esa versión.
+
+## Compatibilidad con escritura de derecha a izquierda (RTL)
+
+El árabe, el hebreo, el persa y el urdu son idiomas que se escriben de derecha a izquierda. Legesher traduce las palabras clave RTL igual que las de cualquier otro idioma, y el panel de traducción de la extensión de VS Code aplica la dirección y la alineación del texto RTL cuando hay un idioma RTL activo.
+
+{/* VISUAL: [Demo 5] Screenshot of VS Code showing Arabic or Hebrew RTL code */}
+
+## Estado de las traducciones
+
+- **Experimental**: las traducciones funcionan, pero aún no han sido validadas por miembros de la comunidad
+  hablantes nativos. Es el estado actual de los {packTotals.languages} paquetes.
+- **Revisado**: las traducciones han sido revisadas y aprobadas por hablantes nativos. Este estado se asignará
+  tras la validación comunitaria (prevista para la v1.0.0).
+- **Oficial**: la etapa posterior a revisado, para un paquete que ha superado una revisión certificada más
+  exhaustiva. Ningún paquete es oficial todavía.
+
+Un paquete de idioma que ya no se mantiene se marca como **obsoleto** y queda excluido de las listas de
+idiomas activos.
+
+## Añade tu idioma
+
+Si tu idioma no aparece en la lista anterior, añádelo a tu [perfil de Legesher](https://app.legesher.io/profile#languages); cuando exista un primer borrador de su paquete, podrás revisarlo. Si aparece, ayúdalo a avanzar más allá de experimental [revisando su paquete](/es/contribute/review-a-language-pack/).

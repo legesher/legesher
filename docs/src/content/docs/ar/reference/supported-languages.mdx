@@ -1,0 +1,59 @@
+---
+title: اللغات المدعومة
+description: جميع اللغات التي يدعمها Legesher للبرمجة بلغتك الأم
+sidebar:
+  badge:
+    text: بحاجة لمراجعة
+    variant: default
+---
+
+import PackLanguageList from '../../../../components/PackLanguageList.astro';
+import PackReleaseDetails from '../../../../components/PackReleaseDetails.astro';
+import { packTotals } from '../../../../pack-reference/data';
+
+يدعم Legesher حاليًا **{packTotals.languages} لغة** للتطوير بلغة Python. تتكون كل حزمة لغة من
+كلمات Python المفتاحية الـ{packTotals.keywords} ودوالها المضمنة الـ{packTotals.builtins} واستثناءاتها الـ{packTotals.exceptions} باللغة الهدف، ما يتيح لك كتابة كود Python
+كامل الوظائف بلغتك الأم.
+
+{/* VISUAL: [Demo 4] Grid showing the same code snippet in 6+ visually distinct languages (Arabic, Japanese, Chinese, Spanish, French, Hindi) */}
+
+## حزم اللغات
+
+{/* every-pack-stage: experimental. This page says in words that every pack is experimental;
+    docs/scripts/tests/test_pack_reference.py fails when the list below no longer agrees. */}
+
+جميع حزم اللغات حاليًا في الحالة **التجريبية**. تُولَّد حزم اللغات مبدئيًا عبر نماذج Aya من Cohere ثم تنتظر مراجعة المجتمع لترتقي إلى الحالة **المُراجَعة** ثم **الرسمية**.
+
+<PackLanguageList />
+
+## تفاصيل الإصدار
+
+<PackReleaseDetails />
+
+## دعم إصدارات Python
+
+تدعم جميع حزم اللغات إصدارات Python من **{packTotals.pythonMin} إلى {packTotals.pythonMax}** عبر نظام وراثة بين الإصدارات. تعيش الترجمات الأساسية في حزمة {packTotals.pythonMin}، ويرث كل إصدار لاحق من Python تلك الترجمات مع إضافة أي كلمات مفتاحية جديدة استُحدثت في ذلك الإصدار.
+
+## دعم الكتابة من اليمين إلى اليسار (RTL)
+
+العربية والعبرية والفارسية والأردية لغات تُكتب من اليمين إلى اليسار. يترجم Legesher الكلمات المفتاحية في لغات RTL كما في أي
+لغة أخرى، وتطبّق لوحة الترجمة في امتداد VS Code اتجاه النص RTL ومحاذاته عندما
+تكون لغة RTL نشطة.
+
+{/* VISUAL: [Demo 5] Screenshot of VS Code showing Arabic or Hebrew RTL code */}
+
+## حالة الترجمة
+
+- **تجريبية**: الترجمات تعمل لكنها لم تُراجَع بعد من أعضاء المجتمع الناطقين
+  باللغة. هذه هي الحالة الحالية لجميع الحزم الـ{packTotals.languages}.
+- **مُراجَعة**: تمت مراجعة الترجمات واعتمادها من ناطقين أصليين. ستُمنح هذه الحالة
+  بعد التحقق المجتمعي (المخطط له في الإصدار v1.0.0).
+- **رسمية**: المرحلة التي تلي المُراجَعة، لحزمة اجتازت مراجعة أعمق وموثَّقة.
+  لا توجد حزمة رسمية بعد.
+
+حزمة اللغة التي لم تعد تُصان تُوسَم بأنها **مهملة** وتُستبعد من قوائم اللغات
+النشطة.
+
+## أضف لغتك
+
+إذا لم تكن لغتك مذكورة أعلاه، فأضفها إلى [ملفك الشخصي في Legesher](https://app.legesher.io/profile#languages)، وعندما تتوفر مسودة أولى لحزمتها يمكنك مراجعتها. وإن كانت مذكورة، فساعدها على تجاوز المرحلة التجريبية عبر [مراجعة حزمتها](/ar/contribute/review-a-language-pack/).

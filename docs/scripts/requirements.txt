@@ -2,3 +2,7 @@ pyyaml>=6.0
 pydantic>=2.0
 packaging>=23.0
 pytest>=8.0
+# The pack reference pages are built from this release of the packs
+# (scripts/generate_pack_reference.py). Moving the pin moves the pages:
+# regenerate docs/pack-reference/ in the same change.
+legesher-packs==0.1.0
