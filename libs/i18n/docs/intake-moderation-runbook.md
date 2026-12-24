@@ -105,6 +105,25 @@ without a word in Suggested, `endorse + note`, `flag` or `unsure` without
 Comments). A format 1 review is read against its own format 1 template, where
 an untouched row is no opinion.
 
+The same command reads a messages review
+(`reviews/<tag>/<tag>-messages-v<pack-version>-<username>.md`, a filled copy
+of the pack's `MESSAGES.md`). The file's first line says which check reads it,
+and a words file under a messages name fails by name. The messages template is
+not read from `--base-ref`: the check renders it from the language pack, so
+run it from an install or checkout whose pack is the version the review pins,
+or pass `--template <MESSAGES.md>` to check a review of an earlier pack
+version against that file. It fails, naming each message by its key and its
+English sentence, on a message still showing `⬜`, a Response that is not one
+sign, a name in braces left out, added or renamed, a hidden direction
+character in `Your translation` or `Comments`, an edited key, English
+sentence, pack sentence or `Applies to` cell, a missing, added or repeated
+row, and a sign without what the legend asks for. Under a separate
+`Warnings` heading it lists what is worth a second look and never fails: a
+sentence with no letter of the language's own script, a Latin comma,
+semicolon or question mark where the pack's sentences use the script's own
+mark, and an email address in `Comments`. Importing a messages review is not
+built yet; the merge accepts the file and nothing records it.
+
 A format 2 template shows the newest Python release the term inventory
 registers, so a review also answers the terms a release added before the packs
 have a file for it. `import-review-file` places those answers only when the

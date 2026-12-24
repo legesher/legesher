@@ -220,16 +220,30 @@ traceback line in English beside the pack's sentence, with a key of the names in
 the same five signs. `intake/messages_template.py` renders it (texts and table grouping in
 `intake/messages_review.json`), root `scripts/generate_messages_review_docs.py` writes it, and
 `scripts/tests/test_messages_review_contract.py` holds it to the packs. A reviewer's copy is named
-`reviews/<tag>/<tag>-messages-v<pack-version>-<username>.md` (`messages_review_file_name`). The template is
-generated and checked for drift; reading a filled copy is not built yet, so `check-review-files` and the import
-commands below know nothing of it.
+`reviews/<tag>/<tag>-messages-v<pack-version>-<username>.md` (`messages_review_file_name`).
+
+`check-review-files` reads a filled copy with `intake/messages_gate.py`. The first line of a file says which check
+reads it (`review_file_kind`): a messages line goes to the messages check, a words line to the words check, and a
+words file under a messages name fails by name. The messages check renders the template again from the pack
+(`pack_messages_template`: the pack under `--packs-root` when that tree holds the language, otherwise the pack the
+install serves), so no copy of `MESSAGES.md` lives in the in-your-language repository and `--base-ref` plays no part;
+`--template <MESSAGES.md>` checks against a given file instead. It fails on an unanswered or unreadable Response, a
+name in braces left out, added or renamed (`pack_messages.entry_problem`, so an accepted sentence is one a pack
+could carry), a hidden direction character in `Your translation` or `Comments`, an edited fixed cell, a missing,
+added or repeated row, a first line that is not the template's, a file name or author that does not match, and a
+sign without what the legend's "Also fill in" column asks for. It warns, without failing, on a sentence with no
+letter of the language's own script and on a Latin comma, semicolon or question mark where the pack's sentences
+use the script's own mark. `tests/test_messages_review_claims.py` ties each sentence of the template that says what
+the check does to the check's behaviour, and `scripts/tests/test_messages_review_check_contract.py` holds the
+check's rendering to the generator's. The import commands below do not read a messages review yet.
 
 Merging a review pull request only accepts the file. An import records it. Run from `libs/i18n`; every command
 below except `check-review-files` writes `--db build/translations_v2.db` by default:
 
 - `import-issue <url>`, `import-review-bundle <file> [--recovered-history]`,
   `import-review-file <path> --pull-request <url>` (reads the file from git at the merge commit).
-- `check-review-files <paths> --author <login>`: the mechanical gate for a review pull request. No DB, no salt.
+- `check-review-files <paths> --author <login>`: the mechanical gate for a review pull request, words reviews and
+  messages reviews alike. No DB, no salt.
 - `quarantine-queue`, `clear-option <uid> --verdict cleared|held|rejected --by <you> --note "..."`,
   `rescreen-flagged`.
 
