@@ -168,10 +168,17 @@ commit_message = "chore(release): {version}"
 major_on_zero = false
 allow_zero_version = true
 tag_format = "v{version}"
-# No build_command: semantic-release builds nothing. `uv build` at the root
-# built the root workspace package, which is not published, and the release
-# attached it (CORE-2604). release-foundation.yml builds the three packages
-# and attaches their wheels and sdists itself.
+# semantic-release builds nothing. `uv build` at the root built the root
+# workspace package, which is not published, and the release attached it
+# (CORE-2604). release-foundation.yml builds the three packages and attaches
+# their wheels and sdists itself.
+#
+# The build command is the one hook semantic-release runs between writing the
+# new version into the version_toml files and committing them. It writes each
+# foundation package's floor on its foundation siblings to that version, so
+# the release commit carries the floors with the version they name
+# (CORE-3121). A failure there stops the release before any commit or tag.
+build_command = "python scripts/write_foundation_sibling_floors.py"
 # Override python-semantic-release's hardcoded default of
 # `semantic-release <semantic-release>`. That bare-word author has no `@`,
 # so downstream tooling that validates commit authors (Vercel deploy gating,

@@ -59,6 +59,9 @@ WORKFLOWS = REPO / ".github" / "workflows"
 SKIP_MARKER = "chore(release)"
 STAMP_SUBJECT = "docs(changelog): stamp release"
 STAMP_SKIP = "docs(changelog): stamp"
+#: The one build_command step that builds nothing: it writes the foundation's
+#: sibling floors into the release commit (CORE-3121).
+FLOORS_STEP = "python scripts/write_foundation_sibling_floors.py"
 TICKET = re.compile(r"\[[A-Z]+-\d+\]")
 FOUNDATION = "pyproject.toml"
 
@@ -312,11 +315,15 @@ def test_the_foundation_release_carries_no_root_package() -> None:
 
     ``build_command = "uv build"`` at the root built the root workspace
     package, and ``dist/*`` uploaded it to every foundation GitHub release.
+    The step that writes the sibling floors builds nothing.
     """
     loaded = RawConfig.model_validate(CONFIGS[FOUNDATION])
     packages = _package_dirs(FOUNDATION)
     steps = re.split(r"&&|\|\||[;\n]", loaded.build_command or "")
     for step in filter(None, (s.strip() for s in steps)):
+        if step == FLOORS_STEP:
+            assert (REPO / step.split()[1]).is_file(), f"{FOUNDATION}: {step!r} runs no file"
+            continue
         assert "--package" in step or any(d in step for d in packages), (
             f"{FOUNDATION}: build_command step {step!r} builds the root workspace package"
         )
@@ -616,6 +623,22 @@ def test_trains_version_without_pushing(workflow: str, job: str) -> None:
             f"{workflow} job {job!r}: {_shown(words)!r} lets semantic-release push the "
             "release commit and then its tag, so a refused tag leaves a version on main "
             "that no tag matches (CORE-2933); pass --no-push and push once, with --atomic"
+        )
+
+
+@versioning_jobs
+def test_trains_run_their_build_command(workflow: str, job: str) -> None:
+    """``--skip-build`` drops the config's build command, and with it every
+    edit the command makes to the release commit. The foundation's writes its
+    sibling floors there (CORE-3121). No train passes the flag, so a build
+    command added to any config later is run."""
+    for _, words in _step_commands(_jobs(workflow)[job]):
+        if not _cuts_a_release(words):
+            continue
+        flags = _semantic_release(words)[2]
+        assert "--skip-build" not in flags, (
+            f"{workflow} job {job!r}: {_shown(words)!r} skips the config's build command, "
+            "so the release commit goes out without what that command writes"
         )
 
 
