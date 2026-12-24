@@ -9,6 +9,17 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- **legesher**, **legesher-core**: from this release on, `legesher` requires
+  `legesher-core` and `legesher-i18n` at its own version or later, and
+  `legesher-core` requires `legesher-i18n` the same way. The three packages
+  share one version, and each release now writes these floors itself. Before,
+  a floor was raised by hand and could trail the code:
+  `pip install -U legesher` could keep an older `legesher-core` or
+  `legesher-i18n` that lacked something the new CLI uses. Upgrading one of the
+  three now brings the siblings it requires up with it. [CORE-3121]
+
 ## [0.32.0] - 2026-12-22
 
 ### Added

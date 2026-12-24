@@ -9,6 +9,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- `legesher-core` requires `legesher-i18n` at its own version or later, and
+  each release now writes that floor itself. Before, the floor was raised by
+  hand and could trail the code. [CORE-3121]
+
 ## [0.32.0] - 2026-12-22
 
 ### Added

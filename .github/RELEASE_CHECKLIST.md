@@ -198,6 +198,11 @@ not published to PyPI.
    current: `0.23.0.dev1` sorts before `0.23.0`, so it does not satisfy an internal floor
    such as `legesher-i18n>=0.23.0`. The workflow has no version override.
 
+   In the same commit, after setting the foundation versions, run
+   `uv run python scripts/write_foundation_sibling_floors.py`. It sets the floors the
+   three packages place on each other to the rehearsal version, as a release does, so the
+   rehearsal installs the packages with the requirements a release would publish.
+
    Make that commit on a short-lived branch named `rehearsal/<name>`, which `testpypi`
    allows and `pypi` refuses, and never merge it. A branch is simpler than a commit on
    `main` that is later reverted: on `main`, the rehearsal's version changes would start
@@ -340,10 +345,28 @@ files, and the run checks that.
 
 ```bash
 ./scripts/sync-foundation-versions.py
+uv run python scripts/write_foundation_sibling_floors.py
 git add -A
 git commit -m "chore: sync foundation versions"
 git push origin main
 ```
+
+The second line sets the floors the three packages place on each other to that version,
+as a release does.
+
+### The foundation release stopped at "Build failed, aborting release"
+
+**Cause:** semantic-release's build command is `scripts/write_foundation_sibling_floors.py`,
+which writes the floors the three packages place on each other into the release commit.
+It refused to write one. Its `error:` line in the log names the requirement and the
+reason, for example an upper bound the new version does not satisfy. Nothing was
+committed, tagged or pushed.
+
+**Fix:** Correct that requirement in a pull request, then run the workflow again.
+`uv run python scripts/write_foundation_sibling_floors.py --check` reports a requirement
+the script cannot rewrite, and `scripts/tests/test_foundation_sibling_floors.py` runs
+that check. A release therefore normally stops here only when the new version itself is
+what a requirement rules out, such as an upper bound.
 
 ### Release commit triggered another release
 
