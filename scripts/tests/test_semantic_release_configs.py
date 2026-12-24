@@ -134,6 +134,25 @@ def test_the_discovery_found_every_train() -> None:
     assert "pyproject.toml" in CONFIGS, "the foundation (root) config is missing"
 
 
+#: Where the language packs live. They ship in one package, legesher-packs,
+#: released by release-packs.yml, which is not a semantic-release train.
+LANGUAGE_PACKS = Path("libs/i18n/language-packs")
+
+
+def test_no_language_pack_carries_a_release_config() -> None:
+    """Each of the 56 packs once carried a config for its own train.
+
+    That train was switched off and never ran, and the configs went with it
+    (CORE-2414). A config here again would read as if a pack were released on
+    its own.
+    """
+    packs = sorted(c for c in CONFIGS if Path(c).is_relative_to(LANGUAGE_PACKS))
+    assert not packs, (
+        f"{len(packs)} language packs carry a [tool.semantic_release] config, "
+        f"first {packs[:3]}; every pack ships in legesher-packs instead"
+    )
+
+
 @configs
 def test_psr_10_loads_the_config(config: str) -> None:
     RawConfig.model_validate(CONFIGS[config])
@@ -346,7 +365,7 @@ STAMPING_WORKFLOWS = [
 
 
 def test_the_discovery_found_every_stamping_train() -> None:
-    assert len(STAMPING_WORKFLOWS) >= 4, f"only {STAMPING_WORKFLOWS} stamp a changelog"
+    assert len(STAMPING_WORKFLOWS) >= 3, f"only {STAMPING_WORKFLOWS} stamp a changelog"
 
 
 @pytest.mark.parametrize("workflow", STAMPING_WORKFLOWS, ids=str)
@@ -594,10 +613,9 @@ versioning_jobs = pytest.mark.parametrize(
 
 
 def test_the_discovery_found_every_versioning_job() -> None:
-    # Foundation, MCP and language server have one job each; the pack train has
-    # two, the push-triggered matrix and the manual dispatch. Every train that
+    # Foundation, MCP and language server have one job each. Every train that
     # stamps a changelog cuts its version in one of them.
-    assert len(VERSIONING_JOBS) >= 5, f"only {VERSIONING_JOBS} run semantic-release version"
+    assert len(VERSIONING_JOBS) >= 3, f"only {VERSIONING_JOBS} run semantic-release version"
     versioning = {workflow for workflow, _ in VERSIONING_JOBS}
     assert set(STAMPING_WORKFLOWS) <= versioning, (
         f"{sorted(set(STAMPING_WORKFLOWS) - versioning)} stamp a changelog but no job "

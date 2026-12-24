@@ -407,7 +407,7 @@ libs/i18n/
 │   └── version_index.py     # Version index management
 ├── language-packs/
 │   └── python/
-│       └── {lang}/          # One independently versioned package per language
+│       └── {lang}/          # One pack per language, with its own release number
 │           └── legesher_i18n_python_{lang}/packs/{3.10..3.15}.yml
 ├── scripts/
 │   └── generate_compatibility_matrix.py

@@ -10,9 +10,8 @@ real run, and ``legesher-mcp`` had no target at all.
 
 The step now names every distribution with ``--package`` and its output with
 ``--out-dir``. This module runs the step's script, as written in the workflow,
-once for every target the dispatch form offers, with ``ALL_LANGS`` from the
-workflow's own "Load language list" step. A stub ``uv`` stands in for the real
-one. For the forms it models it writes where uv 0.11 writes (``--out-dir`` when
+once for every target the dispatch form offers. A stub ``uv`` stands in for the
+real one. For the forms it models it writes where uv 0.11 writes (``--out-dir`` when
 given, otherwise the workspace root's ``dist/``, plus the ``.gitignore`` uv
 adds there) and refuses what uv refuses (an unknown distribution, a repeated
 ``--package``). It refuses a path build outright, because where that lands
@@ -23,7 +22,9 @@ uploaded.
 It also checks that the publish set is closed: every workspace package a
 published package requires is itself published by one of the set's targets
 (CORE-2351), and that every package in the set has a target that builds it
-alone, which a first publish to an index needs (CORE-2541).
+alone, which a first publish to an index needs (CORE-2541). No target builds
+or names a language pack: every pack ships in one package, ``legesher-packs``,
+from ``release-packs.yml`` (CORE-2414).
 """
 
 from __future__ import annotations
@@ -167,11 +168,9 @@ def _internal_requirements(pyproject: Path, members: set[str]) -> set[str]:
     return names & members
 
 
-def _expected(option: str, languages: list[str]) -> set[str]:
+def _expected(option: str) -> set[str]:
     if option == "foundation":
         return {"legesher-core", "legesher-i18n", "legesher"}
-    if option == "all-language-packs":
-        return {f"legesher-i18n-python-{lang}" for lang in languages}
     if option == "cli":
         return {"legesher"}
     return {f"legesher-{option}"}
@@ -188,6 +187,16 @@ def _built(workspace: Path) -> list[str]:
 DOCUMENT = _workflow()
 OPTIONS = _dispatch_options(DOCUMENT)
 MEMBERS = json.dumps(_workspace_members())
+
+#: The language packs' own directories are workspace members, because their
+#: pyproject carries each language's release number, but none is published on
+#: its own: every pack ships in legesher-packs (CORE-2414). Read from the
+#: workspace, as normalized names, so a pack added later is covered.
+PACK_MEMBERS = frozenset(
+    _normalized(name)
+    for name, pyproject in _member_pyprojects().items()
+    if pyproject.is_relative_to(REPO / "libs" / "i18n" / "language-packs")
+)
 
 needs_bash = pytest.mark.skipif(
     shutil.which("bash") is None, reason="the workflow steps are bash scripts"
@@ -208,36 +217,14 @@ def stub_bin(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return stub_dir
 
 
-@pytest.fixture(scope="module")
-def all_langs(tmp_path_factory: pytest.TempPathFactory) -> str:
-    """``ALL_LANGS`` as the workflow's "Load language list" step writes it."""
-    if shutil.which("bash") is None:
-        pytest.skip("the workflow steps are bash scripts")
-    output = tmp_path_factory.mktemp("github") / "output"
-    output.write_text("")
-    subprocess.run(
-        [*BASH, _step_script(DOCUMENT, "Load language list from source of truth")],
-        cwd=REPO,
-        env={**os.environ, "GITHUB_OUTPUT": str(output)},
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    values = dict(
-        line.split("=", 1) for line in output.read_text().splitlines() if "=" in line
-    )
-    return values["list"]
-
-
 def _run_build(
-    option: str, stub_bin: Path, all_langs: str, workspace: Path, fail: str = ""
+    option: str, stub_bin: Path, workspace: Path, fail: str = ""
 ) -> subprocess.CompletedProcess[str]:
     workspace.mkdir()
     env = {
         **os.environ,
         "PATH": f"{stub_bin}{os.pathsep}{os.environ.get('PATH', '')}",
         "PACKAGE": option,
-        "ALL_LANGS": all_langs,
         "STUB_UV_MEMBERS": MEMBERS,
         "STUB_UV_FAIL": fail,
     }
@@ -268,8 +255,7 @@ def test_the_publish_set_carries_every_package_it_requires() -> None:
     pyprojects = {
         _normalized(name): path for name, path in _member_pyprojects().items()
     }
-    languages = json.loads(LANGUAGES.read_text(encoding="utf-8"))["languages"]
-    published = set().union(*(_expected(option, languages) for option in PUBLISH_SET))
+    published = set().union(*(_expected(option) for option in PUBLISH_SET))
     unpublished: dict[str, list[str]] = {}
     for name in sorted(published):
         required = _internal_requirements(pyprojects[name], set(pyprojects))
@@ -288,9 +274,8 @@ def test_every_published_package_has_a_target_of_its_own() -> None:
     environment, so `foundation`'s first run would create one of its three
     projects and have the other two uploads refused (CORE-2541).
     """
-    languages = json.loads(LANGUAGES.read_text(encoding="utf-8"))["languages"]
-    published = set().union(*(_expected(option, languages) for option in PUBLISH_SET))
-    single = [_expected(option, languages) for option in OPTIONS]
+    published = set().union(*(_expected(option) for option in PUBLISH_SET))
+    single = [_expected(option) for option in OPTIONS]
     alone = set().union(*(names for names in single if len(names) == 1))
     missing = sorted(published - alone)
     assert not missing, (
@@ -299,28 +284,61 @@ def test_every_published_package_has_a_target_of_its_own() -> None:
     )
 
 
-@needs_bash
-def test_the_language_list_is_every_registry_language(all_langs: str) -> None:
-    registry = sorted(json.loads(LANGUAGES.read_text(encoding="utf-8"))["languages"])
-    assert all_langs.split() == registry, f"the step wrote ALL_LANGS={all_langs!r}"
+def test_every_registry_language_is_a_pack_member() -> None:
+    """The guards below read the pack members; a language missing from them
+    would pass those guards unseen, and an empty set would pass them all."""
+    registry = json.loads(LANGUAGES.read_text(encoding="utf-8"))["languages"]
+    expected = {_normalized(f"legesher-i18n-python-{code}") for code in registry}
+    missing = sorted(expected - PACK_MEMBERS)
+    extra = sorted(PACK_MEMBERS - expected)
+    assert not missing and not extra, (
+        f"registry languages with no pack member: {missing}; pack members with "
+        f"no registry language: {extra}"
+    )
 
 
 @needs_bash
 @pytest.mark.parametrize("option", OPTIONS)
-def test_target_builds_into_dist(
-    option: str, stub_bin: Path, all_langs: str, tmp_path: Path
-) -> None:
+def test_target_builds_into_dist(option: str, stub_bin: Path, tmp_path: Path) -> None:
     workspace = tmp_path / "workspace"
-    proc = _run_build(option, stub_bin, all_langs, workspace)
+    proc = _run_build(option, stub_bin, workspace)
 
     assert proc.returncode == 0, (
         f"'Build packages' failed for target {option!r}:\n{proc.stdout}{proc.stderr}"
     )
     built = _built(workspace)
     stems = {name.split("-0.0.0", 1)[0] for name in built}
-    expected = {name.replace("-", "_") for name in _expected(option, all_langs.split())}
+    expected = {name.replace("-", "_") for name in _expected(option)}
     assert stems == expected, f"target {option!r} left {built} in dist/"
     assert len(built) == 2 * len(expected), f"target {option!r} left {built} in dist/"
+    packs = sorted(stems & {name.replace("-", "_") for name in PACK_MEMBERS})
+    assert not packs, (
+        f"target {option!r} builds the language packs {packs} on their own; "
+        "they ship in legesher-packs, from release-packs.yml (CORE-2414)"
+    )
+
+
+#: Every package each target builds, so a failure in any one package of a
+#: target that builds several is covered.
+BUILDS = [(option, name) for option in OPTIONS for name in sorted(_expected(option))]
+
+
+@needs_bash
+@pytest.mark.parametrize(("option", "package"), BUILDS)
+def test_a_failed_build_fails_the_step(
+    option: str, package: str, stub_bin: Path, tmp_path: Path
+) -> None:
+    """A build that fails stops the step, so nothing is uploaded after it.
+
+    Every target relies on the shell's ``-e``: an ``|| true``, or a loop that
+    swallows a status, would leave the step green and upload a partial set.
+    """
+    proc = _run_build(option, stub_bin, tmp_path / "workspace", fail=package)
+
+    assert proc.returncode != 0, (
+        f"target {option!r} stayed green when the build of {package} failed:\n"
+        f"{proc.stdout}{proc.stderr}"
+    )
 
 
 @needs_bash
@@ -328,14 +346,12 @@ def test_target_builds_into_dist(
     "step", ["Verify installation (TestPyPI)", "Verify installation (PyPI)"]
 )
 @pytest.mark.parametrize("option", OPTIONS)
-def test_install_hint_names_the_built_distributions(
-    option: str, step: str, all_langs: str
-) -> None:
+def test_install_hint_names_the_built_distributions(option: str, step: str) -> None:
     """The install line a run prints names what that run uploaded."""
     proc = subprocess.run(
         [*BASH, _step_script(DOCUMENT, step)],
         cwd=REPO,
-        env={**os.environ, "PACKAGE": option, "ALL_LANGS": all_langs},
+        env={**os.environ, "PACKAGE": option},
         capture_output=True,
         text=True,
         check=True,
@@ -345,27 +361,10 @@ def test_install_hint_names_the_built_distributions(
         for line in proc.stdout.splitlines()
         if line.strip().startswith("pip install")
     }
-    assert named == _expected(option, all_langs.split()), (
+    assert named == _expected(option), (
         f"{step!r} for target {option!r} names {sorted(named)}"
     )
-
-
-@needs_bash
-def test_a_failed_pack_build_fails_the_step(
-    stub_bin: Path, all_langs: str, tmp_path: Path
-) -> None:
-    languages = all_langs.split()
-    failing = languages[len(languages) // 2]
-    workspace = tmp_path / "workspace"
-    proc = _run_build(
-        "all-language-packs",
-        stub_bin,
-        all_langs,
-        workspace,
-        fail=f"legesher-i18n-python-{failing}",
+    assert not {_normalized(name) for name in named} & PACK_MEMBERS, (
+        f"{step!r} for target {option!r} tells people to install a language pack "
+        f"on its own: {sorted(named)}"
     )
-
-    assert proc.returncode != 0, "a failed pack build left the step green"
-    assert f"Failed to build: {failing}" in proc.stdout, proc.stdout
-    # The loop reports every failure rather than stopping at the first one.
-    assert len(_built(workspace)) == 2 * (len(languages) - 1)
