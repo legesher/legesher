@@ -2079,11 +2079,15 @@ def test_a_numbered_box_ticked_by_an_x_later_on_its_line_leaves_no_choice() -> N
 
 
 def _destination_end(words: str, start: int) -> int | None:
-    """A destination's end found as cmark-gfm finds it, one character at a time."""
+    """A destination's end found as cmark-gfm finds it, one character at a time.
+
+    cmark-gfm's ``manual_scan_link_url_2``: a backslash hides ASCII
+    punctuation after it, and ``cmark_isspace`` ends the destination.
+    """
     depth, position = 0, start
     while position < len(words):
         character = words[position]
-        if character == "\\":
+        if character == "\\" and words[position + 1 : position + 2] in PUNCTUATION:
             position += 2
             continue
         if character == "(":
@@ -2094,10 +2098,13 @@ def _destination_end(words: str, start: int) -> int | None:
             if depth == 0:
                 break
             depth -= 1
-        elif character in " \t\n":
+        elif character in " \t\n\r":
             break
         position += 1
     return min(position, len(words))
+
+
+PUNCTUATION = frozenset("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 
 
 def test_a_destination_s_end_looked_up_is_the_one_found_by_reading() -> None:
@@ -2106,21 +2113,69 @@ def test_a_destination_s_end_looked_up_is_the_one_found_by_reading() -> None:
     generator = random.Random(3167)
     for _ in range(3_000):
         words = "".join(
-            generator.choice("](((()))\\ a\t") for _ in range(generator.randint(0, 90))
+            generator.choice("](((()))\\ a\t\v\f\r!")
+            for _ in range(generator.randint(0, 90))
         )
         scan = declarations_module._LinkScan(words)
         for start in range(len(words) + 1):
-            if start and words[start - 1] in "( \t":
+            if start and words[start - 1] in "( \t\v\f":
                 assert scan.destination_end(start) == _destination_end(words, start), (
                     words,
                     start,
                 )
 
 
-def test_a_search_for_a_closing_mark_resumes_only_where_it_left_off() -> None:
-    scan = declarations_module._LinkScan('a"b"c"d')
-    assert [scan.find('"', start) for start in (0, 1, 2, 4, 6)] == [1, 1, 3, 5, -1]
-    assert scan.find(")", 0) == -1 and scan.find(")", 3) == -1
+def _angle_end(words: str, start: int) -> int:
+    """Where a ``<…>`` destination closes, as cmark-gfm's ``manual_scan_link_url`` finds it."""
+    position = start
+    while position < len(words):
+        if words[position] == ">":
+            return position
+        if words[position] == "\\":
+            position += 2
+        elif words[position] in "<\n":
+            return -1
+        else:
+            position += 1
+    return -1
+
+
+def _title_end(words: str, start: int, opening: str) -> int:
+    """Where a title closes, as cmark-gfm's ``scan_link_title`` finds it: its longest match."""
+    close = ")" if opening == "(" else opening
+    inside = "()" if opening == "(" else close
+    title = re.compile(
+        re.escape(opening)
+        + r"(?:\\[!-/:-@\[-`{-~]|[^"
+        + re.escape(inside)
+        + r"\x00])*"
+        + re.escape(close)
+    )
+    ends = [
+        end
+        for end in range(start, len(words))
+        if words[end] == close and title.fullmatch(words, start - 1, end + 1)
+    ]
+    return max(ends, default=-1)
+
+
+def test_a_closing_mark_looked_up_is_the_one_found_by_reading() -> None:
+    import random
+
+    generator = random.Random(3167)
+    for _ in range(3_000):
+        words = "".join(
+            generator.choice("<>\\a\"'()\n") for _ in range(generator.randint(0, 40))
+        )
+        scan = declarations_module._LinkScan(words)
+        for start in range(1, len(words) + 1):
+            opening = words[start - 1]
+            if opening == "<":
+                assert scan.angle_end(start) == _angle_end(words, start), (words, start)
+            elif opening in "\"'(":
+                assert scan.title_end(start, opening) == _title_end(
+                    words, start, opening
+                ), (words, start)
 
 
 @pytest.mark.parametrize(
@@ -2257,7 +2312,7 @@ def test_the_lookalike_letters_are_the_ones_vs_code_flags() -> None:
     ids=["open-titles", "open-parentheses", "open-angles", "open-links", "no-end"],
 )
 def test_links_left_open_in_a_box_s_words_are_read_in_one_pass(words: str) -> None:
-    """Each closing mark of a link is sought to the end at most once, and parentheses nest 32 deep.
+    """Each closing mark's places are found once for all links, and parentheses nest 32 deep.
 
     A scan from every ``](`` to the end took minutes; one that stopped 32
     parentheses deep, a fifth to half a second.
@@ -2266,3 +2321,205 @@ def test_links_left_open_in_a_box_s_words_are_read_in_one_pass(words: str) -> No
     read, elapsed = timed(text)
     assert read.credit == ("handle", None)
     assert_within(elapsed, 100, "40,000 characters of links left open")
+
+
+# --- CORE-3167 review 10: links read as written, a name beside a direction mark --------------
+
+#: Link destinations and titles cmark-gfm reads before it reads an escape, a
+#: character reference or a space other than an ASCII one in them.
+LINKED = {
+    "escaped-parenthesis": "a\\)b",
+    "decimal-parenthesis": "a&#41;b",
+    "named-parenthesis": "a&rpar;b",
+    "decimal-opening": "a&#40;b",
+    "escaped-opening": "a\\(b",
+    "decimal-space": "a&#32;b",
+    "decimal-line-feed": "a&#10;b",
+    "named-tab": "a&Tab;b",
+    "title-quote-reference": 'x "a&quot;b"',
+    "title-escaped-quote": 'x "a\\"b"',
+    "title-apostrophe-reference": "x 'a&apos;b'",
+    "title-escaped-apostrophe": "x 'a\\'b'",
+    "title-parenthesis-reference": "x (a&#41;b)",
+    "title-escaped-parenthesis": "x (a\\)b)",
+    "title-in-parentheses": "x (t)",
+    "title-to-the-last-escaped-quote": 'x "t\\" u\\"',
+    "form-feed-before-title": 'x \f"t"',
+    "tabulation-after-title": 'x "t"\v',
+    "angle-reference": "<a&gt;b>",
+    "angle-escaped": "<a\\>b>",
+    "no-break-space": "a\u00a0b",
+    "em-space": "a\u2003b",
+    "ideographic-space": "a\u3000b",
+    "narrow-no-break-space": "a\u202fb",
+    "ogham-space": "a\u1680b",
+    "medium-mathematical-space": "a\u205fb",
+}
+
+
+@pytest.mark.parametrize("target", LINKED.values(), ids=LINKED.keys())
+def test_a_choice_linked_as_cmark_gfm_reads_the_link_leaves_no_choice(
+    target: str,
+) -> None:
+    """GitHub shows ``[anonymous](a\\)b)`` as ``anonymous``, ticked beside the handle."""
+    text = description(credit="my GitHub handle") + f"\n- [x] [anonymous]({target})\n"
+    read = read_declarations(text)
+    assert read.credit is None
+    assert any("credit" in note for note in read.notes)
+
+
+@pytest.mark.parametrize("target", LINKED.values(), ids=LINKED.keys())
+def test_a_statement_linked_as_cmark_gfm_reads_the_link_is_a_copy(target: str) -> None:
+    text = description() + f"\n- [ ] [{FIRST}]({target})\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and FIRST in problem
+
+
+def test_a_statement_split_around_a_link_is_a_copy() -> None:
+    text = description() + f"\n- [ ] {FIRST[:20]}[{FIRST[20:]}](a&#41;b)\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and FIRST in problem
+
+
+@pytest.mark.parametrize(
+    "box",
+    [
+        "- [x] [learning](&lt;&apos;a '\\(>')",
+        "- [x] [learn&#105;ng](a\\)b)",
+        "- [x] learning![x](a\\)b)",
+        '- [x] ![a\\](x "](img)learning")',
+    ],
+    ids=[
+        "reference-and-escaped-title",
+        "reference-in-text",
+        "image-before",
+        "image-bracket",
+    ],
+)
+def test_a_relationship_linked_as_cmark_gfm_reads_the_link_leaves_no_relationship(
+    box: str,
+) -> None:
+    """``\\]`` opens no link, and words GitHub shows by a link alone are a copy too."""
+    assert read_declarations(description() + f"\n{box}\n").relationship is None
+
+
+def test_a_link_with_words_from_html_breaking_in_after_it_is_a_copy() -> None:
+    """In a tight list GitHub shows ``anony`` and the block's ``mous`` as one choice."""
+    text = description(credit="my GitHub handle").replace(
+        "- [ ] anonymous\n", "- [x] [anony](a\\)b)\n  <!-- c --> mous\n"
+    )
+    assert read_declarations(text).credit is None
+
+
+@pytest.mark.parametrize(
+    "target",
+    ["x\\ y", '<1>"t"', 'x "t" "u"', "x (a(b)"],
+    ids=[
+        "backslash-before-space",
+        "no-space-before-title",
+        "two-titles",
+        "open-parenthesis",
+    ],
+)
+def test_words_cmark_gfm_shows_as_text_beside_a_link_stay(target: str) -> None:
+    """No link: GitHub shows ``[anonymous](x\\ y)`` as written, which is no choice."""
+    text = description(credit="my GitHub handle") + f"\n- [x] [anonymous]({target})\n"
+    assert read_declarations(text).credit == ("handle", None)
+
+
+@pytest.mark.parametrize(
+    "box",
+    [
+        "this name: `\u05d3\u05e0\u05d4`\u200f",
+        "this name: `\u0645\u062d\u0645\u062f`\u200e",
+        "this name: `\u0645\u062d\u0645\u062f`\u2069",
+        "this name: `\u0645\u062d\u0645\u062f`\u061c",
+        "this name: `\u092a\u094d\u0930\u093f\u092f\u093e`\u200f",
+        "this name: `\u5f20\u4f1f`\u200f",
+        "\u200ethis name: `\u0645\u062d\u0645\u062f`",
+    ],
+    ids=[
+        "hebrew-rlm",
+        "arabic-lrm",
+        "arabic-pdi",
+        "arabic-alm",
+        "devanagari",
+        "cjk",
+        "leading-lrm",
+    ],
+)
+def test_a_name_choice_beside_a_direction_mark_is_a_copy(box: str) -> None:
+    """GitHub shows the name choice; the reader records no name it does not show alone."""
+    beside = read_declarations(
+        description(credit="my GitHub handle") + f"\n- [x] {box}\n"
+    )
+    assert beside.credit is None
+    alone = read_declarations(description(credit=None) + f"\n- [x] {box}\n")
+    assert alone.credit is None
+    assert any("credit" in note for note in alone.notes)
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "\u202esuo\u043cynona",
+        "\u202e`\u0645\u062d\u0645\u062f` :eman siht",
+        "\u200fname\u200f this: `Ana`",
+        "\u2068\u200fname\u200fthis\u2069: `\u0645\u062d\u0645\u062f`",
+    ],
+    ids=[
+        "reversed-one-for-m",
+        "reversed-name-in-arabic",
+        "words-moved-by-marks",
+        "first-strong-isolate",
+    ],
+)
+def test_a_choice_whose_letters_a_direction_control_may_reorder_leaves_no_choice(
+    words: str,
+) -> None:
+    text = description(credit="my GitHub handle") + f"\n- [x] {words}\n"
+    assert read_declarations(text).credit is None
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Ana\\!",
+        "Ana &amp; Bo",
+        "&#96;Ana&#96;",
+        "**Ana**",
+        "_Ana_",
+        "~~Ana~~",
+        "[Ana](x)",
+        "[Ana][r]\n\n[r]: https://example.org",
+        "$Ana$",
+        ":smile:",
+    ],
+    ids=[
+        "escape",
+        "reference",
+        "backtick-references",
+        "emphasis",
+        "underscores",
+        "strikethrough",
+        "link",
+        "reference-link",
+        "math",
+        "emoji-code",
+    ],
+)
+def test_a_name_github_shows_otherwise_than_typed_is_no_name(name: str) -> None:
+    """GitHub shows ``**Ana**`` as ``Ana`` and ``&#96;Ana&#96;`` with backticks: recorded as neither."""
+    read = read_declarations(description(credit=None) + f"\n- [x] this name: {name}\n")
+    assert read.credit is None
+    assert any("credit" in note for note in read.notes)
+
+
+@pytest.mark.parametrize(
+    ("name", "recorded"),
+    [("Tom & Jerry", "Tom & Jerry"), ("Ana\\Bo", "Ana\\Bo"), ("`**Ana**`", "**Ana**")],
+    ids=["ampersand-alone", "backslash-before-a-letter", "markup-in-a-code-span"],
+)
+def test_a_name_github_shows_as_typed_is_the_name(name: str, recorded: str) -> None:
+    read = read_declarations(description(credit=None) + f"\n- [x] this name: {name}\n")
+    assert read.credit == ("name", recorded)

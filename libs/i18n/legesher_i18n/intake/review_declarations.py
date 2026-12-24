@@ -382,9 +382,15 @@ def _words(label: str) -> str:
 
 #: How deep a link destination's parentheses may nest (cmark-gfm's limit).
 _LINK_DEPTH = 32
-#: What a destination's end depends on: an escape (which hides the next
-#: character), a parenthesis and a space.
-_LINK_TOKEN_RE = re.compile(r"\\[\s\S]?|[()]|[ \t\n]")
+#: What ends a destination not in ``<…>``: cmark-gfm's ``cmark_isspace``. A
+#: line tabulation, a form feed and any other space stay in it.
+_DESTINATION_END = " \t\n\r"
+#: What cmark-gfm skips before a destination, between it and a title, and
+#: after the title.
+_LINK_SPACE = " \t\n\v\f\r"
+#: What a destination's end depends on: an escape (a backslash before ASCII
+#: punctuation, which it hides), a parenthesis and a space.
+_LINK_TOKEN_RE = re.compile(r"\\[!-/:-@\[-`{-~]|[()]|[ \t\n\r]")
 
 
 class _LinkScan:
@@ -393,9 +399,9 @@ class _LinkScan:
     A destination not in ``<…>`` runs to a space, to a ``)`` that closes
     nothing, or fails where its parentheses nest more than
     :data:`_LINK_DEPTH` deep; each of those is looked up from where the
-    depth of parentheses changes. A search for a closing mark resumes from
-    the last one for that mark. So links left open cost one pass however
-    many there are.
+    depth of parentheses changes. Each closing mark (``>``, a quote, ``)``)
+    is looked up among the places it stands, found once for that mark. So
+    links left open cost one pass however many there are.
     """
 
     def __init__(self, words: str) -> None:
@@ -406,11 +412,12 @@ class _LinkScan:
         self.depths: list[int] = []
         self.reaching: dict[int, list[int]] = {}
         self.spaces: list[int] = []
-        self.found: dict[str, tuple[int, int]] = {}
+        #: Where each mark stands, by the backslashes just before it.
+        self.marks: dict[tuple[str, str], list[int]] = {}
         depth = 0
         for token in _LINK_TOKEN_RE.finditer(words):
             character = token.group()
-            if character in " \t\n":
+            if character in _DESTINATION_END:
                 self.spaces.append(token.start())
                 continue
             if character == "(":
@@ -423,14 +430,69 @@ class _LinkScan:
             self.depths.append(depth)
             self.reaching.setdefault(depth, []).append(token.end())
 
-    def find(self, mark: str, position: int) -> int:
-        """Where *mark* is next, from *position* on; -1 if nowhere."""
-        start, at = self.found.get(mark, (len(self.words) + 1, -1))
-        if start <= position and (at == -1 or position <= at):
-            return at
-        at = self.words.find(mark, position)
-        self.found[mark] = (position, at)
-        return at
+    def where(self, mark: str, backslashes: str) -> list[int]:
+        """Where *mark* stands, in order, by the *backslashes* just before it.
+
+        ``"none"``; ``"some"``; or ``"even"``, none or pairs that escape each
+        other, so the backslashes leave *mark* unescaped.
+        """
+        found = self.marks.get((mark, backslashes))
+        if found is None:
+            words = self.words
+            none: list[int] = []
+            some: list[int] = []
+            even: list[int] = []
+            at = words.find(mark)
+            while at != -1:
+                run = 0
+                while run < at and words[at - run - 1] == "\\":
+                    run += 1
+                (some if run else none).append(at)
+                if run % 2 == 0:
+                    even.append(at)
+                at = words.find(mark, at + 1)
+            self.marks.update(
+                {(mark, "none"): none, (mark, "some"): some, (mark, "even"): even}
+            )
+            found = self.marks[mark, backslashes]
+        return found
+
+    def first_from(self, mark: str, backslashes: str, start: int) -> int:
+        """Where *mark* stands next from *start* on (:meth:`where`); the length of the words if nowhere."""
+        found = self.where(mark, backslashes)
+        index = bisect.bisect_left(found, start)
+        return found[index] if index < len(found) else len(self.words)
+
+    def angle_end(self, start: int) -> int:
+        """Where a destination in ``<…>`` from *start*, just after its ``<``, closes; -1 if it does not.
+
+        A backslash hides the character after it. A ``<`` or a line break
+        before the ``>`` leaves no destination.
+        """
+        close = self.first_from(">", "even", start)
+        stop = min(
+            self.first_from("<", "even", start), self.first_from("\n", "even", start)
+        )
+        return close if close < stop else -1
+
+    def title_end(self, start: int, opening: str) -> int:
+        """Where a title from *start*, just after its *opening* quote or ``(``, closes; -1 if it does not.
+
+        cmark-gfm takes the longest title. A closing mark with a backslash
+        just before it may close the title or stay in it, so the title runs
+        to the first closing mark without one, or else to the last with one.
+        A title in parentheses holds no ``(`` without a backslash before it.
+        """
+        close = ")" if opening == "(" else opening
+        first = self.first_from(close, "none", start)
+        limit = first
+        if opening == "(":
+            limit = min(limit, self.first_from("(", "none", start))
+        if first < len(self.words) and first <= limit:
+            return first
+        escaped = self.where(close, "some")
+        index = bisect.bisect_left(escaped, limit) - 1
+        return escaped[index] if index >= 0 and escaped[index] >= start else -1
 
     def destination_end(self, start: int) -> int | None:
         """Where a destination that starts at *start*, not in ``<…>``, ends.
@@ -458,16 +520,16 @@ def _link_end(scan: _LinkScan, start: int) -> int | None:
     """Where the destination and title of a link that opens at *start* (after ``](``) end, past its ``)``.
 
     CommonMark's link destination: in ``<…>``, or up to a space with its
-    parentheses balanced, at most :data:`_LINK_DEPTH` deep; then an optional
-    title in quotes or parentheses. ``None``: no destination GitHub reads
-    there.
+    parentheses balanced, at most :data:`_LINK_DEPTH` deep; then, after a
+    space, an optional title in quotes or parentheses. ``None``: no
+    destination GitHub reads there.
     """
     words = scan.words
     length, position = len(words), start
-    while position < length and words[position] in " \t\n":
+    while position < length and words[position] in _LINK_SPACE:
         position += 1
     if words.startswith("<", position):
-        close = scan.find(">", position + 1)
+        close = scan.angle_end(position + 1)
         if close == -1:
             return None
         position = close + 1
@@ -476,25 +538,39 @@ def _link_end(scan: _LinkScan, start: int) -> int | None:
         if end is None:
             return None
         position = end
-    while position < length and words[position] in " \t\n":
+    after = position
+    while position < length and words[position] in _LINK_SPACE:
         position += 1
-    if position < length and words[position] in "\"'(":
-        mark = ")" if words[position] == "(" else words[position]
-        close = scan.find(mark, position + 1)
+    if after < position < length and words[position] in "\"'(":
+        close = scan.title_end(position + 1, words[position])
         if close == -1:
             return None
         position = close + 1
-        while position < length and words[position] in " \t\n":
+        while position < length and words[position] in _LINK_SPACE:
             position += 1
     return position + 1 if words.startswith(")", position) else None
 
 
+def _escaped(words: str, position: int) -> bool:
+    """Whether a backslash escapes the character at *position*: an odd run of them just before it."""
+    run = 0
+    while run < position and words[position - run - 1] == "\\":
+        run += 1
+    return run % 2 == 1
+
+
 def _links(words: str) -> list[tuple[int, int]]:
-    """Each link's destination and title in *words*: from its ``](`` to past its ``)``."""
+    """Each link's destination and title in *words*: from its ``](`` to past its ``)``.
+
+    An escaped ``]`` opens no destination.
+    """
     found: list[tuple[int, int]] = []
     position = 0
     scan: _LinkScan | None = None
     while (opening := words.find("](", position)) != -1:
+        if _escaped(words, opening):
+            position = opening + 2
+            continue
         scan = scan or _LinkScan(words)
         end = _link_end(scan, opening + 2)
         if end is None:
@@ -548,22 +624,17 @@ def _key(words: str) -> str:
 def _keys(words: str) -> set[str]:
     """The keys of what *words* may show on GitHub's page.
 
-    Links show without their destinations; ``[text][label]`` shows as its
-    text when the label is defined, and as it is when not; an image shows as
-    its text or as nothing (a browser shows the text only when the image does
-    not load); a footnote's mark shows as a small number; math shows its
-    letters or nothing, as the browser draws it.
+    ``[text][label]`` shows as its text when the label is defined, and as it
+    is when not; a footnote's mark shows as a small number; math shows its
+    letters or nothing, as the browser draws it. Links and images are read
+    from the words as written (:func:`_links_out`).
     """
     forms: set[str] = set()
-    links = _links(words)
-    for images in (False, True):
-        shown = _FOOTNOTE_RE.sub("", _without_targets(words, links, images))
-        for text in (shown, _REFERENCE_RE.sub("]", shown)):
-            forms.add(text)
-            forms.add(
-                _MATH_RE.sub(lambda math: _COMMAND_RE.sub("", math.group()), text)
-            )
-            forms.add(_MATH_RE.sub("", text))
+    shown = _FOOTNOTE_RE.sub("", words)
+    for text in (shown, _REFERENCE_RE.sub("]", shown)):
+        forms.add(text)
+        forms.add(_MATH_RE.sub(lambda math: _COMMAND_RE.sub("", math.group()), text))
+        forms.add(_MATH_RE.sub("", text))
     return {_key(form) for form in forms}
 
 
@@ -1043,6 +1114,75 @@ def _bare(label: str) -> str:
     return _words("".join(pieces))
 
 
+def _tag_shown(match: re.Match[str]) -> str:
+    return _shown(match) if match.group("tag") is not None else match.group()
+
+
+def _tag_hidden(match: re.Match[str]) -> str:
+    return _hidden(match) if match.group("tag") is not None else match.group()
+
+
+def _reference_read(match: re.Match[str]) -> str:
+    return _shown(match) if match.group("tag") is None else match.group()
+
+
+def _as_written(label: str, bare: bool) -> str:
+    """A box's words with comments and tags out as :func:`_rendered` (or, if *bare*, :func:`_bare`) takes them, escapes and references not yet read, spaces as typed."""
+    pieces = _CODE_SPAN_SPLIT_RE.split(_without_comments(label))
+    for index in range(0, len(pieces), 2):
+        piece = _RENDERED_RE.sub(_tag_hidden if bare else _tag_shown, pieces[index])
+        pieces[index] = _without_other(piece) if bare else piece
+    return "".join(pieces)
+
+
+def _links_out(label: str, bare: bool) -> tuple[str, ...]:
+    """What a box's words may show as with each link's destination and title gone, links read as cmark-gfm reads them.
+
+    cmark-gfm finds a link's destination and title before it reads an escape
+    or a character reference in them, and only an ASCII space ends a
+    destination, so ``[anonymous](a\\)b)`` and ``[anonymous](a&#41;b)`` both
+    show as ``anonymous``. An image shows as its text or as nothing (a
+    browser shows the text only when the image does not load), so one form
+    keeps images and one drops them. *bare*: as :func:`_bare`. Nothing if
+    the words hold no link.
+    """
+    text = _as_written(label, bare)
+    links = _links(text)
+    if not links:
+        return ()
+    forms: list[str] = []
+    for images in (False, True):
+        pieces = _CODE_SPAN_SPLIT_RE.split(_without_targets(text, links, images))
+        for index in range(0, len(pieces), 2):
+            pieces[index] = _RENDERED_RE.sub(_reference_read, pieces[index])
+        forms.append(_words("".join(pieces)))
+    return tuple(forms)
+
+
+#: What may make GitHub show a name typed without a code span otherwise than
+#: as typed, besides an escape or a character reference: emphasis, a
+#: strikethrough, a link, math or an emoji code. (A ``<`` before a letter
+#: makes the box doubtful already.)
+_MARKUP = frozenset("*_~[$:")
+
+
+def _plain_name(label: str) -> bool:
+    """Whether the name on a box that is the name choice shows on GitHub's page as the reader records it.
+
+    In one code span, or typed after the colon without an escape, a
+    character reference or :data:`_MARKUP`, with the opening words as
+    written: ``this name: **Ana**`` shows ``Ana``, and
+    ``this name: &#96;Ana&#96;`` shows its backticks.
+    """
+    written = _words(_as_written(label, bare=False))
+    if not written.casefold().startswith(_NAME_PREFIX):
+        return False
+    rest = written.split(":", 1)[1].strip(" ")
+    if rest.startswith("`") and rest.endswith("`") and rest.count("`") == 2:
+        return True
+    return _RENDERED_RE.sub(_reference_read, rest) == rest and _MARKUP.isdisjoint(rest)
+
+
 def _ticks(line: str) -> bool:
     """Whether cmark-gfm ticks a box on *line*: ``[x]`` or ``[X]`` anywhere on it."""
     return "[x]" in line or "[X]" in line
@@ -1145,15 +1285,16 @@ def _block(
 def _boxes(
     description: str,
 ) -> tuple[
-    list[tuple[bool, str, tuple[str, ...] | None]],
+    list[tuple[bool, str, tuple[str, ...] | None, tuple[str, ...]]],
     list[str],
     list[tuple[bool, str, tuple[str, ...]]],
 ]:
-    """``(ticked, words, doubt)`` of every box GitHub shows, the words of boxes set elsewhere, and the ticked ones GitHub shows there.
+    """``(ticked, words, doubt, linked)`` of every box GitHub shows, the words of boxes set elsewhere, and the ticked ones GitHub shows there.
 
     *doubt* is ``None`` for a box GitHub shows with its own words alone, and
     otherwise the words GitHub may show instead (its own words among them
-    when what may join them is not known).
+    when what may join them is not known). *linked* holds the words it may
+    show with its links read as cmark-gfm reads them (:func:`_links_out`).
 
     The lines are read as cmark-gfm builds GitHub's pages: list items by the
     column their words start at, with the blocks inside them; paragraphs and
@@ -1184,7 +1325,9 @@ def _boxes(
     as plain ones, each a doubtful copy of its words. A box GitHub ticks only
     for an ``[x]`` later on its line is doubtful, and one it shows that the
     reader cannot place (a line tabulation or form feed before it) is a
-    doubtful copy of what follows it. The second list holds the boxes in a
+    doubtful copy of what follows it. A box that is the name choice is
+    doubtful when GitHub shows a name other than the one the reader would
+    record (:func:`_plain_name`). The second list holds the boxes in a
     quote, a numbered list or indented four spaces or more, the boxes GitHub
     shows as text (after a second marker, or at the end of their line), and
     lines shown as code that look like boxes, which the template never writes.
@@ -1647,23 +1790,28 @@ def _boxes(
             break
     if raw is not None:  # an HTML block open at the end
         read_html("\n".join(raw), shown_before, owners[:depth_open], breaks_into)
-    read: list[tuple[bool, str, tuple[str, ...] | None]] = []
+    read: list[tuple[bool, str, tuple[str, ...] | None, tuple[str, ...]]] = []
     for index, (ticked, parts) in enumerate(boxes):
         label = " ".join(parts)
         rendered = _rendered(label)
-        shown = [_bare(label)] if _holds_html(label) else []
+        holds_html = _holds_html(label)
+        shown = [_bare(label)] if holds_html else []
+        linked = list(_links_out(label, False))
+        if holds_html:
+            linked += _links_out(label, True)
         if index in tainted:
             shown += [
                 _words(each + " " + tainted[index]) for each in (rendered, *shown)
             ]
-        read.append((ticked, rendered, tuple(shown) or None))
-    read += [
-        (ticked, copy, (copy,))
-        for ticked, copy in (
-            (ticked, _rendered(" ".join(parts)))
-            for ticked, parts in (*unwrapped_copies, *block_copies, *odd_boxes)
-        )
-    ]
+            linked += [_words(each + " " + tainted[index]) for each in linked]
+        if not shown and _named(rendered) and not _plain_name(label):
+            # GitHub shows a name other than the one the reader would record.
+            shown = [rendered]
+        read.append((ticked, rendered, tuple(shown) or None, tuple(linked)))
+    for ticked, parts in (*unwrapped_copies, *block_copies, *odd_boxes):
+        label = " ".join(parts)
+        copy = _rendered(label)
+        read.append((ticked, copy, (copy,), _links_out(label, False)))
     moved_words = [_rendered(" ".join(parts)) for parts in elsewhere]
     placed = [
         (True, copy, (copy,))
@@ -1673,7 +1821,7 @@ def _boxes(
         if ticked and copy
     ]
     return (
-        [box for box in read if box[1] or any(box[2] or ())],
+        [box for box in read if box[1] or any(box[2] or ()) or box[3]],
         [words for words in moved_words if words],
         placed,
     )
@@ -1767,16 +1915,18 @@ _NAME_KEY = _key(_NAME_PREFIX)
 _NAME_PATTERN = _pattern(_NAME_KEY)
 
 
-def _alike(texts: tuple[str, ...]) -> tuple[str, ...]:
+def _alike(texts: tuple[str, ...], forms: tuple[str, ...] = ()) -> tuple[str, ...]:
     """The statements and choices any of *texts* may show as on GitHub's page, though not word for word.
 
     The name choice counts by its opening words, and so does a name choice
     with words after its code span. Words in another script are never alike:
     only a letter that may look like an ASCII one (:func:`_key`) matches.
+    *forms*: other words the box may show (:func:`_links_out`), each alike
+    even when word for word.
     """
     found: list[str] = []
-    for text in texts:
-        if _known(text):
+    for text in (*texts, *forms):
+        if text in texts and _known(text):
             continue
         reordered = not _DIRECTION_CONTROLS.isdisjoint(text)
         # A name typed in any script may follow the opening words, so a
@@ -1790,9 +1940,8 @@ def _alike(texts: tuple[str, ...]) -> tuple[str, ...]:
                     found.append(known)
             if CREDITS[2] in found:
                 continue
-            if not reordered:
-                named = _NAME_PATTERN.match(key) is not None
-            else:
+            named = _NAME_PATTERN.match(key) is not None
+            if not named and reordered:
                 # The opening words' letters, a lookalike filling any gap;
                 # the name's own letters may be anything.
                 missing = Counter(_expanded(_NAME_KEY)) - Counter(
@@ -1829,15 +1978,17 @@ def read_declarations(description: str | None) -> Declarations:
     read, elsewhere, placed = _boxes(description or "")
     # A doubtful box (:func:`_boxes`) is a copy of its own words and of the
     # words GitHub may show instead, never a tick.
-    boxes = [(mark, words) for mark, words, doubt in read if doubt is None]
-    doubted = [(mark, words, shown) for mark, words, shown in read if shown is not None]
+    boxes = [(mark, words) for mark, words, doubt, _ in read if doubt is None]
+    doubted = [
+        (mark, words, shown) for mark, words, shown, _ in read if shown is not None
+    ]
     doubtful = [(words, doubt) for _, words, doubt in doubted]
     # A box whose words GitHub may show as a statement or a choice, though not
     # word for word (:func:`_alike`), is a copy of it, never a tick.
     near = [
         (mark, words, shown or (), alike)
-        for mark, words, shown in read
-        if (alike := _alike((words, *(shown or ()))))
+        for mark, words, shown, linked in read
+        if (alike := _alike((words, *(shown or ())), linked))
     ]
     problems: list[str] = []
     notes: list[str] = []

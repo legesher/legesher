@@ -117,16 +117,22 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   relationship or credit at its safe default. So does a box GitHub ticks only
   for an `[x]` later on its line. A box whose words may look like a statement
   or a choice on the page without being its words (emphasis; a link, image,
-  footnote mark or math around them; a character that shows nothing, a Hangul
-  filler included; a letter of another script that may look like an ASCII
-  one, as VS Code flags it, or any Latin letter outside ASCII, standing for one
-  letter or for the two of `rn` or `vv`; a digit that looks like a letter; a
-  direction control) is a copy of it, never a tick, and so is a ticked box
-  GitHub shows numbered or indented; a letter of another script that looks
-  like none keeps the words apart, and a control character is not a space.
-  The name choice is its opening words then one code span, or words with no
-  backtick, and nothing after: GitHub shows every word after the code span. It names each Required statement that is missing, unticked,
-  reworded (a change of case included) or moved into a quote, a
+  footnote mark or math around them, a link's destination and title read as
+  cmark-gfm reads them, before their escapes and character references and with
+  only an ASCII space ending a destination; a character that shows nothing, a
+  Hangul filler included; a letter of another script that may look like an
+  ASCII one, as VS Code flags it, or any Latin letter outside ASCII, standing
+  for one letter or for the two of `rn` or `vv`; a digit that looks like a
+  letter; a direction control, beside letters in their own order or moved) is
+  a copy of it, never a tick, and so is a ticked box GitHub shows numbered or
+  indented; a letter of another script that looks like none keeps the words
+  apart, and a control character is not a space. The name choice is its
+  opening words then one code span, or words with no backtick, and nothing
+  after: GitHub shows every word after the code span. A name typed without a
+  code span that holds an escape, a character reference, emphasis, a
+  strikethrough, a link, math or an emoji code is no name, since GitHub shows
+  it otherwise than typed. It names each Required statement that is missing,
+  unticked, reworded (a change of case included) or moved into a quote, a
   numbered list or an indented list; refuses a description last saved by
   anyone but the pull request's author or by an account GitHub no longer
   names (an empty `--description-editor`), and a pull request whose format 2
