@@ -137,7 +137,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   a file with rows missing: it fails, naming the pack, the message and the
   reason, when a pack has no usable sentence for a listed message, when a
   sentence carries a hidden direction character, or when the pack's version
-  files disagree about a sentence. Reading a filled copy is
+  files disagree about a sentence. A wording that none of the pack's version
+  files serves a Python for is named in the generator's output and is not
+  listed; it does not fail the run. Reading a filled copy is
   not part of this change. [CORE-3232]
 
 ### Changed

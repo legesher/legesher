@@ -507,6 +507,44 @@ def test_joiners_are_not_direction_characters(sentence):
     assert [row.text for row in view.rows] == [sentence]
 
 
+def test_a_wording_no_version_file_serves_is_named_and_not_owed():
+    english = [
+        mt.EnglishMessage("A.plain", "plain words", "3.10", None, ()),
+        mt.EnglishMessage("A.future", "future words", "3.17", None, ()),
+        mt.EnglishMessage("A.reworded", "words now", "3.10", None, ()),
+        mt.EnglishMessage("A.reworded", "words later", "3.13", None, ()),
+        mt.EnglishMessage("A.past", "past words", "3.8", "3.10", ()),
+        mt.EnglishMessage("A.silent", "", "3.17", None, ()),
+    ]
+    files = [
+        (
+            "3.10",
+            {
+                "A.plain": _entry("mots simples", "plain words"),
+                "A.reworded": _entry("mots", "words now"),
+            },
+        ),
+        ("3.12", {}),
+    ]
+    view = _small_view(_layers(*files), english)
+    assert [row.key for row in view.rows] == ["A.plain", "A.reworded"]
+    assert view.lacking == ()
+    assert view.unserved == (
+        "A.future (Python 3.17)",
+        "A.reworded (Python 3.13)",
+        "A.past (Python 3.8)",
+    )
+    # Once a version file serves the Python that prints it, the sentence is owed.
+    view = _small_view(_layers(*files, ("3.17", {})), english)
+    assert view.unserved == ("A.past (Python 3.8)",)
+    assert [item.split(": ", 1)[0] for item in view.lacking] == [
+        "A.future (Python 3.17)",
+        "A.reworded (Python 3.13)",
+    ]
+    # A pack with no messages owes nothing and is told nothing.
+    assert _small_view([("3.10", {}), ("3.12", {})], english).unserved == ()
+
+
 #: Version files that break "one sentence per wording", and what must be named.
 BROKEN_VERSION_FILES = {
     "a later file carries another sentence": (
@@ -715,6 +753,45 @@ def test_real_names_in_braces_do_not_trigger_the_fallback():
     assert mt.needs_code_span("trailing_ does not")
 
 
+#: Two letters of a script, by the Unicode version that added it. Python 3.10
+#: carries Unicode 13 and Python 3.13 carries 15.1, so a rule that asks the
+#: interpreter what a letter is answers differently for the newer ones.
+LETTERS_BY_UNICODE_AGE = {
+    "Devanagari (1.1)": "\u0928\u092e",
+    "Sinhala (3.0)": "\u0db1\u0db8",
+    "Thai (1.1)": "\u0e0a\u0e37",
+    "CJK (1.1)": "\u540d\u79f0",
+    "Hebrew with a point (1.1)": "\u05e9\u05c1",
+    "Arabic with a vowel (1.1)": "\u0633\u0652",
+    "Adlam (9.0)": "\U0001e900\U0001e922",
+    "Toto (14.0)": "\U0001e290\U0001e291",
+    "Kawi (15.0)": "\U00011f04\U00011f05",
+    "Garay (16.0)": "\U00010d50\U00010d51",
+}
+
+
+@pytest.mark.parametrize("script", LETTERS_BY_UNICODE_AGE)
+def test_the_code_span_decision_does_not_depend_on_the_interpreter(script):
+    """An underscore beside a letter of any script is decided the same way everywhere."""
+    first, second = LETTERS_BY_UNICODE_AGE[script]
+    joined = f"{first}{second}_{second}{first} '{{name}}'"
+    assert mt.needs_code_span(joined), script
+    assert mt.read_sentence_cell(mt.sentence_cell(joined)) == joined
+    # Without the underscore the same letters are plain text, byte for byte.
+    plain = f"{first}{second} {second}{first} '{{name}}'"
+    assert not mt.needs_code_span(plain), script
+    assert mt.sentence_cell(plain) == plain
+
+
+def test_the_code_span_rule_reads_no_unicode_table():
+    """Every character and sequence the rule tests is ASCII."""
+    assert all(ord(ch) < 128 for ch in mt._MARKDOWN_ACTIVE)
+    pattern = mt._MARKDOWN_SEQUENCE.pattern
+    assert pattern.isascii()
+    for table_lookup in ("\\w", "\\W", "\\d", "\\s", "\\b"):
+        assert table_lookup not in pattern, table_lookup
+
+
 # ---------------------------------------------------------------------------
 # Right to left
 # ---------------------------------------------------------------------------
@@ -730,21 +807,34 @@ def test_a_right_to_left_view_wraps_sentences_and_prefills_answers():
         line for line in rendered.splitlines() if line.startswith("| `NameError")
     )
     cells = _cells(line)
-    assert cells[1] == rows[0].english
-    assert cells[2] == f'<div dir="rtl">{rows[0].text}</div>'
-    assert cells[4] == UNANSWERED
-    assert cells[5] == '<div dir="rtl"> </div>'
-    assert "| --- | --- | ---: | --- | :---: | ---: | --- |" in rendered
+    row = f"ar {cells[0]}"
+    assert cells[1] == rows[0].english, f"{row}: the English is not as stored"
+    assert cells[2] == f'<div dir="rtl">{rows[0].text}</div>', (
+        f"{row}: the Arabic sentence is not wrapped: {cells[2]!r}"
+    )
+    assert cells[4] == UNANSWERED, f"{row}: Response starts as {cells[4]!r}"
+    assert cells[5] == '<div dir="rtl"> </div>', (
+        f"{row}: the answer cell does not start as an empty pair: {cells[5]!r}"
+    )
+    assert "| --- | --- | ---: | --- | :---: | ---: | --- |" in rendered, (
+        "ar: the Arabic and answer columns are not right-aligned"
+    )
 
 
 def test_a_left_to_right_view_carries_no_direction_markup():
     rendered = mt.render_messages_template(_view([_row()]), REVIEW_TEXT)
-    assert "dir=" not in rendered
-    assert "## Right to left" not in rendered
+    marked = [
+        (number, line[:60])
+        for number, line in enumerate(rendered.splitlines(), 1)
+        if "dir=" in line
+    ]
+    assert not marked, f"fr: direction markup on line {marked[0][0]}: {marked[0][1]}"
+    assert "## Right to left" not in rendered, "fr: a Right to left section"
     line = next(
         line for line in rendered.splitlines() if line.startswith("| `NameError")
     )
-    assert _cells(line)[5] == ""
+    cells = _cells(line)
+    assert cells[5] == "", f"fr {cells[0]}: the answer cell starts as {cells[5]!r}"
 
 
 def test_a_template_never_carries_a_hidden_direction_character():
@@ -863,7 +953,10 @@ def test_every_table_of_a_template_keeps_its_cell_count():
                 continue
             width = width or len(_cells(line))
             assert len(_cells(line)) == width, line
-        assert width == 7
+        assert width == 7, (
+            f"rtl={rtl}: the file should end on a message table of 7 cells, "
+            f"and its last table has {width}"
+        )
 
 
 def test_every_group_is_used_and_no_prefix_is_listed_twice():
@@ -988,6 +1081,8 @@ def test_the_legend_refuses_to_drift_from_the_parsers_tags(monkeypatch):
         {"src": "0" * 12},
         {"english": "name '{name}' is unknown"},
         {"status": "reviewed"},
+        {"key": "NameError.other"},
+        {"version_added": "3.11"},
         {"version_removed": "3.12"},
         {"placeholders": (mt.Placeholder("name", "total", None),)},
         {"placeholders": (mt.Placeholder("name", "contador", "count"),)},
@@ -997,7 +1092,10 @@ def test_the_legend_refuses_to_drift_from_the_parsers_tags(monkeypatch):
 def test_the_digest_moves_with_everything_a_row_shows(change):
     before = _view([_row()]).digest
     assert re.fullmatch(r"[0-9a-f]{12}", before)
-    assert _view([_row(**change)]).digest != before
+    changed = next(iter(change))
+    assert _view([_row(**change)]).digest != before, (
+        f"the digest stayed {before} when {changed} of a row changed"
+    )
 
 
 def test_the_digest_ignores_what_no_row_shows():

@@ -26,6 +26,10 @@ disagree), nothing is written for that pack, the pack, the message and the
 reason are printed, and the run exits 1 after the other packs are done. A
 template is never written with rows missing.
 
+A message that only a Python newer than the pack's newest version file
+prints (or only one older than its oldest) is not owed yet: it is not listed,
+and it is printed as a note without failing the run.
+
 By default the files are written in place, next to each pack. ``--out DIR``
 writes ``DIR/<code>/MESSAGES.md`` instead, which is how
 ``make check-generated-messages-review`` regenerates into a temporary tree and
@@ -141,6 +145,7 @@ def main(argv: list[str] | None = None) -> None:
     generated: list[str] = []
     without: list[str] = []
     removed: list[str] = []
+    unserved: list[str] = []
     errors: list[str] = []
 
     for code in codes:
@@ -156,6 +161,7 @@ def main(argv: list[str] | None = None) -> None:
                     for problem in view.lacking
                 )
                 continue
+            unserved.extend(f"  {code}: {wording}" for wording in view.unserved)
             if not view.rows:
                 without.append(code)
                 if output_path.is_file():
@@ -182,6 +188,13 @@ def main(argv: list[str] | None = None) -> None:
         print(f"\nRemoved, the pack carries no messages ({len(removed)}):")
         for path in removed:
             print(f"  {path}")
+    if unserved:
+        print(
+            f"\nNot listed, no version file of the pack serves a Python that "
+            f"prints it ({len(unserved)}):"
+        )
+        for line in unserved:
+            print(line)
     if errors:
         print(f"\nErrors ({len(errors)}), no file written for these packs:")
         for line in errors:

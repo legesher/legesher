@@ -41,8 +41,10 @@ Rules a reader of the file can rely on:
   pack that breaks it; it never lists a sentence some install would not show.
 * A wording the pack has no usable sentence for is never dropped in silence:
   it is named in ``MessagesView.lacking`` with the reason, and the generator
-  fails on it. A pack with no ``messages`` section at all has nothing to list
-  and nothing lacking.
+  fails on it. A wording no version file of the pack serves is named in
+  ``MessagesView.unserved`` and printed by the generator, which does not fail
+  on it. A pack with no ``messages`` section at all has nothing to list and
+  nothing lacking.
 * A key with two wordings (a later Python reworded it) has one row per
   wording; ``Applies to`` says which of the pack's Python versions print
   each, by the walk that picks the sentence (:func:`applies_to`).
@@ -445,6 +447,12 @@ class MessagesView:
     #: the pack carries no usable sentence for. Such a message is not listed,
     #: and the generator fails on it. Empty for a pack with no messages.
     lacking: tuple[str, ...]
+    #: ``<key> (Python <version_added>)`` for each reviewable wording no
+    #: version file of the pack serves: the wording starts at a Python newer
+    #: than the pack's newest file, or ended before its oldest. It is not
+    #: listed and nothing is owed for it yet, so the generator names it
+    #: without failing. Empty for a pack with no messages.
+    unserved: tuple[str, ...] = ()
 
     @property
     def digest(self) -> str:
@@ -611,8 +619,11 @@ def build_messages_view(
     version files, and the wording is not listed.
 
     A reviewable wording that is not listed is named in ``lacking`` with its
-    reason. A pack with no entries at all for *implementation* (the English
-    pack) has no rows and nothing lacking.
+    reason. One that no version file of the pack serves (it starts at a
+    Python newer than the pack's newest file, or ended before the oldest) is
+    named in ``unserved`` instead: no install of this pack can show it, so no
+    sentence is owed yet. A pack with no entries at all for *implementation*
+    (the English pack) has no rows, nothing lacking and nothing unserved.
     """
     info = (registry if registry is not None else LANGUAGE_METADATA)[code]
     catalog = (
@@ -624,6 +635,7 @@ def build_messages_view(
 
     placed: list[tuple[int, int, MessageRow]] = []
     lacking: list[str] = []
+    unserved: list[str] = []
     for position, message in enumerate(catalog if carried else ()):
         if not reviewable(message):
             continue
@@ -633,6 +645,7 @@ def build_messages_view(
             if _applicable(catalog, message.key, _version(stem)) is message
         ]
         if not served:
+            unserved.append(f"{message.key} (Python {message.version_added})")
             continue
         entry, problem = _sentence_for(layers, implementation, message, served)
         if problem is not None:
@@ -669,6 +682,7 @@ def build_messages_view(
         python=python,
         rows=tuple(row for _, _, row in placed),
         lacking=tuple(lacking),
+        unserved=tuple(unserved),
     )
 
 
@@ -678,10 +692,15 @@ def build_messages_view(
 
 #: Characters GitHub's Markdown gives a meaning to wherever they stand.
 _MARKDOWN_ACTIVE = frozenset("*<>|`~\\#&$@")
-#: Sequences it gives a meaning to: an underscore at the edge of a word
-#: (emphasis), a link, a bare address, an emoji shortcode.
+#: Sequences it gives a meaning to: an underscore that could open or close
+#: emphasis, a link, a bare address, an emoji shortcode. Only an underscore
+#: between two ASCII letters or digits (``obj_type``) is left alone. The rule
+#: names ASCII and not "a letter" on purpose: what counts as a letter depends
+#: on the Unicode tables of the Python that runs the generator, so ``\w`` gave
+#: Python 3.10 and Python 3.13 different answers for a script newer than the
+#: older tables, and the two would have written different files.
 _MARKDOWN_SEQUENCE = re.compile(
-    r"(?<![^\W_])_|_(?![^\W_])|\]\(|\]\[|://|www\.|:[A-Za-z0-9_+-]+:"
+    r"(?<![A-Za-z0-9])_|_(?![A-Za-z0-9])|\]\(|\]\[|://|www\.|:[A-Za-z0-9_+-]+:"
 )
 
 
@@ -690,7 +709,13 @@ def needs_code_span(text: str) -> bool:
 
     True for a sentence carrying a character or sequence Markdown acts on, and
     for one whose spacing a renderer would fold (leading or trailing space, two
-    spaces in a row, a tab or a line break).
+    spaces in a row, a tab). True for a line break too, though no cell can
+    carry one: :func:`sentence_cell` raises on it.
+
+    The answer does not depend on the Python that asks. Every character and
+    sequence tested is ASCII, so an underscore beside a letter of any other
+    script is flagged, on every interpreter alike. A code span shows the
+    sentence exactly, so flagging one more sentence costs only its look.
     """
     if _MARKDOWN_ACTIVE & set(text) or _MARKDOWN_SEQUENCE.search(text):
         return True
@@ -867,7 +892,14 @@ def _prose(text: str) -> str:
 
 
 def _final_mark(text: str) -> str | None:
-    """The sentence mark *text* ends with, looking past a closing quote or bracket."""
+    """The sentence mark *text* ends with, looking past a closing quote or bracket.
+
+    Reads the character's Unicode category, so for a mark of a script newer
+    than the running Python's Unicode tables the answer is ``None`` on an
+    older Python. It only decides which mark stands in for ``?`` in the
+    punctuation table, and the marks listed in ``_MARK_ROLES`` do not depend
+    on it.
+    """
     for ch in reversed(_prose(text).rstrip()):
         category = unicodedata.category(ch)
         if category == "Po" and ch not in "'\"":
