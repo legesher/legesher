@@ -140,8 +140,8 @@ _PROVIDER_PACK_VERSION = "3.10"
 # What the client is told to send after an edit: the whole document
 # (CORE-3288). pygls takes this in the server's constructor and writes it into
 # the `initialize` response itself. Left out, pygls tells the client to send
-# each edit as a range, which is what 0.4.0 did while its change handler read
-# every edit as a whole document.
+# each edit as a range, which is what every release through 0.4.0 did while its
+# change handler read every edit as a whole document.
 #
 # Whole documents, and not ranges, because pygls applies a ranged edit to a
 # copy of its own before it hands the notification to `on_did_change`. A
