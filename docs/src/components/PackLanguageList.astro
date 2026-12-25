@@ -1,0 +1,51 @@
+---
+// The language list: one row per language in the installed `legesher-packs`,
+// in code order, with its own release number and stage. Each language links
+// to its tables.
+import { languageName, packIndex, packLabels, packPagePath, stageLabel } from '../pack-reference/data';
+
+const { lang, locale } = Astro.locals.starlightRoute;
+const l = packLabels(lang);
+---
+
+<table class="pack-language-list">
+	<thead>
+		<tr>
+			<th scope="col">{l.code}</th>
+			<th scope="col">{l.language}</th>
+			<th scope="col">{l.native}</th>
+			<th scope="col">{l.release}</th>
+			<th scope="col">{l.status}</th>
+			<th scope="col">{l.rtl}</th>
+		</tr>
+	</thead>
+	<tbody>
+		{
+			packIndex.languages.map((entry) => (
+				<tr data-language={entry.code}>
+					<td>
+						<code dir="ltr">{entry.code}</code>
+					</td>
+					<th scope="row">
+						<a href={packPagePath(locale, entry.code)}>{languageName(entry, lang)}</a>
+					</th>
+					<td>
+						<bdi lang={entry.bcp47} dir={entry.rtl ? 'rtl' : 'ltr'}>{entry.native}</bdi>
+					</td>
+					<td data-release>
+						<bdi dir="ltr">{entry.release}</bdi>
+					</td>
+					<td data-stage={entry.deprecated ? 'deprecated' : entry.stage}>{stageLabel(entry, l)}</td>
+					<td>{entry.rtl ? l.yes : l.no}</td>
+				</tr>
+			))
+		}
+	</tbody>
+</table>
+
+<style>
+	.pack-language-list th[scope='row'] {
+		font-weight: 400;
+		text-align: start;
+	}
+</style>

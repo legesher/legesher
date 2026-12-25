@@ -2,10 +2,22 @@ name: Docs
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled]
-    paths: ['docs/**', 'libs/i18n/language-packs/**']
+    paths:
+      - 'docs/**'
+      - 'libs/i18n/language-packs/**'
+      - 'libs/i18n/legesher_i18n/languages.json'
+      - 'libs/i18n/legesher_i18n/pack_loader.py'
+      - 'libs/i18n/legesher_i18n/schema_validator.py'
+      - 'scripts/generate_reference_docs.py'
   push:
     branches: [main]
-    paths: ['docs/**', 'libs/i18n/language-packs/**']
+    paths:
+      - 'docs/**'
+      - 'libs/i18n/language-packs/**'
+      - 'libs/i18n/legesher_i18n/languages.json'
+      - 'libs/i18n/legesher_i18n/pack_loader.py'
+      - 'libs/i18n/legesher_i18n/schema_validator.py'
+      - 'scripts/generate_reference_docs.py'
 
 # Declared rather than inherited (CORE-1920). With no block this job took the
 # repository default token on push-to-main, then ran `pip install -r`,
@@ -42,8 +54,16 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: pnpm, cache-dependency-path: docs/pnpm-lock.yaml }
       - run: pip install -r scripts/requirements.txt
-      - run: python -m pytest scripts/tests -v
+      # Before the Python tests: one of them builds the site against a fixture
+      # legesher-packs and reads the page it produces.
       - run: pnpm install --frozen-lockfile
+      - run: python -m pytest scripts/tests -v
+      # The pack reference pages are generated in this build from the
+      # legesher-packs installed above, not copied from docs/pack-reference/
+      # (a test in scripts/tests holds the two equal).
       - run: pnpm build
+        env:
+          LEGESHER_GENERATE_PACK_REFERENCE: '1'
+          LEGESHER_PYTHON: python
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e

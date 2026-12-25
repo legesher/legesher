@@ -1,0 +1,30 @@
+---
+// The package's and the dataset's own numbers, stated once per page. Each
+// language's own release number leads its row and its page instead.
+import { packIndex, packLabels, packLinks } from '../pack-reference/data';
+
+const { lang } = Astro.locals.starlightRoute;
+const l = packLabels(lang);
+const { package: pkg, dataset } = packIndex;
+---
+
+<p>{l.releaseDetailsIntro}</p>
+<ul class="pack-release-details">
+	<li data-release-detail="package">
+		PyPI:{' '}
+		<a href={packLinks.package}>
+			<bdi dir="ltr">
+				<code>{pkg.name}</code> {pkg.version}
+			</bdi>
+		</a>
+	</li>
+	<li data-release-detail="dataset">
+		Hugging Face:{' '}
+		<a href={packLinks.dataset}>
+			<bdi dir="ltr">
+				<code>{dataset.name}</code>
+				{dataset.revision && <Fragment> {dataset.revision}</Fragment>}
+			</bdi>
+		</a>
+	</li>
+</ul>

@@ -2,7 +2,7 @@
 # ===========================
 # Common commands for development, testing, and code generation.
 
-.PHONY: help install generate generate-languages generate-docs generate-schema-reference check-generated check-generated-languages check-generated-docs check-generated-schema-reference check-generated-reference test test-all test-i18n test-core test-legesher test-legesher-scheduled test-language-server test-language-server-scheduled test-mcp test-mcp-scheduled test-mcp-docker test-runtime bench lint format typecheck clean vscode-compile vscode-package
+.PHONY: help install generate generate-languages generate-docs generate-pack-reference generate-schema-reference check-generated check-generated-languages check-generated-docs check-generated-pack-reference check-generated-schema-reference check-generated-reference test test-all test-i18n test-core test-legesher test-legesher-scheduled test-language-server test-language-server-scheduled test-mcp test-mcp-scheduled test-mcp-docker test-runtime bench lint format typecheck clean vscode-compile vscode-package
 
 # Default target
 help:
@@ -16,9 +16,12 @@ help:
 	@echo "  make generate             Generate all derived files"
 	@echo "  make generate-languages   Generate TypeScript from languages.json"
 	@echo "  make generate-docs        Generate docs snippet/highlight artifacts (docs/generated)"
+	@echo "  make generate-pack-reference  Generate the docs pack reference data (docs/pack-reference)"
+	@echo "                            from the legesher-packs release docs/scripts/requirements.txt pins"
 	@echo "  make generate-schema-reference  Generate the i18n schema v2 reference from the SQL"
 	@echo "  make check-generated      Verify generated files match source (for CI): language registry,"
-	@echo "                            docs/generated, schema v2 reference, pack REFERENCE.md files"
+	@echo "                            docs/generated, docs/pack-reference, schema v2 reference,"
+	@echo "                            pack REFERENCE.md files"
 	@echo ""
 	@echo "Testing:"
 	@echo "  make test                 Run all tests"
@@ -75,6 +78,20 @@ generate-languages:
 generate-docs:
 	@echo "Generating docs snippet artifacts..."
 	uv run python docs/scripts/generate_snippets.py --snippets docs/snippets --out docs/generated
+	@echo "Done!"
+
+# Generate the docs site's pack reference data (CORE-3105)
+# Source: the legesher-packs release pinned in docs/scripts/requirements.txt,
+#         installed from the package index into an environment of its own, so
+#         the pages document what a user installs. No pack file of this
+#         checkout is read; names and script direction come from languages.json.
+# Output: docs/pack-reference/ (the docs build copies it; see
+#         docs/integrations/pack-reference.mjs)
+PACK_REFERENCE_PYTHON := uv run --no-project --with-requirements docs/scripts/requirements.txt python
+
+generate-pack-reference:
+	@echo "Generating the docs pack reference data..."
+	$(PACK_REFERENCE_PYTHON) docs/scripts/generate_pack_reference.py
 	@echo "Done!"
 
 # Generate the translations schema v2 reference (CORE-2232)
@@ -239,10 +256,11 @@ clean:
 
 # Verify generated files are up-to-date (for CI)
 # This regenerates from source and compares to committed version.
-# Four parts: the language-registry artifacts (needs the local
-# translations.db), the docs/generated artifacts (DB-free), the schema
-# v2 reference (DB-free) and the pack REFERENCE.md files (DB-free).
-check-generated: check-generated-languages check-generated-docs check-generated-schema-reference check-generated-reference
+# Five parts: the language-registry artifacts (needs the local
+# translations.db), the docs/generated artifacts (DB-free), the docs pack
+# reference data (DB-free; needs the pinned legesher-packs, which uv fetches),
+# the schema v2 reference (DB-free) and the pack REFERENCE.md files (DB-free).
+check-generated: check-generated-languages check-generated-docs check-generated-pack-reference check-generated-schema-reference check-generated-reference
 
 # The control-plane DB is git-ignored (maintainer checkouts only), and the
 # generator refuses to run without it (CORE-1887) — so in a DB-less clone
@@ -298,6 +316,13 @@ check-generated-docs:
 		rm -rf "$$tmp"; \
 		exit 1; \
 	fi
+
+# Drift gate for the docs pack reference data (CORE-3105): docs/pack-reference
+# must be what the pinned legesher-packs release generates. The generator
+# compares in a temp dir, lists the files that differ and writes nothing.
+check-generated-pack-reference:
+	@echo "Checking if docs/pack-reference is up-to-date..."
+	@$(PACK_REFERENCE_PYTHON) docs/scripts/generate_pack_reference.py --check
 
 # Drift gate for the schema v2 reference (CORE-2232): the last hand-written
 # schema reference rotted because nothing failed when schema_v2.sql moved and

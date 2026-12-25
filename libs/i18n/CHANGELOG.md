@@ -9,6 +9,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- The language-packs dataset card, as `scripts/export_packs.py` writes it,
+  links the `legesher-packs` page on PyPI and the in-your-language repository
+  under a Related heading, and says the pack files ship in one package where
+  it said each language ships as its own distribution. [CORE-3105]
+
 ### Fixed
 
 - `scripts/export_canon.py` exports a canon rebuilt from today's pack

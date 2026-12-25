@@ -400,6 +400,49 @@ def test_the_card_carries_no_licence_caveat_when_they_agree() -> None:
     assert "Note on the license field" in mixed
 
 
+def test_the_card_links_the_package_and_the_review_repository() -> None:
+    """The card, the package's page and in-your-language each name the other two.
+
+    A reader who lands on any one of the three can reach the other two
+    (CORE-3105). Rendered with and without the licence caveat, because the
+    caveat is the paragraph the links follow.
+    """
+    assert export_packs.PACKS_PACKAGE_URL == "https://pypi.org/project/legesher-packs/"
+    assert (
+        export_packs.CONTRIBUTION_REPO_URL
+        == "https://github.com/legesher/in-your-language"
+    )
+    locales = export_packs.pack_locales()
+    for licences in ({"Apache-2.0": 255}, {"MIT": 255}):
+        card = export_packs.render_card(
+            _manifest(locales), licences, _locale_rows(locales), _term_rows()
+        )
+        # One list under one heading, read as markdown: a heading or a list
+        # with no blank line before it is drawn as part of the paragraph above.
+        _, _, after = card.partition("\n\n## Related\n\n")
+        assert after, "the card has no Related section set off as a heading"
+        related, _, _ = after.partition("\n\n## ")
+        links = re.findall(r"^- \[[^\]]+\]\(([^)\s]+)\)", related, flags=re.MULTILINE)
+        assert links == [
+            export_packs.PACKS_PACKAGE_URL,
+            export_packs.CONTRIBUTION_REPO_URL,
+        ]
+
+
+def test_the_card_says_the_packs_ship_in_one_package() -> None:
+    """No language ships as a distribution of its own (CORE-3105).
+
+    Read as prose: where the card wraps a line is not part of the claim.
+    """
+    locales = export_packs.pack_locales()
+    card = export_packs.render_card(
+        _manifest(locales), {"Apache-2.0": 255}, _locale_rows(locales), _term_rows()
+    )
+    flat = " ".join(card.split())
+    assert "ships as its own distribution" not in flat
+    assert "ship in one package, `legesher-packs`" in flat
+
+
 # ---------------------------------------------------------------------------
 # What the card has to say out loud
 # ---------------------------------------------------------------------------

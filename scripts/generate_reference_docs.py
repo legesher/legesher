@@ -1356,6 +1356,7 @@ def load_pack_view(
     packs_root: Path = PACKS_DIR,
     registry: dict | None = None,
     python_version: str | None = None,
+    identity: tuple[str, str] | None = None,
 ) -> PackView:
     """Build the view of one pack at one Python version.
 
@@ -1363,6 +1364,11 @@ def load_pack_view(
     English's at the same version; a key the pack lacks becomes a row with no
     word and an entry in ``lacking``. A dialect pack takes the rows it does not
     define from its base language, marked ``inherited_from``.
+
+    *identity* is ``(distribution name, pack version)`` for a pack tree whose
+    packs have no ``pyproject.toml`` of their own, which is how the installed
+    ``legesher-packs`` lays them out. Without it both come from the pack's
+    ``pyproject.toml``.
     """
     languages = registry if registry is not None else load_languages()
     info = languages[code]
@@ -1447,6 +1453,12 @@ def load_pack_view(
                     )
                 )
 
+    if identity is not None:
+        pack_name, pack_version = identity
+    else:
+        pack_name = pack_distribution_name(pack_root)
+        pack_version = pack_version_from_pyproject(pack_root)
+
     return PackView(
         code=code,
         bcp47=info["bcp47"],
@@ -1455,8 +1467,8 @@ def load_pack_view(
         rtl=bool(info.get("rtl", False)),
         iso639_2=str(info.get("iso639_2", "")),
         status=str(info.get("status", "experimental")),
-        pack_name=pack_distribution_name(pack_root),
-        pack_version=pack_version_from_pyproject(pack_root),
+        pack_name=pack_name,
+        pack_version=pack_version,
         python=python,
         python_versions=tuple(versions),
         digest=pack_digest(packs_dir),

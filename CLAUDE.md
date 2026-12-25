@@ -178,6 +178,7 @@ Regenerate these; never edit them by hand. `make check-generated` diffs each aga
 | `libs/i18n/legesher_i18n/languages.json`              | `languages` rows with `in_registry = 1` in the DB      | `make generate-languages` (needs the DB)                |
 | `libs/vs-code/src/generated/languages.ts`             | the same rows, written by the same generator           | `make generate-languages` (needs the DB)                |
 | `docs/generated/`                                     | `docs/snippets/*.py`, shipped packs, `languages.json`  | `make generate-docs`                                    |
+| `docs/pack-reference/`                                | the pinned `legesher-packs` release, `languages.json`  | `make generate-pack-reference`                          |
 | `libs/i18n/docs/schema-v2-reference.md`               | `schema_v2.sql` and `schema_v2.descriptions.yml`       | `make generate-schema-reference`                        |
 | `libs/i18n/language-packs/python/*/REFERENCE.md`      | pack YAML, `languages.json`, the generator itself      | `uv run python scripts/generate_reference_docs.py`      |
 | Pack README term counts                               | pack YAML                                              | `uv run python scripts/update_pack_readme_counts.py`    |
@@ -289,6 +290,10 @@ cd docs && pnpm install && pnpm dev   # http://localhost:4321; `pnpm build` for 
 
 Content is in `docs/src/content/docs/`. Prefer package READMEs, `pyproject.toml` files and the code over older
 prose anywhere in `docs/` when they disagree.
+
+The Supported Languages list and each language's reference page are built from the `legesher-packs` release pinned
+in `docs/scripts/requirements.txt`, never from the pack tree. Moving the pin means regenerating
+`docs/pack-reference/` in the same change; `docs/README.md` ("Pack reference pages") has the steps.
 
 ## Claude Code configuration
 

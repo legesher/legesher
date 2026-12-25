@@ -7,7 +7,8 @@ exceptions, for every language Legesher supports. `legesher-i18n` finds the inst
 The package holds data only and has no dependencies.
 
 The Hugging Face dataset [`legesher/language-packs`](https://huggingface.co/datasets/legesher/language-packs) is
-built from the same pack tree and keeps its own version line.
+built from the same pack tree and keeps its own version line. The words in each pack are offered and reviewed by
+pull request in the [in-your-language repository](https://github.com/legesher/in-your-language).
 
 ## What is inside
 
