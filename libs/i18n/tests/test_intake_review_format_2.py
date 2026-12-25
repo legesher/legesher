@@ -1948,6 +1948,25 @@ def test_a_limits_table_with_a_column_this_code_does_not_know_is_kept_and_refuse
     assert "reviewer_note" in limit_columns(path)
 
 
+def test_a_refusal_drops_no_other_table(tmp_path: Path) -> None:
+    """Every later table is checked before any is dropped: an empty
+    ``endorsement_limits`` of the older shape stays when ``session_declarations``
+    has a shape this code does not know."""
+    from legesher_i18n.db.schema_v2 import LaterTableShapeError
+
+    path = old_limits_db(tmp_path, [])
+    connection = sqlite3.connect(path)
+    connection.execute("DROP TABLE session_declarations")
+    connection.execute(
+        "CREATE TABLE session_declarations (session_uid TEXT, reviewer_note TEXT)"
+    )
+    connection.commit()
+    connection.close()
+    with pytest.raises(LaterTableShapeError, match="session_declarations"):
+        importer(path).import_bundle(limit_bundle(path))
+    assert limit_columns(path) == ["session_uid", "endorsement_uid", "created_at"]
+
+
 def test_the_current_limits_columns_in_another_order_are_kept(tmp_path: Path) -> None:
     order = ["limit_text", "created_at", "endorsement_uid", "session_uid"]
     path = limits_db_with(

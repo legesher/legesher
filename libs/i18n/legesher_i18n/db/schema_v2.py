@@ -463,7 +463,8 @@ def ensure_later_intake_tables(conn: sqlite3.Connection) -> None:
     is dropped and made again with its triggers. Any other columns, or the
     earlier ones holding rows, leave the table as it is, and
     :class:`LaterTableShapeError` says what to do: a shape this code does not
-    know is never dropped, because that could lose rows.
+    know is never dropped, because that could lose rows. Every table is
+    checked before any is dropped, so a refusal leaves the database as it was.
     """
     scratch = sqlite3.connect(":memory:")
     try:
@@ -480,18 +481,19 @@ def ensure_later_intake_tables(conn: sqlite3.Connection) -> None:
         wanted = {table: _columns(scratch, table) for table in LATER_INTAKE_TABLES}
     finally:
         scratch.close()
+    earlier = []
     for table, columns in wanted.items():
         found = _columns(conn, table)
         if not found or set(found) == set(columns):
             continue
         # A name from LATER_INTAKE_TABLES, never input.
         if (
-            set(found) == _EARLIER_SHAPES.get(table)
+            frozenset(found) == _EARLIER_SHAPES.get(table)
             and not conn.execute(
                 f"SELECT 1 FROM {table} LIMIT 1"  # nosec B608
             ).fetchone()
         ):
-            conn.execute(f"DROP TABLE {table}")  # nosec B608
+            earlier.append(table)
             continue
         raise LaterTableShapeError(
             f"{table} has columns this code does not write: it has "
@@ -500,6 +502,10 @@ def ensure_later_intake_tables(conn: sqlite3.Connection) -> None:
             "holds somewhere else, drop the table and run this again, or start "
             "from a freshly built database."
         )
+    # Dropped only once every table has passed: a DROP outside a transaction
+    # commits at once, and a refusal after it would leave the table missing.
+    for table in earlier:
+        conn.execute(f"DROP TABLE {table}")  # nosec B608
     for statement in statements:
         conn.execute(
             re.sub(
