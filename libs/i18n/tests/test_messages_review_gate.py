@@ -685,6 +685,96 @@ def test_a_changed_table_header_fails(code):
     assert "a table header differs" in finding.detail
 
 
+@pytest.mark.parametrize("code", ONE_PER_SCRIPT)
+@pytest.mark.parametrize("replacement", ["", "| Clef |", "|Key|"])
+def test_a_missing_table_header_fails(code, replacement):
+    header = next(ln for ln in clean(code).split("\n") if ln.startswith("| Key |"))
+    changed = header.replace("| Key |", replacement, 1) if replacement else ""
+    finding = only(check(code, clean(code).replace(header, changed, 1)), "structure")
+    assert "table headers starting" in finding.detail
+
+
+def test_a_line_too_long_to_read_fails_at_once():
+    code = "fr"
+    position = with_names(code)
+    text = fill(template(code)[0], {position: (GREEN, None, "a" * mg.MAX_LINE)})
+    number = next(
+        n for n, ln in enumerate(text.split("\n"), 1) if len(ln) > mg.MAX_LINE
+    )
+    finding = only(check(code, text), "structure")
+    assert finding.detail.startswith(f"line {number}: ")
+    longest = max(
+        len(ln) for each in WITH_MESSAGES for ln in template(each)[0].split("\n")
+    )
+    assert longest * 5 < mg.MAX_LINE
+
+
+def test_the_email_pattern_reads_a_long_run_once():
+    """No match may start inside a run, or a long run is read once per letter."""
+    assert mg._EMAIL_RE.findall("write to a.b+c@example.org, please") == [
+        "a.b+c@example.org"
+    ]
+    assert mg._EMAIL_RE.match("aaaa@example.org", 1) is None
+
+
+@pytest.mark.parametrize("code", ONE_PER_SCRIPT)
+@pytest.mark.parametrize("position", [0, -1])
+def test_the_first_and_the_last_row_are_missed_too(code, position):
+    position %= len(rows(code))
+    report = check(code, _edit_row(code, position, lambda cells: []))
+    assert "missing from the file" in only(report, "structure").detail
+    named(report, code, position)
+
+
+@pytest.mark.parametrize("code", ONE_PER_SCRIPT)
+@pytest.mark.parametrize("first", ["made.up", "`madeup`", "", "traceback.header"])
+def test_a_row_with_no_message_key_is_never_dropped_silently(code, first):
+    text = clean(code).rstrip("\n") + f"\n| {first} | x | y | z | {UNANSWERED} | | |\n"
+    finding = only(check(code, text), "structure")
+    assert f"line {len(text.splitlines())}: " in finding.detail
+    assert "not a message key in backticks" in finding.detail
+
+
+@pytest.mark.parametrize("code", ONE_PER_SCRIPT)
+def test_a_row_in_a_code_fence_is_not_an_answer(code):
+    row = next(ln for ln in clean(code).split("\n") if ln.startswith("| `"))
+    text = f"{clean(code)}\n```\n{row}\n| made.up | x |\n```\n"
+    assert check(code, text).findings == []
+
+
+def test_a_finding_gives_the_line_it_is_on():
+    code = "fr"
+    lines = clean(code).split("\n")
+    position = with_names(code)
+    report = check(code, fill(template(code)[0], {position: (UNANSWERED, None, "")}))
+    line = rows(code)[position].line
+    assert f"(line {line})" in only(report, "response").detail
+    second = check(code, "\n".join([*lines, lines[0]]))
+    assert only(second, "structure").detail.startswith(f"line {len(lines) + 1}: ")
+
+
+def test_an_indented_changed_header_is_compared():
+    text = clean("fr").replace("| Key |", " | Key |", 1)
+    assert "a table header differs" in only(check("fr", text), "structure").detail
+
+
+def test_a_byte_order_mark_does_not_change_which_check_reads_the_file():
+    words_name = "reviews/fr/fr-v0.1.0-someone.md"
+    for mark in ("", "\ufeff"):
+        assert mg.review_file_kind(mark + clean("fr"), words_name) == (
+            mg.MESSAGES,
+            None,
+        )
+
+
+@pytest.mark.parametrize("closing", ["", " x", " -->"])
+def test_a_first_line_of_spaces_is_read_once(closing):
+    """Cubic before: 5,000 spaces took over a minute."""
+    line = f"<!-- {mt.METADATA_PREFIX} " + " " * 200_000 + "x" + closing
+    with pytest.raises(ReviewTemplateError):
+        mt.parse_metadata_line(line)
+
+
 # ---------------------------------------------------------------------------
 # Where the file sits and whose name it carries
 # ---------------------------------------------------------------------------
@@ -826,6 +916,81 @@ def test_the_empty_pair_is_no_sentence(code):
     assert mg._own_sentence(mt.RTL_EMPTY) == ""
     report = check(code, fill(template(code)[0], {position: (BLUE, None, "")}))
     only(report, "also-fill-in")
+
+
+@pytest.mark.parametrize("code", RTL)
+def test_a_sentence_beside_the_empty_pair_is_read_without_it(code):
+    position = with_names(code)
+    sentence = another(code, position)
+    for cell in (
+        f"{mt.RTL_EMPTY} {sentence}",
+        f"{sentence} {mt.RTL_EMPTY}",
+        f"{mt.RTL_OPEN}{mt.RTL_CLOSE}{sentence}",
+    ):
+        assert mg._own_sentence(cell) == unicodedata.normalize("NFC", sentence), cell
+        report = check(code, fill(template(code)[0], {position: (BLUE, cell, "")}))
+        assert report.findings == [] and report.counts["sentence"] == 1, cell
+
+
+@pytest.mark.parametrize("code", RTL)
+def test_a_tag_left_in_the_sentence_fails(code):
+    position = with_names(code)
+    sentence = another(code, position)
+    for cell in (
+        f"{mt.RTL_OPEN}{sentence}{mt.RTL_CLOSE} {sentence}",
+        f"{sentence} {mt.RTL_OPEN} {sentence}",
+        f"{sentence} </DIV> {sentence}",
+    ):
+        report = check(code, fill(template(code)[0], {position: (BLUE, cell, "")}))
+        assert "part of a `<div>` tag" in only(report, "sentence").detail, cell
+
+
+@pytest.mark.parametrize("code", RTL)
+def test_a_code_span_reads_the_same_with_the_pair_and_without(code):
+    position = with_names(code)
+    span = f"`{rows(code)[position].text}`"
+    for cell in (
+        span,
+        f"{mt.RTL_OPEN} {span} {mt.RTL_CLOSE}",
+        f"{mt.RTL_OPEN} {span}",
+        f"{span} {mt.RTL_CLOSE}",
+    ):
+        report = check(code, fill(template(code)[0], {position: (BLUE, cell, "")}))
+        assert "repeats the sentence" in only(report, "also-fill-in").detail, cell
+
+
+@pytest.mark.parametrize("code", ONE_PER_SCRIPT)
+@pytest.mark.parametrize(
+    "nothing", ["-", "&nbsp;", "\u200b", ZWJ, "<!-- later -->", "<br>", "..."]
+)
+def test_a_cell_that_shows_no_sentence_is_empty(code, nothing):
+    position = with_names(code)
+    for cell in (nothing, own_cell(code, nothing)):
+        text = fill(template(code)[0], {position: (BLUE, cell, "")})
+        assert "needs the sentence" in only(check(code, text), "also-fill-in").detail
+
+
+@pytest.mark.parametrize("code", ["ar", "fr"])
+def test_only_a_right_to_left_file_is_told_about_the_pair(code):
+    position = with_names(code)
+    cell = own_cell(code, another(code, position) + "\u202e")
+    report = check(code, fill(template(code)[0], {position: (BLUE, cell, "")}))
+    detail = (
+        only(report, "direction").detail
+        if code == "fr"
+        else "".join(f.detail for f in report.findings if f.check == "direction")
+    )
+    assert ("pair around a sentence" in detail) is (code in RTL)
+
+
+@pytest.mark.parametrize("code", [c for c in ONE_PER_SCRIPT if c in LATIN] or ["fr"])
+def test_a_latin_script_sentence_of_names_and_marks_gets_no_script_warning(code):
+    position = with_names(code)
+    names = " ".join(
+        f"'{{{n}}}'" for n in PLACEHOLDER.findall(rows(code)[position].english)
+    )
+    text = fill(template(code)[0], {position: (BLUE, names + " !", "")})
+    assert check(code, text).findings == []
 
 
 # ---------------------------------------------------------------------------
@@ -1075,6 +1240,35 @@ def test_what_a_reviewer_typed_reaches_the_report_inert():
     assert "`![x](https://example.org/x.png) @someone`" in detail
 
 
+def test_what_the_first_line_says_reaches_the_report_inert():
+    code = "fr"
+    image = "![x](https://example.org/x.png)@some-org/team"
+    pin = mt.parse_metadata_line(clean(code)).pack_version
+    text = clean(code).replace(f"pack_version={pin}", f"pack_version={image}", 1)
+    details = [f.detail for f in check(code, text).findings if f.check == "submitter"]
+    assert details
+    for detail in details:
+        assert image in detail
+        assert image not in re.sub(r"`[^`]*`", "", detail)
+
+
+@pytest.mark.parametrize(
+    "char", ["\x1b", "\x07", "\x9b", *map(chr, sorted(FORBIDDEN_BIDI))]
+)
+def test_a_report_prints_no_control_or_direction_character(char):
+    code = "ar"
+    position = with_names(code)
+    answers = {position: (f"{char}[2Jgreen", None, "")}
+    report = check(code, fill(template(code)[0], answers))
+    only(report, "response")
+    for shown in (
+        report.to_markdown(),
+        json.dumps(report.to_dict(), ensure_ascii=False),
+    ):
+        assert char not in shown
+        assert f"U+{ord(char):04X}[2Jgreen" in shown
+
+
 # ---------------------------------------------------------------------------
 # The command
 # ---------------------------------------------------------------------------
@@ -1225,6 +1419,16 @@ def test_the_command_checks_against_a_given_template(repo, tmp_path):
     assert (
         result.exit_code == 1 and "exact template it was copied from" in result.output
     )
+
+
+def test_a_given_template_wins_over_a_pack_tree(repo, tmp_path):
+    given = tmp_path / "MESSAGES.md"
+    older = re.sub(r"digest=\S+", "digest=" + "0" * 12, template("fr")[0], count=1)
+    given.write_text(older, encoding="utf-8")
+    options = ("--template", str(given), "--packs-root", str(PACKS_DIR))
+    result = run(repo, path_for("fr"), answered("fr"), *options)
+    assert result.exit_code == 1
+    assert "exact template it was copied from" in result.output
 
 
 def test_the_command_needs_no_messages_template_in_the_checkout(repo):

@@ -153,13 +153,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `Your translation` or `Comments` carries a hidden direction character,
   named as `U+XXXX` (a joiner is not one); when the key, the English
   sentence, the pack's sentence or `Applies to` is edited; when a row is
-  missing, added or repeated; when the first line is not the template's or
+  missing, added or repeated; when a table header is changed or missing; when
+  a line is longer than 5,000 characters; when part of a `<div>` tag is left
+  in the sentence; when the first line is not the template's or
   carries an unknown, missing or repeated field; when the file name or its
   author does not match; and when a sign lacks what the legend's "Also fill
   in" column asks for. It warns under its own heading, and never fails, when
   a sentence has no letter of the language's own script or uses a Latin
   comma, semicolon or question mark where the pack's sentences use the
-  script's own mark. A right-to-left answer reads the same inside its
+  script's own mark (one that touches a name in braces is not read), or when
+  `Comments` holds an email address. A right-to-left answer reads the same inside its
   `<div dir="rtl">` pair, without it, or with half of it deleted. The
   messages metadata line is now parsed strictly. Importing a messages
   review is not part of this change. [CORE-3232]

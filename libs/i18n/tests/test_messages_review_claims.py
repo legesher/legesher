@@ -213,9 +213,7 @@ def _empty_pair(code: str) -> None:
     for _, cells in mg._message_rows(committed(code).split("\n")):
         assert cells[5] == mt.RTL_EMPTY
     position = with_names(code)
-    between = mt.RTL_EMPTY.replace("><", f"> {another(code, position)} <")
-    if between == mt.RTL_EMPTY:
-        between = f"{mt.RTL_OPEN} {another(code, position)} {mt.RTL_CLOSE}"
+    between = f"{mt.RTL_OPEN} {another(code, position)} {mt.RTL_CLOSE}"
     report = one(code, position, (BLUE, between, ""))
     passes(report)
     assert report.counts["sentence"] == 1

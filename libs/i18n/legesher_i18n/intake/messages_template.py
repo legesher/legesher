@@ -149,9 +149,9 @@ RTL_CLOSE = "</div>"
 RTL_EMPTY = f"{RTL_OPEN} {RTL_CLOSE}"
 
 _FIELDS = ("format", "pack", "pack_version", "python", "code", "bcp47", "digest")
-_LINE_RE = re.compile(
-    rf"^<!--\s*{re.escape(METADATA_PREFIX)}\s+(?P<body>.*?)\s*-->\s*$"
-)
+#: One way to match, so a line of a contributor's file is read once: the spaces
+#: around the fields stay in ``body``, which is split on them.
+_LINE_RE = re.compile(rf"^<!--\s*{re.escape(METADATA_PREFIX)}\s(?P<body>.*)-->\s*$")
 _PAIR_RE = re.compile(r"(?P<key>[a-z_0-9]+)=(?P<value>\S+)")
 
 

@@ -230,10 +230,11 @@ install serves), so no copy of `MESSAGES.md` lives in the in-your-language repos
 `--template <MESSAGES.md>` checks against a given file instead. It fails on an unanswered or unreadable Response, a
 name in braces left out, added or renamed (`pack_messages.entry_problem`, so an accepted sentence is one a pack
 could carry), a hidden direction character in `Your translation` or `Comments`, an edited fixed cell, a missing,
-added or repeated row, a first line that is not the template's, a file name or author that does not match, and a
+added or repeated row, a table header changed or missing, a line over 5,000 characters, a first line that is not the template's, a file name or author that does not match, and a
 sign without what the legend's "Also fill in" column asks for. It warns, without failing, on a sentence with no
 letter of the language's own script and on a Latin comma, semicolon or question mark where the pack's sentences
-use the script's own mark. `tests/test_messages_review_claims.py` ties each sentence of the template that says what
+use the script's own mark (a mark touching a name in braces is not read), and on an email address in `Comments`.
+`tests/test_messages_review_claims.py` ties each sentence of the template that says what
 the check does to the check's behaviour, and `scripts/tests/test_messages_review_check_contract.py` holds the
 check's rendering to the generator's. The import commands below do not read a messages review yet.
 

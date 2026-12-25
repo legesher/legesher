@@ -24,7 +24,8 @@ What fails, each finding naming the message key and the English message:
   ``pack_messages.FORBIDDEN_BIDI``) in ``Your translation`` or ``Comments``.
   ZWJ and ZWNJ are not among them and pass.
 * ``structure``: the first line is not the messages metadata line or is not
-  the template's; a second metadata line; a table header changed; a fixed cell
+  the template's; a second metadata line; a table header changed or missing; a
+  line longer than :data:`MAX_LINE`; a fixed cell
   (Key, English, the pack's sentence, Applies to) changed; a row missing,
   added or repeated; a row with another number of cells.
 * ``pin`` and ``submitter``: a pack version, Python version or language the
@@ -50,6 +51,7 @@ so the check needs no copy of the template beside the review.
 
 from __future__ import annotations
 
+import html
 import re
 import unicodedata
 from collections.abc import Collection, Mapping, Sequence
@@ -142,7 +144,19 @@ WARNED_MARK_ROLES = ("Comma", "Semicolon", "Question mark")
 
 _KEY_CELL_RE = re.compile(rf"`({MESSAGE_KEY_PATTERN.pattern})`")
 _CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
-_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+#: Bounded, and never started mid-word, so a long run of letters is read once.
+_EMAIL_RE = re.compile(
+    r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,}"
+)
+#: The longest line the check reads. The longest template row is a tenth of
+#: this; the bound keeps the time a contributor's file can take small.
+MAX_LINE = 5000
+_EMPTY_PAIR = rf"{re.escape(RTL_OPEN)}\s*{re.escape(RTL_CLOSE)}"
+_EMPTY_PAIR_AT_AN_END_RE = re.compile(rf"^{_EMPTY_PAIR}|{_EMPTY_PAIR}$")
+_HTML_COMMENT_RE = re.compile(r"<!--.*?-->")
+_TAG_RE = re.compile(r"</?[A-Za-z][^<>]*>")
+_SEPARATOR_RE = re.compile(r"[|:\s-]*-[|:\s-]*")
+_PAIR_PART_RE = re.compile(r"</?div\b", re.IGNORECASE)
 _WORDS_LINE_RE = re.compile(rf"^<!--\s*{re.escape(WORDS_METADATA_PREFIX)}\s")
 _MESSAGES_LINE_RE = re.compile(rf"^<!--\s*{re.escape(METADATA_PREFIX)}\s")
 _VERSION = r"[0-9]+(?:\.[0-9]+)"
@@ -330,6 +344,22 @@ def pack_messages_template(
 # ---------------------------------------------------------------------------
 
 
+def _printable(text: str) -> str:
+    """*text* with every control and hidden direction character as ``U+XXXX``.
+
+    A report quotes the review file and is printed to a terminal and a CI log,
+    where a raw escape sequence would act and a direction character would
+    reorder the line. Line breaks and tabs stay.
+    """
+    return "".join(
+        f"U+{ord(char):04X}"
+        if (unicodedata.category(char) == "Cc" and char not in "\n\t")
+        or bidi_controls(char)
+        else char
+        for char in text
+    )
+
+
 @dataclass
 class MessagesGateReport(GateReport):
     """Everything the gate found in one messages review file.
@@ -340,7 +370,16 @@ class MessagesGateReport(GateReport):
     """
 
     def to_dict(self) -> dict:
-        return {"kind": MESSAGES, **super().to_dict()}
+        def printable(value: Any) -> Any:
+            if isinstance(value, str):
+                return _printable(value)
+            if isinstance(value, list):
+                return [printable(item) for item in value]
+            if isinstance(value, dict):
+                return {key: printable(item) for key, item in value.items()}
+            return value
+
+        return {"kind": MESSAGES, **printable(super().to_dict())}
 
     def to_markdown(self) -> str:
         def plural(count: int, one: str, many: str) -> str:
@@ -399,7 +438,7 @@ class MessagesGateReport(GateReport):
             ]
         if notes:
             lines += ["", "#### Notes", "", *table(notes, "Note")]
-        return "\n".join(lines) + "\n"
+        return _printable("\n".join(lines) + "\n")
 
 
 # ---------------------------------------------------------------------------
@@ -449,6 +488,38 @@ def _header_lines(lines: list[str]) -> list[tuple[int, str]]:
     ]
 
 
+def _stray_rows(lines: list[str]) -> list[tuple[int, str]]:
+    """``(line number, first cell)`` of table rows that name no message key.
+
+    Read from the first message table on, where the template holds nothing but
+    message rows: headers (the line above a ``| --- |`` line), those lines and
+    code fences aside. Without this a row whose key lost its backticks would be
+    dropped without a word.
+    """
+    headers = _header_lines(lines)
+    if not headers:
+        return []
+    stray: list[tuple[int, str]] = []
+    in_fence = False
+    for index, line in enumerate(lines):
+        if line.startswith(("```", "~~~")):
+            in_fence = not in_fence
+            continue
+        if in_fence or index + 1 <= headers[0][0] or not line.lstrip().startswith("|"):
+            continue
+        following = lines[index + 1] if index + 1 < len(lines) else ""
+        if (
+            _SEPARATOR_RE.fullmatch(line)
+            or (following and _SEPARATOR_RE.fullmatch(following))
+            or line.lstrip().startswith("| Key |")
+        ):
+            continue
+        first = _raw_cells(line)[0]
+        if _KEY_CELL_RE.fullmatch(first) is None:
+            stray.append((index + 1, first))
+    return stray
+
+
 def _template_rows(template_lines: list[str]) -> list[_TemplateRow]:
     rows = []
     for number, cells in _message_rows(template_lines):
@@ -475,16 +546,23 @@ def _own_sentence(cell: str) -> str:
 
     Read as the template's own sentences are (``read_sentence_cell``): inside
     the right-to-left pair or without it, as plain text or as a code span. A
-    pair left half deleted is read through too, since deleting it is allowed.
+    pair left half deleted is read through too, since deleting it is allowed,
+    and so is an empty pair with the sentence typed before or after it.
     """
-    text = cell.strip()
-    if not (text.startswith(RTL_OPEN) and text.endswith(RTL_CLOSE)):
-        if text.startswith(RTL_OPEN):
-            text = text[len(RTL_OPEN) :]
-        if text.endswith(RTL_CLOSE):
-            text = text[: -len(RTL_CLOSE)]
+    text = _EMPTY_PAIR_AT_AN_END_RE.sub("", cell.strip()).strip()
+    text = text.removeprefix(RTL_OPEN).removesuffix(RTL_CLOSE)
     text = read_sentence_cell(text).strip().replace("\\|", "|")
-    return unicodedata.normalize("NFC", text)
+    return unicodedata.normalize("NFC", text) if _says_something(text) else ""
+
+
+def _says_something(text: str) -> bool:
+    """Whether *text* shows a letter or a digit once rendered.
+
+    A cell with only a dash, a line break tag, an HTML comment or characters
+    that draw nothing holds no sentence.
+    """
+    shown = html.unescape(_TAG_RE.sub("", _HTML_COMMENT_RE.sub("", text)))
+    return any(unicodedata.category(char)[0] in "LN" for char in shown)
 
 
 # ---------------------------------------------------------------------------
@@ -580,8 +658,10 @@ def check_messages_submitter(
     template's ``pack_version`` pin and the username the pull request author.
     """
     folder = review_folder(meta.code, meta.bcp47)
-    expected = f"reviews/{folder}/" + messages_review_file_name(
-        folder, author, meta.pack_version
+    # The version and the tag come from the file's own first line.
+    expected = code_span(
+        f"reviews/{folder}/"
+        + messages_review_file_name(folder, author, meta.pack_version)
     )
     parts = PurePosixPath(path).parts
     name = parts[-1] if parts else ""
@@ -607,7 +687,9 @@ def check_messages_submitter(
                 f"version lives: expected {expected}"
                 + (
                     ". The name it has is a words review's ("
-                    + review_file_name(folder, "<username>", "<pack-version>")
+                    + code_span(
+                        review_file_name(folder, "<username>", "<pack-version>")
+                    )
                     + f"); a messages review has `-{MESSAGES_REVIEW_FILE_MARK}` "
                     "before the version"
                     if words_name
@@ -718,6 +800,17 @@ def gate_messages_review_file(
     report.pin = meta.kit_version
     template_meta = parse_metadata_line(template_text)
     lines = _lines(text)
+    too_long = [n for n, line in enumerate(lines, start=1) if len(line) > MAX_LINE]
+    if too_long:
+        for number in too_long:
+            add(
+                None,
+                "structure",
+                "fail",
+                f"line {number}: the line is longer than {MAX_LINE} characters, so "
+                "the file was not read. Shorten what you wrote on it",
+            )
+        return report
     template_lines = _lines(template_text)
     if lines[0] != template_lines[0]:
         add(
@@ -770,8 +863,18 @@ def gate_messages_review_file(
     by_key: dict[str, list[_TemplateRow]] = {}
     for row in template_rows:
         by_key.setdefault(row.key, []).append(row)
-    template_headers = {line for _, line in _header_lines(template_lines)}
-    for number, line in _header_lines(lines):
+    template_headers = [line for _, line in _header_lines(template_lines)]
+    headers = _header_lines(lines)
+    if len(headers) < len(template_headers):
+        add(
+            None,
+            "structure",
+            "fail",
+            f"the file has {len(headers)} table headers starting `| Key |` where the "
+            f"template has {len(template_headers)}. Copy the missing header row back "
+            "from the pack's `MESSAGES.md`",
+        )
+    for number, line in headers:
         if line not in template_headers:
             add(
                 None,
@@ -780,6 +883,16 @@ def gate_messages_review_file(
                 f"line {number}: a table header differs from the template's. Copy "
                 "the header row back from the pack's `MESSAGES.md`",
             )
+
+    for number, first in _stray_rows(lines):
+        add(
+            None,
+            "structure",
+            "fail",
+            f"line {number}: the Key cell holds {_echo(first)}, which is not a "
+            "message key in backticks, so the row was not read. Copy the cell back "
+            "from the pack's `MESSAGES.md`, or remove the row if you added it",
+        )
 
     catalog = tuple(english) if english is not None else english_messages()
     declared_by = {
@@ -1028,6 +1141,15 @@ def gate_messages_review_file(
                 "fail",
                 f"{where}: `{OWN_COLUMN}` holds {_echo(sentence)}, a hashtag. "
                 f"Hashtags go in `Comments`, and `{OWN_COLUMN}` holds a sentence",
+            )
+            continue
+        if _PAIR_PART_RE.search(sentence):
+            add(
+                key,
+                "sentence",
+                "fail",
+                f"{where}: `{OWN_COLUMN}` holds part of a `<div>` tag beside your "
+                "sentence. Write the sentence inside the pair, or delete the pair",
             )
             continue
         declared = declared_by.get(

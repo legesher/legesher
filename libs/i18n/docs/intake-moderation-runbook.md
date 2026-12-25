@@ -117,11 +117,11 @@ English sentence, on a message still showing `⬜`, a Response that is not one
 sign, a name in braces left out, added or renamed, a hidden direction
 character in `Your translation` or `Comments`, an edited key, English
 sentence, pack sentence or `Applies to` cell, a missing, added or repeated
-row, and a sign without what the legend asks for. Under a separate
+row, a changed or missing table header, a line over 5,000 characters, and a sign without what the legend asks for. Under a separate
 `Warnings` heading it lists what is worth a second look and never fails: a
 sentence with no letter of the language's own script, a Latin comma,
 semicolon or question mark where the pack's sentences use the script's own
-mark, and an email address in `Comments`. Importing a messages review is not
+mark (one that touches a name in braces is not read), and an email address in `Comments`. Importing a messages review is not
 built yet; the merge accepts the file and nothing records it.
 
 A format 2 template shows the newest Python release the term inventory

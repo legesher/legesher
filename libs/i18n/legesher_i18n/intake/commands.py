@@ -755,20 +755,23 @@ _CHECKERS = {".md": _check_review_markdown}
     show_default=True,
     help="The ref the templates and the known pins are read from: the pull "
     "request's base, never its own branch, so a pull request cannot vouch for "
-    "itself by editing reference/<tag>.md.",
+    "itself by editing reference/<tag>.md. A messages review does not use it: its "
+    "template is rendered from the language pack.",
 )
 @click.option(
     "--template",
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
     default=None,
-    help="Check against this template file instead of the base ref's.",
+    help="Check against this template file instead of the base ref's (a words "
+    "review) or the language pack's (a messages review).",
 )
 @click.option(
     "--packs-root",
     type=click.Path(file_okay=False, path_type=Path),
     default=None,
     help="A pack tree (the monorepo's libs/i18n/language-packs/python) to read "
-    "known versions from, instead of the template's history.",
+    "known versions from, instead of the template's history. A messages review's "
+    "template is rendered from it when it holds the language.",
 )
 @click.option(
     "--report",
