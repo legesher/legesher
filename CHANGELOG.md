@@ -33,6 +33,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   message. Right-to-left languages get their sentences and answer cells
   wrapped to read right to left. `make check-generated` fails when a
   template is stale. [CORE-3232]
+- **i18n**: `check-review-files` reads a filled messages review. It fails
+  when a message is unanswered, when a sentence drops, adds or renames a name
+  in braces, when a hidden direction character is added, and when the parts a
+  reviewer leaves alone are edited; it warns, without failing, about a
+  sentence in another script or with Latin punctuation where the pack uses
+  the script's own. A words review and a messages review are told apart by
+  their first line. [CORE-3232]
 
 ## [0.32.0] - 2026-12-22
 

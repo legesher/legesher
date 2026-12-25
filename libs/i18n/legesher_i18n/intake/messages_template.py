@@ -149,9 +149,9 @@ RTL_CLOSE = "</div>"
 RTL_EMPTY = f"{RTL_OPEN} {RTL_CLOSE}"
 
 _FIELDS = ("format", "pack", "pack_version", "python", "code", "bcp47", "digest")
-_LINE_RE = re.compile(
-    rf"^<!--\s*{re.escape(METADATA_PREFIX)}\s+(?P<body>.*?)\s*-->\s*$"
-)
+#: One way to match, so a line of a contributor's file is read once: the spaces
+#: around the fields stay in ``body``, which is split on them.
+_LINE_RE = re.compile(rf"^<!--\s*{re.escape(METADATA_PREFIX)}\s(?P<body>.*)-->\s*$")
 _PAIR_RE = re.compile(r"(?P<key>[a-z_0-9]+)=(?P<value>\S+)")
 
 
@@ -187,8 +187,9 @@ def parse_metadata_line(text: str) -> MessagesTemplateMetadata:
 
     Raises:
         ReviewTemplateError: when the first line is not a messages metadata
-            line, a field is missing or repeated, or the format is one this
-            code does not read. The message names the offender.
+            line, a field is missing, repeated or unknown, the line carries
+            anything that is not a ``name=value`` field, or the format is one
+            this code does not read. The message names the offender.
     """
     first_line = text.lstrip("\ufeff").split("\n", 1)[0]
     match = _LINE_RE.match(first_line)
@@ -197,9 +198,17 @@ def parse_metadata_line(text: str) -> MessagesTemplateMetadata:
             f"the first line is not a {METADATA_PREFIX} metadata line: "
             f"{code_span(first_line)}"
         )
+    words = match.group("body").split()
+    stray = [word for word in words if _PAIR_RE.fullmatch(word) is None]
+    if stray:
+        raise ReviewTemplateError(
+            f"metadata line carries {', '.join(code_span(word) for word in stray)}, "
+            f"which is not a name=value field: {code_span(first_line)}"
+        )
     pairs = [
         (m.group("key"), m.group("value"))
-        for m in _PAIR_RE.finditer(match.group("body"))
+        for m in (_PAIR_RE.fullmatch(word) for word in words)
+        if m is not None
     ]
     keys = [key for key, _ in pairs]
     repeated = sorted({key for key in keys if keys.count(key) > 1})
@@ -212,6 +221,12 @@ def parse_metadata_line(text: str) -> MessagesTemplateMetadata:
     if missing:
         raise ReviewTemplateError(
             f"metadata line is missing {', '.join(missing)}: {code_span(first_line)}"
+        )
+    unknown = sorted(key for key in keys if key not in _FIELDS)
+    if unknown:
+        raise ReviewTemplateError(
+            f"metadata line carries {', '.join(unknown)}, which this code does not "
+            f"know: {code_span(first_line)}"
         )
     readable = {str(version): version for version in READ_FORMATS}
     if values["format"] not in readable:

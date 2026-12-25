@@ -117,6 +117,9 @@ def test_a_words_template_line_is_not_a_messages_line():
         (lambda line: line.replace(" digest=", " digits="), "missing digest"),
         (lambda line: line.replace("format=1", "format=7"), "format=7"),
         (lambda line: line.replace(" code=fr", " code=fr code=fr"), "repeats code"),
+        (lambda line: line.replace(" code=fr", " code=fr note=mine"), "carries note"),
+        (lambda line: line.replace(" code=fr", " code=fr mine"), "not a name=value"),
+        (lambda line: line.replace(" code=fr", " code=fr =x"), "not a name=value"),
     ],
 )
 def test_a_damaged_metadata_line_is_refused_by_name(damage, named):

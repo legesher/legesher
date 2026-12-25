@@ -139,8 +139,33 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   sentence carries a hidden direction character, or when the pack's version
   files disagree about a sentence. A wording that none of the pack's version
   files serves a Python for is named in the generator's output and is not
-  listed; it does not fail the run. Reading a filled copy is
-  not part of this change. [CORE-3232]
+  listed; it does not fail the run. [CORE-3232]
+- `check-review-files` reads a filled messages review. The first line of a
+  file says which check reads it, so a messages review and a words review
+  share a folder and a command; a words file under a messages name fails by
+  name, and so does a messages file under a words name. The messages check
+  renders the template from the language pack and compares the review with
+  it, so no copy of `MESSAGES.md` is kept beside the reviews (`--template`
+  checks against a given file). It fails, naming each message by its key and
+  its English sentence and saying what to do, when a message still shows `⬜`
+  or its Response is not one sign; when `Your translation` leaves out, adds
+  or renames a name in braces, by the rule a pack's own sentences pass; when
+  `Your translation` or `Comments` carries a hidden direction character,
+  named as `U+XXXX` (a joiner is not one); when the key, the English
+  sentence, the pack's sentence or `Applies to` is edited; when a row is
+  missing, added or repeated; when a table header is changed or missing; when
+  a line is longer than 5,000 characters; when part of a `<div>` tag is left
+  in the sentence; when the first line is not the template's or
+  carries an unknown, missing or repeated field; when the file name or its
+  author does not match; and when a sign lacks what the legend's "Also fill
+  in" column asks for. It warns under its own heading, and never fails, when
+  a sentence has no letter of the language's own script or uses a Latin
+  comma, semicolon or question mark where the pack's sentences use the
+  script's own mark (one that touches a name in braces is not read), or when
+  `Comments` holds an email address. A right-to-left answer reads the same inside its
+  `<div dir="rtl">` pair, without it, or with half of it deleted. The
+  messages metadata line is now parsed strictly. Importing a messages
+  review is not part of this change. [CORE-3232]
 
 ### Changed
 

@@ -9,7 +9,8 @@ Registered on the main ``legesher-i18n`` group by ``legesher_i18n.cli``:
   markdown review lane: one review file from a merged in-your-language pull
   request (CORE-2508).
 * ``check-review-files <path>...``: the mechanical gate on a review pull
-  request, no database and no salt: one report naming every failing row.
+  request, no database and no salt: one report naming every failing row. A
+  words review and a messages review are told apart by their first line.
 * ``quarantine-queue`` — the triage lens the import ritual walks
   (escalations first, then higher submitter rungs — CORE-1797 queue order).
 * ``clear-option <uid>`` — the DISTINCT, attributed maintainer act that ends
@@ -35,6 +36,7 @@ import sqlite3
 import subprocess
 import sys
 from pathlib import Path
+from typing import cast
 
 import click
 
@@ -42,6 +44,16 @@ from legesher_i18n.db import schema_v2
 from legesher_i18n.intake.issue_parser import parse_issue
 from legesher_i18n.intake.moderation import AUTO_SCREEN_VERSION, AUTO_SCREENED_BY
 from legesher_i18n.intake.pipeline import SCREEN_VERSION, BundleImporter, ImportResult
+from legesher_i18n.intake.messages_gate import (
+    MESSAGES,
+    MessagesGateReport,
+    gate_messages_review_file,
+    pack_messages_template,
+    review_file_kind,
+)
+from legesher_i18n.intake.messages_template import (
+    parse_metadata_line as parse_messages_metadata_line,
+)
 from legesher_i18n.intake.review_gate import Finding, GateReport, gate_review_file
 from legesher_i18n.intake.review_parser import (
     REVIEW_LANE,
@@ -619,6 +631,15 @@ def _check_review_markdown(
 ) -> GateReport:
     root, relative = _checkout(path)
     text = path.read_text(encoding="utf-8")
+    # A messages review and a words review share the folder and the command:
+    # the first line says which check reads the file.
+    kind, mismatch = review_file_kind(text, relative)
+    if mismatch is not None:
+        return GateReport(relative, None, [Finding(None, "kind", "fail", mismatch)])
+    if kind == MESSAGES:
+        return _check_messages_markdown(
+            text, relative, author=author, template=template, packs_root=packs_root
+        )
     try:
         meta = parse_metadata_line(text)
     except ReviewTemplateError as error:
@@ -653,6 +674,69 @@ def _check_review_markdown(
     )
 
 
+def _check_messages_markdown(
+    text: str,
+    relative: str,
+    *,
+    author: str,
+    template: Path | None,
+    packs_root: Path | None,
+) -> GateReport:
+    """Check a messages review file against its pack's messages template.
+
+    The template is rendered from the pack's own files: the pack under
+    *packs_root* when it holds one for the language, otherwise the pack this
+    install serves. No copy of it is read from the review's repository, so a
+    pull request cannot vouch for itself by editing one. ``--template`` checks
+    against a given ``MESSAGES.md`` instead, for a review of an earlier pack
+    version.
+    """
+    try:
+        meta = parse_messages_metadata_line(text)
+    except ReviewTemplateError as error:
+        return MessagesGateReport(
+            relative,
+            None,
+            [
+                Finding(
+                    None,
+                    "structure",
+                    "fail",
+                    f"line 1: {error}. Keep the first line exactly as it is in the "
+                    "pack's `MESSAGES.md`",
+                )
+            ],
+        )
+    registry = _registry_problems(cast(TemplateMetadata, meta))
+    if registry:
+        return MessagesGateReport(
+            relative,
+            None,
+            [Finding(None, "pin", "fail", problem) for problem in registry],
+        )
+    if template is not None:
+        template_text = template.read_text(encoding="utf-8")
+        pinned = parse_messages_metadata_line(template_text)
+        versions, pythons = {pinned.pack_version}, {pinned.python}
+        pins = _pack_pins(packs_root, meta.code)
+        if pins is not None:
+            versions, pythons = pins
+    else:
+        in_tree = packs_root is not None and (packs_root / meta.code).is_dir()
+        template_text, versions, pythons = pack_messages_template(
+            meta.code, packs_root=packs_root if in_tree else None
+        )
+    return gate_messages_review_file(
+        text,
+        template_text=template_text,
+        path=relative,
+        author=author,
+        known_versions=versions,
+        python_versions=pythons,
+        registry_entry=_registry_entry(meta.code),
+    )
+
+
 #: The shared contribution-check runner: one checker per file kind. The
 #: bundle-PR lane registers ``.json`` here rather than building a second runner.
 _CHECKERS = {".md": _check_review_markdown}
@@ -671,20 +755,23 @@ _CHECKERS = {".md": _check_review_markdown}
     show_default=True,
     help="The ref the templates and the known pins are read from: the pull "
     "request's base, never its own branch, so a pull request cannot vouch for "
-    "itself by editing reference/<tag>.md.",
+    "itself by editing reference/<tag>.md. A messages review does not use it: its "
+    "template is rendered from the language pack.",
 )
 @click.option(
     "--template",
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
     default=None,
-    help="Check against this template file instead of the base ref's.",
+    help="Check against this template file instead of the base ref's (a words "
+    "review) or the language pack's (a messages review).",
 )
 @click.option(
     "--packs-root",
     type=click.Path(file_okay=False, path_type=Path),
     default=None,
     help="A pack tree (the monorepo's libs/i18n/language-packs/python) to read "
-    "known versions from, instead of the template's history.",
+    "known versions from, instead of the template's history. A messages review's "
+    "template is rendered from it when it holds the language.",
 )
 @click.option(
     "--report",
