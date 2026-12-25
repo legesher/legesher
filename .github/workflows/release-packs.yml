@@ -156,11 +156,8 @@ jobs:
             --out "$RUNNER_TEMP/release/export" --verify-deterministic \
             --packs-manifest "$RUNNER_TEMP/release/manifest.json" "${check[@]}"
 
-      # What the release shows in legesher/in-your-language (CORE-3106): a
-      # release note with each changed word, and every reference page. The
-      # run saves it and stops there. A maintainer opens the pull request
-      # from the artifact, and no job here holds a credential for that
-      # repository. It names no reviewer: the review store is not in the run.
+      # What legesher/in-your-language shows of this release (CORE-3106): the
+      # release note, the reference pages and the text of one pull request.
       - name: Build the in-your-language bundle
         run: >-
           uv run --frozen python scripts/packs_release_bundle.py build

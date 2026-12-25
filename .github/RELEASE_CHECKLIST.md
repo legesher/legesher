@@ -279,53 +279,34 @@ those entries, and adds no `legesher-i18n` published since (CORE-3201).
 
 ### The in-your-language pull request
 
-Language contributors take part in `legesher/in-your-language`. That repository holds no
-pack files and publishes nothing, so each release is shown there by one pull request,
-opened by hand after the run. The plan job builds what it carries and saves it as the
-artifact `legesher-packs-in-your-language`:
-
-| In the bundle | What it is |
-| --- | --- |
-| `in-your-language/releases/legesher-packs-<version>.md` | the release note: each language whose words changed, its release number before and after, and each changed word before and after |
-| `in-your-language/reference/<tag>.md` | every language's reference page, byte for byte as the tree holds it at the release commit |
-| `PULL_REQUEST.md` | the pull request's title on the first line, then its text |
-| `bundle.json` | the record: what changed, as data, and the checksum of every file above |
-
-`scripts/packs_release_bundle.py` builds and checks it, `scripts/packs_release_credits.py`
-writes its credit list, and `scripts/tests/test_packs_release_bundle.py` tests both.
+`legesher/in-your-language` shows each release to language contributors through one pull
+request. The run saves what it carries as the artifact `legesher-packs-in-your-language`:
+the release note, the reference pages, and the title and text of the pull request.
 
 1. Download the artifact and check it:
 
    ```bash
    gh run download <run id> -n legesher-packs-in-your-language -D <bundle>
-   uv run python scripts/packs_release_bundle.py check --bundle <bundle>
+   uv run --frozen python scripts/packs_release_bundle.py check --bundle <bundle>
    ```
 
-2. Add the reviewer credits. The run names nobody, because the review store is not in it.
-   With a working copy of the v2 database (`libs/i18n/CLAUDE.md`, "Durable home & sync
-   ritual"), write the credit list outside every repository and add it:
+2. When a word changed, add the reviewer credits from a working copy of the v2 database
+   (`libs/i18n/CLAUDE.md`, "Durable home & sync ritual"):
 
    ```bash
-   uv run python scripts/packs_release_credits.py --bundle <bundle> \
+   uv run --frozen python scripts/packs_release_credits.py --bundle <bundle> \
      --db libs/i18n/build/translations_v2.db --out <a folder outside the repository>/credits.json
-   uv run python scripts/packs_release_bundle.py credit --bundle <bundle> \
+   uv run --frozen python scripts/packs_release_bundle.py credit --bundle <bundle> \
      --credits <the same folder>/credits.json
    ```
 
-   Each language with a changed word then ends with one "Reviewed by" line. It names a
-   reviewer only when they chose to be credited by their handle or by a name
-   (`CONTRIBUTOR_PRIVACY.md`). Every other reviewer is counted, and no name stands beside a
-   word. The credit list names people, so it is never committed; the script refuses to
-   write it inside this repository.
+   The note names a reviewer only by their own choice (`CONTRIBUTOR_PRIVACY.md`) and counts
+   the others. Never commit the credit list.
 3. In a checkout of `legesher/in-your-language`, on a new branch, copy the contents of
-   `<bundle>/in-your-language/` over the repository root, delete the page of any language
-   the release removed (the pull request text lists them), and open one pull request with
-   the title and the text from `<bundle>/PULL_REQUEST.md`. Whoever opens it does not merge
-   it: a maintainer of that repository reads the note and merges it.
-
-A bundle holds release notes and reference pages only: `check` refuses a pack file, a
-workflow or any file its record does not name. No job of the release run holds a credential
-for `legesher/in-your-language`.
+   `<bundle>/in-your-language/` over the repository root, and delete the page of any
+   language the release removed. Commit with a sign-off, and open one pull request with the
+   title and text from `<bundle>/PULL_REQUEST.md`. A maintainer of that repository reviews
+   and merges it, not whoever opened it.
 
 ### What the run refuses
 

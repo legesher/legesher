@@ -304,6 +304,27 @@ def test_each_page_is_the_trees_bytes_under_the_languages_tag(release):
     assert f"`reference/{REGISTRY[REMOVED]['bcp47']}.md`" in text
 
 
+def test_the_pull_request_text_says_what_it_changes(release):
+    """The text is public: what changes, and nothing about how it was made."""
+    removed = f"reference/{REGISTRY[REMOVED]['bcp47']}.md"
+    assert (release.bundle / bundle.PULL_REQUEST).read_text(encoding="utf-8") == (
+        "docs(releases): legesher-packs 0.2.0\n"
+        "\n"
+        "## Summary\n"
+        "\n"
+        "Adds the release note of `legesher-packs` 0.2.0 and brings the reference "
+        "pages to the words it ships.\n"
+        "\n"
+        "## Changes\n"
+        "\n"
+        "- `releases/legesher-packs-0.2.0.md`: each changed word before and after, "
+        "by language.\n"
+        "- `reference/`: 4 pages at this release.\n"
+        "- Deleted, because the release no longer has the language: "
+        f"`{removed}`.\n"
+    )
+
+
 @pytest.fixture(scope="module")
 def whole_tree(tmp_path_factory) -> Path:
     """The bundle of a release of the tree itself in which no word moved."""
@@ -615,8 +636,7 @@ def test_a_word_with_a_line_break_is_refused():
 def test_a_built_bundle_names_nobody(release):
     assert release.record["credits"] is None
     assert "Reviewed by" not in _note(release.bundle)
-    text = (release.bundle / bundle.PULL_REQUEST).read_text(encoding="utf-8")
-    assert "Not added." in text and "packs_release_credits.py" in text
+    assert "Reviewers are named here" not in _note(release.bundle)
 
 
 #: Reviewers of the fixture's changed word. ``public`` is what the note may
@@ -791,15 +811,52 @@ def test_no_name_stands_beside_a_word(credited):
         assert set(change) == {"python", "section", "term", "before", "after"}
 
 
-def test_the_pull_request_text_counts_reviewers_and_names_none(credited):
+def test_the_pull_request_text_names_no_reviewer(release, credited):
     text = (credited.bundle / bundle.PULL_REQUEST).read_text(encoding="utf-8")
-    assert (
-        "Added from the review store: 2 reviewers named by their own choice, "
-        "3 counted without a name." in text
-    )
+    assert text == (release.bundle / bundle.PULL_REQUEST).read_text(encoding="utf-8")
     assert HANDLE not in text and NAME not in text and "@" not in text
     assert text.splitlines()[0] == "docs(releases): legesher-packs 0.2.0"
     assert bundle.check(credited.bundle)["credits"] is not None
+
+
+def test_one_account_is_listed_once_and_two_people_with_one_name_twice(
+    release, tmp_path
+):
+    """A handle in another letter case is the same account; a name is not proof."""
+    store = tmp_path / "v2.db"
+    tag = REGISTRY[MARKED]["bcp47"]
+    _review_store(store, tag, release.term, release.new, other="x")
+    conn = sqlite3.connect(store)
+    option = conn.execute(
+        "SELECT uid FROM options WHERE surface_form = ?", (release.new,)
+    ).fetchone()[0]
+    for n, handle, name, preference in (
+        (8, HANDLE.upper(), None, "handle"),
+        (9, None, NAME, "name"),
+    ):
+        conn.execute("INSERT INTO contributors(id) VALUES (?)", (_cid(n),))
+        conn.execute(
+            "INSERT INTO contributor_identities(contributor_id, source_key, display_name,"
+            " github_handle, consent_public_credit, credit_preference)"
+            " VALUES (?, ?, ?, ?, 1, ?)",
+            (_cid(n), f"login-{n}", name, handle, preference),
+        )
+        conn.execute(
+            "INSERT INTO endorsements(uid, option_uid, contributor_id, method,"
+            " rung_at_endorsement) VALUES (?, ?, ?, 'github', 'contributor')",
+            (f"end_{n:024x}", option, _cid(n)),
+        )
+    conn.commit()
+    conn.close()
+    conn = credits._open(store)
+    try:
+        entry = credits.credits_for(release.record, conn)["languages"][MARKED]
+    finally:
+        conn.close()
+    assert entry == {
+        "credited": [{"handle": HANDLE}, {"name": NAME}, {"name": NAME}],
+        "anonymous": 3,
+    }
 
 
 def test_a_word_stored_in_another_case_or_form_is_the_same_word(release, tmp_path):
@@ -1011,9 +1068,13 @@ def test_a_name_cannot_write_markup(release, tmp_path):
         (_entry(anonymous=1), "Reviewed by: 1 anonymous reviewer."),
         (_entry(anonymous=2), "Reviewed by: 2 anonymous reviewers."),
         (
-            _entry(credited=[{"handle": "b-b"}, {"handle": "a-a"}, {"handle": "b-b"}]),
+            _entry(credited=[{"handle": "b-b"}, {"handle": "a-a"}, {"handle": "B-b"}]),
             "Reviewed by: [@a-a](https://github.com/a-a) and "
             "[@b-b](https://github.com/b-b).",
+        ),
+        (
+            _entry(credited=[{"name": "सान्वी"}, {"name": "सान्वी"}], anonymous=1),
+            "Reviewed by: सान्वी, सान्वी and 1 anonymous reviewer.",
         ),
     ],
 )
@@ -1022,7 +1083,8 @@ def test_the_reviewed_by_line_counts_and_orders(release, tmp_path, entry, line):
     bundle.credit(copy, _credits_file(tmp_path, {MARKED: entry}))
     found = [x for x in _note(copy).splitlines() if x.startswith("Reviewed by:")]
     assert found == ([line] if line else [])
-    assert "Reviewers are named here only when they chose" in _note(copy)
+    explained = "Reviewers are named here only when they chose" in _note(copy)
+    assert explained == bool(line)
 
 
 def test_a_new_language_may_carry_a_credit(release, tmp_path):

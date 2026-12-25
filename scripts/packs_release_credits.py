@@ -1,32 +1,16 @@
 #!/usr/bin/env python3
-"""The credit list of one legesher-packs release, from the review store (CORE-3106).
+"""The reviewer credits of one legesher-packs release (CORE-3106).
 
-A release note in ``legesher/in-your-language`` credits the reviewers whose
-evidence led to a changed word. Who they are is in the review store (the v2
-translations database), which is private and never in a release run. So this
-script runs on a maintainer's machine, after the run, against a working copy
-of that database. It reads the bundle the run built
-(``packs_release_bundle.py build``) for the words that changed, and writes
-the credit list that ``packs_release_bundle.py credit`` adds to it.
+Runs after the release run, on its bundle and a working copy of the v2
+database. For each language with a changed word it lists who reviewed the new
+word: ``credited``, the reviewers who chose to be named by their handle or by
+a name, and ``anonymous``, a count of the others.
+``packs_release_bundle.py credit`` adds the list to the release note.
 
-Who counts as a reviewer of a changed word: every contributor who offered the
-new word (a ``community`` provenance row on its option) or endorsed it (an
-endorsement that was not retracted). The option is the one in the language's
-locale, or a locale it falls back to, whose word is the new rendering under
-the repository's text comparison.
-
-What the list holds, for each language with a changed word:
-
-* ``credited``: the reviewers who chose to be credited by their GitHub handle
-  or by a name, as ``{"handle": ...}`` or ``{"name": ...}``. A reviewer who
-  withdrew, or whose choice is anonymous, is never here.
-* ``anonymous``: how many other reviewers there were.
-
-It holds no contributor id and ties no name to a word. It still names people,
-so it is written outside the repository and is not committed.
-
-A language that is new in the release gets no entry: the bundle lists no
-single word for it.
+A reviewer of a word is a contributor who offered it or endorsed it, in the
+language's locale or one it falls back to. The list ties no name to a word.
+It names people, so it is written outside the repository and never committed.
+A language that is new in the release gets no entry.
 """
 
 from __future__ import annotations
@@ -64,7 +48,7 @@ def _open(path: Path) -> sqlite3.Connection:
     """The review store, opened read-only."""
     if not path.is_file():
         raise CreditsRefused(
-            f"{path} is not a file; copy the review store from the data repository"
+            f"{path} is not a file; libs/i18n/CLAUDE.md says where the v2 database is"
         )
     conn = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
     try:
@@ -176,7 +160,7 @@ def credits_for(record: dict[str, Any], conn: sqlite3.Connection) -> dict[str, A
             person = public_credit(conn, contributor)
             if person is None:
                 anonymous += 1
-            elif person not in credited:
+            elif not bundle_script.is_listed(person, credited):
                 credited.append(person)
         languages[code] = {"credited": credited, "anonymous": anonymous}
     return {

@@ -1,40 +1,20 @@
 #!/usr/bin/env python3
-"""What a legesher-packs release sends to in-your-language (CORE-3106).
+"""What a legesher-packs release shows in in-your-language (CORE-3106).
 
-Language contributors take part in ``legesher/in-your-language``. That
-repository holds no pack files and publishes nothing, so each release of
-``legesher-packs`` is shown there by one pull request. This script builds
-what that pull request carries, as a bundle:
+Each release of ``legesher-packs`` is shown in ``legesher/in-your-language``
+by one pull request. This script builds what it carries, as a bundle:
 
 * ``in-your-language/releases/legesher-packs-<version>.md``: the release
-  note. For each language whose words changed, its release number before and
-  after, and each word changed, added or removed with the old and the new
-  rendering.
-* ``in-your-language/reference/<tag>.md``: the generated reference page of
-  every language, byte for byte as the tree holds it at the release commit.
+  note, with each word changed, added or removed, before and after.
+* ``in-your-language/reference/<tag>.md``: every language's reference page,
+  as the tree holds it at the release commit.
 * ``PULL_REQUEST.md``: the title and the text of the pull request.
-* ``bundle.json``: the record. What changed, as data, and the checksum of
-  every file above.
+* ``bundle.json``: the record of the release and of every file above.
 
-Nothing here pushes anywhere. The release run saves the bundle as a build
-artifact, and a maintainer opens the pull request from it
-(``.github/RELEASE_CHECKLIST.md``).
-
-Subcommands:
-
-* ``build``: in the release run, after ``release_packs.py words``. Reads the
-  plan, the word comparison and the word history from the run's work folder,
-  and the reference pages from the tree. It names nobody: the review store is
-  not in the run.
-* ``credit``: where the review store is. Adds the credit list that
-  ``packs_release_credits.py`` wrote to a built bundle.
-* ``check``: a bundle holds only release notes and reference pages, and each
-  file is the one its record names.
-
-Credit follows the contributor notice (``CONTRIBUTOR_PRIVACY.md``). A language
-gets one "Reviewed by" line. It names only reviewers who chose to be credited
-by their handle or by a name; every other reviewer is counted. No name is
-written beside a word.
+Subcommands: ``build`` in the release run, after ``release_packs.py words``;
+``credit`` adds the list ``packs_release_credits.py`` wrote; ``check`` says
+whether a bundle is the one its record names. ``.github/RELEASE_CHECKLIST.md``
+walks the steps.
 """
 
 from __future__ import annotations
@@ -63,8 +43,7 @@ PULL_REQUEST = "PULL_REQUEST.md"
 BUNDLE_FORMAT = 1
 CREDITS_FORMAT = 1
 
-#: The only shapes a bundle file may have. in-your-language receives no pack
-#: file and no workflow.
+#: The only files the bundle carries into in-your-language.
 NOTE_PATH = re.compile(r"releases/legesher-packs-[0-9A-Za-z.]+\.md")
 PAGE_PATH = re.compile(r"reference/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\.md")
 
@@ -264,13 +243,24 @@ def _checked_name(name: Any, where: str) -> str:
     return text
 
 
+def is_listed(person: dict[str, str], credited: list[dict[str, str]]) -> bool:
+    """Whether a GitHub account is on the list already.
+
+    GitHub reads a handle the same in any letter case. Two people can have
+    the same name, so a name is never taken for one already listed.
+    """
+    handle = person.get("handle")
+    return handle is not None and any(
+        handle.lower() == other.get("handle", "").lower() for other in credited
+    )
+
+
 def read_credits(path: Path, record: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """The credit list for this release, checked before a name is printed.
 
-    The file is written by ``packs_release_credits.py`` from the review store.
-    It lists, for a language, who chose to be named and how many others
-    reviewed. It may only speak of a language whose words changed or that is
-    new in this release.
+    The file is written by ``packs_release_credits.py``. It lists, for a
+    language whose words changed or that is new in this release, who chose to
+    be named and how many others reviewed.
     """
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -328,7 +318,7 @@ def read_credits(path: Path, record: dict[str, Any]) -> dict[str, dict[str, Any]
                 person = {"name": _checked_name(value, where)}
             else:
                 raise BundleRefused(f"{where}: one of handle or name")
-            if person not in credited:
+            if not is_listed(person, credited):
                 credited.append(person)
         credited.sort(
             key=lambda p: (
@@ -514,7 +504,7 @@ def render_note(record: dict[str, Any]) -> str:
         "to `reviews/`, mark what you would change, and open a pull request. The "
         "[reviewing guide](../REVIEWING.md) walks through each step.",
     ]
-    if record["credits"] is not None:
+    if any(credit_line(entry) for entry in credits.values()):
         lines += [
             "",
             "Reviewers are named here only when they chose to be credited by their "
@@ -528,20 +518,6 @@ def render_note(record: dict[str, Any]) -> str:
 def render_pull_request(record: dict[str, Any], pages: int) -> str:
     """The pull request's title on the first line, then its text."""
     version = record["version"]
-    credits = record["credits"]
-    if credits is None:
-        credit = (
-            "Not added. Before this pull request is opened, write the credit list "
-            "with `scripts/packs_release_credits.py` and add it with "
-            "`scripts/packs_release_bundle.py credit`."
-        )
-    else:
-        named = sum(len(entry["credited"]) for entry in credits.values())
-        anonymous = sum(entry["anonymous"] for entry in credits.values())
-        credit = (
-            f"Added from the review store: {_count(named, 'reviewer', 'reviewers')} "
-            f"named by their own choice, {anonymous} counted without a name."
-        )
     removed = [
         f"`reference/{entry['tag']}.md`"
         for entry in record["languages"].values()
@@ -550,27 +526,21 @@ def render_pull_request(record: dict[str, Any], pages: int) -> str:
     lines = [
         f"docs(releases): {rp.PACKAGE} {version}",
         "",
-        "## What this adds",
+        "## Summary",
         "",
-        f"- `releases/{rp.PACKAGE}-{version}.md`: what changed in this release, "
-        "language by language, with each changed word before and after.",
-        f"- `reference/`: the {pages} reference pages as they stand at this release.",
+        f"Adds the release note of `{rp.PACKAGE}` {version} and brings the reference "
+        "pages to the words it ships.",
+        "",
+        "## Changes",
+        "",
+        f"- `releases/{rp.PACKAGE}-{version}.md`: each changed word before and after, "
+        "by language.",
+        f"- `reference/`: {_count(pages, 'page', 'pages')} at this release.",
     ]
     if removed:
         lines.append(
-            f"- To delete by hand, for a language this release removed: {', '.join(removed)}."
+            f"- Deleted, because the release no longer has the language: {', '.join(removed)}."
         )
-    lines += [
-        "",
-        "## Reviewer credits",
-        "",
-        credit,
-        "",
-        "## What this does not add",
-        "",
-        "No pack file and no workflow. The packs are built and published from "
-        "`legesher/legesher`.",
-    ]
     return "\n".join(lines) + "\n"
 
 
