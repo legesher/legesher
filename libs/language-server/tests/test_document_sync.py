@@ -1,12 +1,12 @@
 """What the server holds for a file is what the editor holds, after every edit (CORE-3288).
 
-The server told every client to send each edit as a range and its new text,
-then read the first edit of each notification as the whole file. One keystroke
-after a file opened, the server's copy of it was the single character typed:
-hover and highlighting stopped, and the diagnostics described that character,
-so a valid file kept a false syntax error for the rest of the session.
+Every release through 0.4.0 told its client to send each edit as a range and
+its new text, then read the first edit of each notification as the whole file.
+One keystroke after a file opened, the server's copy of it was the single
+character typed: hover and highlighting stopped, and the diagnostics described
+that character, so a valid file showed a syntax error after a `(` or a `:`.
 
-It now tells the client to send the whole document, and reads a ranged edit
+The server now asks the client for the whole document, and reads a ranged edit
 too. Three layers, each closer to an editor than the one before:
 
 - the functions that place a ranged edit in the text, on exact strings and
@@ -27,6 +27,7 @@ Devanagari, an ideograph outside the Basic Multilingual Plane and an emoji.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import functools
 import itertools
 import json
@@ -635,8 +636,9 @@ class Client:
         self._inbox: queue.Queue[dict[str, Any] | None] = queue.Queue()
         self._stderr: list[bytes] = []
         self._ids = itertools.count(1)
-        for reader in (self._read_messages, self._read_stderr):
-            threading.Thread(target=reader, daemon=True).start()
+        self._stderr_reader = threading.Thread(target=self._read_stderr, daemon=True)
+        self._stderr_reader.start()
+        threading.Thread(target=self._read_messages, daemon=True).start()
 
     @property
     def stderr(self) -> str:
@@ -666,13 +668,25 @@ class Client:
         for chunk in iter(lambda: os.read(stream.fileno(), 4096), b""):
             self._stderr.append(chunk)
 
+    def _exited(self, at: str) -> AssertionError:
+        """The failure for a server that is gone, with everything it said on its way out.
+
+        Its end shows on one pipe and its reason on another, which is read to
+        the end first: a crash is often only explained there.
+        """
+        self._stderr_reader.join(timeout=5)
+        return AssertionError(f"the server had exited at {at}:\n{self.stderr}")
+
     def _send(self, message: dict[str, Any]) -> None:
         # UTF-8 as it is, the way an editor sends a document: no escapes.
         body = json.dumps({"jsonrpc": "2.0", **message}, ensure_ascii=False).encode("utf-8")
         stdin = self.process.stdin
         assert stdin is not None
-        stdin.write(b"Content-Length: %d\r\n\r\n" % len(body) + body)
-        stdin.flush()
+        try:
+            stdin.write(b"Content-Length: %d\r\n\r\n" % len(body) + body)
+            stdin.flush()
+        except OSError as error:
+            raise self._exited(message.get("method", "an answer to its own request")) from error
 
     def notify(self, method: str, params: dict[str, Any] | None = None) -> None:
         self._send({"method": method, "params": params})
@@ -687,7 +701,7 @@ class Client:
             except queue.Empty:
                 break
             if message is None:
-                raise AssertionError(f"the server exited before answering {method}:\n{self.stderr}")
+                raise self._exited(method)
             if "method" not in message:
                 if message.get("id") == request_id:
                     assert "error" not in message, f"{method} failed: {message['error']}"
@@ -706,10 +720,19 @@ class Client:
             self.request("shutdown")
             self.notify("exit")
             return self.process.wait(timeout=ANSWER_TIMEOUT)
+        except subprocess.TimeoutExpired as error:
+            raise AssertionError(
+                f"the server was still running {ANSWER_TIMEOUT:.0f}s after `exit`:\n{self.stderr}"
+            ) from error
         finally:
             if self.process.poll() is None:
                 self.process.kill()
                 self.process.wait()
+            assert self.process.stdin is not None
+            with contextlib.suppress(OSError):
+                # Whatever a dead server never read is dropped here, not
+                # reported as an unraisable error when the pipe is collected.
+                self.process.stdin.close()
 
 
 class Wire:
@@ -949,6 +972,23 @@ def sessions(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Callable[[str
         assert not failures, "\n".join(failures)
 
 
+def test_a_server_that_exits_is_reported_with_what_it_said(tmp_path: Path):
+    """What a crashed server printed is the only clue to the crash in a CI log.
+
+    Once for a server that exits instead of answering, and once for one that
+    is gone before it is asked, which is how the tests after a crash and the
+    fixture's own shutdown find it.
+    """
+    dies = "import sys; sys.stdin.readline(); sys.exit('no such pack')"
+    client = Client([sys.executable, "-c", dies], tmp_path, server_environment())
+
+    with pytest.raises(AssertionError, match="exited at initialize:\nno such pack"):
+        client.request("initialize")
+    client.process.wait(timeout=ANSWER_TIMEOUT)
+    with pytest.raises(AssertionError, match="exited at shutdown:\nno such pack"):
+        client.close()
+
+
 def _wire_shape(value: object) -> object:
     """A capability as the response would spell it: camelCase keys, unset fields left out."""
     if attrs.has(type(value)):
@@ -1041,8 +1081,8 @@ class TestEditingOverTheWire:
     """A client's edits, answered by a real server.
 
     A ``whole`` editor sends what the server asks for: the document after each
-    change. A ``ranged`` editor sends each edit as a range all the same. Every
-    editor sent 0.4.0 ranges, and the server still has to read them exactly.
+    change. A ``ranged`` editor sends each edit as a range all the same, as
+    every editor did to 0.4.0 and the releases before it.
     """
 
     def test_a_file_typed_both_ways_is_answered_the_same_after_every_keystroke(self, sessions):

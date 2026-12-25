@@ -15,13 +15,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   send each edit as a range and its new text, then took the first edit of a
   change notification for the whole file. One keystroke after a file opened,
   the server held only the character typed: hover and highlighting stopped, a
-  valid file kept a false syntax error, and the type-checker proxy was sent
-  the same fragment. The server now tells the client to send the whole
-  document after each change (`TextDocumentSyncKind.Full`), which is what its
-  change handler was written for. A client that sends ranges all the same is
-  read too: every edit of a notification is applied in order, with positions
-  counted in the encoding agreed with the client (its first choice among
-  UTF-8, UTF-16 and UTF-32, and UTF-16 when it names none). (CORE-3288)
+  valid file could show a false syntax error, and the type-checker proxy was
+  sent the same fragment. Every release through 0.4.0 did this. The server now
+  tells the client to send the whole document after each change
+  (`TextDocumentSyncKind.Full`), which is what its change handler was written
+  for. A client that sends ranges all the same is read too: every edit of a
+  notification is applied in order, with positions counted in the encoding
+  agreed with the client (its first choice among UTF-8, UTF-16 and UTF-32, and
+  UTF-16 when it names none). (CORE-3288)
 
 ## [0.4.0] - 2026-12-15
 
