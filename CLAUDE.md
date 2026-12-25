@@ -267,6 +267,10 @@ Facts that change what you write:
 - `release-packs.yml` is not a train: it is dispatched, it does not compute versions (the package's and
   `DATASET_VERSION` are set by hand), and one run uploads `legesher-packs` and pushes the dataset revision.
   `scripts/release_packs.py` decides and refuses; `.github/RELEASE_CHECKLIST.md` walks a release.
+- The same run saves the artifact `legesher-packs-in-your-language` (`scripts/packs_release_bundle.py`): the release
+  note, the reference pages and the text of the one pull request that shows the release in
+  `legesher/in-your-language`. That pull request is opened by hand. The output of
+  `scripts/packs_release_credits.py` names people and is never committed.
 - No train uploads to PyPI. `publish-pypi.yml` is a manual dispatch per target (`foundation`, `language-server`,
   `mcp`, `runtime`, packs). `legesher-runtime` has no train: its version moves by hand, and a new runtime version
   is published before `foundation`. The `i18n`, `core` and `cli` targets exist only for the first publish to an

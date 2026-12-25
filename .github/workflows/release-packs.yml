@@ -15,7 +15,8 @@ name: Release legesher-packs
 # For index = pypi, dispatched on main:
 #   plan      no secrets. Decides what moves, writes the word history and
 #             refuses a word change the rules forbid, runs the gates, builds
-#             the package and the dataset export once.
+#             the package and the dataset export once, and the bundle that
+#             shows the release in legesher/in-your-language (CORE-3106).
 #   publish   environment `pypi`, after approval. Uploads the files the plan
 #             built, by trusted publishing.
 #   release   environment `release`, after approval. Tags the commit, then
@@ -155,6 +156,13 @@ jobs:
             --out "$RUNNER_TEMP/release/export" --verify-deterministic \
             --packs-manifest "$RUNNER_TEMP/release/manifest.json" "${check[@]}"
 
+      # What legesher/in-your-language shows of this release (CORE-3106): the
+      # release note, the reference pages and the text of one pull request.
+      - name: Build the in-your-language bundle
+        run: >-
+          uv run --frozen python scripts/packs_release_bundle.py build
+          --work "$RUNNER_TEMP/release" --out "$RUNNER_TEMP/in-your-language-bundle"
+
       - name: Upload the package
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
@@ -175,6 +183,14 @@ jobs:
             ${{ runner.temp }}/release/generation.json
             ${{ runner.temp }}/release/export/README.md
             ${{ runner.temp }}/release/export/manifest.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload the in-your-language bundle
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: legesher-packs-in-your-language
+          path: ${{ runner.temp }}/in-your-language-bundle/
           if-no-files-found: error
           retention-days: 90
 
