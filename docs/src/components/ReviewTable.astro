@@ -1,0 +1,43 @@
+---
+// Wraps a markdown table on the review page whose cells hold what a reviewer
+// types into the file (`🟡`, `#loanword`).
+//
+// Words break only between words (a list item lets them break anywhere, which
+// splits a column name such as Suggested), so a code span holds together. The
+// five-column example gives its prose column, Comments, a readable width;
+// where the page is too narrow for that (a phone), the table scrolls inside its
+// own box, as Starlight's tables do.
+---
+
+<div class="lg-review-table"><slot /></div>
+
+<style>
+  .lg-review-table :global(table) {
+    overflow-wrap: normal;
+  }
+  .lg-review-table :global(:is(th, td)) {
+    padding-inline: 0.5rem;
+  }
+  .lg-review-table :global(:is(th, td):first-child) {
+    padding-inline-start: 0;
+  }
+  .lg-review-table :global(:is(th, td):last-child) {
+    padding-inline-end: 0;
+  }
+  .lg-review-table :global(td:nth-child(5):last-child) {
+    min-width: 11rem;
+  }
+  /* On a phone the text steps down one size and the columns sit closer, so
+     the four-column table of tags fits the screen. */
+  @media (max-width: 50rem) {
+    .lg-review-table :global(table) {
+      font-size: var(--sl-text-sm);
+    }
+    .lg-review-table :global(:is(th, td)) {
+      padding-inline: 0.375rem;
+    }
+    .lg-review-table :global(td:nth-child(5):last-child) {
+      min-width: 14rem;
+    }
+  }
+</style>

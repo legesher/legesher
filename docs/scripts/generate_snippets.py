@@ -14,9 +14,10 @@ docs/snippets/identifiers/<lang>.yml), highlight-terms/<lang>.json
 (per-language token sets driving the playground's localized syntax
 highlighting), onboarding/<slug>.json (the onboarding page's three examples
 from docs/snippets/onboarding/, with no identifier glossary, plus any Pro
-views saved under docs/snippets/onboarding/pro/), and stories/<id>.json (the
+views saved under docs/snippets/onboarding/pro/), stories/<id>.json (the
 What's New pages' feature stories, read from docs/stories/ by default; see
-stories.py).
+stories.py), and review-templates.json plus pack-stages.json (the review
+page's language table and stage ladder; see review_page.py).
 """
 
 from __future__ import annotations
@@ -346,6 +347,10 @@ def emit_artifacts(
         )
 
     emit_onboarding(snippets_dir, out_dir, bundles, ordered, version)
+
+    from review_page import emit_review_page_data
+
+    emit_review_page_data(out_dir)
 
     if stories_dir is not None:
         from stories import StoryError, emit_stories  # stories imports this module
