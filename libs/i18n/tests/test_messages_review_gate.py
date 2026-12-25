@@ -737,7 +737,8 @@ def test_a_row_with_no_message_key_is_never_dropped_silently(code, first):
 
 @pytest.mark.parametrize("code", ONE_PER_SCRIPT)
 def test_a_row_in_a_code_fence_is_not_an_answer(code):
-    row = next(ln for ln in clean(code).split("\n") if ln.startswith("| `"))
+    key = f"| `{rows(code)[0].key}` |"
+    row = next(ln for ln in clean(code).split("\n") if ln.startswith(key))
     text = f"{clean(code)}\n```\n{row}\n| made.up | x |\n```\n"
     assert check(code, text).findings == []
 
@@ -747,7 +748,8 @@ def test_a_finding_gives_the_line_it_is_on():
     lines = clean(code).split("\n")
     position = with_names(code)
     report = check(code, fill(template(code)[0], {position: (UNANSWERED, None, "")}))
-    line = rows(code)[position].line
+    key = f"| `{rows(code)[position].key}` |"
+    line = next(n for n, ln in enumerate(lines, start=1) if ln.startswith(key))
     assert f"(line {line})" in only(report, "response").detail
     second = check(code, "\n".join([*lines, lines[0]]))
     assert only(second, "structure").detail.startswith(f"line {len(lines) + 1}: ")
