@@ -120,7 +120,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   once a list item has opened in that quote; and every box after an element
   opens anywhere outside a box's words, closed or not, other than the ones
   that show what follows as it is (links, images, line breaks, rules,
-  paragraphs, lists, headings 1 to 4 and the inline styles), or after a third
+  paragraphs, lists other than ordered ones, headings 1 to 4 and the inline
+  styles; an ordered list left open in a list item takes in the items after
+  it, which GitHub then shows numbered), or after a third
   opening of an element GitHub shows
   smaller (`<sub>`, `<sup>`, `<small>`, `<code>`, `<pre>` and their kin), or
   after a tag GitHub's tag filter passes on (`<title/x>`), or after a

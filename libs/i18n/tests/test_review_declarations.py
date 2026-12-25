@@ -533,6 +533,22 @@ def test_a_copy_elsewhere_an_html_block_breaks_into_is_counted(where: str) -> No
     assert "2 times" in problem and COC in problem
 
 
+@pytest.mark.parametrize("where", COPY_PLACES)
+@pytest.mark.parametrize(
+    "start", ["![a](x){}", "[{}](x)"], ids=["image-first", "linked"]
+)
+def test_a_linked_copy_elsewhere_an_html_block_breaks_into_is_counted(
+    where: str, start: str
+) -> None:
+    """Its words read past the image or link run on into the block's text too."""
+    head, tail = COC.rsplit(" ", 3)[0], COC.split(" ", 4)[4]
+    box = _placed(where, "[ ] " + start.format(head), f"<!-- -->{tail}")
+    read = read_declarations(description() + "\n" + box + "\n")
+    assert read.ticked["coc_agreed"] is False
+    (problem,) = read.problems
+    assert "2 times" in problem and COC in problem
+
+
 def test_a_second_copy_quoted_shows_no_box_and_counts_for_nothing() -> None:
     """cmark-gfm draws no box on a quoted line: it is text."""
     read = read_declarations(description() + f"\n> - [ ] {COC}\n")
@@ -1113,8 +1129,17 @@ def test_a_strikethrough_in_a_box_s_words_makes_it_doubtful() -> None:
         "</li>~{}<h2>~",
         "</ul>~~{}<h2>~~",
         "</li>~~{}<div>~~",
+        "</li>~~{}<p>~~",
+        "{}</li>~~zzz\n  q<h2>\n  r~~",
     ],
-    ids=["item-end-heading", "single-tilde", "list-end", "item-end-block"],
+    ids=[
+        "item-end-heading",
+        "single-tilde",
+        "list-end",
+        "item-end-block",
+        "item-end-paragraph",
+        "across-lines",
+    ],
 )
 def test_a_strikethrough_beside_a_block_tag_makes_every_box_after_it_doubtful(
     words: str,
@@ -1140,6 +1165,58 @@ def test_a_strikethrough_beside_a_tag_that_starts_no_block_in_it_is_safe(
     """A line break or a rule holds nothing, a closing tag starts nothing, and a blank line ends the paragraph."""
     read = read_declarations(words + "\n\n" + description())
     assert all(read.ticked.values()) and read.problems == ()
+
+
+#: An ordered list left open in a list item (`{}`: the Code of Conduct
+#: statement): a browser takes the items after it into that list.
+OPEN_ORDERED_LISTS = {
+    "in-its-words": "- [x] {}<ol>",
+    "after-its-item": "- [x] {}</li><ol>",
+    "after-its-list": "- [x] {}</li></ul><ol>",
+    "numbered-from-three": "- [x] {} <ol start=3>",
+    "upper-case": "- [x] {}<OL>",
+    "hidden": "- [x] {}<ol hidden>",
+    "an-html-block-in-an-item": "- zzz\n  <ol>\n\n- [x] {}",
+    "a-line-of-an-item": "- [ ] zzz\n  q<ol>\n- [x] {}",
+}
+
+
+@pytest.mark.parametrize(
+    "layout", OPEN_ORDERED_LISTS.values(), ids=OPEN_ORDERED_LISTS.keys()
+)
+def test_an_ordered_list_left_open_in_an_item_makes_every_box_after_it_doubtful(
+    layout: str,
+) -> None:
+    """GitHub shows the boxes after it numbered."""
+    text = description().replace(f"- [x] {COC}", layout.format(COC))
+    read = read_declarations(text)
+    assert read.ticked["privacy"] is False
+    assert any(
+        "HTML in or above the box" in problem and PRIVACY in problem
+        for problem in read.problems
+    )
+
+
+@pytest.mark.parametrize(
+    ("field", "before", "choice"),
+    [
+        ("relationship", "native speaker", "fluent"),
+        ("credit", "anonymous", "my GitHub handle"),
+    ],
+)
+def test_a_choice_after_an_ordered_list_left_open_keeps_its_default(
+    field: str, before: str, choice: str
+) -> None:
+    text = description(**{field: choice}).replace(
+        f"- [ ] {before}\n", f"- [ ] {before}<ol>\n"
+    )
+    assert getattr(read_declarations(text), field) is None
+
+
+def test_a_bulleted_list_left_open_leaves_the_boxes_after_it_as_boxes() -> None:
+    """A browser nests the items after it a level deeper, still bulleted."""
+    read = read_declarations(description().replace(f"- [x] {COC}", f"- [x] {COC}<ul>"))
+    assert read.ticked["privacy"] is True
 
 
 @pytest.mark.timing

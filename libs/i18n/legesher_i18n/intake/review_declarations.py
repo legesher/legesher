@@ -65,7 +65,8 @@ its blocks as cmark-gfm, GitHub's Markdown engine, does:
   every box after a quoted line four spaces or more in, once a list item has
   opened in that quote (the reader keeps no items in a quote); and every box
   after any element opens that is not safe (one that shows what follows as
-  it is), after a third element GitHub shows smaller opens, closed or not,
+  it is; not an ordered list, which, left open in a list item, takes in the
+  items after it), after a third element GitHub shows smaller opens, closed or not,
   or after a tag GitHub's tag filter passes on (``<title/x>``), or after a
   strikethrough that shares a paragraph with the opening tag of a block
   element other than a rule or a line break (a browser may carry it on past
@@ -1281,12 +1282,13 @@ _ELEMENTS = frozenset(
 )
 #: Elements that show what follows them as it is: GitHub keeps them, or drops
 #: their tags and shows their words, or shows them as text (its tag filter's);
-#: and the void elements, which hold nothing.
+#: and the void elements, which hold nothing. Not ``<ol>``: left open in a list
+#: item, it takes in the items after it, and GitHub shows them numbered.
 _SAFE_ELEMENTS = frozenset(
     "a abbr address area article aside b base basefont bgsound big br center cite "
     "col data dd dfn dir div dl dt em embed figcaption figure font footer h1 h2 h3 "
     "h4 header hgroup hr i iframe image img input ins kbd keygen li link main mark "
-    "menu meta nav nobr noembed noframes ol p param picture plaintext q script "
+    "menu meta nav nobr noembed noframes p param picture plaintext q script "
     "search section source span strong style summary textarea time title track u "
     "ul var wbr xmp".split()
 )
@@ -1295,7 +1297,7 @@ _SAFE_ELEMENTS = frozenset(
 _SHRINKING_ELEMENTS = frozenset("code h5 h6 pre samp small sub sup tt".split())
 _SHRINKS_ALLOWED = 2
 #: Every other element: one that, left open, can strike, reverse, fold away,
-#: move, quote or hide what follows, or that a browser reads differently from
+#: move, number, quote or hide what follows, or that a browser reads differently from
 #: GitHub. Where a browser closes one is not followed: an opening anywhere
 #: before a box, in code or other HTML too, makes the box doubtful.
 _WRAPPING_ELEMENTS = _ELEMENTS - _SAFE_ELEMENTS - _SHRINKING_ELEMENTS
