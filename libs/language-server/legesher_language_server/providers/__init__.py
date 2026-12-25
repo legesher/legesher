@@ -26,12 +26,13 @@ external tooling installed. When an external type-aware server is configured,
 ``enhanced_intelligence`` enriches the hover and diagnostic answers on top.
 """
 
-from .completion import provide_completion
+from .completion import forget_document_symbols, provide_completion
 from .diagnostic import provide_diagnostics
 from .hover import provide_hover
 from .semantic_tokens import provide_semantic_tokens
 
 __all__ = [
+    "forget_document_symbols",
     "provide_hover",
     "provide_completion",
     "provide_diagnostics",

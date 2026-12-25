@@ -54,6 +54,7 @@ from .document import DEFAULT_POSITION_ENCODING, POSITION_ENCODINGS, DocumentMan
 from .enhanced_intelligence import INSTALL_HINT, EnhancedIntelligenceProxy, _get_pack_loader
 from .logging_setup import apply_trace_value
 from .providers import (
+    forget_document_symbols,
     provide_completion,
     provide_diagnostics,
     provide_hover,
@@ -146,11 +147,11 @@ _PROVIDER_PACK_VERSION = "3.10"
 # Whole documents, and not ranges, because pygls applies a ranged edit to a
 # copy of its own before it hands the notification to `on_did_change`. A
 # column past the end of the line, as that copy has the line, it pulls back
-# inside the line by writing to the edit itself, and two edits then arrive
-# moved: one past the end of a last line with no line ending lands a character
-# early, and one below a character that `str.splitlines` ends a line on and an
-# editor does not (U+2028, a form feed) is measured against a different line.
-# Told to expect whole documents, pygls leaves a ranged edit's positions
+# inside the line by writing to the edit itself, so an edit can arrive moved.
+# One past the end of a last line with no line ending lands a character early,
+# for example, and one below a character that `str.splitlines` ends a line on
+# and an editor does not (U+2028, a form feed) is measured against a different
+# line. Told to expect whole documents, pygls leaves a ranged edit's positions
 # alone, so a client that sends ranges all the same is still read exactly:
 # `on_did_change` applies both kinds.
 TEXT_DOCUMENT_SYNC_KIND = TextDocumentSyncKind.Full
@@ -821,6 +822,9 @@ class LegesherLanguageServer(LanguageServer):
             params: Document close parameters
         """
         self.document_manager.close_document(params.text_document.uri)
+        # Forget the symbols read from it. Its version numbers start over when
+        # it is opened again, and would match the ones of the text it had.
+        forget_document_symbols(params.text_document.uri)
         # Forget its language too. A reopened document is named again before
         # its didOpen; a stale entry would outrank the fallback for a client
         # that never names documents at all.

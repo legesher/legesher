@@ -23,6 +23,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   notification is applied in order, with positions counted in the encoding
   agreed with the client (its first choice among UTF-8, UTF-16 and UTF-32, and
   UTF-16 when it names none). (CORE-3288)
+- A file that is closed and opened again is completed from the text it has now.
+  Completion kept the names it had read under the file's version number, which
+  starts over when a file is opened again, and could offer names from the text
+  it had before. (CORE-3288)
 
 ## [0.4.0] - 2026-12-15
 
