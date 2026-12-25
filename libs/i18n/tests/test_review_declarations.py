@@ -429,6 +429,116 @@ def test_a_box_moved_out_of_the_list_says_to_keep_the_block(line: str) -> None:
     assert "keep the block as the pull request template gives it" in problem
 
 
+#: A second copy of a statement GitHub shows as a box of its own, numbered,
+#: indented into another item or in a footnote, ticked or not (`{}`: the
+#: statement).
+SET_ELSEWHERE = {
+    "numbered": "1. [ ] {}",
+    "numbered-ticked": "1. [x] {}",
+    "numbered-emphasis": "1. [ ] *{}*",
+    "numbered-strong": "1. [ ] **{}**",
+    "numbered-link": "1. [ ] [{}](x)",
+    "numbered-comment": "1. [ ] {}<!-- -->",
+    "numbered-trailing-space": "1. [ ] {} ",
+    "nested": "- zzz\n\n    - [ ] *{}*",
+    "footnote": "Notes[^1]\n\n[^1]:\n    - [ ] {}",
+}
+
+
+@pytest.mark.parametrize("line", SET_ELSEWHERE.values(), ids=SET_ELSEWHERE.keys())
+def test_a_second_copy_github_shows_elsewhere_is_counted(line: str) -> None:
+    """GitHub shows both boxes, so the statement is listed twice, whichever is ticked."""
+    read = read_declarations(description() + "\n" + line.format(COC) + "\n")
+    assert read.ticked["coc_agreed"] is False
+    (problem,) = read.problems
+    assert "2 times" in problem and COC in problem
+
+
+#: A second copy GitHub shows elsewhere with HTML the reader cannot see
+#: through, which may leave the statement shown there too.
+SET_ELSEWHERE_WITH_HTML = {
+    "numbered-image": f"1. [ ] {COC} <img src=x>",
+    "numbered-ticked-quotation": f"1. [x] {COC}<q></q>",
+    "numbered-paragraph-mid-word": f"1. [ ] {COC[:4]}<p>{COC[4:]}",
+    "numbered-run-on": f"1. [ ] {COC.rsplit(' ', 3)[0]}<div>zzz",
+    "footnote-image": f"Notes[^1]\n\n[^1]:\n    - [ ] {COC}<img src=x>",
+}
+
+
+@pytest.mark.parametrize(
+    "line", SET_ELSEWHERE_WITH_HTML.values(), ids=SET_ELSEWHERE_WITH_HTML.keys()
+)
+def test_a_second_copy_elsewhere_html_may_show_as_the_statement_is_counted(
+    line: str,
+) -> None:
+    read = read_declarations(description() + "\n" + line + "\n")
+    assert read.ticked["coc_agreed"] is False
+    (problem,) = read.problems
+    assert "2 times, counting boxes that HTML" in problem and COC in problem
+
+
+@pytest.mark.parametrize("item", ["- [ ]", "1. [ ]"], ids=["plain", "numbered"])
+def test_a_copy_that_may_run_on_into_the_statement_is_counted_once(item: str) -> None:
+    """Its words may run on into the statement and look like it too: one copy."""
+    head, tail = COC.rsplit(" ", 3)[0], COC.split(" ", 4)[4]
+    read = read_declarations(description() + f"\n{item} {head}<div>{tail}\n")
+    (problem,) = read.problems
+    assert "appears 2 times" in problem and COC in problem
+
+
+#: Where GitHub shows a copy set elsewhere (`{}`: the box, then the line under
+#: it in its item): a numbered list, a nested one, a footnote, a numbered list
+#: whose tag a tag left open swallows, and after a line tabulation, where
+#: GitHub's words start with the bracket's ``]`` and look like the choice.
+COPY_PLACES = {
+    "numbered": "1. {}",
+    "nested": "- zzz\n\n    - {}",
+    "footnote": "Notes[^1]\n\n[^1]:\n    - {}",
+    "unwrapped": "<div title='x'\n\n1. {}",
+    "unplaced": "- \v{}",
+}
+
+
+def _placed(where: str, box: str, under: str = "") -> str:
+    place = COPY_PLACES[where]
+    item = " " * len(place.split("{}")[0].rsplit("\n", 1)[-1])
+    return place.format(box + (f"\n{item}{under}" if under else ""))
+
+
+@pytest.mark.parametrize("where", COPY_PLACES)
+@pytest.mark.parametrize(
+    "box",
+    ["[x] <![CDATA[--!>{}<h2>]]>", "[x] <!----!>{}<!-->\n-"],
+    ids=["cdata-ended-early", "comment-ended-early"],
+)
+def test_a_choice_in_a_copy_elsewhere_a_browser_may_show_leaves_no_choice(
+    where: str, box: str
+) -> None:
+    """A browser ends the HTML at the first ``>`` or at ``--!>``, and shows the words after it."""
+    line, _, under = box.partition("\n")
+    text = description() + "\n" + _placed(where, line.format("fluent"), under) + "\n"
+    assert read_declarations(text).relationship is None
+    handle = _placed(where, line.format("my GitHub handle"), under)
+    assert read_declarations(description() + "\n" + handle + "\n").credit is None
+
+
+@pytest.mark.parametrize("where", COPY_PLACES)
+def test_a_copy_elsewhere_an_html_block_breaks_into_is_counted(where: str) -> None:
+    """In a tight list GitHub shows the block's text right after the copy's words."""
+    head, tail = COC.rsplit(" ", 3)[0], COC.split(" ", 4)[4]
+    box = _placed(where, f"[ ] {head}", f"<!-- x -->{tail}")
+    read = read_declarations(description() + "\n" + box + "\n")
+    assert read.ticked["coc_agreed"] is False
+    (problem,) = read.problems
+    assert "2 times" in problem and COC in problem
+
+
+def test_a_second_copy_quoted_shows_no_box_and_counts_for_nothing() -> None:
+    """cmark-gfm draws no box on a quoted line: it is text."""
+    read = read_declarations(description() + f"\n> - [ ] {COC}\n")
+    assert read.ticked["coc_agreed"] and read.problems == ()
+
+
 def test_an_escaped_character_reads_as_itself() -> None:
     privacy = REQUIRED["privacy"]
     text = description().replace(
@@ -994,6 +1104,42 @@ def test_a_strikethrough_in_a_box_s_words_makes_it_doubtful() -> None:
         "HTML in or above the box" in problem and PRIVACY in problem
         for problem in problems
     )
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "</li>~~{}<h2>~~\n  -",
+        "</li>~{}<h2>~",
+        "</ul>~~{}<h2>~~",
+        "</li>~~{}<div>~~",
+    ],
+    ids=["item-end-heading", "single-tilde", "list-end", "item-end-block"],
+)
+def test_a_strikethrough_beside_a_block_tag_makes_every_box_after_it_doubtful(
+    words: str,
+) -> None:
+    """A browser may leave GitHub's strikethrough open past the box, over the ones after it."""
+    text = description().replace(f"- [x] {COC}", "- [x] " + words.format(COC))
+    read = read_declarations(text)
+    assert read.ticked["privacy"] is False
+    assert any(
+        "HTML in or above the box" in problem and PRIVACY in problem
+        for problem in read.problems
+    )
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["zzz ~~x<br>y~~", "zzz ~~x<hr>y~~", "- zzz ~~x</li>y~~", "zzz ~~x~~\n\nzzz <p>y"],
+    ids=["line-break", "rule", "closing-tag", "apart"],
+)
+def test_a_strikethrough_beside_a_tag_that_starts_no_block_in_it_is_safe(
+    words: str,
+) -> None:
+    """A line break or a rule holds nothing, a closing tag starts nothing, and a blank line ends the paragraph."""
+    read = read_declarations(words + "\n\n" + description())
+    assert all(read.ticked.values()) and read.problems == ()
 
 
 @pytest.mark.timing
@@ -2718,6 +2864,18 @@ def test_a_box_a_browser_runs_on_from_still_shows_its_first_words() -> None:
     assert read_declarations(text).credit == ("handle", None)
 
 
+@pytest.mark.parametrize("item", ["- [ ]", "1. [ ]"], ids=["plain", "numbered"])
+def test_an_html_block_whose_comment_a_browser_ends_early_runs_on_into_a_copy(
+    item: str,
+) -> None:
+    """A browser ends the block's comment at ``--!>`` and shows what follows after the copy's words."""
+    head, tail = FIRST.rsplit(" ", 2)[0], " ".join(FIRST.split(" ")[-2:])
+    pad = " " * (len(item) - 3)
+    text = description() + f"\n{item} {head}\n{pad}<!--y z--!>{tail}<!---->\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and FIRST in problem
+
+
 def test_a_statement_a_browser_runs_on_from_is_a_copy() -> None:
     """GitHub may show it as the statement, beside the box that is."""
     text = description() + f"\n- [ ] {FIRST[:12]}<!-- --!> x -->\n"
@@ -2791,7 +2949,17 @@ def test_backticks_cmark_gfm_reads_as_no_code_span_make_a_copy(words: str) -> No
 
 #: Tags that end the line a box's words stand on: GitHub shows the box with
 #: the words before the tag, and the rest below.
-LINE_ENDS = ["</p>", "</li>", "</ul>", "</ol>", "</br>", "<p>", "<div>", "<h2>", "<br>"]
+LINE_ENDS = [
+    "</p>",
+    "</li>",
+    "</ul>",
+    "</ol>",
+    "</br>",
+    "<p>",
+    "<div>",
+    "<h2>",
+    "<br>",
+]
 
 
 @pytest.mark.parametrize("tag", LINE_ENDS)
@@ -2827,6 +2995,115 @@ def test_a_closing_tag_ends_the_line_once_the_description_opens_its_element() ->
     assert read_declarations(opened).relationship is None
 
 
+@pytest.mark.parametrize(
+    ("underline", "tag"), [("---", "</h2>"), ("---", "</h6>"), ("===", "</h3>")]
+)
+def test_a_heading_end_tag_in_words_that_become_a_heading_ends_their_line(
+    underline: str, tag: str
+) -> None:
+    """cmark-gfm opens a heading for the words and keeps the box; any ``</h1>`` to ``</h6>`` closes it."""
+    after = f"{tag}zzz\n  {underline}\n"
+    assert (
+        read_declarations(description() + f"\n- [x] fluent{after}").relationship is None
+    )
+    text = description() + f"\n- [x] my GitHub handle{after}"
+    assert read_declarations(text).credit is None
+    (problem,) = read_declarations(description() + f"\n- [ ] {COC}{after}").problems
+    assert "2 times" in problem and COC in problem
+    words = COC.replace("the Code", f"the {tag}Code")
+    own = description().replace(f"- [x] {COC}\n", f"- [x] {words}\n  {underline}\n")
+    assert read_declarations(own).ticked["coc_agreed"] is False
+
+
+def test_a_quote_leaves_the_elements_the_description_opens_as_they_were() -> None:
+    """A quoted line once made the reader forget them, and with them the line ends."""
+    after = description() + "\n> a quoted note\n"
+    assert read_declarations(after + "\n- [x] fluent</p>zzz\n").relationship is None
+    opened = description() + "\n<dl>a note</dl>\n\n> a quoted note\n"
+    assert read_declarations(opened + "\n- [x] fluent</dl>zzz\n").relationship is None
+
+
+def test_a_numbered_box_reads_its_closing_tags_against_the_elements_opened() -> None:
+    """``</div>`` closes the ``<div>`` an HTML block left open above the list."""
+    text = description() + "\n<div>\n\n1. [x] fluent</div>zzz\n"
+    assert read_declarations(text).relationship is None
+
+
+#: Footnote definitions, whose boxes GitHub shows at the end of the
+#: description (`{}`: the box, four columns past the definition's container).
+FOOTNOTES = {
+    "list-on-the-next-line": "Notes[^1]\n\n[^1]:\n    {}",
+    "list-after-its-text": "Notes[^1]\n\n[^1]: zzz\n    {}",
+    "list-after-a-blank-line": "Notes[^1]\n\n[^1]: zzz\n\n    {}",
+    "interrupting-a-paragraph": "Notes[^1]\n[^1]:\n    {}",
+    "three-spaces-in": "Notes[^1]\n\n   [^1]:\n    {}",
+    "inside-an-item": "Notes[^1]\n\n- zzz\n\n  [^1]:\n      {}",
+    "inside-an-item-on-its-line": "Notes[^1]\n\n[^1]: 1. zzz\n        {}",
+    "inside-a-footnote-on-its-line": "Notes[^1][^2]\n\n[^1]: [^2]:\n        {}",
+}
+
+
+@pytest.mark.parametrize("words", FOOTNOTES.values(), ids=FOOTNOTES.keys())
+def test_a_box_in_a_footnote_is_set_elsewhere(words: str) -> None:
+    text = description() + "\n" + words.format("- [x] fluent") + "\n"
+    assert read_declarations(text).relationship is None
+    text = description() + "\n" + words.format("- [x] my GitHub handle") + "\n"
+    assert read_declarations(text).credit is None
+    text = description() + "\n" + words.format(f"- [ ] {COC}") + "\n"
+    (problem,) = read_declarations(text).problems
+    assert "2 times" in problem and COC in problem
+
+
+@pytest.mark.parametrize(
+    "definition", ["[^1]: zzz", "  [^1]: zzz"], ids=["lazy", "in-the-item"]
+)
+def test_a_footnote_definition_under_a_box_may_run_on_into_its_words(
+    definition: str,
+) -> None:
+    """GitHub ends the words at a definition; a renderer without footnotes reads it as more of them."""
+    box = "- [x] native speaker\n"
+    text = description().replace(box, f"{box}{definition}\n")
+    assert read_declarations(text).relationship is None
+    box = f"- [x] {COC}\n"
+    read = read_declarations(description().replace(box, f"{box}{definition}\n"))
+    assert read.ticked["coc_agreed"] is False
+
+
+def test_a_quoted_definition_takes_the_line_after_the_quote_as_its_words() -> None:
+    """GitHub moves it out of the quote; the next line continues its words, and a numbered box may follow."""
+    text = description() + "\n> [^1]: zzz\nzzz\n2. [x] fluent\n"
+    assert read_declarations(text).relationship is None
+
+
+def test_a_box_in_a_footnote_ends_its_line_at_the_end_of_the_section() -> None:
+    """GitHub shows footnotes in a ``<section>`` of their own, which ``</section>`` closes."""
+    text = description() + "\nNotes[^1]\n\n[^1]:\n    - [x] fluent</section>zzz\n"
+    assert read_declarations(text).relationship is None
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "Notes[^1]\n\n[^1]: - [x] fluent",
+        "Notes[^a b]\n\n[^a b]:\n    - [x] fluent",
+        "Notes[^1]\n\n    [^1]:\n        - [x] fluent",
+        "Notes[^]\n\n[^]:\n    - [x] fluent",
+    ],
+    ids=[
+        "on-the-definition-line",
+        "a-label-with-a-space",
+        "four-spaces-in",
+        "an-empty-label",
+    ],
+)
+def test_a_box_beside_a_footnote_github_shows_as_text_or_code_is_no_box(
+    words: str,
+) -> None:
+    """On the definition's own line a box is text; an empty label, a space in it, or four spaces in, opens no definition."""
+    read = read_declarations(description() + "\n" + words + "\n")
+    assert read.relationship == 0 and read.problems == ()
+
+
 #: Words a browser shows on a line of their own between two tags that end the
 #: line, or read on from one line into the next (`{}`: the words).
 BETWEEN_LINES = {
@@ -2835,6 +3112,7 @@ BETWEEN_LINES = {
     "empty-paragraph-then-item-end": "</p>{}</li>",
     "line-break-then-block": "</br>{}<div>",
     "paragraph-then-list-end": "<p>{}</ul>x",
+    "heading-closed-by-another-level": "<h2>{}</h3>zzz",
 }
 
 
@@ -2949,6 +3227,14 @@ def test_a_link_leaves_the_link_brackets_open_before_it_as_text() -> None:
     """``[fluent [](x)](y)`` shows ``[fluent ](y)`` around an empty link."""
     text = description() + "\n- [x] [fluent [](x)](y)\n"
     assert read_declarations(text).relationship == 0
+
+
+@pytest.mark.parametrize(
+    "words", ["[fluent ![a](x)](zzz)", '[fluent ![a](x)](. "zzz")']
+)
+def test_an_image_leaves_the_link_open_around_it_a_link(words: str) -> None:
+    """Only a link closes the link brackets before it: ``fluent`` shows beside an image."""
+    assert read_declarations(description() + f"\n- [x] {words}\n").relationship is None
 
 
 def test_a_link_leaves_an_image_open_before_it_an_image() -> None:

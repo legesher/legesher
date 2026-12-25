@@ -91,7 +91,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   as GitHub renders it, building its blocks as cmark-gfm, GitHub's Markdown
   engine, does: list items and the blocks inside them, paragraphs and their
   lazy lines, fences, indented code and the seven kinds of HTML block read as
-  CommonMark reads them, with cmark-gfm's ASCII rules (a list marker's digits
+  CommonMark reads them, and footnote definitions (`[^1]:`), which hold the
+  blocks four columns in on the lines after them and whose boxes GitHub shows
+  at the end of the description (each read as shown, referred to or not; a
+  box whose words one interrupts may show it as more words, as a renderer
+  without footnotes reads it), with cmark-gfm's ASCII rules (a list marker's digits
   are ASCII, a closing fence takes only spaces and tabs after it, a line
   tabulation and a form feed are spaces inside a tag, a declaration block
   needs an uppercase letter, and case folds in ASCII only); a box only where
@@ -105,7 +109,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   other than plain styling tags (a comment included), or a tag a browser ends
   the line at (a paragraph, list, heading, rule, line break, `<div>` and the
   other block elements; of closing tags, `</p>`, `</li>`, `</ul>`, `</ol>` and
-  `</br>` always and any other once the description opens that element), so
+  `</br>` always, `</h1>` to `</h6>` always too (each closes the heading
+  cmark-gfm opens for a box whose words are underlined), `</section>` once a
+  footnote is defined, and any other once the description opens that element), so
   each line between such tags may show as its words, or read on into the
   lines after it (more than 16 lines may show any words); one whose item holds
   HTML that runs on from its words, or a comment, quoted attribute value,
@@ -117,7 +123,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   paragraphs, lists, headings 1 to 4 and the inline styles), or after a third
   opening of an element GitHub shows
   smaller (`<sub>`, `<sup>`, `<small>`, `<code>`, `<pre>` and their kin), or
-  after a tag GitHub's tag filter passes on (`<title/x>`). The check names it
+  after a tag GitHub's tag filter passes on (`<title/x>`), or after a
+  strikethrough (`~`) that shares a paragraph with the opening tag of a block
+  element other than a rule or a line break, which a browser may carry on past
+  where GitHub closes it. The check names it
   and asks for that HTML to be removed; it counts as a copy of its words and
   of the words GitHub may show, and a choice such a box ticks leaves the
   relationship or credit at its safe default. So does a box GitHub ticks only
@@ -137,12 +146,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   ASCII one, as VS Code flags it, or any Latin letter outside ASCII, standing
   for one letter or for the two of `rn` or `vv`; a digit that looks like a
   letter; a direction control, beside letters in their own order or moved) is
-  a copy of it, never a tick, and so is a ticked box GitHub shows numbered or
-  indented; a letter of another script that looks like none keeps the words
+  a copy of it, never a tick, and so is a box GitHub shows numbered, indented
+  or in a footnote, ticked or not (a ticked one leaves a choice it shows at
+  its safe default); a letter of another script that looks like none keeps the words
   apart, and a control character is not a space. A box whose item holds HTML
   a browser may end where the reader does not follow may show any words after
   its sure opening words, so it is a copy of every statement and choice those
-  words can start, a lookalike start included. The name choice is its
+  words can start, a lookalike start included; that, and HTML that runs on
+  from its words, hold for a box GitHub shows numbered, indented or in a
+  footnote as for any other. The name choice is its
   opening words then one code span, or words with no backtick, and nothing
   after: GitHub shows every word after the code span. A name typed without a
   code span that holds an escape, a character reference, emphasis, an
@@ -153,7 +165,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   are kept as typed. When one of a Required statement's copies is a box HTML may make
   GitHub show with its words, the check says so. It names each
   Required statement that is missing, unticked, reworded (a change of case
-  included) or moved into a quote, a numbered list or an indented list;
+  included), listed more than once (such a copy counts) or moved into a
+  quote, a numbered list, an indented list or a footnote;
   refuses a description last saved by
   anyone but the pull request's author or by an account GitHub no longer
   names (an empty `--description-editor`), and a pull request whose format 2
