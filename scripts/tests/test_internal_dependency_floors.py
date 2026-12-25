@@ -25,10 +25,17 @@ and against the tree's siblings:
 * it works with a newer sibling already on PyPI: the floor is too low, and
   the test fails until it is raised;
 * it works only with the tree's sibling (an API added in this release cycle):
-  no floor can name the version that will carry it, so it needs an
-  ``AWAITING_RELEASE`` entry naming the ticket whose release carries it, and
-  the floor is raised once that release is out (CORE-3121 is the release-side
-  fix);
+  no floor written in a pull request can name the version that will carry it.
+
+  * Between two foundation packages (``legesher``, ``legesher-core``,
+    ``legesher-i18n``) that is expected and needs nothing: they share one
+    version, and the foundation release writes each floor on a foundation
+    sibling to the version it cuts
+    (``scripts/write_foundation_sibling_floors.py``, CORE-3121).
+    ``test_foundation_sibling_floors.py`` proves that release.
+  * Anywhere else (a package with its own version line, on either side) it
+    needs an ``AWAITING_RELEASE`` entry naming the ticket whose release
+    carries it, and the floor is raised by hand once that release is out;
 * it fails with the tree's siblings too: the package is broken, and the test
   fails.
 
@@ -43,6 +50,7 @@ from __future__ import annotations
 
 import functools
 import hashlib
+import importlib.util
 import json
 import os
 import subprocess
@@ -75,8 +83,32 @@ IN_CI = bool(os.environ.get("CI"))
 #: extension that is never published, so no installer ever sees its floors.
 NOT_PUBLISHED = {"legesher-vs-code"}
 
+
+def _floors_script():
+    path = ROOT / "scripts" / "write_foundation_sibling_floors.py"
+    spec = importlib.util.spec_from_file_location(
+        "write_foundation_sibling_floors", path
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+#: The packages the foundation release versions together, read from the
+#: release config by the script that writes their floors on each other.
+FOUNDATION = frozenset(
+    canonicalize_name(
+        tomllib.loads(path.read_text(encoding="utf-8"))["project"]["name"]
+    )
+    for path in _floors_script().foundation_pyprojects(ROOT)
+)
+
 #: Failures that only the tree's siblings avoid, because the sibling code they
-#: need is in no release yet. Package, then each failure's key exactly as the
+#: need is in no release yet. Not needed, and refused, for what a foundation
+#: package needs from a foundation sibling: the foundation release writes that
+#: floor to the version it cuts. Package, then each failure's key exactly as the
 #: test prints it (``legesher_core.round_trip:compiles`` for an import;
 #: ``import legesher.cli`` or ``console script legesher`` for a module or
 #: script that cannot load, which a failing top-level import usually also
@@ -355,6 +387,15 @@ def _tree(requirement: Requirement) -> None:
     return None
 
 
+def _at_release(requirement: Requirement) -> str | None:
+    """What the next foundation release publishes for a foundation package:
+    its foundation siblings at the version that release cuts, which only the
+    tree can build today, and every other sibling at its floor."""
+    if canonicalize_name(requirement.name) in FOUNDATION:
+        return None
+    return _lowest(requirement)
+
+
 class _Run:
     """The package's wheel with its siblings at chosen versions: what fails there."""
 
@@ -424,6 +465,18 @@ def test_every_awaiting_release_entry_names_a_checked_package():
     assert set(AWAITING_RELEASE) <= set(CASES), set(AWAITING_RELEASE) - set(CASES)
 
 
+def test_the_foundation_is_among_the_checked_packages():
+    with_siblings = {
+        name
+        for name in FOUNDATION
+        if any(
+            canonicalize_name(r.name) in FOUNDATION for r in _internal(PROJECTS[name])
+        )
+    }
+    assert with_siblings, "no foundation package requires a foundation sibling"
+    assert with_siblings <= set(CASES), with_siblings - set(CASES)
+
+
 @pytest.mark.parametrize("name", CASES)
 def test_the_package_works_against_its_lowest_allowed_siblings(name, tmp_path):
     for requirement in _internal(PROJECTS[name]):
@@ -460,10 +513,30 @@ def test_the_package_works_against_its_lowest_allowed_siblings(name, tmp_path):
         )
 
     # What is left fails against every published sibling and works with the
-    # tree's: it needs sibling code that no release carries yet. Every such
-    # key is listed on its own, imports and modules alike, so one entry
-    # never stands in for another.
+    # tree's: it needs sibling code that no release carries yet.
     same_cycle = set(floors.refs) | set(floors.walk)
+    if name in FOUNDATION:
+        # The foundation release sets this package's floors on its foundation
+        # siblings to the version it cuts, so what those siblings cure needs
+        # no entry. What still fails with every other sibling at its floor
+        # needs code from a package with its own version line.
+        siblings = {canonicalize_name(r.name) for r in _internal(PROJECTS[name])}
+        release = (
+            tree
+            if siblings <= FOUNDATION
+            else _Run(name, own, tmp_path, "release", _at_release)
+        )
+        same_cycle &= release.refs.keys() | release.walk.keys()
+        if not same_cycle:
+            assert not awaited, (
+                f"{name}: what fails against its floors ({floors.describe()}) works with "
+                f"its foundation siblings from the tree, and the foundation release writes "
+                f"those floors: remove its AWAITING_RELEASE entries {sorted(awaited)}"
+            )
+            return
+
+    # Every key left is listed on its own, imports and modules alike, so one
+    # entry never stands in for another.
     unlisted = same_cycle - awaited.keys()
     if unlisted:
         pytest.fail(
@@ -471,7 +544,7 @@ def test_the_package_works_against_its_lowest_allowed_siblings(name, tmp_path):
             + _lines({**floors.refs, **floors.walk}, unlisted)
             + f"\nNo floor can name the release that will carry it yet: add each key to "
             f"AWAITING_RELEASE[{name!r}] with the ticket whose release carries it, and raise "
-            "the floor to that release's version once it is on PyPI (CORE-3121)."
+            "the floor to that release's version once it is on PyPI."
         )
     stale = awaited.keys() - same_cycle
     assert not stale, (

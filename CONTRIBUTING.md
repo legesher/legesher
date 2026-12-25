@@ -708,6 +708,13 @@ The foundation packages share a single version and move together. The others
 are versioned independently, so their numbers mean something about that
 package rather than about the suite.
 
+The foundation packages also require each other at that shared version. The
+release commit writes those floors (`legesher-core>=<version>` in `legesher`,
+and so on), so a pull request never edits them, even when it starts using a
+sibling's new API. A requirement on a package with its own version is
+different: raise that floor by hand, in a pull request, once the release that
+carries what you need is on PyPI.
+
 Two things worth knowing before touching a per-package release config:
 
 - **Configured paths resolve against the git root**, not against the

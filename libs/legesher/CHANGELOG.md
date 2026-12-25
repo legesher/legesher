@@ -9,6 +9,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- `legesher` requires `legesher-core` and `legesher-i18n` at its own version
+  or later, and each release now writes those floors itself. Before, a floor
+  was raised by hand and could trail the code, so an upgrade of `legesher`
+  alone could keep a sibling that lacked something the new CLI uses.
+  [CORE-3121]
+
 ## [0.32.0] - 2026-12-22
 
 ### Fixed

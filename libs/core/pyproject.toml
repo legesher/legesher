@@ -11,14 +11,14 @@ requires-python = ">=3.10,<4.0"
 dependencies = [
     "click>=8.0.0",
     # Sibling range ships in the wheel metadata; in-repo the workspace
-    # override in the root [tool.uv.sources] applies. <1.0.0 because
-    # semantic-release (major_on_zero = true) moves 0.x to 1.0 on a
-    # breaking change.
-    # 0.28.0: `native_digits.py` imports `get_native_digits` and
-    # `get_decimal_separator` from `legesher_i18n.language_registry` and
-    # `DECIMAL_SEPARATORS` from `legesher_i18n.numerals`, all first released in
-    # 0.28.0, and `transformer.py` imports `native_digits` at module load.
-    "legesher-i18n>=0.28.0,<1.0.0",
+    # override in the root [tool.uv.sources] applies. <1.0.0 because 1.0 is a
+    # deliberate, coordinated release: the root config sets major_on_zero =
+    # false, so a breaking change moves 0.x to the next minor, not to 1.0.
+    # The floor is written by the foundation release, never by hand:
+    # legesher-core and legesher-i18n share one version, and the release
+    # commit sets the floor to it (scripts/write_foundation_sibling_floors.py,
+    # CORE-3121).
+    "legesher-i18n>=0.32.0,<1.0.0",
     "pyyaml>=6.0",
 ]
 name = "legesher-core"
