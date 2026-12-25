@@ -25,6 +25,7 @@ from legesher_i18n.intake.review_declarations import (
     CREDIT_HEADING,
     CREDITS,
     RELATIONSHIP_HEADING,
+    Declarations,
     RELATIONSHIPS,
     REQUIRED,
     TEMPLATE_FILE,
@@ -419,8 +420,8 @@ def test_a_change_of_case_is_reworded_not_missing() -> None:
 
 @pytest.mark.parametrize(
     "line",
-    ["> - [x] {coc}", "1. [x] {coc}", "    - [x] {coc}"],
-    ids=["quote", "numbered", "nested"],
+    ["> - [x] {coc}", "1. [x] {coc}", "    - [x] {coc}", "1. zzz\n   - [x] {coc}"],
+    ids=["quote", "numbered", "nested", "in-a-numbered-item"],
 )
 def test_a_box_moved_out_of_the_list_says_to_keep_the_block(line: str) -> None:
     text = description().replace(f"- [x] {COC}", line.format(coc=COC))
@@ -441,6 +442,7 @@ SET_ELSEWHERE = {
     "numbered-comment": "1. [ ] {}<!-- -->",
     "numbered-trailing-space": "1. [ ] {} ",
     "nested": "- zzz\n\n    - [ ] *{}*",
+    "in-a-numbered-item": "1. zzz\n   - [ ] {}",
     "footnote": "Notes[^1]\n\n[^1]:\n    - [ ] {}",
 }
 
@@ -487,12 +489,14 @@ def test_a_copy_that_may_run_on_into_the_statement_is_counted_once(item: str) ->
 
 
 #: Where GitHub shows a copy set elsewhere (`{}`: the box, then the line under
-#: it in its item): a numbered list, a nested one, a footnote, a numbered list
-#: whose tag a tag left open swallows, and after a line tabulation, where
-#: GitHub's words start with the bracket's ``]`` and look like the choice.
+#: it in its item): a numbered list, a nested one, a list inside a numbered
+#: item, a footnote, a numbered list whose tag a tag left open swallows, and
+#: after a line tabulation, where GitHub's words start with the bracket's
+#: ``]`` and look like the choice.
 COPY_PLACES = {
     "numbered": "1. {}",
     "nested": "- zzz\n\n    - {}",
+    "in-a-numbered-item": "1. zzz\n   - {}",
     "footnote": "Notes[^1]\n\n[^1]:\n    - {}",
     "unwrapped": "<div title='x'\n\n1. {}",
     "unplaced": "- \v{}",
@@ -909,14 +913,18 @@ def test_unfinished_tags_in_a_box_are_read_in_one_pass(words: str) -> None:
     assert_within(elapsed, 1000, "unfinished tags in a box")
 
 
-@pytest.mark.parametrize(
-    "lines",
-    [f"- note\n  - [x] {COC}", f"1. one\n   - [x] {COC}"],
-    ids=["in-a-bullet", "in-a-number"],
-)
-def test_a_box_three_spaces_in_inside_another_item_is_read(lines: str) -> None:
+def test_a_box_three_spaces_in_inside_a_bulleted_item_is_read() -> None:
     """GitHub shows a nested box; one indented less than four spaces still counts."""
-    assert read_declarations(without(COC) + "\n" + lines + "\n").problems == ()
+    text = without(COC) + f"\n- note\n   - [x] {COC}\n"
+    assert read_declarations(text).problems == ()
+
+
+def test_a_box_three_spaces_in_inside_a_numbered_item_is_set_elsewhere() -> None:
+    """HTML in the numbered item can end its list early, and GitHub then shows the box numbered."""
+    text = without(COC) + f"\n1. one\n   - [x] {COC}\n"
+    (problem,) = read_declarations(text).problems
+    assert COC in problem
+    assert "keep the block as the pull request template gives it" in problem
 
 
 def test_a_tag_line_after_a_quote_opens_raw_html() -> None:
@@ -1221,25 +1229,110 @@ def test_a_bulleted_list_left_open_leaves_the_boxes_after_it_as_boxes() -> None:
     assert read.ticked["privacy"] is True
 
 
-def _under_a_numbered_item(text: str, first: str, last: str) -> str:
-    """The lines from the one holding *first* to the one holding *last*, as a list inside a numbered item."""
+def _in_a_list_inside(text: str, first: str, last: str, lead: str = "1. zzz") -> str:
+    """The lines from the one holding *first* to the one holding *last*, as a list inside the item *lead* opens."""
     start = text.rindex("\n", 0, text.index(first)) + 1
     end = text.index("\n", text.index(last))
     block = "\n".join(
         "   " + line if line else line for line in text[start:end].split("\n")
     )
-    return text[:start] + "1. zzz\n" + block + text[end:]
+    return text[:start] + lead + "\n" + block + text[end:]
 
 
-def test_boxes_in_a_list_inside_a_numbered_item_are_ticked() -> None:
+def _named(read: Declarations, statement: str) -> bool:
+    return any(statement in problem for problem in read.problems)
+
+
+#: Numbered items a list may sit in.
+NUMBERED_LEADS = {"point": "1. zzz", "from-seven": "7. zzz", "parenthesis": "1) zzz"}
+
+
+@pytest.mark.parametrize("lead", NUMBERED_LEADS.values(), ids=NUMBERED_LEADS.keys())
+def test_boxes_in_a_list_inside_a_numbered_item_are_never_ticked(lead: str) -> None:
+    """HTML in the item can end the list early, and GitHub then shows the boxes numbered: set where the template never puts them."""
+    text = _in_a_list_inside(description(), REQUIRED["original_work"], PRIVACY, lead)
+    read = read_declarations(text)
+    assert not any(read.ticked.values())
+    for statement in REQUIRED.values():
+        assert any(
+            statement in problem
+            and "keep the block as the pull request template gives it" in problem
+            for problem in read.problems
+        )
+
+
+def test_boxes_in_a_list_inside_a_bulleted_item_are_ticked() -> None:
     """GitHub shows them bulleted, a level in."""
-    text = _under_a_numbered_item(description(), REQUIRED["original_work"], PRIVACY)
+    text = _in_a_list_inside(description(), REQUIRED["original_work"], PRIVACY, "- zzz")
     read = read_declarations(text)
     assert all(read.ticked.values()) and read.problems == ()
 
 
-#: A bulleted list's end tag before the statements, all of them in a list
-#: inside a numbered item (`{}`: the first statement's box).
+#: HTML in a numbered item that ends the list inside it early, so that the
+#: items after it join the numbered list (lead, then a box before the
+#: statements, both written as in the list, or ``None``): a block element's
+#: end tag, which a browser closes up to through the list, and a tag,
+#: ``<?…`` or ``<!…`` an HTML block leaves open, which takes the list's own
+#: opening tag.
+LIST_BREAKERS = {
+    "end-tag-in-a-box": ("1. zzz<div>", "- [ ] q</div>"),
+    "end-tag-on-a-line-of-an-item": ("1. zzz<section>", "- [ ] q\n  r</section>"),
+    "end-tag-of-another-heading": ("1. zzz<h4>", "- [ ] q</h6>"),
+    "end-tag-in-an-html-block": ("1. zzz<address>", "- q\n  </address>\n"),
+    "opened-in-an-html-block": ("1. zzz\n   <figure>\n", "- [ ] q</figure>"),
+    "numbered-from-seven": ("7. zzz<dl>", "- [ ] q</dl>"),
+    "numbered-with-a-parenthesis": ("1) zzz<main>", "- [ ] q</main>"),
+    "processing-instruction": ("1. zzz\n   <div><?\n", None),
+    "processing-instruction-after-a-void-element": ("1. zzz\n   <source><?\n", None),
+    "declaration": ("1. zzz\n   <div><!X\n", None),
+    "end-tag-of-a-digit": ("1. zzz\n   <div></3\n", None),
+    "dash": ("1. zzz\n   <div><!-x\n", None),
+    "cdata": ("1. zzz\n   <div><![CDATA[\n", None),
+    "tag": ("1. zzz\n   <div\n", None),
+    "tag-with-an-attribute": ("1. zzz\n   <div title=x\n", None),
+}
+
+
+@pytest.mark.parametrize(
+    ("lead", "before"), LIST_BREAKERS.values(), ids=LIST_BREAKERS.keys()
+)
+def test_boxes_a_numbered_item_can_take_in_are_never_ticked(
+    lead: str, before: str | None
+) -> None:
+    own = f"- [x] {REQUIRED['original_work']}"
+    text = description()
+    first = REQUIRED["original_work"]
+    if before is not None:
+        text, first = text.replace(own, before + "\n" + own), "q"
+    read = read_declarations(_in_a_list_inside(text, first, PRIVACY, lead))
+    assert not any(read.ticked.values())
+    assert all(_named(read, statement) for statement in REQUIRED.values())
+
+
+@pytest.mark.parametrize(
+    ("field", "before", "choice", "last"),
+    [
+        ("relationship", "native speaker", "fluent", "learning"),
+        ("credit", "anonymous", "my GitHub handle", "this name"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("lead", "closer"),
+    [("1. zzz", ""), ("1. zzz<div>", "</div>")],
+    ids=["plain", "div"],
+)
+def test_a_choice_in_a_list_inside_a_numbered_item_keeps_its_default(
+    field: str, before: str, choice: str, last: str, lead: str, closer: str
+) -> None:
+    text = description(**{field: choice}).replace(
+        f"- [ ] {before}\n", f"- [ ] {before}{closer}\n"
+    )
+    read = read_declarations(_in_a_list_inside(text, before, last, lead))
+    assert getattr(read, field) is None
+
+
+#: A bulleted list's end tag before the statements (`{}`: the first
+#: statement's box). Where a browser closes the list is not followed.
 LIST_ENDS = {
     "in-a-box": "- [ ] q</ul>\n{}",
     "after-an-item-end": "- [ ] q</li></ul>\n{}",
@@ -1250,16 +1343,16 @@ LIST_ENDS = {
     "space": "- [ ] q</ul >\n{}",
     "tab": "- [ ] q</ul\t>\n{}",
     "form-feed": "- [ ] q</ul\f>\n{}",
+    "slash": "<div>\n</ul/>\n\n{}",
+    "at-a-line-end": "<div>\n</ul\n>\n\n{}",
 }
 
 
 @pytest.mark.parametrize("layout", LIST_ENDS.values(), ids=LIST_ENDS.keys())
 def test_a_list_end_tag_makes_every_box_after_it_doubtful(layout: str) -> None:
-    """A browser closes the list there, and GitHub's next item end closes the numbered item: the boxes after it join the numbered list."""
+    """A browser closes an open list there, and the items after it leave it; where the tag stands is not followed."""
     own = f"- [x] {REQUIRED['original_work']}"
-    text = description().replace(own, layout.format(own))
-    first = "q" if layout.startswith("- ") else REQUIRED["original_work"]
-    read = read_declarations(_under_a_numbered_item(text, first, PRIVACY))
+    read = read_declarations(description().replace(own, layout.format(own)))
     assert not any(read.ticked[field] for field in REQUIRED if field != "original_work")
     assert any(
         "HTML in or above the box" in problem and PRIVACY in problem
@@ -1267,21 +1360,28 @@ def test_a_list_end_tag_makes_every_box_after_it_doubtful(layout: str) -> None:
     )
 
 
+@pytest.mark.parametrize("tag", ["</ulx>", "</ul-x>"])
+def test_a_longer_end_tag_name_is_no_list_end(tag: str) -> None:
+    """A browser reads another element's end tag, which closes nothing here."""
+    own = f"- [x] {REQUIRED['original_work']}"
+    read = read_declarations(description().replace(own, f"<div>\n{tag}\n\n{own}"))
+    assert all(read.ticked.values()) and read.problems == ()
+
+
 @pytest.mark.parametrize(
-    ("field", "before", "choice", "last"),
+    ("field", "before", "choice"),
     [
-        ("relationship", "native speaker", "fluent", "learning"),
-        ("credit", "anonymous", "my GitHub handle", "this name"),
+        ("relationship", "native speaker", "fluent"),
+        ("credit", "anonymous", "my GitHub handle"),
     ],
 )
 def test_a_choice_after_a_list_end_tag_keeps_its_default(
-    field: str, before: str, choice: str, last: str
+    field: str, before: str, choice: str
 ) -> None:
     text = description(**{field: choice}).replace(
         f"- [ ] {before}\n", f"- [ ] {before}</ul>\n"
     )
-    read = read_declarations(_under_a_numbered_item(text, before, last))
-    assert getattr(read, field) is None
+    assert getattr(read_declarations(text), field) is None
 
 
 @pytest.mark.timing

@@ -70,12 +70,11 @@ its blocks as cmark-gfm, GitHub's Markdown engine, does:
   or after a tag GitHub's tag filter passes on (``<title/x>``), or after a
   strikethrough that shares a paragraph with the opening tag of a block
   element other than a rule or a line break (a browser may carry it on past
-  where GitHub closes it), or after a bulleted list's end tag (``</ul>``;
-  in a list inside a numbered item, the items after it join the numbered
-  list); it is named with the advice to remove the HTML, and counts as a copy
-  of its words and of the words GitHub may show; after any of these, a line
-  that looks like a box inside a fence or an HTML block counts as a copy
-  too;
+  where GitHub closes it), or after a bulleted list's end tag (``</ul>``:
+  the items after it leave the list); it is named with the advice to remove
+  the HTML, and counts as a copy of its words and of the words GitHub may
+  show; after any of these, a line that looks like a box inside a fence or
+  an HTML block counts as a copy too;
 * a backslash escape or a character reference reads as the character it
   renders (``\\"`` and ``&quot;`` are ``"``), and an inline tag that only
   styles words shows nothing, all except inside a code span;
@@ -86,15 +85,17 @@ its blocks as cmark-gfm, GitHub's Markdown engine, does:
   a choice though they are not its words (a mark GitHub hides, a character
   that shows nothing, a letter from another script that looks Latin, a
   direction control that reorders them) counts as a copy of it, never a
-  tick; so does a box GitHub shows numbered, indented four spaces or more or
-  in a footnote, ticked or not, read for HTML in or after its words as any
-  box is, and one of those ticked may show its choice ticked;
+  tick; so does a box GitHub shows numbered, in a list inside a numbered
+  item (HTML in the item can end that list early, and the items after it
+  join the numbered list), indented four spaces or more or in a footnote,
+  ticked or not, read for HTML in or after its words as any box is, and one
+  of those ticked may show its choice ticked;
 * a Required statement is named when it is missing, unticked, reworded (a
   change of case included) or listed more than once (such a box counts), and
-  when its only box is quoted, numbered, indented four spaces or more, in a
-  footnote or shown as code, where the template never puts it; when none of
-  the block is there, that is one problem, and the check prints the block to
-  paste;
+  when its only box is quoted, numbered, in a list inside a numbered item,
+  indented four spaces or more, in a footnote or shown as code, where the
+  template never puts it; when none of the block is there, that is one
+  problem, and the check prints the block to paste;
 * the relationship and the credit choice keep the format 1 rule: none or
   several ticked is a note, never a failure, and the safe default is
   recorded; any other box or text (an old research box pasted in) is not
@@ -1307,12 +1308,13 @@ _WRAPPING_ELEMENTS = _ELEMENTS - _SAFE_ELEMENTS - _SHRINKING_ELEMENTS
 _OPENING_RE = re.compile(
     r"<(?P<name>[A-Za-z][A-Za-z0-9-]*)(?=[\t\n\f\r />]|$)", re.ASCII
 )
-#: A bulleted list's end tag. A browser closes the list there, and the item
-#: GitHub closes next is the one around the list: in a list inside a numbered
-#: item, the items after it join the numbered list, and GitHub shows them
-#: numbered. Where it stands is not followed: it makes every box after it
-#: doubtful, as an element that is not safe does.
-_LIST_END_RE = re.compile(r"</ul(?=[\t\n\f\r />]|$)", re.ASCII | re.IGNORECASE)
+#: A bulleted list's end tag. A browser closes the list there, and the items
+#: after it leave the list (in a list inside a numbered item, they join the
+#: numbered list). Where it stands is not followed: it makes every box after
+#: it doubtful, as an element that is not safe does. It is read on lines whose
+#: tabs are expanded, so a form feed, a space, a slash, ``>`` or the line's
+#: end ends the name.
+_LIST_END_RE = re.compile(r"</ul(?=[\f />]|$)", re.ASCII | re.IGNORECASE)
 _SPAN_RE = re.compile(r"`[^`]*`", re.ASCII)
 #: Where HTML may start in a box's words once its plain tags are out.
 _HTML_START_RE = re.compile(r"<[A-Za-z!?]", re.ASCII)
@@ -1827,10 +1829,11 @@ def _boxes(
     doubtful copy of what follows it. A box that is the name choice is
     doubtful when GitHub shows a name other than the one the reader would
     record (:func:`_plain_name`). The second list holds the boxes in a
-    quote, a numbered list, a footnote or indented four spaces or more, the
-    boxes GitHub shows as text (after a second marker, or at the end of their
-    line), and lines shown as code that look like boxes, which the template
-    never writes. The third holds those GitHub shows as boxes, ticked or not.
+    quote, a numbered list, a list inside a numbered item, a footnote or
+    indented four spaces or more, the boxes GitHub shows as text (after a
+    second marker, or at the end of their line), and lines shown as code that
+    look like boxes, which the template never writes. The third holds those
+    GitHub shows as boxes, ticked or not.
     """
     text = description[:_MAX_DESCRIPTION].lstrip("\ufeff")
     text = text.replace("\r\n", "\n").replace("\r", "\n")
@@ -1843,6 +1846,11 @@ def _boxes(
     elsewhere: list[list[str]] = []
     items: list[int] = []  # the column each open list item's words start at
     empty: list[bool] = []  # whether that item holds nothing yet
+    # Whether that item is numbered. A box in a list inside one is set where
+    # the template never puts it: HTML in the item (a block element's end tag,
+    # a tag or ``<?…`` left open) can end the list early, and the items after
+    # it join the numbered list, which GitHub shows numbered.
+    numbered: list[bool] = []
     # The box each item opened with, if any: its index, or the words of a
     # copy GitHub shows set elsewhere (the run-on rules below hold for both).
     owners: list[int | list[str] | None] = []
@@ -2125,7 +2133,7 @@ def _boxes(
                 continue
             if lazy[0] == "footnote":
                 footnotes_off()
-            del items[depth:], empty[depth:], owners[depth:]
+            del items[depth:], empty[depth:], owners[depth:], numbered[depth:]
             paragraph, words, quoted = False, None, False
         if quoted and not blank:
             first = column + len(line[column:]) - len(line[column:].lstrip(" "))
@@ -2194,6 +2202,7 @@ def _boxes(
                 items.append(start - shift)
                 empty.append(not filled)
                 owners.append(None)
+                numbered.append(marker.group("number") is not None)
                 opens = filled and gap <= 4  # the item's words start on this line
                 task = _TASK_RE.match(line, start) if opens else None
                 # GitHub's task list reads the whole line (_TASKLIST_RE), ticks
@@ -2215,12 +2224,13 @@ def _boxes(
                     words = [label]
                     ticked = listed is not None and _ticks(line)
                     # A box GitHub shows as text (after a second marker, or at
-                    # the end of its line), a numbered box, or one indented
-                    # four spaces or more (every box in a footnote is), is set
-                    # where the template never puts it. A box the reader takes as hidden in a comment is
-                    # still read: a browser may end that comment earlier (at
-                    # ``--!>``), and every box after a comment left open is
-                    # doubtful.
+                    # the end of its line), a numbered box, one in a list
+                    # inside a numbered item, or one indented four spaces or
+                    # more (every box in a footnote is), is set where the
+                    # template never puts it. A box the reader takes as hidden
+                    # in a comment is still read: a browser may end that
+                    # comment earlier (at ``--!>``), and every box after a
+                    # comment left open is doubtful.
                     if listed is None:
                         elsewhere.append(words)
                     elif (
@@ -2230,11 +2240,7 @@ def _boxes(
                     ):
                         unwrapped_copies.append((ticked, words))
                         owners[-1] = words
-                    elif (
-                        marker.group("number") is not None
-                        or first > 3
-                        or quote_state["rest"]
-                    ):
+                    elif any(numbered) or first > 3 or quote_state["rest"]:
                         elsewhere.append(words)
                         shown_elsewhere.append((ticked, words))
                         owners[-1] = words
@@ -2274,6 +2280,7 @@ def _boxes(
                 items.append(position - shift + 4)
                 empty.append(False)  # a blank line never ends it
                 owners.append(None)
+                numbered.append(False)
                 shift += content - (position + 4)
                 paragraph, words = False, None
                 position = content
