@@ -6,12 +6,13 @@ and cached translations.
 
 # Known gap — non-BMP offsets. The proportional interior mapping in
 # source_map.py (SourceMap._map_to_translated / _map_to_original) measures
-# positions in Python str characters, while LSP Position.character has no
-# defined unit and clients commonly count UTF-16 code units. For non-BMP
-# characters (emoji, astral CJK) the two disagree and offsets drift. The
-# failing case is pinned by the xfail regression test
-# tests/test_source_map_offset_gap.py, so the gap stays visible rather than
-# being silently shipped; closing it means reworking the offset model.
+# positions in Python str characters, while a client counts LSP
+# Position.character in the encoding agreed with the server, UTF-16 code units
+# unless it asked for another. For non-BMP characters (emoji, astral CJK) the
+# two disagree and offsets drift. The failing case is pinned by the xfail
+# regression test tests/test_source_map_offset_gap.py, so the gap stays visible
+# rather than being silently shipped; closing it means reworking the offset
+# model.
 
 import re
 from collections.abc import Sequence
@@ -277,8 +278,9 @@ class DocumentManager:
         if document is None:
             return None
 
-        document.update(apply_content_changes(document.text, changes, encoding), version)
-        return document
+        return self.update_document(
+            uri, apply_content_changes(document.text, changes, encoding), version
+        )
 
     def close_document(self, uri: str) -> None:
         """Remove a document from tracking.

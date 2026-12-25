@@ -50,14 +50,18 @@ mode are in the root file.
 - **pygls writes the `initialize` response, not `on_initialize`.** It builds the capabilities from the
   server's constructor arguments (`text_document_sync_kind`) and from the options a feature is registered
   with in `_register_handlers`. The `InitializeResult` the handler returns is not sent, so declare a
-  capability where pygls reads it. `tests/test_document_sync.py` compares the two over a real session and
-  keeps each known difference as a strict xfail.
+  capability where pygls reads it. `tests/test_document_sync.py` checks over a real session that the client
+  receives everything the handler declares, and keeps each known exception as a strict xfail.
 - **The server asks for whole documents (`TEXT_DOCUMENT_SYNC_KIND` in `server.py`), on purpose.** Asked for
   ranged edits, pygls applies each to its own copy of the document before `on_did_change` runs. A column past
   the end of the line, as that copy has the line, it pulls back inside the line by writing to the edit
-  itself. Two edits then arrive moved: one past the end of a last line with no line ending lands a character
-  early, and one below a character `str.splitlines` ends a line on and an editor does not (U+2028, a form
-  feed) is measured against a different line. `on_did_change` applies a ranged edit exactly when a client
-  sends one anyway, because under `Full` pygls leaves its positions alone. Both cases are tests in
-  `tests/test_document_sync.py`.
+  itself, so an edit can arrive moved. One past the end of a last line with no line ending lands a character
+  early, for example, and one below a character `str.splitlines` ends a line on and an editor does not
+  (U+2028, a form feed) is measured against a different line; both are tests in
+  `tests/test_document_sync.py`. Under `Full` pygls leaves the positions alone, so `on_did_change` can still
+  apply the ranged edits of a client that sends them anyway. For each one pygls logs "Unsupported
+  client-provided TextDocumentContentChangeEvent" to the client; the edit is applied all the same.
+- **A document is a new version and a new text on every keystroke.** What is kept by version or by content
+  needs a limit: completion keeps the symbols of one version per open document, and the proxy's translator
+  its latest `MAX_CACHED_TRANSLATIONS`.
 - `ARCHITECTURE.md` predates pygls 2 and the proxy. Trust the code over it.

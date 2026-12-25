@@ -69,6 +69,8 @@ from legesher_language_server.document import (
     apply_content_changes,
     offset_at_position,
 )
+from legesher_language_server.enhanced_intelligence import EnhancedIntelligenceProxy
+from legesher_language_server.incremental_translator import MAX_CACHED_TRANSLATIONS
 from legesher_language_server.server import TEXT_DOCUMENT_SYNC_KIND, LegesherLanguageServer
 
 # -- the documents ---------------------------------------------------------
@@ -554,6 +556,14 @@ class TestTheChangeHandler:
 
         assert server.document_manager.get_document(self.URI).text == ARABIC
 
+    async def test_a_notification_with_no_edits_leaves_the_document_as_it_was(self):
+        server = make_server()
+        await opened(server, self.URI, DEVANAGARI)
+
+        await changed(server, self.URI, 2)
+
+        assert server.document_manager.get_document(self.URI).text == DEVANAGARI
+
     async def test_an_edit_to_a_document_that_is_not_open_opens_nothing(self):
         server = make_server()
 
@@ -572,6 +582,32 @@ class TestTheChangeHandler:
         await changed(server, self.URI, 2, ranged(at, at, "longitud("))
 
         assert proxy.sent[-1] == (self.URI, DEVANAGARI.replace("नाम +", "longitud(नाम +"), "es")
+
+    async def test_the_translations_kept_for_the_type_checker_stop_adding_up(self, monkeypatch):
+        """Each is a copy of the whole document and its source map, one for every keystroke."""
+        server = make_server()
+        proxy = EnhancedIntelligenceProxy(server.config)
+        monkeypatch.setattr(proxy, "is_running", lambda: True)
+        server.intelligence_proxy = proxy
+
+        await typed(server, self.URI, DEVANAGARI)
+
+        kept = proxy.get_performance_stats()["translation_cache_size"]
+        assert kept == MAX_CACHED_TRANSLATIONS, (
+            f"{len(DEVANAGARI)} keystrokes left {kept} translations of the document in memory, "
+            f"and the limit is {MAX_CACHED_TRANSLATIONS}"
+        )
+
+    async def test_a_file_shown_beside_the_edited_one_keeps_its_translation(self):
+        """The one dropped is the one unused for longest, not the one translated first."""
+        translator = EnhancedIntelligenceProxy(make_server().config).translator
+        beside = await translator.translate_to_english(ARABIC)
+
+        for count in range(2 * MAX_CACHED_TRANSLATIONS):
+            await translator.translate_to_english(f"नाम = {count}\n")
+            assert await translator.translate_to_english(ARABIC) is beside, (
+                f"translated again after {count + 1} edits to another document"
+            )
 
     def test_positions_are_utf16_units_until_a_client_negotiates_otherwise(self):
         assert make_server().position_encoding() == "utf-16"
@@ -610,6 +646,10 @@ KINDS = ("diagnostics", "semantic tokens", "hover", "completion")
 #: Seconds a request waits for its answer before the test fails.
 ANSWER_TIMEOUT = 60.0
 
+#: What pygls logs for each ranged edit sent to a server that asks for whole
+#: documents. It reports no failure here: the server applies the edit itself.
+RANGED_EDIT_LOGGED = "Unsupported client-provided TextDocumentContentChangeEvent"
+
 Place = tuple[int, int]
 
 
@@ -619,8 +659,8 @@ class Client:
     Written out, as the clean-environment check's client is, so that these
     tests share no code with the server they test. This one also keeps what
     the server says without being asked: a handler that fails on a
-    notification answers nothing, and the error the server then shows its
-    client is the only trace of the failure.
+    notification answers nothing, and the error the server then shows or logs
+    to its client is the only trace of the failure.
     """
 
     def __init__(self, command: list[str], cwd: Path, env: dict[str, str]) -> None:
@@ -668,14 +708,20 @@ class Client:
         for chunk in iter(lambda: os.read(stream.fileno(), 4096), b""):
             self._stderr.append(chunk)
 
-    def _exited(self, at: str) -> AssertionError:
-        """The failure for a server that is gone, with everything it said on its way out.
+    def _ended(self, at: str) -> AssertionError:
+        """The failure for a server whose output has ended, with everything it said.
 
         Its end shows on one pipe and its reason on another, which is read to
-        the end first: a crash is often only explained there.
+        the end first: a crash is often only explained there. The server can
+        be running all the same, after a line on stdout that is no message, so
+        the failure says which it was.
         """
         self._stderr_reader.join(timeout=5)
-        return AssertionError(f"the server had exited at {at}:\n{self.stderr}")
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            self.process.wait(timeout=1)
+        code = self.process.returncode
+        state = "still running" if code is None else f"exit code {code}"
+        return AssertionError(f"the server's output had ended at {at} ({state}):\n{self.stderr}")
 
     def _send(self, message: dict[str, Any]) -> None:
         # UTF-8 as it is, the way an editor sends a document: no escapes.
@@ -686,7 +732,7 @@ class Client:
             stdin.write(b"Content-Length: %d\r\n\r\n" % len(body) + body)
             stdin.flush()
         except OSError as error:
-            raise self._exited(message.get("method", "an answer to its own request")) from error
+            raise self._ended(message.get("method", "an answer to its own request")) from error
 
     def notify(self, method: str, params: dict[str, Any] | None = None) -> None:
         self._send({"method": method, "params": params})
@@ -701,7 +747,7 @@ class Client:
             except queue.Empty:
                 break
             if message is None:
-                raise self._exited(method)
+                raise self._ended(method)
             if "method" not in message:
                 if message.get("id") == request_id:
                     assert "error" not in message, f"{method} failed: {message['error']}"
@@ -752,18 +798,22 @@ class Wire:
             {"textDocument": {"uri": uri, "languageId": "python", "version": 1, "text": text}},
         )
 
-    def errors_shown(self) -> list[str]:
-        """The errors the server has shown its user since this was last asked.
+    def errors_reported(self) -> list[str]:
+        """The errors the server has shown its user or logged since this was last asked.
 
         pygls shows one when a handler fails on a notification, which answers
-        nothing by itself. Read after an answer has come back, so that what the
-        server said about the notifications before that request has arrived.
+        nothing by itself. One the server catches is only logged, and while a
+        client is connected its log goes there and not to stderr. Read after an
+        answer has come back, so that what the server said about the
+        notifications before that request has arrived.
         """
         said, self._read = self.client.notifications[self._read :], len(self.client.notifications)
         return [
             note["params"]["message"]
             for note in said
-            if note["method"] == "window/showMessage" and note["params"]["type"] == 1
+            if note["method"] in ("window/showMessage", "window/logMessage")
+            and note["params"]["type"] == 1
+            and RANGED_EDIT_LOGGED not in note["params"]["message"]
         ]
 
     def answers(
@@ -786,8 +836,8 @@ class Wire:
             ),
         }
         answers = {kind: answer[kind]() for kind in kinds}
-        errors = self.errors_shown()
-        assert not errors, f"the server showed its user {errors!r} before answering for {uri}"
+        errors = self.errors_reported()
+        assert not errors, f"the server reported {errors!r} before answering for {uri}"
         return answers
 
     def answers_when_opened(
@@ -795,9 +845,8 @@ class Wire:
     ) -> dict[str, Any]:
         """What the server says about ``text`` opened whole and never edited.
 
-        Each reference is a document of its own, opened once: the completion
-        provider keeps symbols per URI and version, so a reopened URI could be
-        answered from an earlier text.
+        Each reference is a document of its own, opened once, so that nothing
+        the server kept about an earlier text can be part of the answer.
         """
         key = (text, kinds, hover_at, cursor)
         if key not in self._opened:
@@ -962,12 +1011,12 @@ def sessions(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Callable[[str
                 continue
             if exit_code != 0 or "Traceback" in wire.client.stderr:
                 failures.append(f"the {encoding} server exited {exit_code}:\n{wire.client.stderr}")
-            if errors := wire.errors_shown():
-                failures.append(f"the {encoding} server showed its user {errors!r}")
+            if errors := wire.errors_reported():
+                failures.append(f"the {encoding} server reported {errors!r}")
             if not wire.client.notifications:
                 failures.append(
                     f"the {encoding} server said nothing unasked in a whole session, its "
-                    "start-up log included: the check for errors it shows saw nothing to check"
+                    "start-up log included: the check for errors it reports saw nothing to check"
                 )
         assert not failures, "\n".join(failures)
 
@@ -982,10 +1031,10 @@ def test_a_server_that_exits_is_reported_with_what_it_said(tmp_path: Path):
     dies = "import sys; sys.stdin.readline(); sys.exit('no such pack')"
     client = Client([sys.executable, "-c", dies], tmp_path, server_environment())
 
-    with pytest.raises(AssertionError, match="exited at initialize:\nno such pack"):
+    with pytest.raises(AssertionError, match=r"at initialize \(exit code 1\):\nno such pack"):
         client.request("initialize")
     client.process.wait(timeout=ANSWER_TIMEOUT)
-    with pytest.raises(AssertionError, match="exited at shutdown:\nno such pack"):
+    with pytest.raises(AssertionError, match=r"at shutdown \(exit code 1\):\nno such pack"):
         client.close()
 
 
@@ -1157,6 +1206,7 @@ class TestEditingOverTheWire:
         pygls keeps a copy of each document, split the second way. Asked for
         ranged edits, it measures this edit's columns against the line its own
         copy has at that number, and rewrites them before the server sees them.
+        Hover is left to the test after this one, which records that it fails.
         """
         buffer = Buffer(sessions("utf-16"), "separators", "ranged")
         buffer.edit((0, 0, 'नाम = "\u2028"\x0c\nimprimir(नाम)\n'))
@@ -1171,6 +1221,24 @@ class TestEditingOverTheWire:
             f"`imprimir` opens the editor's second line, `longitud` nine columns on: {tokens!r}"
         )
         assert answers["diagnostics"] == []
+
+    @pytest.mark.xfail(
+        strict=True,
+        reason=(
+            "CORE-2168: hover splits a document with `str.splitlines`, so below a separator "
+            "that is not a line break it reads the wrong line"
+        ),
+    )
+    def test_a_word_below_such_a_separator_has_its_hover(self, sessions):
+        """The server holds the right text here, edited or opened, and looks at the wrong line."""
+        buffer = Buffer(sessions("utf-16"), "separators-hover", "ranged")
+        buffer.edit((0, 0, 'नाम = "\u2028"\x0c\nimprimir(नाम)\n'))
+
+        hover = buffer.answers("hover")["hover"][0]
+
+        assert hover and "`print`" in hover["contents"]["value"], (
+            f"the hover on `imprimir`, on the editor's second line, is {hover!r}"
+        )
 
     def test_a_file_typed_at_columns_past_the_end_of_its_line_is_the_file(self, sessions):
         """A client may name the end of a line by any column past it.
