@@ -128,7 +128,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   after a tag GitHub's tag filter passes on (`<title/x>`), or after a
   strikethrough (`~`) that shares a paragraph with the opening tag of a block
   element other than a rule or a line break, which a browser may carry on past
-  where GitHub closes it. The check names it
+  where GitHub closes it, or after a bulleted list's end tag (`</ul>`), after
+  which, in a list inside a numbered item, a browser puts the items in the
+  numbered list. The check names it
   and asks for that HTML to be removed; it counts as a copy of its words and
   of the words GitHub may show, and a choice such a box ticks leaves the
   relationship or credit at its safe default. So does a box GitHub ticks only

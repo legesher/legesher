@@ -1176,6 +1176,8 @@ OPEN_ORDERED_LISTS = {
     "numbered-from-three": "- [x] {} <ol start=3>",
     "upper-case": "- [x] {}<OL>",
     "hidden": "- [x] {}<ol hidden>",
+    "tab-before-an-attribute": "- [x] {}<ol\tstart=2>",
+    "form-feed": "- [x] {}<ol\f>",
     "an-html-block-in-an-item": "- zzz\n  <ol>\n\n- [x] {}",
     "a-line-of-an-item": "- [ ] zzz\n  q<ol>\n- [x] {}",
 }
@@ -1217,6 +1219,69 @@ def test_a_bulleted_list_left_open_leaves_the_boxes_after_it_as_boxes() -> None:
     """A browser nests the items after it a level deeper, still bulleted."""
     read = read_declarations(description().replace(f"- [x] {COC}", f"- [x] {COC}<ul>"))
     assert read.ticked["privacy"] is True
+
+
+def _under_a_numbered_item(text: str, first: str, last: str) -> str:
+    """The lines from the one holding *first* to the one holding *last*, as a list inside a numbered item."""
+    start = text.rindex("\n", 0, text.index(first)) + 1
+    end = text.index("\n", text.index(last))
+    block = "\n".join(
+        "   " + line if line else line for line in text[start:end].split("\n")
+    )
+    return text[:start] + "1. zzz\n" + block + text[end:]
+
+
+def test_boxes_in_a_list_inside_a_numbered_item_are_ticked() -> None:
+    """GitHub shows them bulleted, a level in."""
+    text = _under_a_numbered_item(description(), REQUIRED["original_work"], PRIVACY)
+    read = read_declarations(text)
+    assert all(read.ticked.values()) and read.problems == ()
+
+
+#: A bulleted list's end tag before the statements, all of them in a list
+#: inside a numbered item (`{}`: the first statement's box).
+LIST_ENDS = {
+    "in-a-box": "- [ ] q</ul>\n{}",
+    "after-an-item-end": "- [ ] q</li></ul>\n{}",
+    "on-a-line-of-an-item": "- [ ] q\n  r</ul>\n{}",
+    "an-html-block-in-an-item": "- q\n  </ul>\n\n{}",
+    "in-the-statement": "{}</ul>",
+    "upper-case": "- [ ] q</UL>\n{}",
+    "space": "- [ ] q</ul >\n{}",
+    "tab": "- [ ] q</ul\t>\n{}",
+    "form-feed": "- [ ] q</ul\f>\n{}",
+}
+
+
+@pytest.mark.parametrize("layout", LIST_ENDS.values(), ids=LIST_ENDS.keys())
+def test_a_list_end_tag_makes_every_box_after_it_doubtful(layout: str) -> None:
+    """A browser closes the list there, and GitHub's next item end closes the numbered item: the boxes after it join the numbered list."""
+    own = f"- [x] {REQUIRED['original_work']}"
+    text = description().replace(own, layout.format(own))
+    first = "q" if layout.startswith("- ") else REQUIRED["original_work"]
+    read = read_declarations(_under_a_numbered_item(text, first, PRIVACY))
+    assert not any(read.ticked[field] for field in REQUIRED if field != "original_work")
+    assert any(
+        "HTML in or above the box" in problem and PRIVACY in problem
+        for problem in read.problems
+    )
+
+
+@pytest.mark.parametrize(
+    ("field", "before", "choice", "last"),
+    [
+        ("relationship", "native speaker", "fluent", "learning"),
+        ("credit", "anonymous", "my GitHub handle", "this name"),
+    ],
+)
+def test_a_choice_after_a_list_end_tag_keeps_its_default(
+    field: str, before: str, choice: str, last: str
+) -> None:
+    text = description(**{field: choice}).replace(
+        f"- [ ] {before}\n", f"- [ ] {before}</ul>\n"
+    )
+    read = read_declarations(_under_a_numbered_item(text, before, last))
+    assert getattr(read, field) is None
 
 
 @pytest.mark.timing
@@ -3064,11 +3129,16 @@ def test_a_statement_split_by_a_tag_that_ends_the_line_is_no_tick(tag: str) -> N
     assert "HTML in or above" in problem and COC in problem
 
 
-def test_a_closing_tag_ends_the_line_once_the_description_opens_its_element() -> None:
+@pytest.mark.parametrize(
+    "opening", ["<div>", "<div\ttitle=x>", "<div\f>"], ids=["plain", "tab", "form-feed"]
+)
+def test_a_closing_tag_ends_the_line_once_the_description_opens_its_element(
+    opening: str,
+) -> None:
     """With no ``<div>`` open a browser drops ``</div>``; once one is, it closes it."""
     box = "\n- [x] fluent</div>zzz\n"
     assert read_declarations(description() + box).relationship == 0
-    opened = description() + box + "\n<div>a note</div>\n"
+    opened = description() + box + f"\n{opening}a note</div>\n"
     assert read_declarations(opened).relationship is None
 
 

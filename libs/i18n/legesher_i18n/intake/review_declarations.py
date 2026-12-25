@@ -70,7 +70,9 @@ its blocks as cmark-gfm, GitHub's Markdown engine, does:
   or after a tag GitHub's tag filter passes on (``<title/x>``), or after a
   strikethrough that shares a paragraph with the opening tag of a block
   element other than a rule or a line break (a browser may carry it on past
-  where GitHub closes it); it is named with the advice to remove the HTML, and counts as a copy
+  where GitHub closes it), or after a bulleted list's end tag (``</ul>``;
+  in a list inside a numbered item, the items after it join the numbered
+  list); it is named with the advice to remove the HTML, and counts as a copy
   of its words and of the words GitHub may show; after any of these, a line
   that looks like a box inside a fence or an HTML block counts as a copy
   too;
@@ -1305,6 +1307,12 @@ _WRAPPING_ELEMENTS = _ELEMENTS - _SAFE_ELEMENTS - _SHRINKING_ELEMENTS
 _OPENING_RE = re.compile(
     r"<(?P<name>[A-Za-z][A-Za-z0-9-]*)(?=[\t\n\f\r />]|$)", re.ASCII
 )
+#: A bulleted list's end tag. A browser closes the list there, and the item
+#: GitHub closes next is the one around the list: in a list inside a numbered
+#: item, the items after it join the numbered list, and GitHub shows them
+#: numbered. Where it stands is not followed: it makes every box after it
+#: doubtful, as an element that is not safe does.
+_LIST_END_RE = re.compile(r"</ul(?=[\t\n\f\r />]|$)", re.ASCII | re.IGNORECASE)
 _SPAN_RE = re.compile(r"`[^`]*`", re.ASCII)
 #: Where HTML may start in a box's words once its plain tags are out.
 _HTML_START_RE = re.compile(r"<[A-Za-z!?]", re.ASCII)
@@ -2010,7 +2018,9 @@ def _boxes(
             if quote_state["comment"]:
                 quote_state["comment"], quote_state["rest"] = False, True
 
-    wrapped = False  # an element that is not safe has opened (_WRAPPING_ELEMENTS)
+    # An element that is not safe has opened (_WRAPPING_ELEMENTS), or a
+    # bulleted list has ended (_LIST_END_RE).
+    wrapped = False
     shrinks = 0  # how many shrinking elements have opened
     footnoted = False  # a footnote definition has opened
     # Since the last blank line: a strikethrough mark (``~``), and a tag
@@ -2044,6 +2054,7 @@ def _boxes(
                 ):
                     wrapped = True
                     break
+            wrapped = wrapped or _LIST_END_RE.search(line) is not None
         # Where the line's words end. Only spaces (tabs are spaces by now)
         # make a line blank; another kind of space is a character.
         last = len(line.rstrip(" "))
