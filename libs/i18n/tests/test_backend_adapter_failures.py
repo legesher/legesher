@@ -120,7 +120,7 @@ ITEMS = [
 
 def _anthropic_answer(text: str) -> MagicMock:
     response = MagicMock()
-    response.content = [MagicMock(text=text)]
+    response.content = [MagicMock(type="text", text=text)]
     response.usage = MagicMock(
         input_tokens=100,
         output_tokens=20,

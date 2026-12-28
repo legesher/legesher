@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from legesher_i18n.model_config import (
     ANTHROPIC_MODEL_ENV,
+    DEFAULT_ANTHROPIC_MAX_TOKENS,
     DEFAULT_ANTHROPIC_MODEL,
     anthropic_model,
 )
@@ -12,6 +13,11 @@ from legesher_i18n.model_config import (
 def test_default_model_without_env(monkeypatch):
     monkeypatch.delenv(ANTHROPIC_MODEL_ENV, raising=False)
     assert anthropic_model() == DEFAULT_ANTHROPIC_MODEL
+
+
+def test_the_packaged_default_is_claude_haiku_5_5():
+    """A public default: people who bring their own key are billed for it."""
+    assert DEFAULT_ANTHROPIC_MODEL == "claude-haiku-5-5"
 
 
 def test_env_override_wins(monkeypatch):
@@ -44,3 +50,4 @@ def test_provider_and_generation_model_share_the_config(monkeypatch):
     model = ClaudeModel(dry_run=True)
     assert model.model == "claude-config-test"
     assert model.get_model_version() == "claude-config-test"
+    assert model.max_tokens == provider.max_tokens == DEFAULT_ANTHROPIC_MAX_TOKENS

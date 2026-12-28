@@ -207,7 +207,7 @@ Model IDs and pricing live in configuration, never in code (CORE-1804):
 
 | Variable | Purpose |
 |---|---|
-| `LEGESHER_ANTHROPIC_MODEL` | Anthropic model ID used by both the generation pipeline and the translation API (default lives in `legesher_i18n/model_config.py`) |
+| `LEGESHER_ANTHROPIC_MODEL` | Anthropic model ID used by both the generation pipeline and the translation API (default `claude-haiku-5-5`, set in `legesher_i18n/model_config.py`) |
 | `LEGESHER_RATES_FILE` | JSON file of operator-supplied provider rates (see `legesher_i18n/api/rates.py`) |
 | `LEGESHER_RATE_ANTHROPIC_INPUT_PER_MTOK` / `LEGESHER_RATE_ANTHROPIC_OUTPUT_PER_MTOK` | Inline per-provider rate overrides |
 

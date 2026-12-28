@@ -9,8 +9,23 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- The packaged default Claude model is `claude-haiku-5-5`. The previous
+  default, `claude-3-5-sonnet-20241022`, was retired on 28 October 2025, so a
+  call that named no model failed. `LEGESHER_ANTHROPIC_MODEL` or an explicit
+  model still wins. [CORE-2320]
+- `AnthropicProvider` allows 16,000 output tokens for one answer by default,
+  up from 1,024. Current Claude models think before they answer, and the
+  thinking counts against the limit. [CORE-2320]
+
 ### Fixed
 
+- `AnthropicProvider` reads the text of an answer that starts with a thinking
+  block. It read the first block only, so a model that thinks first failed
+  with `'ThinkingBlock' object has no attribute 'text'`. An answer the model
+  declined, one cut off at the output limit and one with no text now raise a
+  `TranslationError` that names the stop reason. [CORE-2320]
 - `scripts/export_canon.py` exports a canon rebuilt from today's pack
   database. Seven `decided_by` labels such a rebuild brings had no role, and
   the export refused at the first one: the first-words batches for Ukrainian,

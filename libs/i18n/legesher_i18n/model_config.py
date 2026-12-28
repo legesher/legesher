@@ -5,6 +5,11 @@ CORE-1804: the Anthropic model ID was pinned in two constructors
 override anywhere. This module is now the only place a default model ID
 lives.
 
+The packaged default is Claude Haiku 5.5, the lowest-priced current Claude
+model. It applies to anyone who brings their own key and names no model. A
+retired ID fails every call, so move the default before its model retires
+(https://platform.claude.com/docs/en/about-claude/model-deprecations).
+
 Override
 --------
 
@@ -25,7 +30,13 @@ import os
 
 ANTHROPIC_MODEL_ENV = "LEGESHER_ANTHROPIC_MODEL"
 
-DEFAULT_ANTHROPIC_MODEL = "claude-3-5-sonnet-20241022"
+DEFAULT_ANTHROPIC_MODEL = "claude-haiku-5-5"
+
+#: Output limit for one Anthropic call. Current models think before they
+#: answer and the thinking counts against the limit, so it leaves room for both
+#: the thinking and a batch of names. The SDK refuses a non-streaming request
+#: whose limit is above about 21,000.
+DEFAULT_ANTHROPIC_MAX_TOKENS = 16_000
 
 
 def anthropic_model() -> str:
