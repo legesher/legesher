@@ -58,6 +58,9 @@ appear in code (`ValueError`). `reserved_words` holds the conventions `self` and
 `python_version` is optional and defaults to `3.13`. The API supports `3.10`, `3.11`, `3.12`, `3.13` and
 `3.14`; a language with no pack for the version you ask for answers `404 language_pack_not_found`.
 
+To load a whole pack into your own software, or to write one for another programming language, see
+[Use the language packs in your own tool](/api/use-language-packs/).
+
 ## More about each language
 
 The API returns the fields above. The engine's language registry,

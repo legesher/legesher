@@ -55,7 +55,14 @@ test('the guide pages and the reference share one sidebar group', async ({ page 
   await expect(page.locator('h1')).toHaveText('Legesher Bridge API');
   const sidebar = page.locator('#starlight__sidebar');
   await expect(sidebar.getByText('Bridge API', { exact: true }).first()).toBeAttached();
-  for (const label of ['Keys and sign-in', 'Errors and limits', 'Languages', 'Versioning', 'Endpoint reference']) {
+  for (const label of [
+    'Keys and sign-in',
+    'Errors and limits',
+    'Languages',
+    'Use the packs in your tool',
+    'Versioning',
+    'Endpoint reference',
+  ]) {
     await expect(sidebar.getByText(label, { exact: true }).first()).toBeAttached();
   }
   await expect(sidebar.locator('a[href="/api/reference/"]')).toBeAttached();

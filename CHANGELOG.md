@@ -9,6 +9,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **docs**: a Bridge API guide, "Use the language packs in your own tool". It
+  shows where to read a pack from, the JSON file's fields, how to look up terms
+  in both directions, and how to write a pack for another programming language.
+
 ### Changed
 
 - **legesher**, **legesher-core**: from this release on, `legesher` requires
