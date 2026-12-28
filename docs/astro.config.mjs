@@ -102,6 +102,7 @@ export default defineConfig({
 						{ label: 'Keys and sign-in', slug: 'api/keys' },
 						{ label: 'Errors and limits', slug: 'api/errors-and-limits' },
 						{ label: 'Languages', slug: 'api/languages' },
+						{ label: 'Use the packs in your tool', slug: 'api/use-language-packs' },
 						{ label: 'Versioning', slug: 'api/versioning' },
 						apiReferenceGroup,
 					],
