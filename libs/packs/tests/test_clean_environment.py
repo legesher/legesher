@@ -35,16 +35,26 @@ import unicodedata
 from pathlib import Path
 
 import pytest
+
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
+from packaging.version import Version
 from legesher_i18n.language_registry import get_active_language_codes
 from legesher_i18n.pack_loader import LanguagePackLoader, _tier_versions
 from legesher_i18n.schema_validator import interpreter_needed_for_identifier
 
-from tests.upgrade_fixture import copy_of_i18n, identifier_values
+from tests.upgrade_fixture import (
+    copy_of_i18n,
+    identifier_values,
+    packs_requirement_for,
+    tree_packs_requirement,
+)
 from tests.conftest import (
     TARGET,
     TREE,
     VERSION_IN_INIT,
     build,
+    declared_version,
     minimal_env,
     module_dir,
     tree_release_number,
@@ -115,18 +125,37 @@ SECTIONS = (
 )
 
 PROBE = """
-import json, sys
+import hashlib, json, sys
+from importlib.metadata import requires, version
 from pathlib import Path
 import legesher_i18n, legesher_packs
 from legesher_i18n.language_registry import get_active_language_codes
 from legesher_i18n.pack_loader import LanguagePackLoader, _tier_versions
 
+
+def pack_files(root):
+    if not root.is_dir():
+        return None
+    return {
+        p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in sorted(root.rglob("*"))
+        if p.suffix == ".yml" or p.name == "__init__.py"
+    }
+
+
 sections = sys.argv[2].split(",")
 loader = LanguagePackLoader()
 found = loader._discover_packs()
+bundled_root = Path(legesher_i18n.__file__).parent / "bundled_packs"
 report = {
     "packs_root": str(legesher_packs.ROOT),
-    "bundled_root": str(Path(legesher_i18n.__file__).parent / "bundled_packs"),
+    "bundled_root": str(bundled_root),
+    "i18n_requires": requires("legesher-i18n") or [],
+    "packs_version": version("legesher-packs"),
+    "pack_files": {
+        "package": pack_files(legesher_packs.ROOT / "python"),
+        "bundled": pack_files(bundled_root / "python"),
+    },
     "languages": {},
 }
 for code in get_active_language_codes():
@@ -163,7 +192,7 @@ def probes(tmp_path_factory) -> dict[str, dict]:
         [
             "uv",
             "build",
-            str(copy_of_i18n(base / "i18n")),
+            str(copy_of_i18n(base / "i18n", declared_version())),
             "--no-sources",
             "--wheel",
             "--out-dir",
@@ -270,6 +299,69 @@ def test_only_the_interpreter_gap_keeps_a_tier_from_loading(probes, tree_packs, 
         if "error" in pack and (code, tier) not in GAP_TIERS
     )
     assert not unexpected, "\n".join(unexpected)
+
+
+def test_the_legesher_i18n_wheel_requires_legesher_packs(probes):
+    """The built wheel declares what libs/i18n/pyproject.toml declares (CORE-3104).
+
+    The range is what an installer reads, so it is checked in the wheel's own
+    metadata, and the legesher-packs installed beside it must satisfy it. On
+    a rehearsal branch of a new minor the package is ``X.Y.0.devN``, which
+    PEP 440 puts below the range of its minor line; there the wheel is built
+    with the lower bound at that release
+    (``upgrade_fixture.packs_requirement_for``).
+    """
+    report = probes["both"]
+    declared = [
+        Requirement(text)
+        for text in report["i18n_requires"]
+        if canonicalize_name(Requirement(text).name) == "legesher-packs"
+    ]
+    assert len(declared) == 1, report["i18n_requires"]
+    (requirement,) = declared
+    assert requirement.marker is None, str(requirement)
+    assert requirement.specifier.contains(report["packs_version"], prereleases=True), (
+        f"the installed legesher-packs {report['packs_version']} is outside {requirement}"
+    )
+    built_with = Requirement(packs_requirement_for(report["packs_version"]))
+    assert requirement.specifier == built_with.specifier, (
+        f"the wheel requires {requirement}, not {built_with}"
+    )
+    if not Version(report["packs_version"]).is_devrelease:
+        in_pyproject = Requirement(tree_packs_requirement())
+        assert requirement.specifier == in_pyproject.specifier, (
+            f"the wheel requires {requirement}; libs/i18n/pyproject.toml "
+            f"declares {in_pyproject}"
+        )
+
+
+def test_the_bundled_copy_holds_the_packages_pack_files_byte_for_byte(probes):
+    """The fallback inside the legesher-i18n wheel is whole, and the same files.
+
+    Every pack table and each language's ``__init__.py`` (its release number)
+    in legesher-packs is in the bundled copy with the same bytes, and the
+    copy has no pack file the package lacks. The wheel is built the way the
+    hook builds it from a fresh checkout (``upgrade_fixture.copy_of_i18n``), so
+    this checks the hook's copy rules; a partial ``bundled_packs/`` left in a
+    working tree by an interrupted build is not in what this builds.
+    """
+    files = probes["both"]["pack_files"]
+    assert files["bundled"] is not None, (
+        "the legesher-i18n wheel carries no bundled copy"
+    )
+    assert files["package"], "the legesher-packs wheel carries no pack file"
+    missing = sorted(set(files["package"]) - set(files["bundled"]))
+    extra = sorted(set(files["bundled"]) - set(files["package"]))
+    differ = sorted(
+        name
+        for name in set(files["package"]) & set(files["bundled"])
+        if files["package"][name] != files["bundled"][name]
+    )
+    assert not (missing or extra or differ), (
+        f"missing from the bundled copy: {missing[:10]} ({len(missing)}); "
+        f"only in the bundled copy: {extra[:10]} ({len(extra)}); "
+        f"different bytes: {differ[:10]} ({len(differ)})"
+    )
 
 
 def test_with_both_present_every_pack_file_comes_from_the_package(probes):

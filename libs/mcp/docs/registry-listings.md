@@ -39,9 +39,10 @@ round-trips. The model does the fuzzy work (prose, identifiers,
 explanations); the server supplies the deterministic layer underneath it.
 Validation is static: submitted code is parsed, never executed.
 
-**Install line.** `uvx legesher-mcp`. Every language pack ships inside
-`legesher-i18n`; nothing else is installed. Client configuration blocks for
-Claude Desktop, Claude Code, Cursor, VS Code and Zed are in the README.
+**Install line.** `uvx legesher-mcp`. The language packs come with
+`legesher-i18n`, which requires `legesher-packs`; nothing else is installed.
+Client configuration blocks for Claude Desktop, Claude Code, Cursor, VS Code
+and Zed are in the README.
 
 Keep every listing to what this open package does.
 

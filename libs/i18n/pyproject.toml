@@ -19,6 +19,9 @@ dependencies = [
     "jinja2>=3.1.6",
     "ollama>=0.6.0",
     "jsonschema>=4.21.0",
+    # The language packs (CORE-3104). The range is the package's own minor
+    # line: below 1.0 a new minor changes words, so move the range with it.
+    "legesher-packs>=0.1.0,<0.2.0",
 ]
 name = "legesher-i18n"
 version = "0.32.0"

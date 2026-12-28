@@ -11,7 +11,9 @@ monorepo tree cannot be found.
 
 Code is written under the first build: an English program, localized by the
 installed engine, is stored as its author would keep it. Then the second build
-is installed over the first, and:
+is installed over the first, together with a legesher-i18n wheel whose range
+on legesher-packs has moved to the second build's minor line (CORE-3104), as
+an upgrade of legesher-i18n brings it, and:
 
 * the checks that pass today: the loader reads the second build's words and
   release number, and the stored file no longer reads back, which records the
@@ -50,6 +52,8 @@ from pathlib import Path
 
 import pytest
 import yaml
+from packaging.requirements import Requirement
+from packaging.specifiers import SpecifierSet
 from legesher_core.round_trip import compiles
 from legesher_i18n.language_registry import get_language_name
 
@@ -64,15 +68,19 @@ from tests.upgrade_fixture import (
     TREE,
     Build,
     Change,
+    FixtureError,
     build_engine_wheels,
     build_first,
+    build_i18n_wheel,
     build_second,
     has_combining_mark,
     harness_languages,
     new_word_for,
+    packs_requirement_for,
     raise_minor,
     release_numbers,
     taken_words,
+    tree_packs_requirement,
     word_for,
 )
 
@@ -229,6 +237,60 @@ def test_a_versions_three_numbers_are_read_whole(version, expected):
     assert release_numbers(version) == expected
 
 
+#: The release the tree's package version is, or rehearses on a rehearsal
+#: branch, as three numbers.
+TREE_RELEASE = release_numbers(declared_version())
+
+
+def _version_under_test(kind: str) -> str:
+    major, minor, patch = TREE_RELEASE
+    nxt = raise_minor(f"{major}.{minor}.{patch}")
+    return {
+        "the release": f"{major}.{minor}.{patch}",
+        "a patch rehearsal": f"{major}.{minor}.{patch + 1}.dev1",
+        "the next minor": nxt,
+        "a rehearsal of the next minor": f"{nxt}.dev1",
+    }[kind]
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "the release",
+        "a patch rehearsal",
+        "the next minor",
+        "a rehearsal of the next minor",
+    ],
+)
+def test_the_engine_wheel_admits_the_packs_version_under_test(kind):
+    """The range ``packs_requirement_for`` gives an engine wheel (CORE-3104).
+
+    The tree's own requirement while it admits the version; the next minor's
+    range otherwise, with a development release as the lower bound, because
+    PEP 440 puts ``X.Y.0.devN`` below ``X.Y.0``.
+    """
+    version = _version_under_test(kind)
+    requirement = Requirement(packs_requirement_for(version))
+    assert requirement.specifier.contains(version, prereleases=True), (
+        f"{requirement} does not admit {version}"
+    )
+    if kind in ("the release", "a patch rehearsal"):
+        assert requirement == Requirement(tree_packs_requirement())
+        return
+    _, minor, _ = release_numbers(version)
+    lower = version if kind.startswith("a rehearsal") else f"0.{minor}.0"
+    assert requirement.specifier == SpecifierSet(f">={lower},<0.{minor + 1}.0")
+    major, tree_minor, patch = TREE_RELEASE
+    assert not requirement.specifier.contains(f"{major}.{tree_minor}.{patch}"), (
+        f"{requirement} still admits the release before"
+    )
+
+
+def test_an_engine_range_from_1_0_is_refused():
+    with pytest.raises(FixtureError, match="CORE-2183"):
+        packs_requirement_for("1.0.0")
+
+
 def test_the_second_build_is_an_upgrade_from_a_development_release():
     # The comparison ``test_the_second_build_is_installed_over_the_first``
     # makes, at the version a rehearsal branch declares.
@@ -335,6 +397,16 @@ def first_build(tmp_path_factory) -> Build:
     return build_first(tmp_path_factory.mktemp("first"), LANGUAGES)
 
 
+@pytest.fixture(scope="session")
+def upgraded_i18n_wheel(first_build, tmp_path_factory) -> Path:
+    """legesher-i18n from this tree, its range moved to the second build's
+    minor line. The second build's version is the same for every language."""
+    return build_i18n_wheel(
+        tmp_path_factory.mktemp("upgraded-i18n") / "wheel",
+        raise_minor(first_build.version),
+    )
+
+
 @dataclass
 class Upgrade:
     """One language's upgrade, set up: the first build was installed, code was
@@ -403,7 +475,9 @@ class Upgrade:
 
 
 @pytest.fixture(scope="module")
-def upgrade(request, engine_wheels, first_build, tmp_path_factory) -> Upgrade:
+def upgrade(
+    request, engine_wheels, first_build, upgraded_i18n_wheel, tmp_path_factory
+) -> Upgrade:
     code = request.param
     base = tmp_path_factory.mktemp(f"upgrade-{code}")
     second, change = build_second(first_build, code, base / "second", LANGUAGES)
@@ -437,8 +511,22 @@ def upgrade(request, engine_wheels, first_build, tmp_path_factory) -> Upgrade:
     )
     upgrade.stored = dict(upgrade.before["localized"])
 
-    # The upgrade.
-    _run(["uv", "pip", "install", "--python", python, str(second.wheel)])
+    # The upgrade: legesher-packs on its next minor, with the legesher-i18n
+    # that admits it. The upgraded legesher-i18n has the same version number,
+    # so it is reinstalled by name.
+    _run(
+        [
+            "uv",
+            "pip",
+            "install",
+            "--python",
+            python,
+            "--reinstall-package",
+            "legesher-i18n",
+            str(second.wheel),
+            str(upgraded_i18n_wheel),
+        ]
+    )
     upgrade.after = upgrade.probe({"read_back": upgrade.stored})
 
     # The migration reads old words from the word history alone: the bundled
@@ -516,6 +604,19 @@ def test_the_second_build_is_installed_over_the_first(upgrade):
     assert release_numbers(after) > release_numbers(before), (
         f"{before} to {after} is not an upgrade"
     )
+
+
+@pytest.mark.parametrize("upgrade", ANY_PYTHON, indirect=True)
+def test_every_requirement_holds_after_the_upgrade(upgrade):
+    """legesher-i18n requires legesher-packs on one minor line, so the second
+    build is reached only beside a legesher-i18n that admits it (CORE-3104)."""
+    result = subprocess.run(
+        ["uv", "pip", "check", "--python", str(venv_python(upgrade.venv))],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.mark.parametrize("upgrade", ANY_PYTHON, indirect=True)
