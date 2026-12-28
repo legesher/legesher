@@ -102,7 +102,8 @@ spanish.builtins.toSource.get('imprimir'); // 'print'
 
 ## Write a pack for another programming language
 
-Give your file the same shape, and serve it from your own address. This one covers a small lambda calculus with `let`:
+Give your file the same shape, and serve it from your own address. This one covers a small lambda calculus with `let`. It
+takes `lambda` and `in` from the Spanish pack for Python:
 
 ```json
 {
@@ -111,7 +112,7 @@ Give your file the same shape, and serve it from your own address. This one cove
   "package_version": "0.0.1",
   "tier": "experimental",
   "pl_version_range": "1.0",
-  "keywords": { "lambda": "lambda", "let": "sea", "in": "en" },
+  "keywords": { "lambda": "funcion_anonima", "let": "sea", "in": "en" },
   "builtins": {},
   "exceptions": {},
   "implicit_params": {}
