@@ -136,7 +136,8 @@ class ClaudeModel(TranslationModel):
         estimated_input_tokens = self._prompt_builder.estimate_tokens(
             system_prompt, user_prompt
         )
-        estimated_output_tokens = 200  # Conservative estimate for JSON response
+        # The JSON answer only: a model that thinks first is billed for more.
+        estimated_output_tokens = 200
 
         cost = cost_for_tokens(
             "anthropic", estimated_input_tokens, estimated_output_tokens

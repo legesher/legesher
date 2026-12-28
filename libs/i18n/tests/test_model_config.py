@@ -20,6 +20,12 @@ def test_the_packaged_default_is_claude_haiku_5_5():
     assert DEFAULT_ANTHROPIC_MODEL == "claude-haiku-5-5"
 
 
+def test_the_packaged_limit_leaves_room_for_thinking_and_a_batch():
+    """A batch of 50 names takes thousands of tokens in some scripts, and the
+    default model's thinking comes out of the same limit."""
+    assert DEFAULT_ANTHROPIC_MAX_TOKENS >= 16_000
+
+
 def test_env_override_wins(monkeypatch):
     monkeypatch.setenv(ANTHROPIC_MODEL_ENV, "claude-test-override")
     assert anthropic_model() == "claude-test-override"

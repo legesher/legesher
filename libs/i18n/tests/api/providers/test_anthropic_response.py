@@ -8,8 +8,8 @@ reaches the network.
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
-import httpx
 import pytest
 from anthropic import AsyncAnthropic
 
@@ -20,6 +20,11 @@ from legesher_i18n.model_config import (
     DEFAULT_ANTHROPIC_MAX_TOKENS,
     DEFAULT_ANTHROPIC_MODEL,
 )
+
+try:  # newer SDK releases take their HTTP client from httpx2
+    import httpx2 as httpx
+except ImportError:
+    import httpx
 
 # Combining marks throughout: Devanagari, vocalised Arabic, Sinhala with ZWJ.
 HINDI = "क्षेत्रफल_गिनती"
@@ -122,7 +127,7 @@ class TestUnfinishedAnswer:
         )
 
         with pytest.raises(
-            TranslationError, match=r"stop_reason=refusal, category=cyber"
+            TranslationError, match=r"declined.*stop_reason=refusal, category=cyber"
         ):
             await provider.complete("system", "user")
 
@@ -130,8 +135,17 @@ class TestUnfinishedAnswer:
     async def test_a_refusal_without_details_is_still_named(self, provider, api):
         api.answers(stop_reason="refusal")
 
-        with pytest.raises(TranslationError, match=r"stop_reason=refusal\)"):
+        with pytest.raises(TranslationError, match=r"declined.*stop_reason=refusal\)"):
             await provider.complete("system", "user")
+
+    def test_the_category_is_read_from_a_typed_stop_details(self, provider):
+        # Newer SDK releases parse the field into an object, not a dict.
+        response = SimpleNamespace(
+            stop_reason="refusal", stop_details=SimpleNamespace(category="bio")
+        )
+
+        with pytest.raises(TranslationError, match="declined.*category=bio"):
+            provider._answer_text(response)
 
     @pytest.mark.asyncio
     async def test_an_answer_cut_off_at_the_limit_is_reported_as_cut_off(
@@ -188,7 +202,7 @@ class TestUnfinishedAnswer:
     async def test_a_refused_batch_carries_the_reason(self, provider, api):
         api.answers(stop_reason="refusal")
 
-        with pytest.raises(TranslationError, match="batch failed.*stop_reason=refusal"):
+        with pytest.raises(TranslationError, match="batch failed.*declined.*refusal"):
             await provider.translate_batch_with_context(
                 [{"text": "area", "context": {"role": "variable"}}], "en", "hi"
             )

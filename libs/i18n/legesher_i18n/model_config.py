@@ -32,10 +32,10 @@ ANTHROPIC_MODEL_ENV = "LEGESHER_ANTHROPIC_MODEL"
 
 DEFAULT_ANTHROPIC_MODEL = "claude-haiku-5-5"
 
-#: Output limit for one Anthropic call. Current models think before they
-#: answer and the thinking counts against the limit, so it leaves room for both
-#: the thinking and a batch of names. The SDK refuses a non-streaming request
-#: whose limit is above about 21,000.
+#: Output limit for one Anthropic call. A model that thinks before it answers
+#: spends the limit on both, so this leaves room for the thinking and a batch of
+#: names. The SDK refuses a non-streaming request whose limit is above about
+#: 21,000.
 DEFAULT_ANTHROPIC_MAX_TOKENS = 16_000
 
 

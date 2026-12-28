@@ -16,7 +16,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   call that named no model failed. `LEGESHER_ANTHROPIC_MODEL` or an explicit
   model still wins. [CORE-2320]
 - `AnthropicProvider` allows 16,000 output tokens for one answer by default,
-  up from 1,024. Current Claude models think before they answer, and the
+  up from 1,024. The default model thinks before it answers, and the
   thinking counts against the limit. [CORE-2320]
 
 ### Fixed
