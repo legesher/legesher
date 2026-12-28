@@ -206,10 +206,11 @@ until message endorsements have content-addressed keys.
   overlay file the same release ignores the section without an error.
 - A pack **without** the section loads identically on every release.
 
-Language packs ship inside the `legesher-i18n` distribution, so the loader
-that reads the section and the packs that carry it are released together. The
-same files also build as their own package, `legesher-packs` (`libs/packs/`),
-and an installed `legesher-packs` takes precedence over the bundled copy. Only
+`legesher-i18n` requires `legesher-packs` (`libs/packs/`) on that package's
+current minor line, and an installed `legesher-packs` takes precedence over the
+copy still bundled in `legesher-i18n`. A format change is a new `legesher-packs`
+minor, so the range that pairs the two moves in the same pull request as the
+loader that reads the new section. Only
 a `legesher-i18n` release that knows the section finds that package, because
 the step that finds it came later. A language pack installed as its own
 distribution takes precedence over both; one that carries `messages` must

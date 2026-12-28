@@ -24,10 +24,10 @@ Python `>=3.10,<4.0`; development uses 3.13 (`.python-version`).
 | `libs/vs-code/`                          | `legesher-vscode` (npm)       | VS Code extension (TypeScript); starts `legesher-lsp`                          |
 | `docs/`                                  |                               | Astro Starlight site for docs.legesher.io (pnpm)                               |
 
-Internal dependencies point one way: `legesher-i18n` depends on no other package here; core, runtime,
-language-server and the packs build on it; the CLI and the MCP server build on core. `legesher-packs` depends on
-nothing and is not a workspace member, so run its tests and builds from the root (`uv run` inside `libs/packs`
-makes a separate environment). Each package's
+Internal dependencies point one way: `legesher-packs` depends on nothing; `legesher-i18n` requires it, on the
+range of its current minor line (`>=X.Y.0,<X.(Y+1).0`), and depends on no other package here; core,
+runtime, language-server and the per-language packs build on `legesher-i18n`; the CLI and the MCP server build on
+core. Run the `legesher-packs` tests from the root (`make test-packs`). Each package's
 `pyproject.toml` (`package.json` for the extension) holds its version; do not copy version numbers into docs.
 
 The pack count is the number of directories under `libs/i18n/language-packs/python/` (56 today;
@@ -254,7 +254,8 @@ Facts that change what you write:
   `scripts/tests/test_foundation_sibling_floors.py` fails one that does, and a foundation package may use a
   sibling's new API with no floor change. A floor on a package with its own version line (`legesher-runtime`
   from the CLI, a foundation package from `legesher-mcp`) is still raised by hand, and
-  `scripts/tests/test_internal_dependency_floors.py` checks it.
+  `scripts/tests/test_internal_dependency_floors.py` checks it. `legesher-i18n`'s range on `legesher-packs`
+  follows that package's minor line, and `scripts/tests/test_i18n_requires_packs.py` checks it.
 - The MCP, language-server and pack trains refuse to run unless the last reachable tag equals
   `project.version`; a package with no baseline tag cannot release until one is pushed. Do not hand-edit the
   version of the foundation, `legesher-mcp` or `legesher-language-server`; their trains write it. Language packs
