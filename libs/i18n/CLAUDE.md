@@ -172,8 +172,9 @@ skips an incomplete section rather than shipping it half-filled.
    requires `source`. Never INSERT directly and never invent a `version_added` for a locale.
 4. `scripts/translate/generate_messages.py --all-missing` (or `--locales fr am`): model renderings, each written
    through step 3's checks with model provenance. `--dry-run` renders the prompts without calling a model. A real
-   run needs `--model` (or `LEGESHER_ANTHROPIC_MODEL`) set to a current model, and the rates configured so the
-   budget ceiling can be enforced. A locale whose response was cut off or declined is listed by that reason.
+   run uses the packaged default model unless `--model` or `LEGESHER_ANTHROPIC_MODEL` names another, and needs the
+   rates configured so the budget ceiling can be enforced. A locale whose response was cut off or
+   declined is listed by that reason.
 5. Regenerate the packs of every locale whose translations changed (`export_language`, "Changing pack values"
    step 2): the exporter writes their `messages` sections. Then the pack version bump, the regen gate and the
    REFERENCE.md regeneration, as for any pack change.

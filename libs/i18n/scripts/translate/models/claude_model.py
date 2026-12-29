@@ -19,7 +19,7 @@ import os
 
 from legesher_i18n.api.rates import cost_for_tokens
 from legesher_i18n.llm_json import parse_json_object
-from legesher_i18n.model_config import anthropic_model
+from legesher_i18n.model_config import DEFAULT_ANTHROPIC_MAX_TOKENS, anthropic_model
 
 from .base import Translation, TranslationModel, TranslationRequest
 
@@ -37,7 +37,7 @@ class ClaudeModel(TranslationModel):
         self,
         api_key: str | None = None,
         model: str | None = None,
-        max_tokens: int = 1024,
+        max_tokens: int = DEFAULT_ANTHROPIC_MAX_TOKENS,
         dry_run: bool = False,
         max_retries: int = 3,
         retry_delay: float = 1.0,
@@ -51,7 +51,8 @@ class ClaudeModel(TranslationModel):
             model: Claude model ID. Defaults to the configured model
                 (``LEGESHER_ANTHROPIC_MODEL`` env var, else the packaged
                 default in ``legesher_i18n.model_config``).
-            max_tokens: Maximum tokens in response
+            max_tokens: Maximum tokens in response, the model's thinking
+                included
             dry_run: If True, don't make real API calls (for testing)
             max_retries: Maximum number of retry attempts on failure
             retry_delay: Initial delay in seconds before first retry
@@ -135,7 +136,8 @@ class ClaudeModel(TranslationModel):
         estimated_input_tokens = self._prompt_builder.estimate_tokens(
             system_prompt, user_prompt
         )
-        estimated_output_tokens = 200  # Conservative estimate for JSON response
+        # The JSON answer only: a model that thinks first is billed for more.
+        estimated_output_tokens = 200
 
         cost = cost_for_tokens(
             "anthropic", estimated_input_tokens, estimated_output_tokens

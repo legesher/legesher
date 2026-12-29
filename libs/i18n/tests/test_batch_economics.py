@@ -260,7 +260,7 @@ class TestAnthropicPromptCaching:
 
     def _mock_response(self, text='{"translation": "definir"}'):
         response = MagicMock()
-        response.content = [MagicMock(text=text)]
+        response.content = [MagicMock(type="text", text=text)]
         response.usage = MagicMock(
             input_tokens=100,
             output_tokens=20,

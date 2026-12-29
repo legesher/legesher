@@ -11,6 +11,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- **legesher-i18n**: requires `legesher-packs` (`>=0.1.0,<0.2.0`), so `pip install legesher` installs every
+  language pack from that package, and the words are read from there. The packs inside the `legesher-i18n`
+  wheel stay in this release as a fallback; a later release removes them. [CORE-3104]
 - **legesher**, **legesher-core**: from this release on, `legesher` requires
   `legesher-core` and `legesher-i18n` at its own version or later, and
   `legesher-core` requires `legesher-i18n` the same way. The three packages
@@ -19,6 +22,17 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `pip install -U legesher` could keep an older `legesher-core` or
   `legesher-i18n` that lacked something the new CLI uses. Upgrading one of the
   three now brings the siblings it requires up with it. [CORE-3121]
+- **legesher-i18n**: the default Claude model is `claude-haiku-5-5`. The
+  previous default was retired on 28 October 2025, so
+  `legesher translate --full` with an Anthropic key failed unless a model was
+  named. `--llm-model` or `LEGESHER_ANTHROPIC_MODEL` still picks another.
+  [CORE-2320]
+
+### Fixed
+
+- **legesher-i18n**: an answer from a Claude model that thinks first is read
+  instead of failing. A declined or cut-off answer is reported with its
+  reason. [CORE-2320]
 
 ## [0.32.0] - 2026-12-22
 

@@ -38,8 +38,15 @@ pytestmark = [
     pytest.mark.skipif(sys.platform == "win32", reason="POSIX venv layout"),
 ]
 
-#: What `legesher` installs from an index; the packs come bundled in i18n.
-WHEEL_PACKAGES = ("legesher-core", "legesher-i18n", "legesher-runtime", "legesher")
+#: What `legesher` installs from an index, built from this tree. legesher-i18n
+#: requires legesher-packs (CORE-3104), so the packs wheel is built here too.
+WHEEL_PACKAGES = (
+    "legesher-core",
+    "legesher-i18n",
+    "legesher-runtime",
+    "legesher",
+    "legesher-packs",
+)
 
 SOURCE = """def average(scores):
     # Add up the scores
@@ -253,3 +260,77 @@ def test_a_failed_model_call_fails_the_command(
     assert "API error 500" in result.stderr
     assert not (tmp_path / "average_ar.py").exists()
     assert not (tmp_path / ".legesher" / "identifier_map.json").exists()
+
+
+#: Run inside the clean environment: where each registered language's pack is
+#: found, and which files one load of it reads.
+PACKS_PROBE = r"""
+import json, sys
+from importlib.metadata import requires
+import legesher_packs
+from legesher_i18n.language_registry import get_active_language_codes
+from legesher_i18n.pack_loader import LanguagePackLoader
+
+loader = LanguagePackLoader()
+found = loader._discover_packs()
+tier = f"{sys.version_info[0]}.{sys.version_info[1]}"
+languages = {}
+for code in sorted(get_active_language_codes()):
+    entry = {"module_dir": str(found.get(f"python-{code}")), "files": [], "error": None}
+    try:
+        entry["files"] = loader.load(code, "python", tier).inheritance_chain
+    except Exception as error:
+        entry["error"] = f"{type(error).__name__}: {error}"
+    languages[code] = entry
+print(json.dumps({
+    "requires": [r for r in requires("legesher-i18n") or [] if r.startswith("legesher-packs")],
+    "packs_root": str(legesher_packs.ROOT),
+    "languages": languages,
+}, ensure_ascii=False))
+"""
+
+
+def test_every_registered_language_loads_from_the_installed_packs_package(
+    legesher_command: Path, tmp_path: Path
+) -> None:
+    """What `pip install legesher` loads: every language, from legesher-packs.
+
+    legesher-i18n requires legesher-packs (CORE-3104), and the loader reads an
+    installed legesher-packs before the copy inside the legesher-i18n wheel.
+    A pack this interpreter is too old for may refuse to load; it must still
+    be found in the package.
+    """
+    from legesher_i18n.language_registry import get_active_language_codes
+
+    python = legesher_command.parent / "python"
+    done = subprocess.run(
+        [str(python), "-I", "-c", PACKS_PROBE],
+        cwd=tmp_path,
+        env={"PATH": f"{python.parent}:/usr/bin:/bin", "HOME": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=300,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    report = json.loads(done.stdout)
+    assert report["requires"], (
+        "the installed legesher-i18n does not require legesher-packs"
+    )
+    assert sorted(report["languages"]) == sorted(get_active_language_codes())
+    root = Path(report["packs_root"]).resolve()
+    wrong = sorted(
+        f"{code}: {path}"
+        for code, entry in report["languages"].items()
+        for path in [entry["module_dir"], *entry["files"]]
+        if not Path(path).resolve().is_relative_to(root)
+    )
+    assert not wrong, "not read from legesher-packs:\n" + "\n".join(wrong)
+    refused = sorted(
+        f"{code}: {entry['error']}"
+        for code, entry in report["languages"].items()
+        if entry["error"]
+        and not entry["error"].startswith("UnsupportedInterpreterError")
+    )
+    assert not refused, "\n".join(refused)

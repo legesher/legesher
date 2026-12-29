@@ -10,6 +10,10 @@ from legesher_i18n.api.providers.base import (
     AuthenticationError,
     UnsupportedLanguageError,
 )
+from legesher_i18n.model_config import (
+    DEFAULT_ANTHROPIC_MAX_TOKENS,
+    DEFAULT_ANTHROPIC_MODEL,
+)
 
 
 @pytest.fixture
@@ -31,6 +35,7 @@ def mock_response():
     response = MagicMock()
     response.content = [
         MagicMock(
+            type="text",
             text="""```json
 {
   "translation": "definir",
@@ -40,7 +45,7 @@ def mock_response():
   "alternatives": ["función", "def"],
   "rationale": "Infinitive verb form is standard for Python keywords"
 }
-```"""
+```""",
         )
     ]
     response.usage = MagicMock(input_tokens=150, output_tokens=50)
@@ -54,8 +59,8 @@ class TestAnthropicProviderInit:
         """Test initialization with API key."""
         provider = AnthropicProvider(api_key="sk-ant-test-key")
         assert provider.api_key == "sk-ant-test-key"
-        assert provider.model == "claude-3-5-sonnet-20241022"
-        assert provider.max_tokens == 1024
+        assert provider.model == DEFAULT_ANTHROPIC_MODEL
+        assert provider.max_tokens == DEFAULT_ANTHROPIC_MAX_TOKENS
         assert provider.name == "anthropic"
 
     def test_init_with_env_var(self, mock_anthropic_client, monkeypatch):
@@ -134,7 +139,7 @@ class TestTranslation:
         # Verify API was called
         provider.client.messages.create.assert_called_once()
         call_args = provider.client.messages.create.call_args
-        assert call_args.kwargs["model"] == "claude-3-5-sonnet-20241022"
+        assert call_args.kwargs["model"] == DEFAULT_ANTHROPIC_MODEL
         assert len(call_args.kwargs["messages"]) == 1
 
     @pytest.mark.asyncio
@@ -246,6 +251,7 @@ class TestSemanticAnalysis:
         response = MagicMock()
         response.content = [
             MagicMock(
+                type="text",
                 text="""```json
 {
   "similarity_scores": {
@@ -257,7 +263,7 @@ class TestSemanticAnalysis:
   "recommendation": "Use 'definir' - most natural infinitive verb",
   "analysis": "All are valid but 'definir' is most idiomatic"
 }
-```"""
+```""",
             )
         ]
         response.usage = MagicMock(input_tokens=200, output_tokens=80)
@@ -445,7 +451,7 @@ class TestPromptBuilding:
 
         provider._prompt_builder = None
         response = MagicMock()
-        response.content = [MagicMock(text="definir")]
+        response.content = [MagicMock(type="text", text="definir")]
         response.usage = MagicMock(input_tokens=10, output_tokens=5)
         provider.client.messages.create = AsyncMock(return_value=response)
 

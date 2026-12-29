@@ -23,7 +23,7 @@ except ImportError:
 
 from legesher_i18n.language_names import language_name, supported_language_codes
 from legesher_i18n.llm_json import parse_json_object, strip_code_fences
-from legesher_i18n.model_config import anthropic_model
+from legesher_i18n.model_config import DEFAULT_ANTHROPIC_MAX_TOKENS, anthropic_model
 
 from ..rates import cost_for_tokens, format_cost
 from .base import (
@@ -72,7 +72,7 @@ class AnthropicProvider(TranslationProvider):
         self,
         api_key: str | None = None,
         model: str | None = None,
-        max_tokens: int = 1024,
+        max_tokens: int = DEFAULT_ANTHROPIC_MAX_TOKENS,
     ):
         """
         Initialize Anthropic provider.
@@ -82,7 +82,8 @@ class AnthropicProvider(TranslationProvider):
             model: Claude model to use. Defaults to the configured model
                 (``LEGESHER_ANTHROPIC_MODEL`` env var, else the packaged
                 default in ``legesher_i18n.model_config``).
-            max_tokens: Maximum tokens in response
+            max_tokens: Maximum tokens in response, the model's thinking
+                included
         """
         if AsyncAnthropic is None:
             raise ImportError(
@@ -682,6 +683,8 @@ class AnthropicProvider(TranslationProvider):
 
         Raises:
             AuthenticationError: If the client is not initialized.
+            TranslationError: If the model declined, was cut off, or answered
+                without text. The call's tokens are already in the totals.
             Exception: Whatever the API raised after retries are exhausted.
         """
         if not self.client:
@@ -737,7 +740,47 @@ class AnthropicProvider(TranslationProvider):
             f"Total requests: {self.total_requests}"
         )
 
-        return response.content[0].text, input_tokens, output_tokens
+        return self._answer_text(response), input_tokens, output_tokens
+
+    def _answer_text(self, response) -> str:
+        """The text of a finished answer: its text blocks, joined.
+
+        Thinking blocks are skipped; a model that thinks puts one first.
+
+        Raises:
+            TranslationError: If the model declined the request, the answer
+                was cut off, or it holds no text. A cut-off answer is never
+                returned: the JSON repair downstream could accept part of it.
+        """
+        stop_reason = getattr(response, "stop_reason", None)
+        if stop_reason == "refusal":
+            details = getattr(response, "stop_details", None)
+            # SDK releases that predate the field keep it as a plain dict
+            if isinstance(details, dict):
+                category = details.get("category")
+            else:
+                category = getattr(details, "category", None)
+            detail = f", category={category}" if category else ""
+            raise TranslationError(
+                f"the model declined the request (stop_reason=refusal{detail})"
+            )
+        if stop_reason == "max_tokens":
+            raise TranslationError(
+                f"the answer was cut off at the {self.max_tokens}-token output "
+                "limit (stop_reason=max_tokens)"
+            )
+        if stop_reason == "model_context_window_exceeded":
+            raise TranslationError(
+                "the answer was cut off at the model's context window "
+                "(stop_reason=model_context_window_exceeded)"
+            )
+
+        text = "".join(block.text for block in response.content if block.type == "text")
+        if not text.strip():
+            raise TranslationError(
+                f"the answer has no text (stop_reason={stop_reason})"
+            )
+        return text
 
     @staticmethod
     def _is_retryable(exc: Exception) -> bool:
