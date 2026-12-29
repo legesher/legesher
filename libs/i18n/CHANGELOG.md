@@ -9,6 +9,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- `python -m legesher_i18n.scripts.audit_packs` and `enforce_data_contract`
+  read the packs of every programming language in the tree. They read Python
+  only, and passed without naming the others. In the audit, a pack for a
+  language other than Python must have a `default.yml`, the file served when
+  no version is named. [CORE-3373]
+
 ## [0.33.0] - 2026-12-29
 
 ### Changed

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Audit every shipped language pack with the Unicode/script safety layer.
 
-Walks ``libs/i18n/language-packs/{target}/{lang}/.../packs/*.yml`` for the
-selected ``--target`` (default ``python``), loads each pack with full
-inheritance resolution, and runs :meth:`SchemaValidator.validate_pack_strict`
+Walks ``libs/i18n/language-packs/{target}/{lang}/.../packs/*.yml`` for every
+programming language that has a folder there (or the one ``--target`` names),
+loads each pack with full inheritance resolution, and runs :meth:`SchemaValidator.validate_pack_strict`
 over the merged result. Findings are grouped by language and by finding-code,
 printed as a readable report, and the process exits non-zero when any finding
 is present.
@@ -20,11 +20,16 @@ cross-partition collision pass. See :data:`_PYTHON_GATE_TARGETS`. The remaining
 per-target grammar (version tokens, identifier rules, partitions) is owned by
 CORE-1503's per-target profiles.
 
+A pack for any other programming language must carry a ``default.yml``: it is
+the file the loader reads when a caller names no version, and without it a pack
+that exists is reported as not found. Its words must be those of the version
+it states.
+
 Usage::
 
-    python -m legesher_i18n.scripts.audit_packs                    # all python packs
+    python -m legesher_i18n.scripts.audit_packs                    # every pack
     python -m legesher_i18n.scripts.audit_packs --lang si          # one language
-    python -m legesher_i18n.scripts.audit_packs --target javascript
+    python -m legesher_i18n.scripts.audit_packs --target python    # one target
     python -m legesher_i18n.scripts.audit_packs --quiet            # summary only
 """
 
@@ -35,12 +40,13 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from legesher_i18n.pack_loader import LanguagePackLoader
+from legesher_i18n.pack_loader import LanguagePackError, LanguagePackLoader
 from legesher_i18n.schema_validator import (
     Finding,
     LanguagePackSchema,
     SchemaValidator,
 )
+from legesher_i18n.word_history import WORD_SECTIONS
 
 # Targets whose packs run the Python-specific gates in ``validate_pack_strict``:
 # the CPython-XID min-interpreter check (a CPython-only Unicode-version trap)
@@ -51,18 +57,32 @@ from legesher_i18n.schema_validator import (
 # profiles formalised in CORE-1503.
 _PYTHON_GATE_TARGETS: frozenset[str] = frozenset({"python"})
 
-# Programming-language targets the audit knows how to walk. Kept in step with
-# the on-disk ``language-packs/<target>`` layout.
-_KNOWN_TARGETS: tuple[str, ...] = ("python", "javascript")
-
 _DEFAULT_TARGET = "python"
+
+# This file lives at libs/i18n/legesher_i18n/scripts/audit_packs.py; the packs
+# live at libs/i18n/language-packs/<target>.
+_PACKS_ROOT = Path(__file__).resolve().parents[2] / "language-packs"
 
 
 def _language_packs_root(target: str = _DEFAULT_TARGET) -> Path:
     """Return the ``language-packs/<target>`` directory in the working tree."""
-    # This file lives at libs/i18n/legesher_i18n/scripts/audit_packs.py;
-    # the packs live at libs/i18n/language-packs/<target>.
-    return Path(__file__).resolve().parents[2] / "language-packs" / target
+    return _PACKS_ROOT / target
+
+
+def _targets_in_tree() -> list[str]:
+    """Every programming language with a folder under ``language-packs``.
+
+    Read from the folders and never from a list, so a new target cannot be
+    left out of the audit. The folders are the ones the ``legesher-packs``
+    build ships.
+    """
+    if not _PACKS_ROOT.is_dir():
+        return []
+    return sorted(
+        path.name
+        for path in _PACKS_ROOT.iterdir()
+        if path.is_dir() and path.name != "__pycache__" and path.name[0] != "."
+    )
 
 
 def _discover_pack_files(
@@ -80,6 +100,78 @@ def _discover_pack_files(
             continue
         files.append(path)
     return files
+
+
+def _pack_files_by_target(
+    targets: list[str], lang: str | None
+) -> dict[str, list[Path]]:
+    """The pack files of each programming language in ``targets``.
+
+    Raises:
+        FileNotFoundError: When a target folder holds no pack, or no target
+            has a pack for ``lang``. A language need not have a pack for every
+            target, but a folder in which nothing is found is a broken layout,
+            and passing it would leave its packs unread.
+    """
+    files: dict[str, list[Path]] = {}
+    for target in targets:
+        root = _language_packs_root(target)
+        files[target] = _discover_pack_files(root, lang, target)
+        if not files[target] and not (
+            lang and _discover_pack_files(root, None, target)
+        ):
+            raise FileNotFoundError(f"No pack files found under {root}")
+    if not any(files.values()):
+        raise FileNotFoundError(f"No {lang or 'language'} pack found in {_PACKS_ROOT}")
+    return files
+
+
+def _default_findings(
+    loader: LanguagePackLoader, pack_files: list[Path], target: str
+) -> list[tuple[str, str, list[Finding]]]:
+    """Each pack whose ``default.yml`` is missing or is not one of its versions.
+
+    ``default.yml`` is what a caller that names no version is served. It is no
+    version of its own: the word history and the release comparison read the
+    ``X.Y.yml`` files, so its words must be those of the version it states.
+    Python packs have no ``default.yml``: their callers always name a version.
+    """
+    if target == _DEFAULT_TARGET:
+        return []
+    found: list[tuple[str, str, list[Finding]]] = []
+    for folder in sorted({path.parent for path in pack_files}):
+        lang = folder.parents[1].name
+        if not (folder / "default.yml").is_file():
+            code = "missing-default"
+            message = (
+                "the pack has no default.yml, so it is not found when no version "
+                "is named"
+            )
+        else:
+            try:
+                default = loader.load(lang, target, enforce_min_interpreter=False)
+                stated = loader.load(
+                    lang, target, default.version, enforce_min_interpreter=False
+                )
+            except LanguagePackError as exc:
+                code = "default-version"
+                message = f"default.yml or the version it states does not load: {exc}"
+            else:
+                differ = [
+                    section
+                    for section in WORD_SECTIONS
+                    if getattr(default, section) != getattr(stated, section)
+                ]
+                if not differ:
+                    continue
+                code = "default-differs"
+                message = (
+                    f"default.yml states version {default.version} and has other "
+                    f"{', '.join(differ)} than {default.version}.yml"
+                )
+        location = str(folder / "default.yml")
+        found.append((lang, "default", [Finding("error", code, location, message)]))
+    return found
 
 
 def _audit_pack_file(
@@ -207,6 +299,7 @@ def _print_report(
 
 def main(argv: list[str] | None = None) -> int:
     """Entry point. Returns a process exit code (0 == clean)."""
+    targets = _targets_in_tree()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--lang",
@@ -215,11 +308,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--target",
-        default=_DEFAULT_TARGET,
-        choices=_KNOWN_TARGETS,
+        default=None,
+        choices=targets,
         help=(
-            "Programming-language target to audit (default: python). "
-            "Non-Python targets skip the CPython-only gates."
+            "Audit only this programming language. Default: every one with a "
+            "folder under language-packs. Targets other than Python skip the "
+            "CPython-only gates."
         ),
     )
     parser.add_argument(
@@ -229,18 +323,23 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    root = _language_packs_root(args.target)
-    if not root.exists():
-        print(f"language-packs root not found: {root}", file=sys.stderr)
-        return 2
-
-    pack_files = _discover_pack_files(root, args.lang, args.target)
-    if not pack_files:
-        print(f"No pack files found under {root}", file=sys.stderr)
+    try:
+        files = _pack_files_by_target(
+            [args.target] if args.target else targets, args.lang
+        )
+    except FileNotFoundError as exc:
+        print(exc, file=sys.stderr)
         return 2
 
     loader = LanguagePackLoader()
-    results = [_audit_pack_file(loader, pf, args.target) for pf in pack_files]
+    results: list[tuple[str, str, list[Finding]]] = []
+    for target, pack_files in files.items():
+        for lang, version, findings in [
+            *(_audit_pack_file(loader, pf, target) for pf in pack_files),
+            *_default_findings(loader, pack_files, target),
+        ]:
+            label = lang if target == _DEFAULT_TARGET else f"{target}/{lang}"
+            results.append((label, version, findings))
     errors, _warnings = _print_report(results, args.quiet)
 
     # BLOCKING gate (CORE-1318): fail only on ERRORS. Advisory warnings

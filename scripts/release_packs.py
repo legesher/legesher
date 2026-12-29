@@ -254,6 +254,33 @@ def release_numbers(packs_root: Path, target: str = TARGET) -> dict[str, str]:
     return numbers
 
 
+def pack_label(target: str, language: str) -> str:
+    """How a pack is named in the report, the refusals and the release note.
+
+    A Python pack by its language alone (``es``), any other with its
+    programming language in front (``lambda-calculus/es``).
+    """
+    return language if target == TARGET else f"{target}/{language}"
+
+
+def all_release_numbers(packs_root: Path) -> dict[str, dict[str, str]]:
+    """:func:`release_numbers` of every programming language under ``packs_root``."""
+    hook = build_hook()
+    targets = sorted(p.name for p in packs_root.iterdir() if hook._shipped_dir(p))
+    if not targets:
+        raise ReleaseRefused(f"{packs_root} holds no pack")
+    return {target: release_numbers(packs_root, target) for target in targets}
+
+
+def labelled_numbers(packs_root: Path) -> dict[str, str]:
+    """Every pack's release number under ``packs_root``, by :func:`pack_label`."""
+    return {
+        pack_label(target, code): number
+        for target, numbers in all_release_numbers(packs_root).items()
+        for code, number in numbers.items()
+    }
+
+
 # -- git ---------------------------------------------------------------------
 
 
@@ -286,10 +313,12 @@ def released_versions(sha: str) -> list[str]:
     ]
 
 
-#: A path under the pack tree that ships in both artifacts: a language's
-#: release number, one of its tables, or a target's version index.
+#: A path under the pack tree that ships: a language's release number, one of
+#: its tables, or a target's version index. The dataset names the package it
+#: pairs with by its files, so it moves with a pack of any target.
 SHIPPED = re.compile(
-    r"[a-z]+/(?:version-index\.yml|(?P<code>[^/]+)/legesher_i18n_[a-z]+_(?P=code)/"
+    r"(?P<target>[^/]+)/(?:version-index\.yml|"
+    r"(?P<code>[^/]+)/legesher_i18n_(?P=target)_(?P=code)/"
     r"(?:__init__\.py|packs/[^/]+\.yml))"
 )
 
@@ -771,7 +800,7 @@ def write_history(
         named = [
             name
             for name, root in earlier or []
-            if release_numbers(root).get(clash["language"]) == clash["release"]
+            if labelled_numbers(root).get(clash["language"]) == clash["release"]
         ] or ["an earlier release"]
         message += (
             f". {', '.join(named)} and {release} carry {clash['language']} "
@@ -813,6 +842,17 @@ def history_digest(
     if data.get("format") != 1 or data.get("language") != language:
         raise ReleaseRefused(f"{path} is not a format 1 history of {language}")
     return str(digest)
+
+
+def words_of(
+    history_dir: Path, numbers: dict[str, dict[str, str]]
+) -> dict[str, tuple[str, str]]:
+    """Each pack's ``(release number, words digest)``, by :func:`pack_label`."""
+    return {
+        pack_label(target, code): (n, history_digest(history_dir, code, n, target))
+        for target, languages in numbers.items()
+        for code, n in languages.items()
+    }
 
 
 def compare_words(
@@ -886,7 +926,7 @@ def words(work: Path) -> dict[str, Any]:
     baseline = the_plan.baseline
     base_dir = Path(baseline["dir"])
     history = work / "history"
-    numbers = release_numbers(PACK_TREE)
+    numbers = all_release_numbers(PACK_TREE)
     format_changed = False
     if baseline["kind"] == PACKAGE:
         previous_history = base_dir / "history"
@@ -896,11 +936,7 @@ def words(work: Path) -> dict[str, Any]:
             )
         write_history(PACK_TREE, history, previous_history)
         manifest = json.loads((base_dir / "manifest.json").read_text(encoding="utf-8"))
-        before_numbers = (manifest.get("languages") or {}).get(TARGET) or {}
-        before = {
-            c: (n, history_digest(previous_history, c, n))
-            for c, n in before_numbers.items()
-        }
+        before = words_of(previous_history, manifest.get("languages") or {})
         format_changed = manifest.get("format") != build_hook().MANIFEST_FORMAT
     else:
         # The first release. Its history starts from the packs each
@@ -930,21 +966,16 @@ def words(work: Path) -> dict[str, Any]:
             carried = written
         write_history(PACK_TREE, history, carried)
         base_history = work / "baseline-history"
-        before_numbers = release_numbers(base_dir)
-        before = {
-            c: (n, history_digest(base_history, c, n))
-            for c, n in before_numbers.items()
-        }
+        before = words_of(base_history, all_release_numbers(base_dir))
         # What a project may have recorded is in the history this release
         # ships, whatever the writer did. A language no longer in the tree
         # has no history file to be in.
         for _, packs, _ in bundled:
-            for code, number in release_numbers(packs).items():
-                if code in numbers:
-                    history_digest(history, code, number)
-    current = {
-        code: (n, history_digest(history, code, n)) for code, n in numbers.items()
-    }
+            for target, languages in all_release_numbers(packs).items():
+                for code, number in languages.items():
+                    if code in numbers.get(target, {}):
+                        history_digest(history, code, number, target)
+    current = words_of(history, numbers)
 
     states = compare_words(current, before)
     label = f"{baseline['kind']} {baseline['version']}"
@@ -1063,12 +1094,13 @@ def check_build(work: Path, dist: Path, net: Net) -> dict[str, Any]:
             problems.append(f"manifest {key} is {manifest.get(key)!r}, not {value!r}")
     if not manifest.get("generation"):
         problems.append("the manifest carries no generation record")
-    numbers = release_numbers(PACK_TREE)
-    if (manifest.get("languages") or {}).get(TARGET) != numbers:
+    numbers = all_release_numbers(PACK_TREE)
+    if manifest.get("languages") != numbers:
         problems.append("the manifest's release numbers are not the tree's")
-    for code in numbers:
-        if f"history/{TARGET}/{code}.json" not in manifest.get("files", {}):
-            problems.append(f"no word history for {code}")
+    for target, languages in numbers.items():
+        for code in languages:
+            if f"history/{target}/{code}.json" not in manifest.get("files", {}):
+                problems.append(f"no word history for {pack_label(target, code)}")
     in_tree = hook.collect_pack_files(PACK_TREE)
     for rel, path in sorted(in_tree.items()):
         if shipped.get(rel) != path.read_bytes():
@@ -1260,6 +1292,13 @@ def notes(work: Path, hub_commit: str | None) -> str:
         )
     else:
         lines.append(f"Words are compared with {report['baseline']}.")
+    others = sorted({c.split("/")[0] for c in report["languages"] if "/" in c})
+    if others:
+        lines += [
+            "",
+            f"The dataset holds the Python packs. The packs for {', '.join(others)} "
+            f"are in {PACKAGE} only.",
+        ]
     lines += ["", "| Language | Release | Words |", "| --- | --- | --- |"]
     wording = {
         "same": "unchanged",
