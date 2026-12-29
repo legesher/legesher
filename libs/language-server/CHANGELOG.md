@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-29
+
 ### Fixed
 
 - The server keeps the whole document after an edit. It told every client to
