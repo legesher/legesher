@@ -22,6 +22,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   Checklist. The box of MCP server settings and the small playground are no
   longer on it. The settings are in the MCP server's README, and the playground
   has its own page. [CORE-3370]
+- **install**: the one-line installers install `legesher` 0.33.0 and
+  `legesher-language-server` 0.5.0, with `legesher-core` and `legesher-i18n`
+  0.33.0 and `legesher-packs` 0.1.0. The language server they installed
+  before, 0.3.1, lost the rest of a file after the first edit. Running one
+  again over an earlier install upgrades it. [CORE-3219]
 
 ### Fixed
 
