@@ -165,16 +165,21 @@ class TestTranslationQuality:
 class TestPackageStructure:
     """Test that the package structure is correct."""
 
-    def test_all_packs_are_in_language_packs_directory(self):
-        """Verify all discovered packs are in the language-packs/ directory."""
+    def test_all_packs_are_in_the_one_pack_source(self):
+        """Every discovered pack is under the loader's one source: the
+        installed ``legesher-packs``, or the tree ``LEGESHER_PACKS_DIR`` names."""
+        from pathlib import Path
 
-        loader = LanguagePackLoader()
-        discovered = loader._discover_packs()
+        from legesher_i18n.pack_loader import packs_root
+
+        root = packs_root()
+        assert root is not None, "legesher-packs is not installed: run `uv sync`"
+        discovered = LanguagePackLoader()._discover_packs()
+        assert discovered, f"no pack was discovered under {root}"
 
         for pack_key, pack_path in discovered.items():
-            # Should contain language-packs in the path
-            assert "language-packs" in str(pack_path), (
-                f"{pack_key} should be in language-packs/ directory, found at {pack_path}"
+            assert Path(pack_path).resolve().is_relative_to(root.resolve()), (
+                f"{pack_key} should be under {root}, found at {pack_path}"
             )
 
     def test_no_old_programming_languages_structure_in_use(self):

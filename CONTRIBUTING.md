@@ -714,6 +714,11 @@ The foundation packages share a single version and move together. The others
 are versioned independently, so their numbers mean something about that
 package rather than about the suite.
 
+The pack files under `libs/i18n/language-packs/` are not part of the
+foundation, although they sit inside `libs/i18n/`. `legesher-i18n` carries no
+pack file; the words ship in `legesher-packs`. A commit that changes only pack
+files counts for nothing on the foundation train and starts no foundation run.
+
 The foundation packages also require each other at that shared version. The
 release commit writes those floors (`legesher-core>=<version>` in `legesher`,
 and so on), so a pull request never edits them, even when it starts using a

@@ -2,10 +2,10 @@
 // In-browser Python playground (CORE-1551): edit localized Python, click Run to
 // translate → execute it entirely client-side via Pyodide.
 //
-// The offered set is snippet-langs filtered to languages that have a vendored
-// wheel in wheels-manifest.json. A pack added after the last build_wheels.sh
-// run appears in the static snippets but is held out here until the wheels are
-// rebuilt, rather than offered and failing on Run.
+// The offered set is snippet-langs filtered to the languages the vendored
+// legesher-packs wheel holds (`packs` in wheels-manifest.json). A pack added
+// after the last build_wheels.sh run appears in the static snippets but is held
+// out here until the wheels are rebuilt, rather than offered and failing on Run.
 //
 // Each offered language carries its `rtl` flag from the language registry. A
 // right-to-left language lays out the editor, the output and the controls

@@ -16,6 +16,11 @@ on:
       - 'libs/i18n/**'
       - 'libs/legesher/**'
       - 'pyproject.toml'
+      # The language packs ship in legesher-packs, released by
+      # release-packs.yml. A push that changes only pack files starts no
+      # foundation run; the root pyproject.toml's path_filters leave the same
+      # directory out of the version count.
+      - '!libs/i18n/language-packs/**'
   workflow_dispatch:  # Allow manual triggers
 
 # Nothing here calls the Issues or Pulls APIs: `semantic_release version`

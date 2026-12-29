@@ -22,12 +22,21 @@ stories.py).
 from __future__ import annotations
 
 import io
+import os
 import sys
 import tokenize
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "libs" / "i18n"))
+
+# The docs artifacts are generated from this checkout's packs. The engine
+# imported from the path above reads packs from an installed legesher-packs
+# or from the directory this variable names, and the docs build installs no
+# legesher-packs, so name the tree. A value already set is kept.
+os.environ.setdefault(
+    "LEGESHER_PACKS_DIR", str(REPO_ROOT / "libs" / "i18n" / "language-packs")
+)
 
 from legesher_i18n.language_registry import (  # noqa: E402
     LANGUAGE_METADATA,

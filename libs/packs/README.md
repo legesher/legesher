@@ -55,6 +55,10 @@ relative path is refused):
 The tests build the package and a clean environment, so they run serially, from the root:
 `uv run pytest libs/packs/tests` (`make test-packs`).
 
+In this repository `uv sync` installs the package as a built wheel, not an editable install (an editable install
+holds no pack file), and builds it again when a file under `libs/i18n/language-packs/` changes. That installed
+package is where the engine and its tests read every pack from.
+
 ## Releasing
 
 > **Audience:** Maintainers, who run releases, regenerate packs and write to the translations database.

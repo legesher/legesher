@@ -104,7 +104,10 @@ legesher-i18n-python-zh = { workspace = true }
 legesher = { workspace = true }
 legesher-language-server = { workspace = true }
 legesher-mcp = { workspace = true }
-legesher-packs = { workspace = true }
+# Not editable: an editable legesher-packs holds no pack file, and the loader
+# reads the packs from the installed package alone (CORE-3104). libs/packs's
+# own `cache-keys` rebuild it when a pack file changes.
+legesher-packs = { workspace = true, editable = false }
 legesher-runtime = { workspace = true }
 legesher-vs-code = { workspace = true }
 
@@ -188,10 +191,12 @@ commit_author = "github-actions[bot] <github-actions[bot]@users.noreply.github.c
 
 [tool.semantic_release.commit_parser_options]
 # The foundation's three packages. Paths are relative to the working
-# directory, which is the repository root in every train. libs/i18n includes
-# the language packs: the legesher-i18n wheel still bundles a copy, which the
-# loader reads for any pack an installed legesher-packs does not provide.
-path_filters = ["libs/core", "libs/i18n", "libs/legesher"]
+# directory, which is the repository root in every train. The language packs
+# sit under libs/i18n and are left out with `!`: they ship in legesher-packs,
+# which has its own release, and no legesher-i18n wheel carries a pack file
+# (CORE-3104). A commit that changes only pack files cuts no foundation
+# release; one that also changes a file of the three packages still counts.
+path_filters = ["libs/core", "libs/i18n", "libs/legesher", "!libs/i18n/language-packs"]
 allowed_tags = [
     "feat", "fix", "docs", "style", "refactor",
     "perf", "test", "build", "ci", "chore", "revert"

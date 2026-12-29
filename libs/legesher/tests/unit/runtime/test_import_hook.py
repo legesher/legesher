@@ -897,10 +897,13 @@ class TestSourceEncoding:
         (hook_dir / f"{name}.py").write_bytes(raw)
 
         # The hook must claim every case, refused ones included, or a refusal
-        # would only be stock Python agreeing with itself.
+        # would only be stock Python agreeing with itself. The finder is
+        # built before the path is narrowed: it finds the installed packs on
+        # the path as it stands when it loads them.
+        finder = LegesherMetaPathFinder(language="es")
         with patch.object(sys, "path", [str(hook_dir)]):
             importlib.invalidate_caches()
-            spec = LegesherMetaPathFinder(language="es").find_spec(name, None)
+            spec = finder.find_spec(name, None)
         assert spec is not None, hook_dir / f"{name}.py"
 
         sys.path.insert(0, str(stock_dir))

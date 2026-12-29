@@ -235,5 +235,8 @@ The maintainer procedure is `docs/intake-moderation-runbook.md`.
 
 ## Tests
 
-`make test-i18n` from the root, or `uv run --no-sync pytest libs/i18n/tests -q`. Tests that need the real DB skip
+`make test-i18n` from the root, or `uv run --no-sync pytest libs/i18n/tests -q`. The tests load packs from the
+installed `legesher-packs`, which `uv sync` builds from `language-packs/`: after a pack file changes, run `uv sync`
+(or drop `--no-sync`) before the tests, or they read the earlier build and
+`tests/test_installed_packs_are_this_checkouts.py` fails. Tests that need the real DB skip
 without the working copy, and their skip messages cite the "Durable home & sync ritual" heading above, so keep it.

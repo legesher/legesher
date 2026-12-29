@@ -195,6 +195,26 @@ Make sure all packages are installed in development mode:
 uv sync --all-extras
 ```
 
+### A changed pack file is not picked up
+
+The engine reads language packs from the installed `legesher-packs`, which `uv sync` builds from
+`libs/i18n/language-packs/`. `uv sync` and `uv run` build it again when a file there changes. A command run
+straight from `.venv/bin`, or with `uv run --no-sync`, reads the earlier build:
+
+```bash
+uv sync --all-extras
+```
+
+To read a pack tree without installing it, set `LEGESHER_PACKS_DIR` to its absolute path. The loader then reads
+that tree and nothing else:
+
+```bash
+echo 'print("hola")' | LEGESHER_PACKS_DIR="$PWD/libs/i18n/language-packs" uv run legesher translate --from en --to es
+```
+
+A pack tree that cannot be built (a stray file beside the packs, a folder that is not a pack) stops `uv sync` with
+the build's own message, which names the file.
+
 ## Next Steps
 
 - Browse issues labeled [`good first issue`](../../issues?q=label%3A%22good+first+issue%22) for beginner-friendly tasks
