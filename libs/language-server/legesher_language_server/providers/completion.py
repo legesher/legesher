@@ -29,10 +29,11 @@ from ..utils.keyword_docs import KeywordDocumentation
 # Value: tuple of (keyword_items, builtin_items)
 _completion_cache: dict[tuple[str, str], tuple[list[CompletionItem], list[CompletionItem]]] = {}
 
-# Cache for document symbols (bounded by open documents)
-# Key: (document_uri, document_version)
-# Value: list of Symbol objects
-_symbol_cache: dict[tuple[str, int], list["Symbol"]] = {}
+# Cache for document symbols (bounded by open documents): the latest version of
+# each, since an edited document has a new version on every keystroke
+# Key: document_uri
+# Value: tuple of (document_version, list of Symbol objects)
+_symbol_cache: dict[str, tuple[int, list["Symbol"]]] = {}
 
 
 def clear_caches() -> None:
@@ -42,6 +43,15 @@ def clear_caches() -> None:
     """
     _completion_cache.clear()
     _symbol_cache.clear()
+
+
+def forget_document_symbols(uri: str) -> None:
+    """Drop the symbols kept for a document its editor has closed.
+
+    Args:
+        uri: Document URI
+    """
+    _symbol_cache.pop(uri, None)
 
 
 class SymbolKind(Enum):
@@ -308,10 +318,9 @@ class CompletionProvider:
         Populates self.symbols with Function, Variable, and Class definitions.
         Uses cache to avoid re-parsing unchanged documents.
         """
-        cache_key = (self.document_uri, self.document_version)
-
-        if cache_key in _symbol_cache:
-            self.symbols = _symbol_cache[cache_key]
+        cached = _symbol_cache.get(self.document_uri)
+        if cached is not None and cached[0] == self.document_version:
+            self.symbols = cached[1]
             return
 
         self.symbols: list[Symbol] = []
@@ -320,7 +329,7 @@ class CompletionProvider:
             tree = ast.parse(self.document_text)
         except SyntaxError:
             # Handle incomplete/invalid code gracefully
-            _symbol_cache[cache_key] = self.symbols
+            _symbol_cache[self.document_uri] = (self.document_version, self.symbols)
             return
 
         # Walk the AST and extract symbols. The walk is recursive, so
@@ -367,7 +376,7 @@ class CompletionProvider:
                         )
 
         # Cache symbols
-        _symbol_cache[cache_key] = self.symbols
+        _symbol_cache[self.document_uri] = (self.document_version, self.symbols)
 
     def _get_completion_context(self, position: Position) -> CompletionContext:
         """Analyze context at cursor position.
