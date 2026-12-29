@@ -5,6 +5,8 @@ A pack's review stamp is ``experimental``, ``reviewed`` or ``official``
 ``libs/i18n/docs/pack-maturity-ladder.md`` says what each asserts). The
 Supported Languages page explains those three stages, in that order, in every
 docs language, and no guarded page goes back to the words used before them.
+The review page's stage ladder (``PackStageLadder.astro``) shows the same names:
+it takes them from ``docs/src/review/labels.json``, held here to the ones below.
 
 The Bridge API's ``status`` field is a separate, versioned contract with its
 own values (``Literal`` on ``LanguageMetadata.status`` in
@@ -17,6 +19,7 @@ native reviewer's, and the translated pages carry a needs-review badge.
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -26,6 +29,8 @@ ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs" / "src" / "content" / "docs"
 I18N = ROOT / "libs" / "i18n" / "legesher_i18n"
 PAGE = Path("reference") / "supported-languages.md"
+REVIEW_PAGE = Path("contribute") / "review-a-language-pack.mdx"
+LADDER_LABELS = ROOT / "docs" / "src" / "review" / "labels.json"
 
 
 def _literal(source: Path, field: str) -> list[str]:
@@ -77,6 +82,7 @@ ENTRY = re.compile(r"^- \*\*([^*]+)\*\*:", re.M)
 GUARDED = [
     *(DOCS / locale / PAGE for locale in ["", *LOCALES]),
     *(DOCS / locale / "index.mdx" for locale in ["", *LOCALES]),
+    *(DOCS / locale / REVIEW_PAGE for locale in ["", *LOCALES]),
     ROOT / "README.md",
 ]
 GUARDED_IDS = [str(path.relative_to(ROOT)) for path in GUARDED]
@@ -123,6 +129,30 @@ def test_every_docs_language_has_the_page() -> None:
 def test_page_explains_the_three_stages_in_order(locale: str) -> None:
     assert _legend(locale) == STAGE_NAMES[locale], str(
         (DOCS / locale / PAGE).relative_to(ROOT)
+    )
+
+
+def _ladder_labels() -> dict:
+    """The review page ladder's labels per site language (``en`` is the root locale)."""
+    return json.loads(LADDER_LABELS.read_text(encoding="utf-8"))
+
+
+def test_every_docs_language_has_ladder_labels() -> None:
+    assert sorted(_ladder_labels()) == sorted(
+        locale or "en" for locale in ["", *LOCALES]
+    ), "docs/src/review/labels.json needs an entry for every docs language"
+
+
+@pytest.mark.parametrize(
+    "locale", sorted(STAGE_NAMES), ids=lambda locale: locale or "en"
+)
+def test_ladder_names_the_three_stages_in_order(locale: str) -> None:
+    stages = _ladder_labels()[locale or "en"]["stages"]
+    assert list(stages) == REVIEW_STAGES, (
+        f"docs/src/review/labels.json ({locale or 'en'}) keys {list(stages)}"
+    )
+    assert list(stages.values()) == STAGE_NAMES[locale], (
+        f"docs/src/review/labels.json ({locale or 'en'}) names {list(stages.values())}"
     )
 
 

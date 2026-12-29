@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 
 // Populates Astro's codegen dir with the localized-snippet artifacts that
 // LocalizedCode imports (snippet-langs.json,
-// legesher-snippets.css, snippets/*.json).
+// legesher-snippets.css, snippets/*.json), and the review page's
+// review-templates.json and pack-stages.json.
 //
 // Default: COPY the pre-generated artifacts committed under docs/generated/.
 // This is pure Node, so the docs build needs no Python and runs in Vercel's

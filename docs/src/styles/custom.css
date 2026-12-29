@@ -103,3 +103,13 @@
 .onb-wide > * + * {
 	margin-top: 2rem;
 }
+
+/*
+ * On a right-to-left page, inline code takes its direction from its own first
+ * letter and is kept apart from the text around it. `🟢 endorse`, `#loanword`
+ * and `.py` read left to right with their marks in place, and a span that
+ * starts with an Arabic word still reads right to left.
+ */
+:root[dir='rtl'] .sl-markdown-content :not(pre) > code {
+	unicode-bidi: plaintext;
+}

@@ -122,8 +122,8 @@ export default defineConfig({
 					translations: { es: 'Contribuir', ar: 'المساهمة' },
 					items: [
 						{
-							label: 'Review a language pack',
-							translations: { es: 'Revisar un paquete de idioma', ar: 'مراجعة حزمة لغة' },
+							label: 'Review your language pack',
+							translations: { es: 'Revisa tu paquete de idioma', ar: 'راجع حزمة لغتك' },
 							slug: 'contribute/review-a-language-pack',
 						},
 					],
