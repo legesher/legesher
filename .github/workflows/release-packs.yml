@@ -14,9 +14,10 @@ name: Release legesher-packs
 #
 # For index = pypi, dispatched on main:
 #   plan      no secrets. Decides what moves, writes the word history and
-#             refuses a word change the rules forbid, runs the gates, builds
-#             the package and the dataset export once, and the bundle that
-#             shows the release in legesher/in-your-language (CORE-3106).
+#             refuses a word change the rules forbid, runs the gates, and
+#             builds the package and the dataset export once. When it
+#             publishes the package, it also builds the bundle that shows the
+#             release in legesher/in-your-language (CORE-3106).
 #   publish   environment `pypi`, after approval. Uploads the files the plan
 #             built, by trusted publishing.
 #   release   environment `release`, after approval. Tags the commit, then
@@ -158,7 +159,10 @@ jobs:
 
       # What legesher/in-your-language shows of this release (CORE-3106): the
       # release note, the reference pages and the text of one pull request.
+      # Only the run that publishes the package has the release before it to
+      # compare with; a later run of the same version saves no bundle.
       - name: Build the in-your-language bundle
+        if: steps.plan.outputs.publish_package == 'true'
         run: >-
           uv run --frozen python scripts/packs_release_bundle.py build
           --work "$RUNNER_TEMP/release" --out "$RUNNER_TEMP/in-your-language-bundle"
@@ -187,6 +191,7 @@ jobs:
           retention-days: 90
 
       - name: Upload the in-your-language bundle
+        if: steps.plan.outputs.publish_package == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: legesher-packs-in-your-language

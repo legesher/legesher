@@ -16,6 +16,7 @@ import hashlib
 import importlib.util
 import json
 import re
+import shlex
 import shutil
 import sqlite3
 import subprocess
@@ -59,9 +60,13 @@ def _module(root: Path, code: str) -> Path:
     return root / TARGET / code / f"legesher_i18n_{TARGET}_{code}"
 
 
+#: Every pack is read when this module loads, so by libyaml when it is there.
+SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
 def _keywords(code: str) -> dict[str, str]:
     tier = _module(TREE, code) / "packs" / "3.10.yml"
-    data = yaml.safe_load(tier.read_text(encoding="utf-8")) or {}
+    data = yaml.load(tier.read_text(encoding="utf-8"), Loader=SAFE_LOADER) or {}
     return {str(k): str(v) for k, v in (data.get("keywords") or {}).items()}
 
 
@@ -274,12 +279,46 @@ def test_each_language_is_listed_under_what_happened_to_it(release):
     assert "language-packs-v0.7.0" in note
 
 
-def test_the_first_release_says_what_it_is_compared_with(release, tmp_path):
-    record = json.loads(json.dumps(release.record))
-    record.update(first_release=True, compared_with="legesher-i18n 9.9.9")
-    note = bundle.render_note(record)
-    assert "This is the first release of `legesher-packs`" in note
-    assert "the packs inside legesher-i18n 9.9.9" in note
+def _bundle_of_the_tree(root: Path, **plan: Any) -> Path:
+    """The bundle of a release of the tree itself in which no word moved."""
+    work = root / "work"
+    _plan_file(work, **plan)
+    baseline = json.loads((work / "plan.json").read_text(encoding="utf-8"))["baseline"]
+    same = {
+        code: {"release": number, "before": number, "words": "same"}
+        for code, number in NUMBERS.items()
+    }
+    report = {
+        "baseline": f"{baseline['kind']} {baseline['version']}",
+        "languages": same,
+    }
+    (work / "words.json").write_text(json.dumps(report), encoding="utf-8")
+    bundle.build(work, root / "bundle")
+    return root / "bundle"
+
+
+@pytest.mark.parametrize("kind", [rp.I18N_PACKAGE, rp.PACKAGE])
+def test_the_note_says_what_the_words_are_compared_with(tmp_path, kind):
+    """The packs were inside legesher-i18n before the package's first release."""
+    built = _bundle_of_the_tree(tmp_path, baseline={"kind": kind, "version": "9.9.9"})
+    note = _note(built)
+    first = kind == rp.I18N_PACKAGE
+    assert ("This is the first release of `legesher-packs`" in note) == first
+    assert ("the packs inside legesher-i18n 9.9.9" in note) == first
+    assert ("Its words are compared with legesher-packs 9.9.9." in note) != first
+
+
+@pytest.mark.parametrize(
+    ("index", "version"), [("pypi", "0.2.0"), ("testpypi", "0.2.0.dev1")]
+)
+def test_every_link_of_a_note_leads_to_what_the_run_published(tmp_path, index, version):
+    """A rehearsal uploads to TestPyPI and pushes no dataset revision."""
+    note = _note(_bundle_of_the_tree(tmp_path, index=index, version=version), version)
+    links = re.findall(r"\((https://[^)]*)\)", note)
+    package = f"{rp.INDEXES[index].base}/project/legesher-packs/{version}/"
+    dataset = f"{rp.HUB}/datasets/{rp.DATASET_REPO}/tree/language-packs-v0.7.0"
+    assert links == ([package, dataset] if index == "pypi" else [package])
+    assert "0.7.0, revision `language-packs-v0.7.0`" in note
 
 
 # -- the reference pages -------------------------------------------------------
@@ -327,24 +366,7 @@ def test_the_pull_request_text_says_what_it_changes(release):
 
 @pytest.fixture(scope="module")
 def whole_tree(tmp_path_factory) -> Path:
-    """The bundle of a release of the tree itself in which no word moved."""
-    root = tmp_path_factory.mktemp("whole")
-    work = root / "work"
-    _plan_file(work)
-    (work / "words.json").write_text(
-        json.dumps(
-            {
-                "baseline": "legesher-packs 0.1.0",
-                "languages": {
-                    code: {"release": number, "before": number, "words": "same"}
-                    for code, number in NUMBERS.items()
-                },
-            }
-        ),
-        encoding="utf-8",
-    )
-    bundle.build(work, root / "bundle")
-    return root / "bundle"
+    return _bundle_of_the_tree(tmp_path_factory.mktemp("whole"))
 
 
 @pytest.mark.parametrize("code", sorted(NUMBERS))
@@ -360,6 +382,15 @@ def test_the_trees_bundle_holds_one_page_for_each_pack_and_one_note(whole_tree):
     note = _note(whole_tree)
     assert f"| Words unchanged | {len(NUMBERS)} |" in note
     assert "## Words that changed" not in note
+
+
+def test_the_pull_request_text_promises_no_changed_word_when_none_changed(whole_tree):
+    text = (whole_tree / bundle.PULL_REQUEST).read_text(encoding="utf-8")
+    assert text.split("## Changes\n\n")[1] == (
+        "- `releases/legesher-packs-0.2.0.md`: the release note. It lists no changed "
+        "word.\n"
+        f"- `reference/`: {len(NUMBERS)} pages at this release.\n"
+    )
 
 
 # -- what a bundle may hold ----------------------------------------------------
@@ -382,15 +413,20 @@ def _copy(release, tmp_path: Path) -> Path:
 
 
 @pytest.mark.parametrize(
-    "path",
+    ("path", "why"),
     [
-        f"in-your-language/packs/{MARKED}.yml",
-        "in-your-language/.github/workflows/publish.yml",
-        "in-your-language/reference/../../outside.md",
-        "notes.md",
+        (f"in-your-language/packs/{MARKED}.yml", "reference pages only"),
+        ("in-your-language/.github/workflows/publish.yml", "reference pages only"),
+        ("in-your-language/reference/deeper/th.md", "reference pages only"),
+        (
+            "in-your-language/reference/../../outside.md",
+            "outside.md: not in the record",
+        ),
+        ("reference/th.md", "reference pages only"),
+        ("notes.md", "reference pages only"),
     ],
 )
-def test_a_file_in_your_language_does_not_take_is_refused(release, tmp_path, path):
+def test_a_file_in_your_language_does_not_take_is_refused(release, tmp_path, path, why):
     copy = _copy(release, tmp_path)
     record = json.loads((copy / bundle.RECORD).read_text(encoding="utf-8"))
     target = copy / path
@@ -401,12 +437,10 @@ def test_a_file_in_your_language_does_not_take_is_refused(release, tmp_path, pat
         bundle.check(copy)
     # Recorded, its shape is refused.
     record["files"][path] = hashlib.sha256(b"x\n").hexdigest()
+    record["sha256"] = bundle._record_sha256(record)
     (copy / bundle.RECORD).write_text(json.dumps(record), encoding="utf-8")
-    with pytest.raises(bundle.BundleRefused) as refused:
+    with pytest.raises(bundle.BundleRefused, match=why):
         bundle.check(copy)
-    assert "release notes and reference pages only" in str(
-        refused.value
-    ) or "not in the record" in str(refused.value)
 
 
 def test_a_changed_or_missing_file_is_refused_by_name(release, tmp_path):
@@ -420,16 +454,83 @@ def test_a_changed_or_missing_file_is_refused_by_name(release, tmp_path):
         bundle.check(copy)
 
 
-def test_a_link_in_place_of_a_file_is_refused(release, tmp_path):
+@pytest.mark.parametrize(
+    "path",
+    [
+        f"{bundle.FILES_DIR}/reference/{REGISTRY[MARKED]['bcp47']}.md",
+        bundle.PULL_REQUEST,
+        bundle.RECORD,
+    ],
+)
+def test_a_link_in_place_of_a_file_is_refused(release, tmp_path, path):
     copy = _copy(release, tmp_path)
-    page = copy / bundle.FILES_DIR / "reference" / f"{REGISTRY[MARKED]['bcp47']}.md"
-    kept = tmp_path / "kept.md"
-    shutil.move(page, kept)
+    kept = tmp_path / "kept"
+    shutil.move(copy / path, kept)
     try:
-        page.symlink_to(kept)
+        (copy / path).symlink_to(kept)
     except OSError:
         pytest.skip("this platform does not make symbolic links")
     with pytest.raises(bundle.BundleRefused, match="a link, not a file"):
+        bundle.check(copy)
+
+
+#: Ways a record can stop being the one its bundle was built with.
+RECORD_EDITS = {
+    "a word": lambda r: r["languages"][MARKED]["changes"][0].update(after="x"),
+    "a credit": lambda r: r.update(credits={MARKED: _entry(anonymous=1)}),
+    "the version": lambda r: r.update(version="9.9.9"),
+    "a new field": lambda r: r.update(reviewed=True),
+    "no languages": lambda r: r.pop("languages"),
+    "files that are a list": lambda r: r.update(files=sorted(r["files"])),
+    "no files": lambda r: r.pop("files"),
+    "no checksum": lambda r: r.pop("sha256"),
+    "another format": lambda r: r.update(format=2),
+    "another package": lambda r: r.update(package="another"),
+}
+
+
+@pytest.mark.parametrize("edit", sorted(RECORD_EDITS))
+def test_an_edited_record_is_refused(release, tmp_path, edit):
+    """The note is written again from the record when credits are added."""
+    copy = _copy(release, tmp_path)
+    before = _note(copy)
+    record = json.loads((copy / bundle.RECORD).read_text(encoding="utf-8"))
+    RECORD_EDITS[edit](record)
+    (copy / bundle.RECORD).write_text(json.dumps(record), encoding="utf-8")
+    for use in (
+        lambda: bundle.check(copy),
+        lambda: bundle.credit(copy, _credits_file(tmp_path, {})),
+    ):
+        with pytest.raises(bundle.BundleRefused, match="is not the record of a bundle"):
+            use()
+    assert _note(copy) == before
+
+
+@pytest.mark.parametrize("field", ["format", "package"])
+def test_the_record_of_another_kind_of_bundle_is_refused(release, tmp_path, field):
+    copy = _copy(release, tmp_path)
+    record = json.loads((copy / bundle.RECORD).read_text(encoding="utf-8"))
+    record[field] = {"format": 2, "package": "another"}[field]
+    record["sha256"] = bundle._record_sha256(record)
+    (copy / bundle.RECORD).write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(bundle.BundleRefused, match="not a format 1 bundle of"):
+        bundle.check(copy)
+
+
+def test_a_record_laid_out_another_way_is_the_same_record(release, tmp_path):
+    """The checksum is of what the record says, not of how the file is spaced."""
+    copy = _copy(release, tmp_path)
+    record = json.loads((copy / bundle.RECORD).read_text(encoding="utf-8"))
+    shuffled = dict(reversed(record.items()))
+    (copy / bundle.RECORD).write_text(json.dumps(shuffled), encoding="utf-8")
+    assert bundle.check(copy) == record
+
+
+@pytest.mark.parametrize("text", ["", "not json", "null", "7", '"x"', "[]", "{}"])
+def test_a_file_that_is_no_record_is_refused(release, tmp_path, text):
+    copy = _copy(release, tmp_path)
+    (copy / bundle.RECORD).write_text(text, encoding="utf-8")
+    with pytest.raises(bundle.BundleRefused, match="is not the record of a bundle"):
         bundle.check(copy)
 
 
@@ -437,8 +538,15 @@ def test_a_bundle_is_not_built_over_another(release, tmp_path):
     out = tmp_path / "out"
     out.mkdir()
     (out / "left-over.md").write_text("x", encoding="utf-8")
-    with pytest.raises(bundle.BundleRefused, match="is not empty"):
+    with pytest.raises(bundle.BundleRefused, match="^BUNDLE REFUSED: .* is not empty"):
         bundle.build(release.work, out)
+
+
+@pytest.mark.parametrize("out", ["file", "file/bundle"])
+def test_a_bundle_is_not_built_where_no_folder_can_be(release, tmp_path, out):
+    (tmp_path / "file").write_text("x", encoding="utf-8")
+    with pytest.raises(bundle.BundleRefused, match="is not a folder"):
+        bundle.build(release.work, tmp_path / out)
 
 
 def test_a_pack_without_its_reference_page_is_refused(release, tmp_path, monkeypatch):
@@ -450,14 +558,65 @@ def test_a_pack_without_its_reference_page_is_refused(release, tmp_path, monkeyp
         bundle.build(release.work, tmp_path / "out")
 
 
-def test_a_language_outside_the_registry_is_refused(release, tmp_path, monkeypatch):
-    registry = tmp_path / "languages.json"
-    kept = {c: v for c, v in REGISTRY.items() if c != TAGGED}
-    registry.write_text(json.dumps({"languages": kept}), encoding="utf-8")
+def _refuses_the_registry(release, tmp_path, monkeypatch, languages, why) -> None:
+    """The build refuses these registry languages, and writes nothing."""
+    registry, out = tmp_path / "languages.json", tmp_path / "out"
+    registry.write_text(json.dumps({"languages": languages}), encoding="utf-8")
     monkeypatch.setattr(bundle, "REGISTRY", registry)
     monkeypatch.setattr(rp, "PACK_TREE", release.tree)
-    with pytest.raises(bundle.BundleRefused, match=f"{TAGGED} is in the release"):
-        bundle.build(release.work, tmp_path / "out")
+    with pytest.raises(bundle.BundleRefused, match=why):
+        bundle.build(release.work, out)
+    assert not list(out.iterdir())
+
+
+def test_a_language_outside_the_registry_is_refused(release, tmp_path, monkeypatch):
+    kept = {c: v for c, v in REGISTRY.items() if c != TAGGED}
+    why = f"{TAGGED} is in the release"
+    _refuses_the_registry(release, tmp_path, monkeypatch, kept, why)
+
+
+@pytest.mark.parametrize("tag", ["", "../th", "th/x", "th\n", "-th", "th-", "th TH"])
+def test_a_tag_that_is_not_one_file_name_is_refused(
+    release, tmp_path, monkeypatch, tag
+):
+    """The tag is a file name, a heading and a link."""
+    languages = {**REGISTRY, MARKED: {**REGISTRY[MARKED], "bcp47": tag}}
+    why = f"{MARKED}: {re.escape(repr(tag))} is not a language tag"
+    _refuses_the_registry(release, tmp_path, monkeypatch, languages, why)
+
+
+def test_two_languages_with_one_tag_are_refused(release, tmp_path, monkeypatch):
+    tag = REGISTRY[TAGGED]["bcp47"]
+    languages = {**REGISTRY, MARKED: {**REGISTRY[MARKED], "bcp47": tag}}
+    why = f"two languages share the tag {tag}"
+    _refuses_the_registry(release, tmp_path, monkeypatch, languages, why)
+
+
+@pytest.mark.parametrize("damage", ["no file", "another file"])
+def test_a_pack_without_its_word_history_is_refused(
+    release, tmp_path, monkeypatch, damage
+):
+    from legesher_i18n.word_history import history_path
+
+    work = tmp_path / "work"
+    shutil.copytree(release.work, work)
+    history = history_path(work / "history", MARKED, TARGET)
+    history.unlink() if damage == "no file" else history.write_text("{}")
+    monkeypatch.setattr(rp, "PACK_TREE", release.tree)
+    with pytest.raises(bundle.BundleRefused, match=re.escape(history.name)):
+        bundle.build(work, tmp_path / "out")
+
+
+def test_a_file_that_in_your_language_does_not_take_is_never_written(release, tmp_path):
+    version = {**release.record, "version": "../../outside"}
+    for record, pages in (
+        (version, {}),
+        (release.record, {"reference/../outside.md": b"x"}),
+        (release.record, {"packs/th.yml": b"x"}),
+    ):
+        with pytest.raises(bundle.BundleRefused, match="reference pages only"):
+            bundle._write(tmp_path / "out", record, pages)
+    assert not (tmp_path / "out").exists()
 
 
 # -- which words count as changed ----------------------------------------------
@@ -573,38 +732,73 @@ def test_a_new_tier_is_compared_with_the_newest_tier_before_it():
     ]
 
 
-def test_a_term_a_release_no_longer_has_is_listed_as_removed():
-    history = _history(
-        "he",
-        {
-            "0.0.1": {"3.10": {"builtins": {"len": "אֹרֶךְ", "abs": "מֻחְלָט"}}},
-            "0.0.2": {"3.10": {"builtins": {"len": "אֹרֶךְ"}}},
-        },
+def test_a_change_that_one_tier_undoes_is_listed_again_after_it():
+    """3.11 has the word of the release before, so 3.12 changes it anew."""
+    before = {tier: {"keywords": {"if": "ถ้า"}} for tier in ("3.10", "3.11", "3.12")}
+    after = {**before, "3.10": {"keywords": {"if": "เมื่อ"}}}
+    after["3.12"] = after["3.10"]
+    found = bundle.word_changes(
+        _history("th", {"0.0.1": before, "0.0.2": after}), "0.0.1", "0.0.2"
     )
-    (change,) = bundle.word_changes(history, "0.0.1", "0.0.2")["changes"]
-    assert (change["term"], change["after"]) == ("abs", None)
+    assert [(c["python"], c["after"]) for c in found["changes"]] == [
+        ("3.10", "เมื่อ"),
+        ("3.12", "เมื่อ"),
+    ]
+
+
+def test_python_versions_are_compared_as_numbers():
+    """As text, 3.9 would come after 3.10 and the word would read as new."""
+    before = {"3.9": {"keywords": {"if": "ถ้า"}}}
+    after = {**before, "3.10": {"keywords": {"if": "เมื่อ"}}}
+    (change,) = bundle.word_changes(
+        _history("th", {"0.0.1": before, "0.0.2": after}), "0.0.1", "0.0.2"
+    )["changes"]
+    assert (change["python"], change["before"]) == ("3.10", "ถ้า")
+
+
+def _note_of(code: str, before: dict[str, dict], after: dict[str, dict]) -> str:
+    """The note of a release that took one language from one set of words, by
+    tier, to another."""
+    history = _history(code, {"0.0.1": before, "0.0.2": after})
+    language = {
+        **bundle._language(code, REGISTRY),
+        "before": "0.0.1",
+        "release": "0.0.2",
+        "words": "changed",
+        **bundle.word_changes(history, "0.0.1", "0.0.2"),
+    }
     record = {
         "version": "0.2.0",
+        "index": "pypi",
         "compared_with": "legesher-packs 0.1.0",
         "first_release": False,
         "commit": SHA,
         "dataset": {"repository": rp.DATASET_REPO, "version": "0.7.0", "tag": "t"},
+        "languages": {code: language},
         "credits": None,
-        "languages": {
-            "he": {
-                "tag": "he",
-                "name": "Hebrew",
-                "native": "עברית",
-                "before": "0.0.1",
-                "release": "0.0.2",
-                "words": "changed",
-                "tiers_added": [],
-                "tiers_removed": [],
-                "changes": [change],
-            }
-        },
     }
-    assert "| 3.10 | builtin | `abs` | `מֻחְלָט` | removed |" in bundle.render_note(record)
+    return bundle.render_note(record)
+
+
+def test_the_note_marks_a_new_and_a_removed_term():
+    note = _note_of(
+        "he",
+        {"3.10": {"builtins": {"len": "אֹרֶךְ", "abs": "מֻחְלָט"}}},
+        {"3.10": {"builtins": {"len": "אֹרֶךְ", "sum": "סְכוּם"}}},
+    )
+    assert "| 3.10 | builtin | `abs` | `מֻחְלָט` | removed |" in note
+    assert "| 3.10 | builtin | `sum` | new | `סְכוּם` |" in note
+    assert "covers Python" not in note
+
+
+def test_the_note_says_which_python_versions_a_pack_gained_and_lost():
+    words = {"keywords": {"if": "ถ้า"}}
+    note = _note_of(
+        "th", {"3.10": words, "3.11": words}, {"3.11": words, "3.12": words}
+    )
+    assert "\nNow also covers Python 3.12.\n" in note
+    assert "\nNo longer covers Python 3.10.\n" in note
+    assert "| Python | Kind |" not in note, "a table with no row"
 
 
 def test_a_history_without_the_release_before_is_refused():
@@ -625,9 +819,10 @@ def test_a_word_cannot_break_out_of_its_table_cell(word, cell):
     assert bundle._code(word) == cell
 
 
-def test_a_word_with_a_line_break_is_refused():
+@pytest.mark.parametrize("ch", ["\n", "\x00", "\u2028", "\u2029"])
+def test_a_word_that_would_break_its_line_is_refused(ch):
     with pytest.raises(bundle.BundleRefused, match="control character"):
-        bundle._code("a\nb")
+        bundle._code(f"a{ch}b")
 
 
 # -- credits -------------------------------------------------------------------
@@ -639,105 +834,240 @@ def test_a_built_bundle_names_nobody(release):
     assert "Reviewers are named here" not in _note(release.bundle)
 
 
-#: Reviewers of the fixture's changed word. ``public`` is what the note may
-#: show; a reviewer without it is counted and never named.
+#: Reviewers of the fixture's changed word who chose to be named.
 HANDLE = "saanvi-reviews"
+ACCOUNT = f"[@{HANDLE}](https://github.com/{HANDLE})"
 NAME = unicodedata.normalize("NFC", "सान्वी क़ुरैशी")
-SECRETS = (
-    "no-choice-login",
-    "नाम वापस लिया",
-    "withdrawn-login",
-    "retracted-login",
-    "other-word-login",
-    "unconsented-login",
-    "private@example.org",
-)
+#: What the store holds about people and nothing written from it may show.
+SECRETS = {
+    "account of a reviewer named by a name": "no-choice-login",
+    "contact": "private@example.org",
+    "name whose credit was withdrawn": "नाम वापस लिया",
+    "handle without consent": "unconsented-login",
+    "handle behind a retracted endorsement": "retracted-login",
+    "handle behind another word": "other-word-login",
+}
 
 
-def _cid(n: int) -> str:
-    return f"c_{n:016x}"
+class _Store:
+    """A review store that a test fills one word and one person at a time."""
+
+    def __init__(self, path: Path, tag: str, term: str = "if") -> None:
+        from legesher_i18n.db import schema_v2
+
+        self.conn, self.tag, self.rows = sqlite3.connect(path), tag, 0
+        schema_v2.apply_schema_v2(self.conn)
+        self.locale(tag)
+        self.concept = self.term(term)
+
+    def __enter__(self) -> _Store:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.conn.commit()
+        self.conn.close()
+
+    def _add(self, table: str, **row: Any) -> int:
+        self.rows += 1
+        names, marks = ", ".join(row), ", ".join("?" for _ in row)
+        done = self.conn.execute(
+            f"INSERT INTO {table}({names}) VALUES ({marks})", tuple(row.values())
+        )
+        return int(done.lastrowid or 0)
+
+    def _language(self, code: str) -> str:
+        self.conn.execute(
+            "INSERT OR IGNORE INTO programming_languages(code, name) VALUES (?, ?)",
+            (code, code),
+        )
+        return code
+
+    def locale(self, tag: str, parent: str | None = None) -> str:
+        language, _, script = tag.partition("-")
+        self._add(
+            "locales",
+            tag=tag,
+            parent_tag=parent,
+            language_subtag=language,
+            script_subtag=script or None,
+            name="Fixture",
+            native_name="Fixture",
+        )
+        return tag
+
+    def term(self, name: str, *, target: str = TARGET, role: str = "primary") -> int:
+        """A concept of its own with one term. Returns the concept."""
+        concept = self._add(
+            "concepts",
+            slug=f"fixture-{self.rows}",
+            definition_en="A term.",
+            category="keyword",
+        )
+        self._add(
+            "terms",
+            concept_id=concept,
+            programming_language=self._language(target),
+            name=name,
+            category="keyword",
+            export_role=role,
+        )
+        return concept
+
+    def word(
+        self,
+        surface: str,
+        *,
+        concept: int | None = None,
+        locale: str | None = None,
+        target: str | None = TARGET,
+        withdrawn: str | None = None,
+    ) -> str:
+        uid = f"opt_{self.rows:024x}"
+        self._add(
+            "options",
+            uid=uid,
+            concept_id=concept or self.concept,
+            locale=locale or self.tag,
+            programming_language=self._language(target) if target else None,
+            surface_form=surface,
+            withdrawn_at=withdrawn,
+        )
+        return uid
+
+    def person(
+        self,
+        choice: str | None = "anonymous",
+        *,
+        rung: str = "contributor",
+        **identity: Any,
+    ) -> str:
+        """A contributor. With no ``choice`` the store holds only their id."""
+        uid = f"c_{self.rows:016x}"
+        self._add("contributors", id=uid, current_rung=rung)
+        if choice:
+            row = {"consent_public_credit": 1, "contact": SECRETS["contact"]}
+            self._add(
+                "contributor_identities",
+                contributor_id=uid,
+                credit_preference=choice,
+                **row | identity,
+            )
+        return uid
+
+    def offer(self, word: str, person: str | None, source: str = "community") -> None:
+        self._add(
+            "option_provenance",
+            option_uid=word,
+            source=source,
+            source_detail="fixture",
+            contributor_id=person,
+        )
+
+    def endorse(
+        self,
+        word: str,
+        person: str,
+        *,
+        rung: str = "contributor",
+        retracted: bool = False,
+    ) -> None:
+        self._add(
+            "endorsements",
+            uid=f"end_{self.rows:024x}",
+            option_uid=word,
+            contributor_id=person,
+            method="github",
+            rung_at_endorsement=rung,
+            retracted_at="2026-11-02" if retracted else None,
+        )
 
 
-def _review_store(path: Path, tag: str, term: str, word: str, other: str) -> None:
-    """A review store in which the changed word has six reviewers."""
+def _review_store(path: Path, tag: str, term: str, word: str) -> None:
+    """A review store in which the changed word has five reviewers, two of
+    whom chose to be named."""
+    with _Store(path, tag, term) as store:
+        chosen = store.word(word)
+        offered = store.person("handle", github_handle=HANDLE)
+        store.offer(chosen, offered)
+        for person in (
+            offered,
+            store.person(
+                "name",
+                display_name=f" {unicodedata.normalize('NFD', NAME)} ",
+                source_key=SECRETS["account of a reviewer named by a name"],
+            ),
+            store.person(None),
+            store.person(
+                "name",
+                display_name=SECRETS["name whose credit was withdrawn"],
+                withdrawn_at="2026-11-01",
+            ),
+            store.person(
+                "handle",
+                github_handle=SECRETS["handle without consent"],
+                consent_public_credit=0,
+            ),
+        ):
+            store.endorse(chosen, person)
+        store.endorse(
+            chosen,
+            store.person(
+                "handle",
+                github_handle=SECRETS["handle behind a retracted endorsement"],
+            ),
+            retracted=True,
+        )
+        store.endorse(
+            store.word(word + "x"),
+            store.person("handle", github_handle=SECRETS["handle behind another word"]),
+        )
+
+
+def _reviewers(
+    path: Path, word: str, before: str | None = None, *, tag: str = "th"
+) -> set[str]:
+    """The contributors ``reviewers_of`` finds behind a word of ``if``."""
+    conn = credits._open(path)
+    try:
+        return credits.reviewers_of(conn, TARGET, tag, "if", word, before)
+    finally:
+        conn.close()
+
+
+def _languages(path: Path, record: dict[str, Any]) -> dict[str, Any]:
+    """The credits of a release, by language, from the store at ``path``."""
+    conn = credits._open(path)
+    try:
+        return credits.credits_for(record, conn)["languages"]
+    finally:
+        conn.close()
+
+
+def _schema(query: str, *values: Any) -> list[tuple]:
+    """Rows that the review store's schema itself holds."""
     from legesher_i18n.db import schema_v2
 
-    conn = sqlite3.connect(path)
-    schema_v2.apply_schema_v2(conn)
-    language = tag.split("-")[0]
-    script = tag.split("-")[1] if "-" in tag else None
-    conn.execute(
-        "INSERT OR IGNORE INTO programming_languages(code, name) VALUES ('python', 'Python')"
-    )
-    conn.execute(
-        "INSERT OR IGNORE INTO locales(tag, language_subtag, script_subtag, name, native_name)"
-        " VALUES (?, ?, ?, 'Fixture', 'Fixture')",
-        (tag, language, script),
-    )
-    conn.execute(
-        "INSERT INTO concepts(slug, definition_en, category) VALUES ('fixture-term', 'A term.', 'keyword')"
-    )
-    concept = conn.execute("SELECT id FROM concepts").fetchone()[0]
-    conn.execute(
-        "INSERT INTO terms(concept_id, programming_language, name, category) VALUES (?, 'python', ?, 'keyword')",
-        (concept, term),
-    )
-    chosen, rejected = "opt_" + "1" * 24, "opt_" + "2" * 24
-    for uid, surface in ((chosen, word), (rejected, other)):
-        conn.execute(
-            "INSERT INTO options(uid, concept_id, locale, programming_language, surface_form)"
-            " VALUES (?, ?, ?, 'python', ?)",
-            (uid, concept, tag, surface),
-        )
-    people = {
-        1: ("handle", HANDLE, None, 1, None),  # offered the word; named by handle
-        2: ("name", None, NAME, 1, None),  # endorsed it; named by a name
-        3: (None, None, None, 0, None),  # endorsed it; no recorded choice
-        4: ("name", None, SECRETS[1], 1, "2026-11-01"),  # endorsed it; withdrew
-        5: ("handle", SECRETS[3], None, 1, None),  # retracted the endorsement
-        6: ("handle", SECRETS[4], None, 1, None),  # endorsed the other word
-        7: ("handle", SECRETS[5], None, 0, None),  # a handle with no consent
-    }
-    for n, (preference, handle, name, consent, withdrawn) in people.items():
-        conn.execute("INSERT INTO contributors(id) VALUES (?)", (_cid(n),))
-        if n == 3:
-            continue
-        conn.execute(
-            "INSERT INTO contributor_identities(contributor_id, source_key, display_name,"
-            " github_handle, contact, consent_public_credit, credit_preference, withdrawn_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                _cid(n),
-                SECRETS[0] if n == 2 else f"login-{n}",
-                name,
-                handle,
-                SECRETS[6],
-                consent,
-                preference,
-                withdrawn,
-            ),
-        )
-    conn.execute(
-        "INSERT INTO option_provenance(option_uid, source, contributor_id) VALUES (?, 'community', ?)",
-        (chosen, _cid(1)),
-    )
-    endorsements = [
-        (chosen, 1, None),
-        (chosen, 2, None),
-        (chosen, 3, None),
-        (chosen, 4, None),
-        (chosen, 5, "2026-11-02"),
-        (rejected, 6, None),
-        (chosen, 7, None),
-    ]
-    for index, (option, n, retracted) in enumerate(endorsements):
-        conn.execute(
-            "INSERT INTO endorsements(uid, option_uid, contributor_id, method,"
-            " rung_at_endorsement, retracted_at) VALUES (?, ?, ?, 'github', 'contributor', ?)",
-            (f"end_{index:024x}", option, _cid(n), retracted),
-        )
-    conn.commit()
-    conn.close()
+    conn = sqlite3.connect(":memory:")
+    try:
+        schema_v2.apply_schema_v2(conn)
+        return conn.execute(query, values).fetchall()
+    finally:
+        conn.close()
+
+
+def _allowed(table: str, column: str) -> list[str]:
+    """The values the schema's CHECK allows in a column."""
+    ((sql,),) = _schema("SELECT sql FROM sqlite_master WHERE name = ?", table)
+    found = re.search(rf"CHECK \({column} IN\s*\(([^)]*)\)", sql)
+    assert found, f"{table}.{column} has no list of values"
+    return re.findall(r"'(\w+)'", found[1])
+
+
+def _list_credits(built: Path, store: Path, out: Path) -> dict[str, Any]:
+    """Run the credits script. Returns what it listed, by language."""
+    options = ["--bundle", str(built), "--db", str(store), "--out", str(out)]
+    assert credits.main(options) == 0
+    return json.loads(out.read_text(encoding="utf-8"))["languages"]
 
 
 @pytest.fixture
@@ -750,15 +1080,13 @@ def credited(release, tmp_path) -> SimpleNamespace:
         REGISTRY[MARKED]["bcp47"],
         release.term,
         release.new,
-        other=release.new + "x",
     )
-    before = hashlib.sha256(store.read_bytes()).hexdigest()
+    held = store.read_bytes()
+    for what, secret in SECRETS.items():
+        assert secret.encode("utf-8") in held, f"the store does not hold the {what}"
     listed = tmp_path / "credits.json"
-    assert (
-        credits.main(["--bundle", str(copy), "--db", str(store), "--out", str(listed)])
-        == 0
-    )
-    assert hashlib.sha256(store.read_bytes()).hexdigest() == before, "the store changed"
+    _list_credits(copy, store, listed)
+    assert store.read_bytes() == held, "the store changed"
     record = bundle.credit(copy, listed)
     return SimpleNamespace(bundle=copy, listed=listed, record=record)
 
@@ -773,14 +1101,7 @@ def test_a_reviewer_is_named_only_by_their_own_choice(credited):
         }
     }
     section = _section(_note(credited.bundle), MARKED)
-    assert (
-        f"Reviewed by: {NAME}, [@{HANDLE}](https://github.com/{HANDLE}) "
-        "and 3 anonymous reviewers."
-        in section
-        or f"Reviewed by: [@{HANDLE}](https://github.com/{HANDLE}), {NAME} "
-        "and 3 anonymous reviewers."
-        in section
-    )
+    assert f"Reviewed by: {ACCOUNT}, {NAME} and 3 anonymous reviewers." in section
     assert _note(credited.bundle).count("Reviewed by:") == 1
     assert _has_mark(NAME) and NAME.encode("utf-8") in section.encode("utf-8")
 
@@ -793,8 +1114,8 @@ def test_nobody_without_a_public_credit_appears_anywhere(credited):
     }
     assert len(texts) > 4
     for path, text in texts.items():
-        for secret in SECRETS:
-            assert secret not in text, f"{secret} is in {path.name}"
+        for what, secret in SECRETS.items():
+            assert secret not in text, f"the {what} is in {path.name}"
         assert not re.search(r"\bc_[0-9a-f]{16}\b", text), f"an id is in {path.name}"
 
 
@@ -824,75 +1145,196 @@ def test_one_account_is_listed_once_and_two_people_with_one_name_twice(
 ):
     """A handle in another letter case is the same account; a name is not proof."""
     store = tmp_path / "v2.db"
-    tag = REGISTRY[MARKED]["bcp47"]
-    _review_store(store, tag, release.term, release.new, other="x")
-    conn = sqlite3.connect(store)
-    option = conn.execute(
-        "SELECT uid FROM options WHERE surface_form = ?", (release.new,)
-    ).fetchone()[0]
-    for n, handle, name, preference in (
-        (8, HANDLE.upper(), None, "handle"),
-        (9, None, NAME, "name"),
-    ):
-        conn.execute("INSERT INTO contributors(id) VALUES (?)", (_cid(n),))
-        conn.execute(
-            "INSERT INTO contributor_identities(contributor_id, source_key, display_name,"
-            " github_handle, consent_public_credit, credit_preference)"
-            " VALUES (?, ?, ?, ?, 1, ?)",
-            (_cid(n), f"login-{n}", name, handle, preference),
-        )
-        conn.execute(
-            "INSERT INTO endorsements(uid, option_uid, contributor_id, method,"
-            " rung_at_endorsement) VALUES (?, ?, ?, 'github', 'contributor')",
-            (f"end_{n:024x}", option, _cid(n)),
-        )
-    conn.commit()
-    conn.close()
-    conn = credits._open(store)
-    try:
-        entry = credits.credits_for(release.record, conn)["languages"][MARKED]
-    finally:
-        conn.close()
-    assert entry == {
-        "credited": [{"handle": HANDLE}, {"name": NAME}, {"name": NAME}],
-        "anonymous": 3,
+    with _Store(store, REGISTRY[MARKED]["bcp47"], release.term) as filled:
+        word = filled.word(release.new)
+        for choice, identity in (
+            ("handle", {"github_handle": HANDLE}),
+            ("handle", {"github_handle": HANDLE.upper()}),
+            ("name", {"display_name": NAME}),
+            ("name", {"display_name": NAME}),
+        ):
+            filled.endorse(word, filled.person(choice, **identity))
+    assert _languages(store, release.record) == {
+        MARKED: {
+            "credited": [{"handle": HANDLE}, {"name": NAME}, {"name": NAME}],
+            "anonymous": 0,
+        }
     }
 
 
-def test_a_word_stored_in_another_case_or_form_is_the_same_word(release, tmp_path):
+@pytest.mark.parametrize(
+    "choice", _allowed("contributor_identities", "credit_preference")
+)
+def test_a_reviewer_is_shown_the_way_they_chose(release, tmp_path, choice):
+    """The store holds a name, a handle and a consent for each of them."""
     store = tmp_path / "v2.db"
-    _review_store(store, "tr", "if", "ＥĞER", other="x")
-    conn = credits._open(store)
-    try:
-        assert credits.reviewers_of(conn, "python", "tr", "if", "eğer") == {
-            _cid(n) for n in (1, 2, 3, 4, 7)
-        }
-        assert credits.reviewers_of(conn, "python", "tr", "if", "eger") == set()
-        assert credits.reviewers_of(conn, "python", "de", "if", "eğer") == set()
-    finally:
-        conn.close()
+    with _Store(store, REGISTRY[MARKED]["bcp47"], release.term) as filled:
+        person = filled.person(choice, github_handle=HANDLE, display_name=NAME)
+        filled.endorse(filled.word(release.new), person)
+    shown = {"handle": HANDLE, "name": NAME}
+    named = [{choice: shown[choice]}] if choice in shown else []
+    assert _languages(store, release.record) == {
+        MARKED: {"credited": named, "anonymous": 1 - len(named)}
+    }
+
+
+def test_a_language_counts_each_reviewer_of_its_new_words_once(tmp_path):
+    path = tmp_path / "v2.db"
+    with _Store(path, "tr") as store:
+        first, second, old_case, dropped = (store.person() for _ in range(4))
+        loop, delete = store.term("while"), store.term("del")
+        new_case = store.word("döngü", concept=loop)
+        for word, person in (
+            (store.word("eğer"), first),
+            (new_case, first),
+            (new_case, second),
+            (store.word("Döngü", concept=loop), old_case),
+            (store.word("sil", concept=delete), dropped),
+        ):
+            store.endorse(word, person)
+    changes = [
+        {"term": "if", "before": "şayet", "after": "eğer"},
+        {"term": "while", "before": "Döngü", "after": "döngü"},
+        {"term": "del", "before": "sil", "after": None},
+    ]
+    turkish = {"tag": "tr", "words": "changed", "changes": changes}
+    unreviewed = {**turkish, "changes": [{**changes[0], "after": "hani"}]}
+    record = {
+        "version": "0.2.0",
+        "target": TARGET,
+        "languages": {"tr": turkish, "xx": unreviewed},
+    }
+    assert _languages(path, record) == {"tr": {"credited": [], "anonymous": 2}}
+
+
+def test_a_reviewer_who_took_the_word_back_is_not_its_reviewer(tmp_path):
+    """The importer records an offer with an endorsement by the same person.
+    The offer stays on record when that endorsement is retracted."""
+    path = tmp_path / "v2.db"
+    with _Store(path, "tr") as store:
+        word, other_form = store.word("eğer"), store.word("EĞER")
+        offered, took_back, returned, moved = (store.person() for _ in range(4))
+        for person in (offered, took_back, returned, moved):
+            store.offer(word, person)
+        for person in (took_back, returned, moved):
+            store.endorse(word, person, retracted=True)
+        store.endorse(word, returned)
+        store.endorse(other_form, moved)
+    assert _reviewers(path, "eğer", tag="tr") == {offered, returned, moved}
+
+
+@pytest.mark.parametrize("source", _allowed("option_provenance", "source"))
+def test_only_an_offer_from_the_community_has_a_reviewer(tmp_path, source):
+    path = tmp_path / "v2.db"
+    with _Store(path, "th") as store:
+        word, person = store.word("ถ้า"), store.person()
+        store.offer(word, person, source)
+        store.offer(word, None, source)
+    assert _reviewers(path, "ถ้า") == ({person} if source == "community" else set())
+
+
+@pytest.mark.parametrize(
+    ("rung", "weight"), _schema("SELECT rung, weight FROM review_rungs")
+)
+def test_a_signal_the_store_gives_no_weight_is_not_a_review(tmp_path, rung, weight):
+    path = tmp_path / "v2.db"
+    with _Store(path, "th") as store:
+        word = store.word("ถ้า")
+        endorsed, offered, left = (store.person(rung=rung) for _ in range(3))
+        store.endorse(word, endorsed, rung=rung)
+        store.offer(word, offered)
+        store.offer(word, left)
+        store.endorse(word, left, rung=rung, retracted=True)
+    assert _reviewers(path, "ถ้า") == ({endorsed, offered} if weight else set())
+
+
+def test_a_retraction_counts_whatever_its_weight(tmp_path):
+    path = tmp_path / "v2.db"
+    with _Store(path, "th") as store:
+        word, person = store.word("ถ้า"), store.person()
+        store.offer(word, person)
+        store.endorse(word, person, rung="anonymous", retracted=True)
+    assert _reviewers(path, "ถ้า") == set()
+
+
+#: The changed word's spelling in places that are not the changed word.
+ELSEWHERE = {
+    "a withdrawn word": lambda s: s.word("ถ้า", withdrawn="2026-11-01"),
+    "another programming language's word": lambda s: s.word("ถ้า", target="js"),
+    "another programming language's term": lambda s: s.word(
+        "ถ้า", concept=s.term("if", target="js"), target=None
+    ),
+    "another term": lambda s: s.word("ถ้า", concept=s.term("in")),
+    "a second meaning of the term": lambda s: s.word(
+        "ถ้า", concept=s.term("if", role="secondary")
+    ),
+    "another locale": lambda s: s.word("ถ้า", locale=s.locale("lo")),
+}
+
+
+@pytest.mark.parametrize("where", sorted(ELSEWHERE))
+def test_the_same_spelling_elsewhere_credits_nobody(tmp_path, where):
+    path = tmp_path / "v2.db"
+    with _Store(path, "th") as store:
+        store.endorse(ELSEWHERE[where](store), store.person())
+    assert _reviewers(path, "ถ้า") == set()
+
+
+def test_a_word_offered_for_every_programming_language_counts(tmp_path):
+    path = tmp_path / "v2.db"
+    with _Store(path, "th") as store:
+        person = store.person()
+        store.endorse(store.word("ถ้า", target=None), person)
+    assert _reviewers(path, "ถ้า") == {person}
+
+
+#: For each pack in a script with two letter cases, one of its keywords.
+CASED = {
+    code: word
+    for code in NUMBERS
+    for word in sorted(_keywords(code).values())[:1]
+    if word.swapcase() != word and credits._compare_key(word.swapcase()) == word
+}
+
+
+@pytest.mark.parametrize("code", sorted(CASED))
+def test_a_change_of_letter_case_credits_the_new_spelling_only(tmp_path, code):
+    """The store reads both spellings as one word, and the release changed
+    from one to the other."""
+    new, tag = CASED[code], REGISTRY[code]["bcp47"]
+    old = unicodedata.normalize("NFC", new.swapcase())
+    path = tmp_path / "v2.db"
+    with _Store(path, tag) as store:
+        for_old, for_new = store.person(), store.person()
+        store.endorse(store.word(old), for_old)
+        store.endorse(store.word(unicodedata.normalize("NFD", new)), for_new)
+    assert _reviewers(path, new, old, tag=tag) == {for_new}
+    # After any other word, both spellings are the word that is new.
+    assert _reviewers(path, new, old + "x", tag=tag) == {for_old, for_new}
+
+
+def test_a_word_stored_in_another_case_or_form_is_the_same_word(tmp_path):
+    path = tmp_path / "v2.db"
+    with _Store(path, "tr") as store:
+        person = store.person()
+        store.endorse(store.word("ＥĞER"), person)
+    assert _reviewers(path, "eğer", tag="tr") == {person}
+    assert _reviewers(path, "eger", tag="tr") == set()
 
 
 def test_a_word_offered_in_the_parent_locale_counts_for_the_language(tmp_path):
-    store = tmp_path / "v2.db"
-    _review_store(store, "zh", "if", "如果", other="假如")
-    conn = sqlite3.connect(store)
-    conn.execute(
-        "INSERT INTO locales(tag, parent_tag, language_subtag, script_subtag, name, native_name)"
-        " VALUES ('zh-Hans', 'zh', 'zh', 'Hans', 'Fixture', 'Fixture')"
-    )
-    conn.commit()
-    conn.close()
-    conn = credits._open(store)
-    try:
-        assert len(credits.reviewers_of(conn, "python", "zh-Hans", "if", "如果")) == 5
-    finally:
-        conn.close()
+    path = tmp_path / "v2.db"
+    with _Store(path, "zh") as store:
+        store.locale("zh-Hans", parent="zh")
+        person = store.person()
+        store.endorse(store.word("如果"), person)
+    assert _reviewers(path, "如果", tag="zh-Hans") == {person}
+    assert _reviewers(path, "如果", tag="zh-Hant") == set()
 
 
 def test_the_review_store_is_opened_so_that_nothing_can_write_it(tmp_path):
     store = tmp_path / "v2.db"
-    _review_store(store, "th", "if", "ถ้า", other="หาก")
+    _review_store(store, "th", "if", "ถ้า")
     conn = credits._open(store)
     try:
         with pytest.raises(sqlite3.OperationalError, match="readonly"):
@@ -903,15 +1345,141 @@ def test_the_review_store_is_opened_so_that_nothing_can_write_it(tmp_path):
         conn.close()
 
 
-def test_the_credit_list_is_never_written_inside_the_repository(release, tmp_path):
+def _refuses_to_write(release, tmp_path: Path, out: Path, why: str) -> None:
     store = tmp_path / "v2.db"
-    _review_store(store, "th", "if", "ถ้า", other="หาก")
+    _review_store(store, "th", "if", "ถ้า")
+    with pytest.raises(credits.CreditsRefused, match=f"^CREDITS REFUSED: .*{why}"):
+        _list_credits(release.bundle, store, out)
+
+
+def test_the_credit_list_is_never_written_inside_the_repository(release, tmp_path):
     inside = REPO / "scripts" / "credits-probe.json"
-    with pytest.raises(credits.CreditsRefused, match="inside the repository"):
-        credits.main(
-            ["--bundle", str(release.bundle), "--db", str(store), "--out", str(inside)]
-        )
+    _refuses_to_write(release, tmp_path, inside, "inside a git checkout")
     assert not inside.exists()
+
+
+@pytest.mark.parametrize("kind", ["clone", "worktree"])
+def test_the_credit_list_is_never_written_inside_another_checkout(
+    release, tmp_path, kind
+):
+    """The bundle's files go to a checkout of in-your-language next."""
+    checkout = tmp_path / "in-your-language"
+    checkout.mkdir()
+    git = checkout / ".git"
+    git.mkdir() if kind == "clone" else git.write_text("gitdir: elsewhere\n")
+    out = checkout / "releases" / "credits.json"
+    _refuses_to_write(release, tmp_path, out, "inside a git checkout")
+    assert not out.parent.exists()
+
+
+@pytest.mark.parametrize("way", ["a relative path", "a link"])
+def test_a_checkout_is_known_whatever_way_its_path_is_given(
+    release, tmp_path, monkeypatch, way
+):
+    folder = tmp_path / "in-your-language" / "reviews"
+    folder.mkdir(parents=True)
+    (folder.parent / ".git").mkdir()
+    out = Path("credits.json")
+    if way == "a link":
+        out = tmp_path / "link" / "credits.json"
+        try:
+            out.parent.symlink_to(folder)
+        except OSError:
+            pytest.skip("this platform does not make symbolic links")
+    monkeypatch.chdir(folder)
+    _refuses_to_write(release, tmp_path, out, "inside a git checkout")
+    assert not list(folder.iterdir())
+
+
+@pytest.mark.parametrize("name", ["Legesher", "lEGESHER"])
+def test_the_repository_is_known_without_git_and_in_another_letter_case(
+    release, tmp_path, monkeypatch, name
+):
+    """A source archive has no ``.git``, and some file systems read a path the
+    same in any letter case."""
+    (tmp_path / "Legesher").mkdir()
+    if not (tmp_path / name).exists():
+        pytest.skip("this file system tells letter cases apart")
+    monkeypatch.setattr(rp, "REPO", tmp_path / "Legesher")
+    out = tmp_path / name / "out" / "credits.json"
+    _refuses_to_write(release, tmp_path, out, "inside a git checkout")
+    assert not out.parent.exists()
+
+
+@pytest.mark.parametrize("out", ["folder", "file/credits.json"])
+def test_a_place_that_takes_no_file_is_refused(release, tmp_path, out):
+    (tmp_path / "folder").mkdir()
+    (tmp_path / "file").write_text("x", encoding="utf-8")
+    _refuses_to_write(release, tmp_path, tmp_path / out, "cannot be written")
+
+
+def test_the_screen_says_how_many_changed_languages_have_a_reviewer(
+    release, tmp_path, capsys
+):
+    """A store that is behind the release lists nobody, which is not silent."""
+    tag = REGISTRY[MARKED]["bcp47"]
+    behind, current = tmp_path / "behind.db", tmp_path / "current.db"
+    with _Store(behind, tag, release.term):
+        pass
+    _review_store(current, tag, release.term, release.new)
+    # The folder does not have to be there.
+    listed = _list_credits(release.bundle, behind, tmp_path / "new" / "one" / "a.json")
+    assert listed == {}
+    assert capsys.readouterr().out == (
+        "legesher-packs 0.2.0: 0 of 1 changed languages have a reviewer on record "
+        f"(none for {MARKED}); 0 named, 0 counted\n"
+    )
+    _list_credits(release.bundle, current, tmp_path / "b.json")
+    assert capsys.readouterr().out == (
+        "legesher-packs 0.2.0: 1 of 1 changed languages have a reviewer on record; "
+        "2 named, 3 counted\n"
+    )
+
+
+def test_the_paths_may_be_relative_as_the_runbook_writes_them(
+    release, tmp_path, monkeypatch
+):
+    tag = REGISTRY[MARKED]["bcp47"]
+    _review_store(tmp_path / "v2.db", tag, release.term, release.new)
+    monkeypatch.chdir(tmp_path)
+    listed = _list_credits(release.bundle, Path("v2.db"), Path("credits.json"))
+    assert set(listed) == {MARKED}
+
+
+def test_the_script_reads_nothing_that_it_does_not_require(release, tmp_path):
+    """So a store that lacks something it reads is refused by name, not by a
+    crash halfway."""
+    path = tmp_path / "v2.db"
+    _review_store(path, REGISTRY[MARKED]["bcp47"], release.term, release.new)
+    conn = sqlite3.connect(path)
+    conn.execute("PRAGMA foreign_keys = OFF")
+    for kind, name in conn.execute(
+        "SELECT type, name FROM sqlite_master WHERE type IN ('table', 'view')"
+        " AND name NOT LIKE 'sqlite_%'"
+    ).fetchall():
+        if name not in credits.REQUIRED:
+            conn.execute(f"DROP {kind} {name}")
+    conn.commit()
+    conn.close()
+    conn = credits._open(path)
+    try:
+        assert set(credits.credits_for(release.record, conn)["languages"]) == {MARKED}
+    finally:
+        conn.close()
+
+
+@pytest.mark.parametrize("name", credits.REQUIRED)
+def test_a_store_without_a_table_the_script_reads_is_refused(tmp_path, name):
+    path = tmp_path / "v2.db"
+    with _Store(path, "th") as store:
+        ((kind,),) = store.conn.execute(
+            "SELECT type FROM sqlite_master WHERE name = ?", (name,)
+        ).fetchall()
+        store.conn.commit()
+        store.conn.execute("PRAGMA foreign_keys = OFF")
+        store.conn.execute(f"DROP {kind} {name}")
+    with pytest.raises(credits.CreditsRefused, match=f"it has no {name}"):
+        credits._open(path)
 
 
 def test_a_file_that_is_not_the_review_store_is_refused(release, tmp_path):
@@ -920,21 +1488,15 @@ def test_a_file_that_is_not_the_review_store_is_refused(release, tmp_path):
     text = tmp_path / "notes.db"
     text.write_text("not a database, and long enough to have a header" * 4)
     for path, why in (
-        (empty, "is not the review store"),
+        (
+            empty,
+            f"is not the review store: it has no {', '.join(sorted(credits.REQUIRED))}",
+        ),
         (text, "is not a database"),
         (tmp_path / "absent.db", "is not a file"),
     ):
         with pytest.raises(credits.CreditsRefused, match=why):
-            credits.main(
-                [
-                    "--bundle",
-                    str(release.bundle),
-                    "--db",
-                    str(path),
-                    "--out",
-                    str(tmp_path / "credits.json"),
-                ]
-            )
+            _list_credits(release.bundle, path, tmp_path / "credits.json")
 
 
 def _credits_file(tmp_path: Path, languages: Any, **fields: Any) -> Path:
@@ -946,7 +1508,7 @@ def _credits_file(tmp_path: Path, languages: Any, **fields: Any) -> Path:
     }
     data.update(fields)
     path = tmp_path / "credits.json"
-    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    path.write_text(json.dumps(data), encoding="utf-8")
     return path
 
 
@@ -978,36 +1540,9 @@ def _entry(**fields: Any) -> dict[str, Any]:
             "one of handle or name",
         ),
         ({MARKED: _entry(credited=[{"email": "a"}])}, {}, "one of handle or name"),
-        ({MARKED: _entry(credited=[{"handle": "a--b"}])}, {}, "not a GitHub handle"),
-        ({MARKED: _entry(credited=[{"handle": "-ab"}])}, {}, "not a GitHub handle"),
-        ({MARKED: _entry(credited=[{"handle": "a/b"}])}, {}, "not a GitHub handle"),
-        ({MARKED: _entry(credited=[{"handle": "@ab"}])}, {}, "not a GitHub handle"),
-        ({MARKED: _entry(credited=[{"handle": "ab\n"}])}, {}, "not a GitHub handle"),
-        ({MARKED: _entry(credited=[{"handle": "a" * 40}])}, {}, "not a GitHub handle"),
-        ({MARKED: _entry(credited=[{"name": ""}])}, {}, "1 to 100 characters"),
-        ({MARKED: _entry(credited=[{"name": " สมชาย"}])}, {}, "1 to 100 characters"),
-        ({MARKED: _entry(credited=[{"name": "ก" * 101}])}, {}, "1 to 100 characters"),
         ({MARKED: _entry(credited=[{"name": 7}])}, {}, "a name is text"),
-        ({MARKED: _entry(credited=[{"name": "สม\nชาย"}])}, {}, "no control character"),
-        ({MARKED: _entry(credited=[{"name": "สม\u00a0ชาย"}])}, {}, "no space but"),
-        (
-            {MARKED: _entry(credited=[{"name": "สม\u2028ชาย"}])},
-            {},
-            "no control character",
-        ),
-        (
-            {MARKED: _entry(credited=[{"name": "สม\u202eชาย"}])},
-            {},
-            "direction-changing",
-        ),
-        ({MARKED: _entry(credited=[{"name": "สม\u200bชาย"}])}, {}, "invisible"),
-        (
-            {MARKED: _entry(credited=[{"name": "สม\u2066ชาย"}])},
-            {},
-            "direction-changing",
-        ),
-        ({MARKED: _entry(credited=[{"name": "สมชาย@บ้าน"}])}, {}, "not a handle"),
-        ({MARKED: _entry(credited=[{"name": "https://x.example"}])}, {}, "or a link"),
+        ({MARKED: _entry(credited=[{"handle": 7}])}, {}, "not a GitHub handle"),
+        ({MARKED: _entry(credited=[{"name": "สม\ud800"}])}, {}, "no control character"),
     ],
 )
 def test_a_credit_list_that_says_more_than_it_may_is_refused(
@@ -1020,33 +1555,100 @@ def test_a_credit_list_that_says_more_than_it_may_is_refused(
     assert _note(copy) == before and bundle.check(copy)["credits"] is None
 
 
+#: What someone may have typed as their name or handle that a page cannot
+#: show, and the reason given for it.
+NOT_SHOWABLE = {
+    "nothing": ("name", "", "1 to 100 characters"),
+    "spaces alone": ("name", " \u3000\t", "1 to 100 characters"),
+    "more than a line": ("name", "ก" * 101, "1 to 100 characters"),
+    "joiners alone": ("name", "\u200d\u200c", "at least one letter or number"),
+    "marks alone": ("name", "\u0e31\u0301", "at least one letter or number"),
+    "a blank pattern": ("name", "\u2800", "at least one letter or number"),
+    "a stretched line": ("name", "\u0640\u0640", "at least one letter or number"),
+    "a line break": ("name", "สม\nชาย", "no control character"),
+    "a line separator": ("name", "สม\u2028ชาย", "no control character"),
+    "a paragraph separator": ("name", "สม\u2029ชาย", "no control character"),
+    "a private character": ("name", "สม\ue000", "no control character"),
+    "an unassigned character": ("name", "สม\u0378", "no control character"),
+    "a no-break space": ("name", "สม\u00a0ชาย", "no space but"),
+    "a zero-width space": ("name", "สม\u200bชาย", "invisible"),
+    "a direction override": ("name", "สม\u202eชาย", "direction-changing"),
+    "a direction isolate": ("name", "สม\u2066ชาย", "direction-changing"),
+    "an address": ("name", "สมชาย@example.org", "not a handle, an address"),
+    "a link": ("name", "https://example.org", "or a link"),
+    "a handle with two hyphens": ("handle", "a--b", "not a GitHub handle"),
+    "a handle with a hyphen first": ("handle", "-ab", "not a GitHub handle"),
+    "a handle with a hyphen last": ("handle", "ab-", "not a GitHub handle"),
+    "a handle with a slash": ("handle", "a/b", "not a GitHub handle"),
+    "a handle with its sign": ("handle", "@ab", "not a GitHub handle"),
+    "a handle with a line break": ("handle", "ab\n", "not a GitHub handle"),
+    "a handle of 40 letters": ("handle", "a" * 40, "not a GitHub handle"),
+}
+
+
+@pytest.mark.parametrize("what", sorted(NOT_SHOWABLE))
+def test_a_list_with_a_name_that_cannot_be_shown_is_refused(release, tmp_path, what):
+    kind, value, reason = NOT_SHOWABLE[what]
+    copy = _copy(release, tmp_path)
+    before = _note(copy)
+    listed = _credits_file(tmp_path, {MARKED: _entry(credited=[{kind: value}])})
+    with pytest.raises(bundle.BundleRefused, match=re.escape(reason)) as refused:
+        bundle.credit(copy, listed)
+    assert f"{MARKED}.credited[0]" in str(refused.value)
+    assert _note(copy) == before
+
+
+@pytest.mark.parametrize("what", sorted(NOT_SHOWABLE))
+def test_one_name_that_cannot_be_shown_leaves_the_others_named(
+    release, tmp_path, capsys, what
+):
+    """That person is counted, and the screen says why without the name."""
+    kind, value, reason = NOT_SHOWABLE[what]
+    column = {"handle": "github_handle", "name": "display_name"}[kind]
+    store = tmp_path / "v2.db"
+    with _Store(store, REGISTRY[MARKED]["bcp47"], release.term) as filled:
+        word = filled.word(release.new)
+        odd = filled.person(kind, **{column: value})
+        filled.endorse(word, odd)
+        filled.endorse(word, filled.person("name", display_name=NAME))
+    copy, out = _copy(release, tmp_path), tmp_path / "credits.json"
+    assert _list_credits(copy, store, out) == {
+        MARKED: {"credited": [{"name": NAME}], "anonymous": 1}
+    }
+    screen = "".join(capsys.readouterr())
+    (line,) = [line for line in screen.splitlines() if odd in line]
+    assert MARKED in line and reason in line
+    assert not value.strip() or value.strip() not in screen
+    bundle.credit(copy, out)
+    assert f"Reviewed by: {NAME} and 1 anonymous reviewer." in _note(copy)
+
+
 #: Names in scripts whose letters combine, each as a person might give it.
 SCRIPT_NAMES = {
     "Devanagari": "सान्वी क़ुरैशी",
     "Sinhala with a joiner": "ශ්‍රීමා පෙරේරා",
     "pointed Hebrew": "שָׂרָה כֹּהֵן",
     "vocalised Arabic": "فَاطِمَة الزَّهْرَاء",
+    "Arabic with a stretched letter": "مُحَمَّـد العَلِيّ",
     "Thai": "สมหญิง ใจดี",
     "CJK": "王小明",
+    "Japanese with its own space": "山田\u3000太郎",
     "Persian with a non-joiner": "می‌خواهم نویسنده",
 }
 
 
 @pytest.mark.parametrize("script", sorted(SCRIPT_NAMES))
 def test_a_name_keeps_its_letters_in_every_script(release, tmp_path, script):
-    name = SCRIPT_NAMES[script]
-    decomposed = unicodedata.normalize("NFD", name)
+    """It is composed, and loses only the spaces typed around it."""
+    composed = unicodedata.normalize("NFC", SCRIPT_NAMES[script])
+    typed = f"\u3000{unicodedata.normalize('NFD', composed)} "
     copy = _copy(release, tmp_path)
-    bundle.credit(
-        copy,
-        _credits_file(tmp_path, {MARKED: _entry(credited=[{"name": decomposed}])}),
-    )
-    composed = unicodedata.normalize("NFC", name)
+    listed = _credits_file(tmp_path, {MARKED: _entry(credited=[{"name": typed}])})
+    bundle.credit(copy, listed)
     line = next(
         line for line in _note(copy).splitlines() if line.startswith("Reviewed by:")
     )
-    assert line == f"Reviewed by: {composed}."
-    assert composed.encode("utf-8") in line.encode("utf-8")
+    assert line.encode("utf-8") == f"Reviewed by: {composed}.".encode()
 
 
 def test_a_name_cannot_write_markup(release, tmp_path):
@@ -1093,6 +1695,94 @@ def test_a_new_language_may_carry_a_credit(release, tmp_path):
     assert "Reviewed by: 4 anonymous reviewers." in _section(_note(copy), TAGGED)
 
 
+def test_the_whole_note_word_for_word(release, tmp_path):
+    """The text is public, so this is every line of it, for a release in which
+    each kind of thing happened to one language."""
+    copy = _copy(release, tmp_path)
+    reviewed = {
+        MARKED: _entry(credited=[{"handle": HANDLE}, {"name": NAME}], anonymous=1),
+        TAGGED: _entry(anonymous=2),
+    }
+    bundle.credit(copy, _credits_file(tmp_path, reviewed))
+
+    def heading(code: str) -> str:
+        language = REGISTRY[code]
+        own = (
+            f" ({language['native']})" if language["native"] != language["name"] else ""
+        )
+        return f"{language['name']}{own}, `{language['bcp47']}`"
+
+    def page(code: str) -> str:
+        return f"[Reference page](../reference/{REGISTRY[code]['bcp47']}.md)"
+
+    was = {code: _earlier(NUMBERS[code]) for code in (MARKED, RENUMBERED)}
+    hub = "https://huggingface.co/datasets/legesher/language-packs"
+    assert (
+        _note(copy)
+        == f"""\
+# Language packs release 0.2.0
+
+`legesher-packs` 0.2.0 carries every language's words for Legesher. Its words are \
+compared with legesher-packs 0.1.0.
+
+- Package: [`legesher-packs` 0.2.0](https://pypi.org/project/legesher-packs/0.2.0/)
+- Dataset: [`legesher/language-packs`]({hub}/tree/language-packs-v0.7.0) 0.7.0, \
+revision `language-packs-v0.7.0`
+- Built from commit `aaaaaaaaaaaa` of `legesher/legesher`
+
+| Languages | Count |
+| --- | --- |
+| Words changed | 1 |
+| New | 1 |
+| Removed | 1 |
+| Words unchanged | 2 |
+
+## Words that changed
+
+A change is listed once, at the oldest Python version it applies to.
+
+### {heading(MARKED)}
+
+Pack release `{was[MARKED]}` to `{NUMBERS[MARKED]}`. {page(MARKED)}.
+
+| Python | Kind | Term | Before | After |
+| --- | --- | --- | --- | --- |
+| 3.10 | keyword | `{release.term}` | `{release.old}` | `{release.new}` |
+
+Reviewed by: {ACCOUNT}, {NAME} and 1 anonymous reviewer.
+
+## New languages
+
+### {heading(TAGGED)}
+
+Pack release `{NUMBERS[TAGGED]}`. {page(TAGGED)}.
+
+Reviewed by: 2 anonymous reviewers.
+
+## Removed languages
+
+- {heading(REMOVED)}: last pack release `{NUMBERS[REMOVED]}`
+
+## Release numbers that moved with the same words
+
+These packs changed something other than a word, such as an error message or a note.
+
+- {heading(RENUMBERED)}: `{was[RENUMBERED]}` to `{NUMBERS[RENUMBERED]}`
+
+## How a word changes
+
+Words change through review. Copy your language's page from `reference/` to \
+`reviews/`, mark what you would change, and open a pull request. The \
+[reviewing guide](../REVIEWING.md) walks through each step.
+
+Reviewers are named here only when they chose to be credited by their handle or by a \
+name. Everyone else is counted. \
+[Your contributions and your data](../CONTRIBUTOR_PRIVACY.md#credit) says how to \
+change that choice.
+"""
+    )
+
+
 # -- the workflow --------------------------------------------------------------
 
 
@@ -1101,42 +1791,61 @@ def workflow() -> dict:
     return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
 
 
-def _steps(job: dict) -> list[str]:
-    return [
-        step.get("run", "") + str(step.get("uses", "")) + str(step.get("with", ""))
-        for step in job["steps"]
-    ]
+def _step(job: dict, text: str) -> dict:
+    """The one step of a job that runs, or is given, ``text``."""
+    found = [s for s in job["steps"] if text in f"{s.get('run')} {s.get('with')}"]
+    assert len(found) == 1, f"{len(found)} steps hold {text!r}"
+    return found[0]
 
 
-def test_the_plan_builds_the_bundle_after_the_words_and_saves_it(workflow):
-    order = _steps(workflow["jobs"]["plan"])
-    position = {
-        key: next((i for i, s in enumerate(order) if key in s), None)
-        for key in (
+def _option(step: dict, flag: str) -> str:
+    words = shlex.split(step["run"])
+    return words[words.index(flag) + 1]
+
+
+def test_only_a_run_that_publishes_the_package_saves_a_bundle(workflow):
+    """A later run of the same version, which moves the dataset or finishes the
+    first one, compares the release with itself: its note would list no word."""
+    plan, publish = workflow["jobs"]["plan"], workflow["jobs"]["publish"]
+    build = _step(plan, "packs_release_bundle.py build")
+    upload = _step(plan, "legesher-packs-in-your-language")
+    # Nothing else decides whether a step runs, or lets it fail unseen.
+    assert set(build) == {"name", "if", "run"}
+    assert set(upload) == {"name", "if", "uses", "with"}
+    assert _step(plan, "release_packs.py plan")["id"] == "plan"
+    assert publish["if"] == "needs.plan.outputs.publish_package == 'true'"
+    assert build["if"] == upload["if"] == "steps.plan.outputs.publish_package == 'true'"
+
+
+def test_the_bundle_is_built_from_the_words_and_saved_from_where_it_was_built(
+    workflow,
+):
+    plan = workflow["jobs"]["plan"]
+    words, checked, build, upload = (
+        _step(plan, text)
+        for text in (
             "release_packs.py words",
             "release_packs.py check-build",
             "packs_release_bundle.py build",
             "legesher-packs-in-your-language",
         )
+    )
+    order = [plan["steps"].index(step) for step in (words, checked, build, upload)]
+    assert order == sorted(order)
+    assert _option(build, "--work") == _option(words, "--work")
+    folder = _option(build, "--out").replace("$RUNNER_TEMP", "${{ runner.temp }}")
+    assert upload["uses"].startswith("actions/upload-artifact@")
+    assert upload["with"] == {
+        "name": "legesher-packs-in-your-language",
+        "path": f"{folder}/",
+        "if-no-files-found": "error",
+        "retention-days": 90,
     }
-    absent = [key for key, at in position.items() if at is None]
-    assert not absent, f"the plan job has no step for {absent}"
-    assert list(position.values()) == sorted(position.values()), position
-    upload = workflow["jobs"]["plan"]["steps"][
-        position["legesher-packs-in-your-language"]
-    ]
-    assert "actions/upload-artifact@" in upload["uses"]
-    assert upload["with"]["path"].rstrip("/").endswith("in-your-language-bundle")
-    assert upload["with"]["if-no-files-found"] == "error"
-    build = workflow["jobs"]["plan"]["steps"][position["packs_release_bundle.py build"]]
-    assert "in-your-language-bundle" in build["run"] and "env" not in build
 
 
 def test_no_job_can_write_to_in_your_language(workflow):
-    """The bundle is saved, and the pull request is opened by hand."""
-    plan = workflow["jobs"]["plan"]
-    assert "environment" not in plan and "permissions" not in plan
-    assert "secrets." not in yaml.safe_dump(plan)
+    """The bundle is saved, and the pull request is opened by hand. That the
+    plan job holds no secret is in test_release_packs.py."""
     for name, job in workflow["jobs"].items():
         if name == "plan":
             continue
@@ -1168,33 +1877,35 @@ def test_a_pack_readme_sends_language_contributors_to_in_your_language(code):
     assert not found, f"{code}/README.md tells a reader to {found[0]!r}"
 
 
-def _generated(paths: list[str]) -> dict[str, str]:
-    out = subprocess.run(
-        ["git", "check-attr", "-z", "linguist-generated", "--stdin"],
-        cwd=REPO,
-        input="\0".join(paths) + "\0",
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.split("\0")
-    return dict(zip(out[0::3], out[2::3], strict=False))
+@pytest.fixture(scope="module")
+def marks() -> dict[str, str]:
+    """Each file git tracks in the packs' folders, and its generated mark."""
+
+    def git(*args: str, given: str | None = None) -> str:
+        return subprocess.run(
+            ["git", *args],
+            cwd=REPO,
+            input=given,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+
+    folder = (TREE / TARGET).relative_to(REPO).as_posix()
+    tracked = git("ls-files", "-z", folder)
+    out = git("check-attr", "-z", "linguist-generated", "--stdin", given=tracked)
+    fields = out.split("\0")
+    return dict(zip(fields[0::3], fields[2::3], strict=False))
 
 
 @pytest.mark.parametrize("code", PACKS)
-def test_the_generated_pack_files_are_marked_as_generated(code):
-    folder = TREE.relative_to(REPO) / TARGET / code
-    module = folder / f"legesher_i18n_{TARGET}_{code}"
-    tiers = sorted(p.name for p in (REPO / module / "packs").glob("*.yml"))
-    assert tiers
-    generated = [f"{module.as_posix()}/packs/{t}" for t in tiers] + [
-        f"{folder.as_posix()}/REFERENCE.md"
-    ]
-    kept_by_hand = [
-        f"{folder.as_posix()}/README.md",
-        f"{folder.as_posix()}/CHANGELOG.md",
-    ]
-    marks = _generated(generated + kept_by_hand)
-    for path in generated:
-        assert marks[path] == "set", f"{path} is not marked linguist-generated"
-    for path in kept_by_hand:
-        assert marks[path] == "unspecified", f"{path} is marked linguist-generated"
+def test_the_files_made_from_the_database_are_marked_and_no_others(marks, code):
+    folder = f"{(TREE / TARGET / code).relative_to(REPO).as_posix()}/"
+    own = {p.removeprefix(folder): m for p, m in marks.items() if p.startswith(folder)}
+    module = f"legesher_i18n_{TARGET}_{code}"
+    made = {
+        f"{module}/packs/{t.name}" for t in (_module(TREE, code) / "packs").iterdir()
+    }
+    made.add("REFERENCE.md")
+    assert len(made) > 1 and made < set(own)
+    assert {path for path, mark in own.items() if mark == "set"} == made
