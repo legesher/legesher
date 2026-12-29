@@ -28,6 +28,7 @@ from typing import Any
 
 import pytest
 import yaml
+from legesher_i18n.term_definitions import YAML_SECTION_CATEGORIES
 
 REPO = Path(__file__).resolve().parents[2]
 WORKFLOW = REPO / ".github" / "workflows" / "release-packs.yml"
@@ -50,7 +51,7 @@ rp = bundle.rp
 TREE = rp.PACK_TREE
 TARGET = rp.TARGET
 NUMBERS = rp.release_numbers(TREE)
-REGISTRY = json.loads(bundle.REGISTRY.read_text(encoding="utf-8"))["languages"]
+REGISTRY = bundle._registry()
 HOOK = rp.build_hook()
 SHA = "a" * 40
 VERSION_LINE = re.compile(r'^__version__ = "([^"]+)"$', re.MULTILINE)
@@ -90,7 +91,8 @@ MARKED = _pick(lambda c: any(_has_mark(w) for w in _keywords(c).values()), _TAKE
 TAGGED = _pick(lambda c: REGISTRY[c]["bcp47"] != c, _TAKEN)
 UNCHANGED = _pick(lambda c: True, _TAKEN)
 RENUMBERED = _pick(lambda c: True, _TAKEN)
-REMOVED = _pick(lambda c: True, _TAKEN)
+#: The removed pack's page is under a tag that is not its folder's name either.
+REMOVED = _pick(lambda c: REGISTRY[c]["bcp47"] != c, _TAKEN)
 
 
 def _earlier(number: str) -> str:
@@ -164,11 +166,42 @@ def _plan_file(work: Path, **fields: Any) -> None:
     (work / "plan.json").write_text(json.dumps(base), encoding="utf-8")
 
 
+def _checkout(
+    root: Path, tagged: dict, now: dict, tag: str = "legesher-packs-v0.1.0"
+) -> Path:
+    """A small checkout: one commit with the registry languages of the release
+    before, under its tag, and one with those of the tree now."""
+
+    def git(*args: str) -> None:
+        who = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        subprocess.run(["git", *who, *args], cwd=root, check=True)
+
+    registry = root / bundle.REGISTRY
+    registry.parent.mkdir(parents=True)
+    git("init", "-q")
+    for languages in (tagged, now):
+        registry.write_text(json.dumps({"languages": languages}), encoding="utf-8")
+        git("add", "-A")
+        git("commit", "-q", "--allow-empty", "-m", "a release")
+    git("tag", tag, "HEAD~1")
+    return root
+
+
+def _build_in(patch: pytest.MonkeyPatch, checkout: Path, tree: Path) -> None:
+    """Have the scripts read a test's checkout and packs, not this repository's."""
+    patch.setattr(rp, "REPO", checkout)
+    patch.setattr(rp, "PACK_TREE", tree)
+
+
 @pytest.fixture(scope="module")
 def release(tmp_path_factory) -> SimpleNamespace:
     """A release after 0.1.0: one changed word in the marked pack, one pack
     whose number moved with the same words, one new pack, one removed pack
-    and one pack left alone. Built with the run's own writer and comparison."""
+    and one pack left alone. Built with the run's own writer and comparison.
+
+    A language leaves the registry with its pack: a test of the packs holds
+    the two together.
+    """
     root = tmp_path_factory.mktemp("release")
     before, now, work = root / "before", root / "tree", root / "work"
     _copy_pack(before, UNCHANGED)
@@ -191,12 +224,16 @@ def release(tmp_path_factory) -> SimpleNamespace:
         ),
         encoding="utf-8",
     )
+    left = {code: entry for code, entry in REGISTRY.items() if code != REMOVED}
+    checkout = _checkout(root / "checkout", tagged=REGISTRY, now=left)
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(rp, "PACK_TREE", now)
         rp.words(work)
+        _build_in(patch, checkout, now)
         record = bundle.build(work, root / "bundle")
     return SimpleNamespace(
         work=work,
+        checkout=checkout,
         tree=now,
         bundle=root / "bundle",
         record=record,
@@ -572,7 +609,7 @@ def test_a_bundle_is_built_in_an_empty_or_a_new_folder(
     release, tmp_path, monkeypatch, out
 ):
     (tmp_path / "empty").mkdir()
-    monkeypatch.setattr(rp, "PACK_TREE", release.tree)
+    _build_in(monkeypatch, release.checkout, release.tree)
     assert bundle.build(release.work, tmp_path / out) == release.record
 
 
@@ -587,17 +624,17 @@ def test_a_pack_without_its_reference_page_is_refused(release, tmp_path, monkeyp
     tree = tmp_path / "tree"
     shutil.copytree(release.tree, tree)
     (tree / TARGET / TAGGED / "REFERENCE.md").unlink()
-    monkeypatch.setattr(rp, "PACK_TREE", tree)
+    _build_in(monkeypatch, release.checkout, tree)
     with pytest.raises(bundle.BundleRefused, match=f"{TAGGED} has no REFERENCE.md"):
         bundle.build(release.work, tmp_path / "out")
 
 
-def _refuses_the_registry(release, tmp_path, monkeypatch, languages, why) -> None:
-    """The build refuses these registry languages, and writes nothing."""
-    registry, out = tmp_path / "languages.json", tmp_path / "out"
-    registry.write_text(json.dumps({"languages": languages}), encoding="utf-8")
-    monkeypatch.setattr(bundle, "REGISTRY", registry)
-    monkeypatch.setattr(rp, "PACK_TREE", release.tree)
+def _refuses_the_registry(release, tmp_path, monkeypatch, why, **registry: Any) -> None:
+    """The build refuses a checkout with this registry, and writes nothing."""
+    out = tmp_path / "out"
+    whole = {"tagged": REGISTRY, "now": REGISTRY}
+    checkout = _checkout(tmp_path / "checkout", **whole | registry)
+    _build_in(monkeypatch, checkout, release.tree)
     with pytest.raises(bundle.BundleRefused, match=why):
         bundle.build(release.work, out)
     assert not list(out.iterdir())
@@ -605,20 +642,23 @@ def _refuses_the_registry(release, tmp_path, monkeypatch, languages, why) -> Non
 
 def test_a_language_outside_the_registry_is_refused(release, tmp_path, monkeypatch):
     kept = {c: v for c, v in REGISTRY.items() if c != TAGGED}
-    why = f"{TAGGED} is in the release"
-    _refuses_the_registry(release, tmp_path, monkeypatch, kept, why)
+    why = f"{TAGGED} is in the release and not in its language registry"
+    _refuses_the_registry(release, tmp_path, monkeypatch, why, now=kept)
 
 
-def test_a_removed_language_may_be_gone_from_the_registry_too(
+def test_a_removed_language_that_the_release_before_does_not_name_is_refused(
     release, tmp_path, monkeypatch
 ):
-    registry, out = tmp_path / "languages.json", tmp_path / "out"
+    """Its page is under the tag that release gave it, which nothing else holds."""
     kept = {c: v for c, v in REGISTRY.items() if c != REMOVED}
-    registry.write_text(json.dumps({"languages": kept}), encoding="utf-8")
-    monkeypatch.setattr(bundle, "REGISTRY", registry)
-    monkeypatch.setattr(rp, "PACK_TREE", release.tree)
-    bundle.build(release.work, out)
-    assert f"\n- {REMOVED}, `{REMOVED}`: last pack release " in _note(out)
+    why = f"{REMOVED} is in the release before and not in its language registry"
+    _refuses_the_registry(release, tmp_path, monkeypatch, why, tagged=kept)
+
+
+def test_a_release_before_without_its_tag_is_refused(release, tmp_path, monkeypatch):
+    why = "legesher-packs-v0.1.0 has no language registry"
+    another = "legesher-packs-v0.0.9"
+    _refuses_the_registry(release, tmp_path, monkeypatch, why, tag=another)
 
 
 @pytest.mark.parametrize("tag", ["", "../th", "th/x", "th\n", "-th", "th-", "th TH"])
@@ -628,14 +668,14 @@ def test_a_tag_that_is_not_one_file_name_is_refused(
     """The tag is a file name, a heading and a link."""
     languages = {**REGISTRY, MARKED: {**REGISTRY[MARKED], "bcp47": tag}}
     why = f"{MARKED}: {re.escape(repr(tag))} is not a language tag"
-    _refuses_the_registry(release, tmp_path, monkeypatch, languages, why)
+    _refuses_the_registry(release, tmp_path, monkeypatch, why, now=languages)
 
 
 def test_two_languages_with_one_tag_are_refused(release, tmp_path, monkeypatch):
     tag = REGISTRY[TAGGED]["bcp47"]
     languages = {**REGISTRY, MARKED: {**REGISTRY[MARKED], "bcp47": tag}}
     why = f"two languages share the tag {tag}"
-    _refuses_the_registry(release, tmp_path, monkeypatch, languages, why)
+    _refuses_the_registry(release, tmp_path, monkeypatch, why, now=languages)
 
 
 @pytest.mark.parametrize("damage", ["no file", "another file"])
@@ -648,7 +688,7 @@ def test_a_pack_without_its_word_history_is_refused(
     shutil.copytree(release.work, work)
     history = history_path(work / "history", MARKED, TARGET)
     history.unlink() if damage == "no file" else history.write_text("{}")
-    monkeypatch.setattr(rp, "PACK_TREE", release.tree)
+    _build_in(monkeypatch, release.checkout, release.tree)
     with pytest.raises(bundle.BundleRefused, match=re.escape(history.name)):
         bundle.build(work, tmp_path / "out")
 
@@ -977,20 +1017,27 @@ class _Store:
         )
         return tag
 
-    def term(self, name: str, *, target: str = TARGET, role: str = "primary") -> int:
+    def term(
+        self,
+        name: str,
+        *,
+        target: str = TARGET,
+        role: str = "primary",
+        kind: str = "keyword",
+    ) -> int:
         """A concept of its own with one term. Returns the concept."""
         concept = self._add(
             "concepts",
             slug=f"fixture-{self.rows}",
             definition_en="A term.",
-            category="keyword",
+            category=kind,
         )
         self._add(
             "terms",
             concept_id=concept,
             programming_language=self._language(target),
             name=name,
-            category="keyword",
+            category=kind,
             export_role=role,
         )
         return concept
@@ -1063,6 +1110,15 @@ class _Store:
             retracted_at="2026-11-02" if retracted else None,
         )
 
+    def screen(self, word: str, verdict: str) -> None:
+        self._add(
+            "option_screenings",
+            option_uid=word,
+            verdict=verdict,
+            screened_by="fixture",
+            screen_version="1",
+        )
+
 
 def _review_store(path: Path, tag: str, term: str, word: str) -> None:
     """A review store in which the changed word has five reviewers, two of
@@ -1106,14 +1162,44 @@ def _review_store(path: Path, tag: str, term: str, word: str) -> None:
 
 
 def _reviewers(
-    path: Path, word: str, before: str | None = None, *, tag: str = "th"
+    path: Path,
+    word: str,
+    before: str | None = None,
+    *,
+    tag: str = "th",
+    section: str = "keywords",
+    term: str = "if",
 ) -> set[str]:
-    """The contributors ``reviewers_of`` finds behind a word of ``if``."""
+    """The contributors ``reviewers_of`` finds behind a term's new word."""
+    change = {"section": section, "term": term, "before": before, "after": word}
     conn = credits._open(path)
     try:
-        return credits.reviewers_of(conn, TARGET, tag, "if", word, before)
+        return credits.reviewers_of(conn, TARGET, tag, change)
     finally:
         conn.close()
+
+
+def _change(term: str, before: str | None, after: str | None) -> dict[str, Any]:
+    """One changed keyword, as a bundle's record lists it."""
+    return {
+        "python": "3.10",
+        "section": "keywords",
+        "term": term,
+        "before": before,
+        "after": after,
+    }
+
+
+def _record(languages: dict[str, tuple[str, list[dict]]]) -> dict[str, Any]:
+    """A bundle's record of the changes in some languages, each with its tag."""
+    return {
+        "version": "0.2.0",
+        "target": TARGET,
+        "languages": {
+            code: {"tag": tag, "words": "changed", "changes": changes}
+            for code, (tag, changes) in languages.items()
+        },
+    }
 
 
 def _languages(path: Path, record: dict[str, Any]) -> dict[str, Any]:
@@ -1175,8 +1261,9 @@ def credited(release, tmp_path) -> SimpleNamespace:
 
 def test_a_reviewer_is_named_only_by_their_own_choice(credited):
     """One changed word, a reviewer with a public credit and one with none."""
-    entry = json.loads(credited.listed.read_text(encoding="utf-8"))["languages"]
-    assert entry == {
+    listed = credited.listed.read_text(encoding="utf-8")
+    assert NAME in listed, "a person edits the list, and has to find the name in it"
+    assert json.loads(listed)["languages"] == {
         MARKED: {
             "credited": [{"handle": HANDLE}, {"name": NAME}],
             "anonymous": 3,
@@ -1212,6 +1299,24 @@ def test_no_name_stands_beside_a_word(credited):
     record_text = (credited.bundle / bundle.RECORD).read_text(encoding="utf-8")
     for change in json.loads(record_text)["languages"][MARKED]["changes"]:
         assert set(change) == {"python", "section", "term", "before", "after"}
+
+
+def test_a_second_credit_list_replaces_the_first(credited):
+    """So that whoever reads the names can still leave one out."""
+    listed = json.loads(credited.listed.read_text(encoding="utf-8"))
+    assert listed["languages"][MARKED] == {
+        "credited": [{"handle": HANDLE}, {"name": NAME}],
+        "anonymous": 3,
+    }
+    listed["languages"][MARKED] = {"credited": [{"handle": HANDLE}], "anonymous": 4}
+    credited.listed.write_text(json.dumps(listed), encoding="utf-8")
+    bundle.credit(credited.bundle, credited.listed)
+    assert f"Reviewed by: {ACCOUNT} and 4 anonymous reviewers." in _note(
+        credited.bundle
+    )
+    assert bundle.check(credited.bundle)["credits"] == listed["languages"]
+    for path in credited.bundle.rglob("*"):
+        assert path.is_dir() or NAME.encode("utf-8") not in path.read_bytes(), path
 
 
 def test_the_pull_request_text_names_no_reviewer(release, credited):
@@ -1263,30 +1368,48 @@ def test_a_reviewer_is_shown_the_way_they_chose(release, tmp_path, choice):
 def test_a_language_counts_each_reviewer_of_its_new_words_once(tmp_path):
     path = tmp_path / "v2.db"
     with _Store(path, "tr") as store:
-        first, second, old_case, dropped = (store.person() for _ in range(4))
+        both, first, second, old_case, dropped = (store.person() for _ in range(5))
         loop, delete = store.term("while"), store.term("del")
-        new_case = store.word("döngü", concept=loop)
+        condition, new_case = store.word("eğer"), store.word("döngü", concept=loop)
         for word, person in (
-            (store.word("eğer"), first),
-            (new_case, first),
+            (condition, both),
+            (condition, first),
+            (new_case, both),
             (new_case, second),
             (store.word("Döngü", concept=loop), old_case),
             (store.word("sil", concept=delete), dropped),
         ):
             store.endorse(word, person)
     changes = [
-        {"term": "if", "before": "şayet", "after": "eğer"},
-        {"term": "while", "before": "Döngü", "after": "döngü"},
-        {"term": "del", "before": "sil", "after": None},
+        _change("if", "şayet", "eğer"),
+        _change("while", "Döngü", "döngü"),
+        _change("del", "sil", None),
     ]
-    turkish = {"tag": "tr", "words": "changed", "changes": changes}
-    unreviewed = {**turkish, "changes": [{**changes[0], "after": "hani"}]}
-    record = {
-        "version": "0.2.0",
-        "target": TARGET,
-        "languages": {"tr": turkish, "xx": unreviewed},
-    }
-    assert _languages(path, record) == {"tr": {"credited": [], "anonymous": 2}}
+    unreviewed = [_change("if", "şayet", "hani")]
+    record = _record({"tr": ("tr", changes), "xx": ("tr", unreviewed)})
+    assert _languages(path, record) == {"tr": {"credited": [], "anonymous": 3}}
+
+
+def test_the_reviewers_of_a_language_are_listed_in_one_order(tmp_path):
+    """Python gives a set of texts another order in every run."""
+    path, handles = tmp_path / "v2.db", [f"reviewer-{n}" for n in range(9)]
+    with _Store(path, "tr") as store:
+        word = store.word("eğer")
+        for handle in handles:
+            store.endorse(word, store.person("handle", github_handle=handle))
+    record = _record({"tr": ("tr", [_change("if", "şayet", "eğer")])})
+    listed = _languages(path, record)["tr"]["credited"]
+    assert [person["handle"] for person in listed] == handles
+
+
+@pytest.mark.parametrize("code", [c for c in NUMBERS if REGISTRY[c]["bcp47"] != c])
+def test_reviewers_are_looked_up_under_the_languages_tag(tmp_path, code):
+    """The store files a language under its tag, not under its pack's name."""
+    path, word, tag = tmp_path / "v2.db", _keywords(code)["if"], REGISTRY[code]["bcp47"]
+    with _Store(path, tag) as store:
+        store.endorse(store.word(word), store.person())
+    record = _record({code: (tag, [_change("if", f"{word}x", word)])})
+    assert _languages(path, record) == {code: {"credited": [], "anonymous": 1}}
 
 
 def test_a_reviewer_who_took_the_word_back_is_not_its_reviewer(tmp_path):
@@ -1351,17 +1474,14 @@ def test_the_reviewers_of_another_word_for_the_term_do_not_count(tmp_path):
     assert _reviewers(path, "ถ้า") == {offered, endorsed}
 
 
+#: For each section of a pack, the kinds of term that the store files under it.
+KINDS = {section: YAML_SECTION_CATEGORIES[section] for section in bundle.SECTION_NAMES}
+
 #: The changed word's spelling in places that are not the changed word.
 ELSEWHERE = {
     "a withdrawn word": lambda s: s.word("ถ้า", withdrawn="2026-11-01"),
     "another programming language's word": lambda s: s.word("ถ้า", target="js"),
-    "another programming language's term": lambda s: s.word(
-        "ถ้า", concept=s.term("if", target="js"), target=None
-    ),
     "another term": lambda s: s.word("ถ้า", concept=s.term("in")),
-    "a second meaning of the term": lambda s: s.word(
-        "ถ้า", concept=s.term("if", role="secondary")
-    ),
     "another locale": lambda s: s.word("ถ้า", locale=s.locale("lo")),
 }
 
@@ -1372,6 +1492,68 @@ def test_the_same_spelling_elsewhere_credits_nobody(tmp_path, where):
     with _Store(path, "th") as store:
         store.endorse(ELSEWHERE[where](store), store.person())
     assert _reviewers(path, "ถ้า") == set()
+
+
+@pytest.mark.parametrize(
+    ("section", "kind"),
+    [(section, kind) for section in KINDS for kind in KINDS[section]],
+)
+def test_a_term_of_every_kind_has_reviewers(tmp_path, section, kind):
+    path = tmp_path / "v2.db"
+    with _Store(path, "th") as store:
+        person = store.person()
+        store.endorse(store.word("คำ", concept=store.term("x", kind=kind)), person)
+    for asked in KINDS:
+        found = _reviewers(path, "คำ", section=asked, term="x")
+        assert found == ({person} if asked == section else set()), asked
+
+
+@pytest.mark.parametrize("primary", ["keywords", "builtins"])
+def test_a_name_in_two_sections_is_two_words(tmp_path, primary):
+    """Python's ``type`` is a keyword and a builtin, and a pack can word them
+    apart. The store holds both under the name and calls one of them primary."""
+    path, people = tmp_path / "v2.db", {}
+    with _Store(path, "th") as store:
+        for section in ("keywords", "builtins"):
+            role = "primary" if section == primary else "secondary"
+            concept = store.term("type", role=role, kind=KINDS[section][0])
+            people[section] = store.person()
+            store.endorse(store.word("ชนิด", concept=concept), people[section])
+    for section, person in people.items():
+        assert _reviewers(path, "ชนิด", section=section, term="type") == {person}
+
+
+#: Terms that share a keyword's name and are not the one that packs carry.
+NAMESAKES = {
+    "a second meaning of it": {"role": "secondary"},
+    "another programming language's": {"target": "js"},
+}
+
+
+@pytest.mark.parametrize("order", ["stored first", "stored last"])
+@pytest.mark.parametrize("which", sorted(NAMESAKES))
+def test_a_namesake_of_the_term_does_not_count(tmp_path, which, order):
+    path, people = tmp_path / "v2.db", {}
+    terms = [("namesake", NAMESAKES[which]), ("term", {})]
+    with _Store(path, "th") as store:
+        for name, kind in terms if order == "stored first" else reversed(terms):
+            word = store.word("คำ", concept=store.term("x", **kind), target=None)
+            people[name] = store.person()
+            store.endorse(word, people[name])
+    assert _reviewers(path, "คำ", term="x") == {people["term"]}
+
+
+@pytest.mark.parametrize("verdict", _allowed("option_screenings", "verdict"))
+def test_a_word_that_moderation_withholds_has_no_reviewer(tmp_path, verdict):
+    """The last verdict counts. A word with none came before moderation did."""
+    path = tmp_path / "v2.db"
+    with _Store(path, "th") as store:
+        word, person = store.word("ถ้า"), store.person()
+        store.offer(word, person)
+        store.endorse(word, person)
+        store.screen(word, "held" if verdict == "cleared" else "cleared")
+        store.screen(word, verdict)
+    assert _reviewers(path, "ถ้า") == ({person} if verdict == "cleared" else set())
 
 
 def test_a_word_offered_for_every_programming_language_counts(tmp_path):
@@ -1448,8 +1630,11 @@ def _refuses_to_write(release, tmp_path: Path, out: Path, why: str) -> None:
 
 def test_the_credit_list_is_never_written_inside_the_repository(release, tmp_path):
     inside = REPO / "scripts" / "credits-probe.json"
-    _refuses_to_write(release, tmp_path, inside, "inside a git checkout")
-    assert not inside.exists()
+    try:
+        _refuses_to_write(release, tmp_path, inside, "inside a git checkout")
+        assert not inside.exists()
+    finally:
+        inside.unlink(missing_ok=True)
 
 
 @pytest.mark.parametrize("kind", ["clone", "worktree"])
@@ -1626,6 +1811,7 @@ def _entry(**fields: Any) -> dict[str, Any]:
         ({UNCHANGED: _entry(anonymous=1)}, {}, "has no changed word"),
         ({RENUMBERED: _entry(anonymous=1)}, {}, "has no changed word"),
         ({REMOVED: _entry(anonymous=1)}, {}, "has no changed word"),
+        ({TAGGED: _entry(anonymous=1)}, {}, "has no changed word"),
         ({"qqq": _entry(anonymous=1)}, {}, "has no changed word"),
         ([], {}, "languages is an object"),
         ({MARKED: _entry()}, {"version": "0.1.0"}, "the bundle is 0.2.0"),
@@ -1811,21 +1997,12 @@ def test_the_reviewed_by_line_counts_and_orders(release, tmp_path, entry, line):
     assert explained == bool(line)
 
 
-def test_a_new_language_may_carry_a_credit(release, tmp_path):
-    copy = _copy(release, tmp_path)
-    bundle.credit(copy, _credits_file(tmp_path, {TAGGED: _entry(anonymous=4)}))
-    assert "Reviewed by: 4 anonymous reviewers." in _section(_note(copy), TAGGED)
-
-
 def test_the_whole_note_word_for_word(release, tmp_path):
     """The text is public, so this is every line of it, for a release in which
     each kind of thing happened to one language."""
     copy = _copy(release, tmp_path)
-    reviewed = {
-        MARKED: _entry(credited=[{"handle": HANDLE}, {"name": NAME}], anonymous=1),
-        TAGGED: _entry(anonymous=2),
-    }
-    bundle.credit(copy, _credits_file(tmp_path, reviewed))
+    reviewed = _entry(credited=[{"handle": HANDLE}, {"name": NAME}], anonymous=1)
+    bundle.credit(copy, _credits_file(tmp_path, {MARKED: reviewed}))
 
     def heading(code: str) -> str:
         language = REGISTRY[code]
@@ -1878,8 +2055,6 @@ Reviewed by: {ACCOUNT}, {NAME} and 1 anonymous reviewer.
 ### {heading(TAGGED)}
 
 Pack release `{NUMBERS[TAGGED]}`. {page(TAGGED)}.
-
-Reviewed by: 2 anonymous reviewers.
 
 ## Removed languages
 
@@ -1979,7 +2154,7 @@ def test_the_runs_own_command_builds_the_bundle_that_it_saves(
     release, workflow, tmp_path, monkeypatch, capsys
 ):
     shutil.copytree(release.work, tmp_path / "release")
-    monkeypatch.setattr(rp, "PACK_TREE", release.tree)
+    _build_in(monkeypatch, release.checkout, release.tree)
     plan = workflow["jobs"]["plan"]
     build = _step(plan, "packs_release_bundle.py build")
     _run_as_written(build["run"], {"$RUNNER_TEMP": tmp_path})
@@ -2032,6 +2207,14 @@ def test_no_job_can_write_to_in_your_language(workflow):
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "packs_release_credits" not in text
     assert not re.search(r"gh pr create|repository:\s*legesher/in-your-language", text)
+    # The release token is for this repository unless its step names another.
+    (minted,) = [
+        step["with"]
+        for job in workflow["jobs"].values()
+        for step in job["steps"]
+        if "create-github-app-token" in step.get("uses", "")
+    ]
+    assert set(minted) == {"app-id", "private-key", "permission-contents"}
 
 
 # -- the monorepo's own signals ------------------------------------------------

@@ -9,7 +9,8 @@ a name, and ``anonymous``, a count of the others.
 
 A reviewer of a word is a contributor who offered it or endorsed it, and has
 not taken that back, in the language's locale or one it falls back to. The
-list ties no name to a word. It names people, so it is written outside every
+list is by language and does not say who reviewed which word; where one word
+changed, a reader can tell. It names people, so it is written outside every
 git checkout and never committed. A language that is new in the release gets
 no entry.
 """
@@ -37,6 +38,9 @@ REQUIRED = (
     "terms",
     "options",
     "option_provenance",
+    "option_screenings",
+    "option_screening_status",
+    "option_withheld",
     "endorsements",
     "review_rungs",
     "contributors",
@@ -87,39 +91,58 @@ def _composed(text: str) -> str:
     return unicodedata.normalize("NFC", text)
 
 
+def _concept(
+    conn: sqlite3.Connection, target: str, change: dict[str, Any]
+) -> int | None:
+    """The concept whose word a release changed.
+
+    One name can be two words: Python's ``type`` is a keyword and a builtin,
+    and the section says which. If one section ever holds two, packs carry
+    the primary one.
+    """
+    from legesher_i18n.term_definitions import YAML_SECTION_CATEGORIES
+
+    kinds = YAML_SECTION_CATEGORIES[change["section"]]
+    named = conn.execute(
+        """
+        SELECT concept_id, category
+        FROM terms
+        WHERE programming_language = ? AND name = ?
+        ORDER BY export_role = 'primary' DESC
+        """,
+        (target, change["term"]),
+    )
+    return next((concept for concept, kind in named if kind in kinds), None)
+
+
 def reviewers_of(
-    conn: sqlite3.Connection,
-    target: str,
-    tag: str,
-    term: str,
-    word: str,
-    before: str | None = None,
+    conn: sqlite3.Connection, target: str, tag: str, change: dict[str, Any]
 ) -> set[str]:
-    """The contributor ids behind ``word`` as the rendering of ``term``.
+    """The contributor ids behind the new word of ``change``.
 
     The store reads two spellings that differ in letter case or Unicode form
-    as one word. When that difference is what the release changed in
-    ``before``, only the new spelling counts.
+    as one word. When that difference is what the release changed, only the
+    new spelling counts.
 
-    An offer stays on record when its author retracts, so a retraction counts
-    against it; someone who endorses the word again is a reviewer again. A
-    signal from a rung that the store gives no weight is not a review.
+    A spelling that moderation withholds has no reviewer. An offer stays on
+    record when its author retracts, so a retraction counts against it;
+    someone who endorses the word again is a reviewer again. A signal from a
+    rung that the store gives no weight is not a review.
     """
+    word, before = change["after"], change["before"]
     options = conn.execute(
         """
         SELECT o.uid, o.surface_form
         FROM options o
-        JOIN terms t ON t.concept_id = o.concept_id
-        WHERE t.programming_language = :target
-          AND t.name = :term
-          AND t.export_role = 'primary'
+        WHERE o.concept_id = :concept
           AND o.pl_scope IN ('*', :target)
           AND o.withdrawn_at IS NULL
+          AND o.uid NOT IN (SELECT option_uid FROM option_withheld)
           AND o.locale IN (
               SELECT resolved_tag FROM locale_fallback WHERE request_tag = :tag
           )
         """,
-        {"target": target, "term": term, "tag": tag},
+        {"concept": _concept(conn, target, change), "target": target, "tag": tag},
     ).fetchall()
     key = _compare_key
     if before is not None and key(before) == key(word):
@@ -187,14 +210,7 @@ def credits_for(record: dict[str, Any], conn: sqlite3.Connection) -> dict[str, A
         for change in entry["changes"]:
             if change["after"] is None:
                 continue
-            reviewers |= reviewers_of(
-                conn,
-                record["target"],
-                entry["tag"],
-                change["term"],
-                change["after"],
-                change["before"],
-            )
+            reviewers |= reviewers_of(conn, record["target"], entry["tag"], change)
         if not reviewers:
             continue
         credited: list[dict[str, str]] = []

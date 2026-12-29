@@ -23,6 +23,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess  # nosec B404 - its error alone; the release script runs git
 import sys
 import unicodedata
 from pathlib import Path
@@ -32,7 +33,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import release_packs as rp  # noqa: E402 - the release run's own constants and plan
 
-REGISTRY = rp.REPO / "libs" / "i18n" / "legesher_i18n" / "languages.json"
+#: The language registry's path in the repository.
+REGISTRY = "libs/i18n/legesher_i18n/languages.json"
 
 #: The repository the bundle is for, and where its files sit in the bundle.
 HOME = "legesher/in-your-language"
@@ -135,14 +137,20 @@ def word_changes(history: Any, before: str, after: str) -> dict[str, Any]:
     }
 
 
-def _registry() -> dict[str, dict[str, Any]]:
-    return json.loads(REGISTRY.read_text(encoding="utf-8"))["languages"]
+def _registry(tag: str | None = None) -> dict[str, dict[str, Any]]:
+    """The registry's languages: the tree's, or those of the release ``tag``."""
+    if tag is None:
+        text = (rp.REPO / REGISTRY).read_text(encoding="utf-8")
+    else:
+        try:
+            text = rp.git("show", f"{tag}:{REGISTRY}")
+        except subprocess.CalledProcessError:
+            raise BundleRefused(f"{tag} has no language registry") from None
+    return json.loads(text)["languages"]
 
 
 def _language(code: str, registry: dict[str, dict[str, Any]]) -> dict[str, str]:
-    info = registry.get(code)
-    if info is None:
-        return {"tag": code, "name": code, "native": code}
+    info = registry[code]
     tag = str(info["bcp47"])
     if not TAG.fullmatch(tag):
         raise BundleRefused(f"{code}: {tag!r} is not a language tag")
@@ -155,13 +163,19 @@ def release_record(work: Path) -> dict[str, Any]:
 
     plan = rp.Plan.read(work)
     report = json.loads((work / "words.json").read_text(encoding="utf-8"))
-    registry = _registry()
+    removed = {c for c, e in report["languages"].items() if e["words"] == "removed"}
+    now = _registry()
+    # A language leaves the registry with its pack, so a removed one is named
+    # as the release before named it.
+    before = _registry(f"{rp.TAG_PREFIX}{plan.baseline['version']}") if removed else {}
     languages: dict[str, dict[str, Any]] = {}
     for code, entry in sorted(report["languages"].items()):
         state = entry["words"]
-        if state != "removed" and code not in registry:
+        registry = before if code in removed else now
+        if code not in registry:
+            release = "the release before" if code in removed else "the release"
             raise BundleRefused(
-                f"{code} is in the release and not in the language registry"
+                f"{code} is in {release} and not in its language registry"
             )
         record: dict[str, Any] = {
             **_language(code, registry),
@@ -282,8 +296,8 @@ def read_credits(path: Path, record: dict[str, Any]) -> dict[str, dict[str, Any]
     """The credit list for this release, checked before a name is printed.
 
     The file is written by ``packs_release_credits.py``. It lists, for a
-    language whose words changed or that is new in this release, who chose to
-    be named and how many others reviewed.
+    language whose words changed, who chose to be named and how many others
+    reviewed.
     """
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -311,7 +325,7 @@ def read_credits(path: Path, record: dict[str, Any]) -> dict[str, dict[str, Any]
     credits: dict[str, dict[str, Any]] = {}
     for code, entry in data["languages"].items():
         language = record["languages"].get(code)
-        if language is None or language["words"] not in ("changed", "added"):
+        if language is None or language["words"] != "changed":
             raise BundleRefused(
                 f"{path}: {code} has no changed word in this release, so nobody is "
                 "credited for it"
@@ -491,9 +505,6 @@ def render_note(record: dict[str, Any]) -> str:
             "",
             f"Pack release `{entry['release']}`. {_page_link(entry)}.",
         ]
-        reviewed = credit_line(credits.get(code))
-        if reviewed:
-            lines += ["", reviewed]
 
     if by_state["removed"]:
         lines += ["", "## Removed languages", ""]
