@@ -11,8 +11,11 @@ page and fails, naming the line, when
   not one this repository builds;
 - the way it connects Claude Code differs from the MCP server's README;
 - a file or a heading it links to in this repository is not there;
-- it asks for an API key, or tells the agent to use ``sudo``, ``--force`` or
-  ``pip``.
+- an option it names alone is not an option of any ``legesher`` command;
+- it asks for an API key, or has the agent run ``sudo``, ``--force``, ``pip`` or
+  a command that throws work away;
+- one of the rules that protect a person's work, or a stop before a set-up that
+  would harm the project, is no longer on it.
 
 The docs site's own tests (``docs/tests/onboarding.spec.ts``) check that the
 page is served and that the docs pages it links to exist.
@@ -141,6 +144,21 @@ def test_a_command_that_does_not_exist_is_caught(command, tmp_path, monkeypatch)
         _parse(shlex.split(command)[1:])
 
 
+def _options(command: click.Command) -> set[str]:
+    options = {name for param in command.params for name in param.opts}
+    options |= {name for param in command.params for name in param.secondary_opts}
+    if isinstance(command, click.Group):
+        for child in command.commands.values():
+            options |= _options(child)
+    return options
+
+
+def test_an_option_named_alone_exists():
+    named = {span for span in _command_lines(TEXT) if re.fullmatch(r"--[a-z-]+", span)}
+    assert {"--no-ai-context", "--python-version", "--no-git"} <= named
+    assert named <= _options(cli)
+
+
 def _projects() -> dict[str, dict]:
     files = sorted(ROOT.glob("libs/*/pyproject.toml"))
     projects = [
@@ -209,6 +227,8 @@ def test_the_agent_note_has_the_blank_the_page_fills_in():
     )
     [blank] = set(re.findall(r"\{\{\w+\}\}", TEXT))
     assert blank in template
+    [replaced] = re.findall(r'replace "([^"]+)" in rule 1', TEXT)
+    assert replaced in " ".join(template.split())
     assert template.lstrip().startswith("<!--"), (
         "the page tells the agent to delete the comment at the top"
     )
@@ -222,4 +242,24 @@ def test_it_runs_nothing_it_forbids():
             continue
         assert not re.search(r"\bsudo\b|--force\b|\bpip3? install\b", line), line
         assert not re.search(r"api[-_ ]?key|token", line, re.I), line
+        assert not re.search(
+            r"\brm\b|--hard\b|--no-verify\b|\bgit (?:push|clean|reset|checkout|restore)\b",
+            line,
+        ), line
     assert "**No account or API key is needed.**" in TEXT
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "**Ask first, then act.**",
+        "**Protect their work.** Never overwrite a file, convert code they already have",
+        "Committing, pushing and creating an online repository each need their own yes.",
+        # `legesher init` takes the place of a filter that is already there.
+        "**If another git filter covers Python files in that project**, do not set up",
+        # The check is installed where git looks for hooks, which other projects may share.
+        "`--no-git` in place of `--git`, then run `legesher git setup --no-hook",
+    ],
+)
+def test_it_keeps_the_words_that_protect_a_project(words):
+    assert words in TEXT
