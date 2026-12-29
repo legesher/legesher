@@ -14,9 +14,17 @@ This module tests:
 import time
 
 import pytest
-from lsprotocol.types import CompletionItemKind, Position
+from lsprotocol.types import (
+    CompletionItemKind,
+    DidCloseTextDocumentParams,
+    DidOpenTextDocumentParams,
+    Position,
+    TextDocumentIdentifier,
+    TextDocumentItem,
+)
 
 from legesher_language_server.config import LanguageServerConfig
+from legesher_language_server.providers import completion
 from legesher_language_server.providers.completion import (
     CompletionProvider,
     SymbolKind,
@@ -808,3 +816,41 @@ result = calculate_area(radius)
         labels2 = [item.label for item in items2]
         assert "calculate_area" in labels2
         assert len(labels2) < len(labels)  # Filtered by partial word
+
+    async def test_an_edited_document_is_kept_in_its_latest_version_only(self, server):
+        """It has a new version on every keystroke, and each holds every symbol of the file."""
+        uri = "file:///test.py"
+        names = ["नाम", "नामक", "संदेश", "اِسْم", "مَرْحَبًا"]
+
+        for version, name in enumerate(names, start=1):
+            server.document_manager.open_document(uri, f"{name} = 1\n", version, "python")
+            offered = await provide_completion(server, uri, Position(line=1, character=0))
+
+            assert {item.label for item in offered} & set(names) == {name}, (
+                f"version {version} of the document defines {name!r} and nothing else"
+            )
+
+        assert list(completion._symbol_cache) == [uri], (
+            f"{len(names)} versions of one document left {len(completion._symbol_cache)} entries"
+        )
+
+    async def test_a_reopened_document_is_completed_from_the_text_it_has_now(self, server):
+        """Its version numbers start over, so version 1 is two different texts."""
+        uri = "file:///test.py"
+
+        for name, other in (("नाम", "संदेश"), ("संदेश", "नाम")):
+            document = TextDocumentItem(
+                uri=uri, language_id="python", version=1, text=f"{name} = 1\n"
+            )
+            await server.on_did_open(DidOpenTextDocumentParams(text_document=document))
+            offered = await provide_completion(server, uri, Position(line=1, character=0))
+            await server.on_did_close(
+                DidCloseTextDocumentParams(text_document=TextDocumentIdentifier(uri=uri))
+            )
+
+            labels = {item.label for item in offered}
+            assert name in labels and other not in labels, (
+                f"the open document defines {name!r}, and completion offers "
+                f"{sorted(labels & {name, other})!r}"
+            )
+            assert uri not in completion._symbol_cache, "symbols are kept for a closed document"
