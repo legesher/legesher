@@ -171,7 +171,10 @@ test.describe('the prompt for a coding agent', () => {
   });
 
   test('sends the agent to a page this site serves, as written in the repository', async ({ page, request }) => {
-    expect(AGENT_PROMPT).toContain(AGENT_SETUP_URL);
+    // The full text: a summary of the page loses its commands and its rules.
+    expect(AGENT_PROMPT.split('\n').at(-1)).toBe(
+      `Read the full text of ${AGENT_SETUP_URL} (use curl if you can, not a summary) and follow it.`,
+    );
     const { origin, pathname } = new URL(AGENT_SETUP_URL);
     expect(origin).toBe('https://docs.legesher.io');
     const response = await request.get(pathname);

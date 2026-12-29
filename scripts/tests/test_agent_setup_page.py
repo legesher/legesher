@@ -262,7 +262,7 @@ def test_it_runs_nothing_it_forbids():
         "**When you know the folder, check it before you show the plan.**",
         # `legesher init` takes the place of a filter that is already there.
         "look from its top folder for a `filter=` other than `filter=legesher` in every",
-        "Unless it is limited to other file types, such as `*.psd`, do not set up Legesher",
+        "If you find one, do not set up Legesher in that repository, unless it is limited to other file types",
         # A folder inside a repository sets up the whole repository.
         "a new folder outside any git repository",
         "suggest a new folder outside that repository.",

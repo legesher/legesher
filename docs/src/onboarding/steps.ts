@@ -12,10 +12,12 @@ export const AGENT_SETUP_URL = 'https://docs.legesher.io/agent-setup.md';
 /**
  * What a person copies into their coding agent. It names no language: the site
  * does not know which ones a reader has, so the agent asks. The steps are on
- * the page it links to, so they can change without a new prompt.
+ * the page it links to, so they can change without a new prompt. It asks for the
+ * full text because some agents read a web page through a tool that sums it up,
+ * and a summary loses the commands and the rules that protect a project.
  */
 export const AGENT_PROMPT = `Set me up with Legesher, so I can write code in my language.
-Read ${AGENT_SETUP_URL} and follow it.`;
+Read the full text of ${AGENT_SETUP_URL} (use curl if you can, not a summary) and follow it.`;
 
 const MCP_README = 'libs/mcp/README.md';
 
