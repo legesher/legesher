@@ -213,7 +213,6 @@ const CORNERS: [string, string, number][] = [
   ['/playground/', '#pg-root .lg-btn', 8],
   ['/playground/', '#pg-root select.lg-field', 8],
   ['/onboarding/', '#onb-connect-btn', 8],
-  ['/onboarding/', '.onb-agent-list .lg-chip', 8],
   ['/onboarding/', '#pg-root .lg-seg', 8],
   ['/onboarding/', '#pg-root .lg-seg button:visible', 4],
   ['/onboarding/', '.onb-checklist .lg-check-box', 5],

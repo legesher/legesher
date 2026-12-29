@@ -3,7 +3,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 import {
-  AGENTS,
   AGENT_PROMPT,
   AGENT_SETUP_URL,
   SETUP_WAYS,
@@ -191,60 +190,35 @@ test.describe('the prompt for a coding agent', () => {
   });
 });
 
-test.describe('the MCP server steps under Onboard with an agent', () => {
-  test('list the agents without a press, and picking one shows its one step', async ({ page }) => {
+test.describe('the steps for a person who sets it up themselves', () => {
+  test('one link under the button leads to the steps on this page', async ({ page }) => {
     await openOnboarding(page);
-    const panel = page.locator('#onb-agents');
-    await expect(panel).toBeVisible();
-    for (const agent of AGENTS) {
-      await expect(panel.getByRole('button', { name: agent.name, exact: true })).toBeVisible();
-    }
-    await expect(panel.locator('.onb-agent-step:visible')).toHaveCount(0);
-    for (const agent of AGENTS) {
-      await panel.getByRole('button', { name: agent.name, exact: true }).click();
-      await expect(panel.getByRole('button', { name: agent.name, exact: true })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-      const visible = panel.locator('.onb-agent-step:visible');
-      await expect(visible).toHaveCount(1);
-      await expect(visible).toHaveAttribute('data-agent', agent.id);
-      await expect(visible.locator('pre')).toContainText(agent.code.split('\n')[0]);
-    }
+    const link = page.getByRole('link', { name: 'Or walk through the steps yourself' });
+    await expect(link).toHaveCount(1);
+    const linkBox = (await link.boundingBox())!;
+    const buttonBox = (await page.locator('#onb-connect-btn').boundingBox())!;
+    const playgroundBox = (await page.locator('#pg-root').boundingBox())!;
+    expect(linkBox.y).toBeGreaterThan(buttonBox.y + buttonBox.height - 1);
+    expect(linkBox.y + linkBox.height).toBeLessThan(playgroundBox.y);
+    const steps = page.getByRole('heading', { name: 'Onboarding Checklist' });
+    await expect(steps).not.toBeInViewport();
+    await link.click();
+    await expect(steps).toBeInViewport({ ratio: 1 });
+    // Below the fixed header, not behind it.
+    await expect
+      .poll(async () => {
+        const header = (await page.locator('header.header').boundingBox())!;
+        return (await steps.boundingBox())!.y - (header.y + header.height);
+      })
+      .toBeGreaterThanOrEqual(0);
   });
 
-  test('lists every client the MCP server documents, with the step it documents', () => {
-    // The list is the server's published client configuration, nothing invented:
-    // each name is a heading there, each location sentence is its text, each
-    // command is a line of its block, and each config is its JSON without the
-    // optional `env` block (which the README says to drop for the quiet default).
-    const readme = repoFile('libs/mcp/README.md');
-    const section = readme.split('## Client configuration')[1].split(/\n## /)[0];
-    const headings = [...section.matchAll(/^### (.+)$/gm)].map((m) => m[1].trim());
-    expect(AGENTS.map((a) => a.name)).toEqual(headings);
-    const dropEnv = (value: unknown): unknown => {
-      if (Array.isArray(value)) return value.map(dropEnv);
-      if (value && typeof value === 'object') {
-        return Object.fromEntries(
-          Object.entries(value).filter(([k]) => k !== 'env').map(([k, v]) => [k, dropEnv(v)]),
-        );
-      }
-      return value;
-    };
-    for (const agent of AGENTS) {
-      const body = section.split(`### ${agent.name}\n`)[1].split(/\n### /)[0];
-      const block = /```(\w+)\n([\s\S]*?)```/.exec(body)!;
-      if (agent.where) {
-        const prose = body.slice(0, block.index);
-        expect(collapse(prose), `${agent.name}: where`).toContain(collapse(agent.where));
-      }
-      if (agent.lang === 'json') {
-        expect(block[1]).toBe('json');
-        expect(JSON.parse(agent.code), agent.name).toEqual(dropEnv(JSON.parse(block[2])));
-      } else {
-        expect(block[2].split('\n'), agent.name).toContain(agent.code);
-      }
-    }
+  test('nothing but the button, its note and the link comes before the playground', async ({ page }) => {
+    await openOnboarding(page);
+    const connect = page.locator('.onb-connect');
+    await expect(connect.getByRole('button')).toHaveCount(1);
+    await expect(connect.getByRole('link')).toHaveText(['See what your agent will read', 'Or walk through the steps yourself']);
+    await expect(connect).not.toContainText('MCP');
   });
 });
 
@@ -637,13 +611,5 @@ test.describe('fix pass', () => {
     const progress = page.locator('.onb-progress-text');
     await expect(progress).toHaveText('1 of 4 done');
     await expect(progress).toHaveAttribute('aria-live', 'polite');
-  });
-
-  test('the agent steps and the setup commands share one frameless style', async ({ page }) => {
-    await openOnboarding(page);
-    await page.locator('#onb-agents').getByRole('button', { name: 'Claude Code', exact: true }).click();
-    const agentFrame = page.locator('.onb-agent-step:visible .expressive-code .frame');
-    const wayFrame = page.locator('.onb-way .expressive-code .frame').first();
-    expect(await agentFrame.getAttribute('class')).toBe(await wayFrame.getAttribute('class'));
   });
 });

@@ -3,27 +3,12 @@
 // agent, and the button says so. The agent reads the page the prompt names
 // (public/agent-setup.md) and sets Legesher up with the person. Nothing opens;
 // only if the browser refuses the copy does the prompt appear, selected, to
-// copy by hand. Below it, for a person who wants only the MCP server, the AI
-// agents that server documents; picking one shows that agent's one step. The
-// button carries Peggy; agent names are text, with no logos. The steps come
-// from the MCP server's README (src/onboarding/steps.ts says how, and the
-// onboarding spec checks them against it).
-import { Code } from '@astrojs/starlight/components';
+// copy by hand. The button carries Peggy. Below it, a link takes a person who
+// would rather do it themselves to the steps on this page.
 import peggy from '../assets/Peggy-HeadshotAlpha.svg';
-import { AGENTS, AGENT_PROMPT, AGENT_SETUP_URL } from '../onboarding/steps';
+import { AGENT_PROMPT, AGENT_SETUP_URL } from '../onboarding/steps';
 
 const setupPath = new URL(AGENT_SETUP_URL).pathname;
-
-const README_URL = 'https://github.com/legesher/legesher/tree/main/libs/mcp#client-configuration';
-
-// The README's location sentences use `code` and *emphasis*; render both.
-type Part = { text: string; code?: boolean; em?: boolean };
-const parts = (text: string): Part[] =>
-  text.split(/(`[^`]+`|\*[^*]+\*)/).filter(Boolean).map((chunk) => {
-    if (chunk.startsWith('`')) return { text: chunk.slice(1, -1), code: true };
-    if (chunk.startsWith('*')) return { text: chunk.slice(1, -1), em: true };
-    return { text: chunk };
-  });
 ---
 
 <div class="onb-connect not-content">
@@ -43,29 +28,7 @@ const parts = (text: string): Part[] =>
     <a href={setupPath}>See what your agent will read</a>
   </p>
   <pre id="onb-prompt-text" class="onb-prompt-text" dir="ltr" tabindex="0" role="group" aria-label="Prompt for your coding agent" hidden><code>{AGENT_PROMPT}</code></pre>
-  <div id="onb-agents" class="onb-agents">
-    <p class="onb-agents-lead">Or connect only the MCP server. Pick your agent to see how.</p>
-    <div class="onb-agent-list" role="group" aria-label="Your agent">
-      {AGENTS.map((agent) => (
-        <button type="button" class="lg-chip" aria-pressed="false" aria-controls={`onb-agent-${agent.id}`} data-agent={agent.id}>
-          {agent.name}
-        </button>
-      ))}
-    </div>
-    {AGENTS.map((agent) => (
-      <div class="onb-agent-step" id={`onb-agent-${agent.id}`} data-agent={agent.id} hidden>
-        {agent.where && (
-          <p class="onb-agent-where">
-            {parts(agent.where).map((p) => (p.code ? <code>{p.text}</code> : p.em ? <em>{p.text}</em> : p.text))}
-          </p>
-        )}
-        <Code code={agent.code} lang={agent.lang} frame="none" wrap />
-      </div>
-    ))}
-    <p class="onb-agents-more">
-      Every setting is in the <a href={README_URL}>MCP server's README</a>.
-    </p>
-  </div>
+  <p class="onb-connect-self"><a href="#onb-checklist-title">Or walk through the steps yourself</a></p>
 </div>
 
 <script>
@@ -98,19 +61,6 @@ const parts = (text: string): Part[] =>
       }
     });
   }
-
-  const agents = document.getElementById('onb-agents');
-  if (agents) {
-    const choices = Array.from(agents.querySelectorAll<HTMLButtonElement>('.onb-agent-list button'));
-    const steps = Array.from(agents.querySelectorAll<HTMLElement>('.onb-agent-step'));
-    for (const choice of choices) {
-      choice.addEventListener('click', () => {
-        const id = choice.dataset.agent;
-        for (const other of choices) other.setAttribute('aria-pressed', String(other === choice));
-        for (const step of steps) step.hidden = step.dataset.agent !== id;
-      });
-    }
-  }
 </script>
 
 <style>
@@ -120,8 +70,7 @@ const parts = (text: string): Part[] =>
     align-items: center;
     gap: 1rem;
   }
-  /* The button is the main button and each agent a chip
-     (src/styles/controls.css). */
+  /* The button is the main button (src/styles/controls.css). */
   .onb-connect-btn {
     gap: 10px;
     padding-inline: 12px 18px;
@@ -158,14 +107,13 @@ const parts = (text: string): Part[] =>
     text-align: center;
   }
   .onb-connect-note,
-  .onb-agents-lead,
-  .onb-agents-more,
-  .onb-agent-where {
+  .onb-connect-self {
     margin: 0;
     font-size: var(--sl-text-sm);
     color: var(--sl-color-gray-2);
   }
-  .onb-connect-note a {
+  .onb-connect-note a,
+  .onb-connect-self a {
     color: var(--sl-color-text-accent);
   }
   .onb-prompt-text {
@@ -188,41 +136,5 @@ const parts = (text: string): Part[] =>
   .onb-prompt-text:focus-visible {
     outline: 2px solid var(--lg-focus);
     outline-offset: 2px;
-  }
-  /* A chip's face is white on the light theme, so the agents sit on the quiet
-     surface, where each one shows as a button. */
-  .onb-agents {
-    width: 100%;
-    max-width: 40rem;
-    margin-top: 0.5rem;
-    padding: 1rem;
-    border-radius: 0.5rem;
-    background: var(--sl-color-gray-7, var(--sl-color-gray-6));
-  }
-  .onb-agents > * + * {
-    margin-top: 0.75rem;
-  }
-  .onb-agents-lead,
-  .onb-agents-more {
-    text-align: center;
-  }
-  .onb-agent-list {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem;
-  }
-  .onb-agent-step[hidden] {
-    display: none;
-  }
-  .onb-agent-step > * + * {
-    margin-top: 0.5rem;
-  }
-  .onb-agent-where code {
-    font-size: 0.85em;
-    overflow-wrap: anywhere;
-  }
-  .onb-agents-more a {
-    color: var(--sl-color-text-accent);
   }
 </style>
