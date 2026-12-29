@@ -30,6 +30,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- **docs**: "Why Legesher" shows `طَبْع` for `print` in Arabic, the word the Arabic pack uses, on the
+  English, Spanish and Arabic pages.
 - **legesher-i18n**: an answer from a Claude model that thinks first is read
   instead of failing. A declined or cut-off answer is reported with its
   reason. [CORE-2320]

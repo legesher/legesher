@@ -48,7 +48,7 @@ Para miles de millones de personas, aprender a programar significa primero apren
 
 El idioma no tiene por qué ser una barrera. El idioma puede ser un **puente**.
 
-Con Legesher, una estudiante hispanohablante escribe `definir` en lugar de `def`. Un desarrollador japonés escribe `もし` en lugar de `if`. Una programadora árabe escribe `طباعة` en lugar de `print`. El código se ejecuta igual. Colabora igual. Se almacena de la misma manera en git.
+Con Legesher, una estudiante hispanohablante escribe `definir` en lugar de `def`. Un desarrollador japonés escribe `もし` en lugar de `if`. Una programadora árabe escribe `طَبْع` en lugar de `print`. El código se ejecuta igual. Colabora igual. Se almacena de la misma manera en git.
 
 Lo único que cambia es que **quien desarrolla puede pensar en su propio idioma** mientras programa.
 
