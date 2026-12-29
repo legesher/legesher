@@ -29,12 +29,11 @@ Run these checks quietly. A missing program is an answer, not an error.
 - The operating system.
 - `uv --version`, `legesher --version`, `git --version`, `code --version`. On a Mac, if `command -v git` prints `/usr/bin/git` and `xcode-select -p` fails, git is missing: do not run it, because that opens an install window.
 - In the current folder: is it inside a git repository? Is there uncommitted work, a remote, or a pre-commit hook? Does it hold `.legesher/config.yml`, `pyproject.toml`, `.py` files, `AGENTS.md` or `CLAUDE.md`?
-- In a git repository, look in its top folder, because Legesher sets up the whole repository: is there a `filter=` in any `.gitattributes` file or in `.git/info/attributes`? Does `git config core.hooksPath` print a folder?
 
 Then ask these questions in one short message. Say they can answer in any language. Fill in what you already know, so they can answer "yes" or correct you.
 
 1. **Which languages do you know, and which one do you want to write code in first?** If their first message names languages, confirm those. If it names none, ask openly: link the list of supported languages below, and do not suggest one. Never guess from their name, their location or the computer's settings.
-2. **Where should we set it up?** This folder, another project they have, or a new folder. Suggest one, by its path. For an existing project, ask whether other people work on it and, if so, whether they have agreed to use Legesher.
+2. **Where should we set it up?** This folder, another project they have, or a new folder outside any git repository. Suggest one, by its path. For an existing project, ask whether other people work on it and, if so, whether they have agreed to use Legesher.
 3. **Where do you write code?** VS Code, a terminal, or with you.
 4. **Should I write code in your language too, from now on?**
 
@@ -43,16 +42,19 @@ Match each language to its code with https://api.legesher.io/v1/languages, which
 - **A language that is not there:** say Legesher does not support it yet, share https://github.com/legesher/in-your-language#start-here for anyone who wants to help bring it, and ask which of their other languages to start with.
 - **A language marked `experimental`:** say its words are still being reviewed, so some may read oddly, and that their corrections are welcome.
 
-**If another git filter covers Python files in that project**, do not set up Legesher there. git uses one filter for each file, so Legesher's would take its place. Where that filter encrypts secrets, as git-crypt does, git would then store them as plain text. Say so, and suggest a new folder.
+**When you know the folder, check it before you show the plan.** If it is not the folder you looked at, look at it now in the same way. Then make these two checks, for a new folder too, because Legesher's git part could harm their work:
 
-**If other people work on the project and have not agreed to this**, suggest a new folder of their own to start in. If they still want this one:
+- **Another git filter.** In a git repository, look from its top folder for a `filter=` in every `.gitattributes` file and in `.git/info/attributes`. If one covers Python files, do not set up Legesher in that repository. git uses one filter for each file, so Legesher's would take its place. Where that filter encrypts secrets, as git-crypt does, git would then store them as plain text. Say so, and suggest a new folder outside that repository.
+- **Shared hooks.** Run `git config core.hooksPath`, even where there is no repository yet. If it prints a folder, other projects or other people share the hooks in it, so leave Legesher's check out of the plan and follow the line about it in step 4.
+
+**If other people work on the project and have not agreed to this**, suggest a new folder of their own, outside this repository, to start in. If they still want this one:
 
 - Use `--no-ai-context` in step 4 and leave out the agent note in step 6. Tell them that you will write in their language when they ask, and that files the team shares stay in the team's language until the team agrees.
 - Tell them that the new files reach the others once they are committed and pushed, and that anyone who runs a program in their language needs Legesher too.
 
 ## 2. Show the plan and wait for a yes
 
-Keep only the lines and parts that apply, number them again, and name the real folder and languages. If step 1 found a pre-commit hook, replace "a check before each commit" with "one line in the pre-commit hook you already have". If `core.hooksPath` printed a folder, leave the check out.
+Keep only the lines and parts that apply, number them again, and name the real folder and languages. If step 1 found a pre-commit hook, replace "a check before each commit" with "one line in the pre-commit hook you already have".
 
 ```text
 Here is what I will do:
@@ -96,7 +98,7 @@ If `legesher` is not found, run `uv tool update-shell`. The change reaches new t
 
 ## 4. Set up the repository
 
-Work in the folder they chose, never in their home folder itself. If it is inside a git repository, work in the top folder of that repository. Leave uncommitted work as it is.
+Work in the folder they chose. If it is inside a git repository, Legesher sets up the whole repository, so work in its top folder, and name that folder in the plan. Never set up their home folder itself: if it is the top folder, stop and say so. Leave uncommitted work as it is.
 
 1. **If there is no git repository**, run `git init`. Do this before `legesher init`, which adds its git part only inside a repository.
 2. **If `.legesher/config.yml` is already there**, do not run `legesher init` again. Show them the languages it lists, and go to step 5.
@@ -108,7 +110,7 @@ Work in the folder they chose, never in their home folder itself. If it is insid
 
    Leave out `--python-version` when `pyproject.toml` has a `requires-python` line. `legesher init` reads it from there.
 
-   If `core.hooksPath` printed a folder in step 1, other projects or other people share the hooks in it, so set Legesher up without the check: use `--no-git` in place of `--git`, then run `legesher git setup --no-hook --language <first>`.
+   If `core.hooksPath` printed a folder in step 1, set Legesher up without the check: use `--no-git` in place of `--git`, then run `legesher git setup --no-hook --language <first>`. Skip point 4.
 
 4. **If it says another pre-commit hook was left as it is**, use this line in place of the one it prints. Show them where it goes in their hook, before any line that ends it, and add it after their yes. It does nothing where the `legesher` command is missing, so it cannot block a commit there:
 
@@ -116,7 +118,7 @@ Work in the folder they chose, never in their home folder itself. If it is insid
    if command -v legesher >/dev/null 2>&1; then legesher guard --staged || exit 1; fi
    ```
 
-5. **Tell them what changed**: the new files, from `git status`, and the filter and the check, which live inside `.git` and do not show there. Code they already had stays as it was written, and they run it with `python` the way they did before. To run an English file with Legesher here, add `--lang en`.
+5. **Tell them what changed**: the new files, from `git status`, and the filter and, if you set it up, the check, which live inside `.git` and do not show there. Code they already had stays as it was written, and they run it with `python` the way they did before. To run an English file with Legesher here, add `--lang en`.
 
 ## 5. Write the first program together
 
@@ -159,7 +161,7 @@ If `code` is not found, installing **Legesher** from the Extensions view is a st
 - Claude Code: `claude mcp add legesher -- uvx legesher-mcp`
 - Any other agent: add a local (stdio) MCP server named `legesher`, with the command `uvx` and the argument `legesher-mcp`, in your own MCP settings. The settings for Claude Desktop, Cursor, VS Code and Zed are at https://github.com/legesher/legesher/tree/main/libs/mcp#client-configuration. Keep every server that is already in the file.
 
-**The note for coding agents**, if they said yes to question 4 and anyone who shares the project has agreed. Take the text from https://raw.githubusercontent.com/legesher/legesher/main/libs/mcp/templates/AGENTS-template.md, delete the comment at its top, and put the language's name and code in place of every `{{DECLARED_LANGUAGE}}`, such as "Arabic (`ar`)". Use the one language they write in first. If the project already has code, replace "This applies to every edit, not just new files." in rule 1 with "This applies to new files. A file that was here before keeps the language it is written in." Tell them in two or three sentences what it asks of agents, and offer the full text. Then save it as `AGENTS.md`, or add it at the end of the one they have. Claude Code reads only `CLAUDE.md` when a project has one, so there, ask to add the line `@AGENTS.md` to it. The rules in the note start with your next session, when its tools are there.
+**The note for coding agents**, if they said yes to question 4 and anyone who shares the project has agreed. Take the text from https://raw.githubusercontent.com/legesher/legesher/main/libs/mcp/templates/AGENTS-template.md, delete the comment at its top, and put the language's name and code in place of every `{{DECLARED_LANGUAGE}}`, such as "Arabic (`ar`)". Use the one language they write in first. If the project already has code, replace "This applies to every edit, not just new files." in rule 1 with "None of the rules in this note apply to a file that was here before Legesher: it keeps the language it is written in." Tell them in two or three sentences what it asks of agents, and offer the full text. Then save it as `AGENTS.md`, or add it at the end of the one they have. Claude Code reads only `CLAUDE.md` when a project has one, so there, ask to add the line `@AGENTS.md` to it. The rules in the note start with your next session, when its tools are there.
 
 ## 7. Finish
 

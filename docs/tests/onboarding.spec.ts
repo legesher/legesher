@@ -100,10 +100,12 @@ test.describe('the prompt for a coding agent', () => {
     await openOnboarding(page);
     const button = connectButton(page);
     await expect(button).toHaveAccessibleName('Onboard with an agent');
+    await expect(button).toHaveRole('button');
     const before = { button: (await button.boundingBox())!, checklist: (await page.locator('.onb-checklist').boundingBox())! };
     await button.click();
     await expect(button).toHaveAccessibleName('Prompt copied');
     await expect(page.locator('#onb-connect-status')).toHaveText('Prompt copied');
+    await expect(page.locator('#onb-connect-status')).toHaveRole('status');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(AGENT_PROMPT);
     await expect(page.locator('#onb-prompt-text')).toBeHidden();
     expect((await button.boundingBox())!.width).toBe(before.button.width);
@@ -119,8 +121,28 @@ test.describe('the prompt for a coding agent', () => {
     });
     await connectButton(page).click();
     await expect(connectButton(page)).toHaveAccessibleName("Couldn't copy");
+    await expect(page.locator('#onb-connect-status')).toHaveText("Couldn't copy");
     await expect(page.locator('#onb-prompt-text')).toBeVisible();
     expect(await page.evaluate(() => getSelection()!.toString().trim())).toBe(AGENT_PROMPT);
+    // A later copy that works puts it away again.
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = () => Promise.resolve();
+    });
+    await connectButton(page).click();
+    await expect(connectButton(page)).toHaveAccessibleName('Prompt copied');
+    await expect(page.locator('#onb-prompt-text')).toBeHidden();
+  });
+
+  test('the keyboard copies it too, and on the Spanish and Arabic pages', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    for (const url of ['/onboarding/', '/es/onboarding/', '/ar/onboarding/']) {
+      await openOnboarding(page, url);
+      await page.evaluate(() => navigator.clipboard.writeText('nothing yet'));
+      await connectButton(page).focus();
+      await page.keyboard.press('Enter');
+      await expect(connectButton(page)).toHaveAccessibleName('Prompt copied');
+      expect(await page.evaluate(() => navigator.clipboard.readText()), url).toBe(AGENT_PROMPT);
+    }
   });
 
   test('the button carries Peggy on white, and no other picture', async ({ page }) => {
@@ -197,6 +219,11 @@ test.describe('the steps for a person who sets it up themselves', () => {
     await expect(connect.getByRole('button')).toHaveCount(1);
     await expect(connect.getByRole('link')).toHaveText(['See what your agent will read', 'Or walk through the steps yourself']);
     await expect(connect).not.toContainText('MCP');
+    // And nothing sits between the two parts of the page.
+    const parts = await page
+      .locator('.onb-wide')
+      .evaluate((el) => [...el.children].filter((c) => !['SCRIPT', 'STYLE', 'LINK'].includes(c.tagName)).map((c) => c.classList[0]));
+    expect(parts).toEqual(['onb-connect', 'onb-checklist']);
   });
 });
 

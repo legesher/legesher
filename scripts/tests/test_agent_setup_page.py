@@ -243,7 +243,8 @@ def test_it_runs_nothing_it_forbids():
         assert not re.search(r"\bsudo\b|--force\b|\bpip3? install\b", line), line
         assert not re.search(r"api[-_ ]?key|token", line, re.I), line
         assert not re.search(
-            r"\brm\b|--hard\b|--no-verify\b|\bgit (?:push|clean|reset|checkout|restore)\b",
+            r"\brm\b|--hard\b|--no-verify\b|\bgit (?:push|clean|reset|checkout|restore|stash|add|commit)\b"
+            r"|git config --global",
             line,
         ), line
     assert "**No account or API key is needed.**" in TEXT
@@ -255,9 +256,18 @@ def test_it_runs_nothing_it_forbids():
         "**Ask first, then act.**",
         "**Protect their work.** Never overwrite a file, convert code they already have",
         "Committing, pushing and creating an online repository each need their own yes.",
+        "## 2. Show the plan and wait for a yes",
+        "Shall I go ahead?",
+        # The folder is chosen after the first look, so these two come after the choice.
+        "**When you know the folder, check it before you show the plan.**",
         # `legesher init` takes the place of a filter that is already there.
-        "**If another git filter covers Python files in that project**, do not set up",
+        "look from its top folder for a `filter=` in every `.gitattributes` file",
+        "If one covers Python files, do not set up Legesher in that repository.",
+        # A folder inside a repository sets up the whole repository.
+        "a new folder outside any git repository",
+        "suggest a new folder outside that repository.",
         # The check is installed where git looks for hooks, which other projects may share.
+        "Run `git config core.hooksPath`, even where there is no repository yet.",
         "`--no-git` in place of `--git`, then run `legesher git setup --no-hook",
     ],
 )
