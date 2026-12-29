@@ -160,13 +160,18 @@ def test_the_loader_reads_no_checkout_tree_by_itself():
     assert not hasattr(pack_loader, "_BUNDLED_PACKS_ROOT")
 
 
-def test_a_copy_inside_or_beside_legesher_i18n_is_not_a_source(tmp_path):
+@pytest.mark.parametrize("packs_installed", [True, False])
+def test_a_copy_inside_or_beside_legesher_i18n_is_not_a_source(
+    packs_installed, tmp_path
+):
     """Packs inside the package (``bundled_packs``, as wheels up to 0.33
     carried) or beside it (``language-packs``, as in a checkout) are not read.
 
     A copy of the package is imported in a new interpreter with the fixture
-    pack in both places, so a path the loader works out from its own location
-    is found whatever name the code gives it.
+    pack in both places: once with ``legesher-packs`` installed, where a copy
+    read beside the package would add the fixture pack, and once with it
+    hidden, where a copy read only when nothing else is found would be the
+    one thing discovered.
     """
     site = tmp_path / "site"
     package = site / "legesher_i18n"
@@ -177,8 +182,15 @@ def test_a_copy_inside_or_beside_legesher_i18n_is_not_a_source(tmp_path):
     )
     shutil.copytree(FIXTURE_TREE, package / "bundled_packs")
     shutil.copytree(FIXTURE_TREE, site / "language-packs")
+    hide = (
+        ""
+        if packs_installed
+        else f"sys.modules[{pack_loader.PACKS_PACKAGE!r}] = None\n"
+    )
     program = (
-        "import importlib.metadata, json, legesher_i18n.pack_loader as loader\n"
+        "import importlib.metadata, json, sys\n"
+        f"{hide}"
+        "import legesher_i18n.pack_loader as loader\n"
         "importlib.metadata.distributions = lambda: iter(())\n"
         "found = loader.LanguagePackLoader()._discover_packs()\n"
         "print(json.dumps({'module': loader.__file__,"
@@ -205,6 +217,9 @@ def test_a_copy_inside_or_beside_legesher_i18n_is_not_a_source(tmp_path):
         "module"
     ]
     found = result["found"]
+    if not packs_installed:
+        assert found == {}, f"with no legesher-packs, discovered {found}"
+        return
     assert f"{TARGET}-{FIXTURE}" not in found, found[f"{TARGET}-{FIXTURE}"]
     installed = _installed_root().resolve()
     elsewhere = sorted(
