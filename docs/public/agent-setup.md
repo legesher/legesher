@@ -42,9 +42,9 @@ Match each language to its code with https://api.legesher.io/v1/languages, which
 - **A language that is not there:** say Legesher does not support it yet, share https://github.com/legesher/in-your-language#start-here for anyone who wants to help bring it, and ask which of their other languages to start with.
 - **A language marked `experimental`:** say its words are still being reviewed, so some may read oddly, and that their corrections are welcome.
 
-**When you know the folder, check it before you show the plan.** If it is not the folder you looked at, look at it now in the same way. Then make these two checks, for a new folder too, because Legesher's git part could harm their work:
+**When you know the folder, check it before you show the plan.** If it is not the folder you looked at, look at it now in the same way. If it is inside a git repository, Legesher sets up the whole repository, so name its top folder in the plan. Never set up their home folder itself: if it is the top folder, stop and say so. Then make these two checks, for a new folder too, because Legesher's git part could harm their work:
 
-- **Another git filter.** In a git repository, look from its top folder for a `filter=` in every `.gitattributes` file and in `.git/info/attributes`. If one covers Python files, do not set up Legesher in that repository. git uses one filter for each file, so Legesher's would take its place. Where that filter encrypts secrets, as git-crypt does, git would then store them as plain text. Say so, and suggest a new folder outside that repository.
+- **Another git filter.** In a git repository, look from its top folder for a `filter=` other than `filter=legesher` in every `.gitattributes` file and in `.git/info/attributes`. Unless it is limited to other file types, such as `*.psd`, do not set up Legesher in that repository. git uses one filter for each file, so Legesher's would take its place. Where that filter encrypts secrets, as git-crypt does, git would then store them as plain text. Say so, and suggest a new folder outside that repository.
 - **Shared hooks.** Run `git config core.hooksPath`, even where there is no repository yet. If it prints a folder, other projects or other people share the hooks in it, so leave Legesher's check out of the plan and follow the line about it in step 4.
 
 **If other people work on the project and have not agreed to this**, suggest a new folder of their own, outside this repository, to start in. If they still want this one:
@@ -98,7 +98,7 @@ If `legesher` is not found, run `uv tool update-shell`. The change reaches new t
 
 ## 4. Set up the repository
 
-Work in the folder they chose. If it is inside a git repository, Legesher sets up the whole repository, so work in its top folder, and name that folder in the plan. Never set up their home folder itself: if it is the top folder, stop and say so. Leave uncommitted work as it is.
+Work in the folder they chose. If it is inside a git repository, work in the top folder that you named in the plan. Leave uncommitted work as it is.
 
 1. **If there is no git repository**, run `git init`. Do this before `legesher init`, which adds its git part only inside a repository.
 2. **If `.legesher/config.yml` is already there**, do not run `legesher init` again. Show them the languages it lists, and go to step 5.

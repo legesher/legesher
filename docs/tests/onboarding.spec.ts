@@ -79,6 +79,12 @@ test.describe('the page', () => {
       await expect(page.locator('h1')).toHaveText('What will you build now?');
       await expect(page.locator('main')).toHaveAttribute('lang', 'en');
       await expect(page.getByRole('heading', { name: 'Onboarding Checklist' })).toBeVisible();
+      // The link under the button finds the steps here too.
+      await page.getByRole('link', { name: 'Or walk through the steps yourself' }).click();
+      const target = new URL(page.url()).hash;
+      expect(target).not.toBe('');
+      await expect(page.locator(target)).toHaveCount(1);
+      await expect(page.locator('.onb-checklist').locator(target)).toHaveCount(1);
     }
   });
 
@@ -268,6 +274,8 @@ test.describe('the Onboarding Checklist', () => {
         await expect(ways.nth(i).locator('pre', { hasText: command })).toHaveCount(1);
       }
     }
+    // The three ways hold every code box there is: no other settings to copy.
+    await expect(checklist.locator('pre, textarea')).toHaveCount(SETUP_WAYS.flatMap((way) => way.commands).length);
     await expect(checklist).not.toContainText('In your browser');
   });
 

@@ -261,15 +261,33 @@ def test_it_runs_nothing_it_forbids():
         # The folder is chosen after the first look, so these two come after the choice.
         "**When you know the folder, check it before you show the plan.**",
         # `legesher init` takes the place of a filter that is already there.
-        "look from its top folder for a `filter=` in every `.gitattributes` file",
-        "If one covers Python files, do not set up Legesher in that repository.",
+        "look from its top folder for a `filter=` other than `filter=legesher` in every",
+        "Unless it is limited to other file types, such as `*.psd`, do not set up Legesher",
         # A folder inside a repository sets up the whole repository.
         "a new folder outside any git repository",
         "suggest a new folder outside that repository.",
+        "suggest a new folder of their own, outside this repository, to start in.",
+        "so name its top folder in the plan.",
+        "Never set up their home folder itself: if it is the top folder, stop and say so.",
         # The check is installed where git looks for hooks, which other projects may share.
         "Run `git config core.hooksPath`, even where there is no repository yet.",
         "`--no-git` in place of `--git`, then run `legesher git setup --no-hook",
+        # The agent note does not reach into files that were there first.
+        "None of the rules in this note apply to a file that was here before Legesher:",
     ],
 )
 def test_it_keeps_the_words_that_protect_a_project(words):
     assert words in TEXT
+
+
+@pytest.mark.parametrize(
+    "check",
+    [
+        "Never set up their home folder itself",
+        "- **Another git filter.**",
+        "- **Shared hooks.**",
+    ],
+)
+def test_the_folder_is_checked_before_the_plan(check):
+    """A yes to the plan covers what the plan says, so a check after it comes too late."""
+    assert TEXT.index(check) < TEXT.index("## 2. Show the plan and wait for a yes")
