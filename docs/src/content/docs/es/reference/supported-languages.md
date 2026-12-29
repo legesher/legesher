@@ -15,7 +15,7 @@ permite escribir código Python plenamente funcional en tu idioma nativo.
 
 ## Paquetes de idioma
 
-Todos los paquetes de idioma tienen actualmente el estado **experimental**. Los paquetes se generan inicialmente con los modelos Aya de Cohere y después esperan la revisión de la comunidad para pasar a los estados **revisado** y **oficial**.
+Todos los paquetes de idioma tienen actualmente el estado **experimental**. Los paquetes se generan inicialmente con un modelo de IA y después esperan la revisión de la comunidad para pasar a los estados **revisado** y **oficial**.
 
 | Código | Idioma            | Nombre nativo    | RTL | Estado       |
 |--------|-------------------|------------------|-----|--------------|
