@@ -145,7 +145,9 @@ def _registry(tag: str | None = None) -> dict[str, dict[str, Any]]:
         try:
             text = rp.git("show", f"{tag}:{REGISTRY}")
         except subprocess.CalledProcessError:
-            raise BundleRefused(f"{tag} has no language registry") from None
+            raise BundleRefused(
+                f"the language registry cannot be read at {tag}"
+            ) from None
     return json.loads(text)["languages"]
 
 
@@ -548,14 +550,17 @@ def render_note(record: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def render_pull_request(record: dict[str, Any], pages: int) -> str:
+def render_pull_request(record: dict[str, Any], pages: dict[str, bytes]) -> str:
     """The pull request's title on the first line, then its text."""
     version = record["version"]
-    removed = [
-        f"`reference/{entry['tag']}.md`"
+    left = (
+        f"reference/{entry['tag']}.md"
         for entry in record["languages"].values()
         if entry["words"] == "removed"
-    ]
+    )
+    # A pack folder with a new name is a removed and a new language here, with
+    # one page, which stays.
+    removed = [f"`{page}`" for page in left if page not in pages]
     holds = (
         "each changed word before and after, by language."
         if any(entry["changes"] for entry in record["languages"].values())
@@ -572,7 +577,7 @@ def render_pull_request(record: dict[str, Any], pages: int) -> str:
         "## Changes",
         "",
         f"- `releases/{rp.PACKAGE}-{version}.md`: {holds}",
-        f"- `reference/`: {_count(pages, 'page', 'pages')} at this release.",
+        f"- `reference/`: {_count(len(pages), 'page', 'pages')} at this release.",
     ]
     if removed:
         lines.append(
@@ -609,7 +614,7 @@ def _write(
     note = f"releases/{rp.PACKAGE}-{record['version']}.md"
     files: dict[str, bytes] = {
         f"{FILES_DIR}/{note}": render_note(record).encode("utf-8"),
-        PULL_REQUEST: render_pull_request(record, len(pages)).encode("utf-8"),
+        PULL_REQUEST: render_pull_request(record, pages).encode("utf-8"),
         **{f"{FILES_DIR}/{path}": data for path, data in pages.items()},
     }
     for path in files:

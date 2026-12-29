@@ -321,15 +321,15 @@ first run, saves none: use the artifact of the run that published.
 
    The note names a reviewer only by their own choice (`CONTRIBUTOR_PRIVACY.md`) and counts
    the others. The first command prints how many of the changed languages have a reviewer on
-   record; when one you expect is missing, the working copy is behind the store. It also
-   prints the contributor id of anyone whose name or handle cannot be shown, who is counted.
-   Read the names in the note before it goes out. To leave one out, move it in the credit list
-   from `credited` to the `anonymous` count, and run the second command again. Never commit the
-   credit list.
+   record; when one you expect is missing, the working copy is behind the store or moderation
+   has not cleared the word. It also prints the contributor id of anyone whose name or handle
+   cannot be shown, who is counted. Read the names in the note before it goes out. To leave one
+   out, move it in the credit list from `credited` to the `anonymous` count, and run the second
+   command again. Never commit the credit list.
 3. In a checkout of `legesher/in-your-language`, on a new branch, copy the contents of
-   `<bundle>/in-your-language/` over the repository root, and delete the page of any
-   language the release removed. Commit with a sign-off, and open one pull request with the
-   title and text from `<bundle>/PULL_REQUEST.md`.
+   `<bundle>/in-your-language/` over the repository root, and delete the pages that
+   `<bundle>/PULL_REQUEST.md` lists as deleted. Commit with a sign-off, and open one pull
+   request with the title and text from that file.
 
 ### What the run refuses
 

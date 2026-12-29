@@ -402,6 +402,21 @@ def test_the_pull_request_text_says_what_it_changes(release):
     )
 
 
+def test_a_page_that_the_release_ships_is_not_listed_as_deleted(
+    release, tmp_path, monkeypatch
+):
+    """A pack folder with a new name is a removed and a new language to the
+    release, with one tag and so one page."""
+    before = REGISTRY | {REMOVED: REGISTRY[TAGGED]}
+    checkout = _checkout(tmp_path / "checkout", tagged=before, now=REGISTRY)
+    _build_in(monkeypatch, checkout, release.tree)
+    built = tmp_path / "bundle"
+    bundle.build(release.work, built)
+    page = f"reference/{REGISTRY[TAGGED]['bcp47']}.md"
+    assert (built / bundle.FILES_DIR / page).is_file()
+    assert "Deleted" not in (built / bundle.PULL_REQUEST).read_text(encoding="utf-8")
+
+
 @pytest.fixture(scope="module")
 def whole_tree(tmp_path_factory) -> Path:
     return _bundle_of_the_tree(tmp_path_factory.mktemp("whole"))
@@ -656,7 +671,7 @@ def test_a_removed_language_that_the_release_before_does_not_name_is_refused(
 
 
 def test_a_release_before_without_its_tag_is_refused(release, tmp_path, monkeypatch):
-    why = "legesher-packs-v0.1.0 has no language registry"
+    why = "the language registry cannot be read at legesher-packs-v0.1.0"
     another = "legesher-packs-v0.0.9"
     _refuses_the_registry(release, tmp_path, monkeypatch, why, tag=another)
 
