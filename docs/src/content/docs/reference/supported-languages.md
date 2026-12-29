@@ -11,7 +11,7 @@ code in your native language.
 
 ## Language Packs
 
-All language packs currently have **experimental** status. Language packs are initially generated via Cohere's Aya models and then await community review before moving up to **reviewed** and **official** status.
+All language packs currently have **experimental** status. Language packs are initially generated via an AI model and then await community review before moving up to **reviewed** and **official** status.
 
 | Code | Language   | Native Name      | RTL | Status       |
 |------|------------|------------------|-----|--------------|
