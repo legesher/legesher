@@ -2,11 +2,12 @@
 
 The engine's tests load packs from the installed ``legesher-packs``. In this
 workspace uv builds that package from ``libs/i18n/language-packs`` and builds
-it again when a file there changes (``cache-keys`` in
-``libs/packs/pyproject.toml``), so ``uv sync`` and ``uv run`` test the tree's
-own words. An environment synced before the tree changed and then used
-directly (``.venv/bin/pytest``) would test the earlier words, and every other
-test would pass on them. This one fails and names the fix.
+it again when a file there is added or changed, and on a new commit
+(``cache-keys`` in ``libs/packs/pyproject.toml``), so ``uv sync`` and ``uv run``
+test the tree's own words. An environment synced before the tree changed and
+then used directly (``.venv/bin/pytest``), or a pack file removed and not yet
+committed, would test the earlier words, and every other test would pass on
+them. This one fails and names the command that always builds again.
 """
 
 from __future__ import annotations
@@ -52,7 +53,9 @@ def _installed_files(root: Path) -> dict[str, Path]:
 )
 def test_the_installed_package_is_built_from_this_tree() -> None:
     root = pack_loader._packs_package_root()
-    assert root is not None, "legesher-packs is not installed: run `uv sync`"
+    assert root is not None, (
+        "legesher-packs is not installed: run `uv sync --all-extras`"
+    )
     tree, installed = _tree_files(), _installed_files(root)
     assert len(tree) > 100, f"only {len(tree)} pack files found under {TREE}"
     differing = sorted(
@@ -65,6 +68,6 @@ def test_the_installed_package_is_built_from_this_tree() -> None:
     assert not differing, (
         f"{len(differing)} pack files differ between {TREE} and the installed "
         f"legesher-packs at {root}, first {differing[:5]}. The installed "
-        "package was built from an earlier tree: run `uv sync`, which builds "
-        "it again."
+        "package was built from an earlier tree: run "
+        "`uv sync --all-extras --reinstall-package legesher-packs`, which builds it again."
     )

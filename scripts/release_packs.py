@@ -635,9 +635,10 @@ def fetch_baseline(previous: str | None, work: Path, net: Net) -> dict[str, str]
     """Download what this release's words are compared with.
 
     A ``legesher-packs`` release (the one before, or this version when it is
-    already published), or with none, the packs the latest ``legesher-i18n``
-    on PyPI carries: what people have installed today. Always from PyPI, the
-    index people install from, also for a rehearsal.
+    already published). With none, which was the first release only, the
+    packs inside the latest ``legesher-i18n`` on PyPI: what people had
+    installed then, and a ``legesher-i18n`` that carries no packs is refused.
+    Always from PyPI, the index people install from, also for a rehearsal.
     """
     pypi = INDEXES["pypi"]
     if previous is not None:

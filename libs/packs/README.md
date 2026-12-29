@@ -56,8 +56,10 @@ The tests build the package and a clean environment, so they run serially, from 
 `uv run pytest libs/packs/tests` (`make test-packs`).
 
 In this repository `uv sync` installs the package as a built wheel, not an editable install (an editable install
-holds no pack file), and builds it again when a file under `libs/i18n/language-packs/` changes. That installed
-package is where the engine and its tests read every pack from.
+holds no pack file), and builds it again when a file under `libs/i18n/language-packs/` is added or changed, and
+on a new commit. A pack file removed and not yet committed is not seen:
+`uv sync --all-extras --reinstall-package legesher-packs` builds again. That installed package is where the engine and its
+tests read every pack from.
 
 ## Releasing
 

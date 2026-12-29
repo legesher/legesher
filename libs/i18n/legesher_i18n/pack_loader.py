@@ -76,18 +76,24 @@ def _packs_dir_override() -> Path | None:
             fall back to the installed packs without a word.
     """
     value = os.environ.get(PACKS_DIR_ENV)
-    if not value:
-        return None
+    return _named_packs_dir(value, PACKS_DIR_ENV) if value else None
+
+
+def _named_packs_dir(value: str | os.PathLike[str], named_by: str) -> Path:
+    """The pack tree ``value`` names, checked; ``named_by`` is what named it.
+
+    Raises:
+        LanguagePackError: For a relative path or one that is not a directory.
+    """
+    shown = os.fspath(value)
     root = Path(value)
     if not root.is_absolute():
         raise LanguagePackError(
-            f"{PACKS_DIR_ENV} is {value!r}: give an absolute path, so every "
+            f"{named_by} is {shown!r}: give an absolute path, so every "
             "process reads the same directory"
         )
     if not root.is_dir():
-        raise LanguagePackError(
-            f"{PACKS_DIR_ENV} is {value!r}, which is not a directory"
-        )
+        raise LanguagePackError(f"{named_by} is {shown!r}, which is not a directory")
     return root
 
 
@@ -97,6 +103,12 @@ def packs_root() -> Path | None:
     The directory ``PACKS_DIR_ENV`` names when it is set, otherwise the
     installed ``legesher-packs``. Never both: the tables, each pack's release
     number and the word history all come from this one directory.
+
+    The variable is read when a loader discovers its packs, and a loader
+    keeps what it discovered and loaded. After the variable changes in a
+    running process, ``LanguagePackLoader.clear_cache`` reads the new
+    directory; ``refresh_discovery`` alone keeps the packs already loaded. A
+    loader made with ``packs_dir`` reads that tree and not this one.
 
     Raises:
         LanguagePackError: When ``PACKS_DIR_ENV`` is set and cannot be used.
@@ -390,10 +402,10 @@ class LanguagePackLoader:
     """Load language packs with inheritance resolution and caching.
 
     Discovers packs (see :meth:`_discover_packs`) from the installed
-    ``legesher-packs``, or from the one directory ``LEGESHER_PACKS_DIR``
-    names. Resolves ``extends:`` chains at load time, merges parent keyword,
-    builtin, and exception translations, and caches results via LRU for
-    repeated lookups. Thread-safe.
+    ``legesher-packs``, or from the one directory ``LEGESHER_PACKS_DIR`` or
+    ``packs_dir`` names. Resolves ``extends:`` chains at load time, merges
+    parent keyword, builtin, and exception translations, and caches results
+    via LRU for repeated lookups. Thread-safe.
 
     Example:
         >>> loader = LanguagePackLoader()
@@ -402,8 +414,22 @@ class LanguagePackLoader:
         'definir'
     """
 
-    def __init__(self) -> None:
-        """Initialize the loader. Packs are discovered on first use."""
+    def __init__(self, packs_dir: str | os.PathLike[str] | None = None) -> None:
+        """Initialize the loader. Packs are discovered on first use.
+
+        Args:
+            packs_dir: A pack tree (an absolute path) this loader reads in
+                place of the installed ``legesher-packs`` and of
+                ``LEGESHER_PACKS_DIR``. For a tool that walks a pack tree and
+                must load the files it walks, whatever is installed.
+
+        Raises:
+            LanguagePackError: When ``packs_dir`` is a relative path or is
+                not a directory.
+        """
+        self._packs_dir: Path | None = (
+            None if packs_dir is None else _named_packs_dir(packs_dir, "packs_dir")
+        )
         self._discovered_packs: dict[str, Path] | None = None
 
     @staticmethod
@@ -446,15 +472,17 @@ class LanguagePackLoader:
         names a pack tree (an absolute path, such as a checkout's
         ``libs/i18n/language-packs``) that is read in place of it.
         A value that cannot be used raises, and so does a directory that
-        holds no pack; neither falls back to the installed packs.
+        holds no pack; neither falls back to the installed packs. A loader
+        made with ``packs_dir`` reads that tree the same way, whatever the
+        variable says.
 
         A source has the layout ``{root}/{target}/{lang}/
         legesher_i18n_{target}_{lang}/``, so a pack's tables and its
         ``__init__.py`` always come from one directory.
 
         Raises:
-            LanguagePackError: When ``LEGESHER_PACKS_DIR`` is set and names
-                no usable pack tree.
+            LanguagePackError: When ``LEGESHER_PACKS_DIR`` or ``packs_dir``
+                names no usable pack tree.
 
         Returns:
             Dictionary mapping pack keys to their base paths.
@@ -472,12 +500,15 @@ class LanguagePackLoader:
 
         discovered: dict[str, Path] = {}
 
-        override = _packs_dir_override()
+        if self._packs_dir is not None:
+            override, named_by = self._packs_dir, "packs_dir"
+        else:
+            override, named_by = _packs_dir_override(), PACKS_DIR_ENV
         if override is not None:
-            self._scan_pack_root(override, discovered, PACKS_DIR_ENV)
+            self._scan_pack_root(override, discovered, named_by)
             if not discovered:
                 raise LanguagePackError(
-                    f"{PACKS_DIR_ENV} is {str(override)!r}, which holds no pack: "
+                    f"{named_by} is {str(override)!r}, which holds no pack: "
                     "expected <target>/<language>/"
                     "legesher_i18n_<target>_<language>/packs/ under it"
                 )
@@ -1050,7 +1081,9 @@ class LanguagePackLoader:
         mid-process; the packs already parsed into memory are still valid.
         Long-lived servers call this to pick up new packs without paying to
         re-parse the YAML for every pack already in use. Use
-        :meth:`clear_cache` when pack *content* may have changed on disk.
+        :meth:`clear_cache` when pack *content* may have changed on disk, or
+        when ``LEGESHER_PACKS_DIR`` changed: a pack loaded before this call
+        is served as it was loaded.
         """
         self._discovered_packs = None
 

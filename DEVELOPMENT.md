@@ -198,12 +198,17 @@ uv sync --all-extras
 ### A changed pack file is not picked up
 
 The engine reads language packs from the installed `legesher-packs`, which `uv sync` builds from
-`libs/i18n/language-packs/`. `uv sync` and `uv run` build it again when a file there changes. A command run
-straight from `.venv/bin`, or with `uv run --no-sync`, reads the earlier build:
+`libs/i18n/language-packs/`. `uv sync` and `uv run` build it again when a file there is added or changed, and
+on a new commit. A command run straight from `.venv/bin`, or with `uv run --no-sync`, reads the earlier build, and
+so does any command after a pack file is removed and not yet committed. This always builds it again:
 
 ```bash
-uv sync --all-extras
+uv sync --all-extras --reinstall-package legesher-packs
 ```
+
+An environment made with `pip` holds the `legesher-packs` that `pip` installed, which is the published release
+unless `libs/packs` was installed from this checkout. Install it again after a pack file changes
+(`pip install libs/packs`), or use `LEGESHER_PACKS_DIR`.
 
 To read a pack tree without installing it, set `LEGESHER_PACKS_DIR` to its absolute path. The loader then reads
 that tree and nothing else:

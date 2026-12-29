@@ -231,7 +231,7 @@ language packs.
 After installing the package, the `legesher-i18n` CLI is automatically available:
 
 ```bash
-uv pip install -e libs/i18n
+uv pip install libs/packs -e libs/i18n
 legesher-i18n --help
 ```
 

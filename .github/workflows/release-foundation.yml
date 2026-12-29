@@ -19,7 +19,10 @@ on:
       # The language packs ship in legesher-packs, released by
       # release-packs.yml. A push that changes only pack files starts no
       # foundation run; the root pyproject.toml's path_filters leave the same
-      # directory out of the version count.
+      # directory out of the version count. GitHub judges a push on its first
+      # 300 changed files, so an engine change pushed together with more pack
+      # files than that may start no run: the next engine push releases it, or
+      # a manual run does.
       - '!libs/i18n/language-packs/**'
   workflow_dispatch:  # Allow manual triggers
 

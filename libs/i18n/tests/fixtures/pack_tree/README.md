@@ -1,5 +1,7 @@
 # The fixture pack
 
+> **Audience:** Contributors, who change the code, tests and docs, or offer and review the words in a language pack.
+
 A small pack tree for the loader's own tests, laid out like `legesher-packs` and like
 `libs/i18n/language-packs/`: `python/<code>/legesher_i18n_python_<code>/`, with the pack's release
 number in `__init__.py` beside its tables.

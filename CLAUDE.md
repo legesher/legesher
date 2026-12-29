@@ -33,9 +33,11 @@ core. Run the `legesher-packs` tests from the root (`make test-packs`). Each pac
 `legesher-i18n` carries no pack file. The loader reads the installed `legesher-packs`, or the one pack tree that
 `LEGESHER_PACKS_DIR` names (an absolute path, read in place of the installed package and never beside it). It does
 not read `libs/i18n/language-packs/` by itself. `uv sync` installs `legesher-packs` here as a built package, not an
-editable one, and `uv sync` and `uv run` build it again when a file in the pack tree changes
+editable one, and `uv sync` and `uv run` build it again when a pack file is added or changed, and on a new commit
 (`libs/packs/pyproject.toml`, `cache-keys`). A command run straight from `.venv/bin` or with `--no-sync` after a pack
-file changed reads the earlier build; `libs/i18n/tests/test_installed_packs_are_this_checkouts.py` fails on that.
+file changed reads the earlier build, and so does any command after a pack file is removed and not yet committed;
+`libs/i18n/tests/test_installed_packs_are_this_checkouts.py` fails on both, and
+`uv sync --all-extras --reinstall-package legesher-packs` always builds again.
 
 The pack count is the number of directories under `libs/i18n/language-packs/python/` (56 today;
 `version-index.yml` there is not a pack). In code, get the set from `get_active_language_codes()`

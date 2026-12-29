@@ -80,7 +80,7 @@ class PacksBuildError(RuntimeError):
 
 def pdm_build_hook_enabled(context: Any) -> bool:
     # An editable install points at the source package, which holds no pack
-    # files; the loader then falls through to its other sources.
+    # files; the loader then finds no pack there and says so.
     return context.target != "editable"
 
 

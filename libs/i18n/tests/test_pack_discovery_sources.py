@@ -25,8 +25,11 @@ from __future__ import annotations
 
 import importlib.metadata
 import importlib.util
+import json
 import logging
+import os
 import shutil
+import subprocess
 import sys
 import unicodedata
 from pathlib import Path
@@ -109,7 +112,7 @@ def _served_from(root: Path, language: str, tier: str = "3.10") -> Path:
 # -- the fixture pack is what its README says ------------------------------------
 
 
-def test_the_fixture_pack_cannot_be_a_real_languages():
+def test_the_fixture_packs_code_cannot_be_a_real_languages():
     assert FIXTURE not in get_active_language_codes()
     assert "qaa" <= FIXTURE <= "qtz", "ISO 639 keeps qaa to qtz for private use"
     assert not _module_dir(_installed_root(), FIXTURE).exists()
@@ -157,17 +160,60 @@ def test_the_loader_reads_no_checkout_tree_by_itself():
     assert not hasattr(pack_loader, "_BUNDLED_PACKS_ROOT")
 
 
-def test_a_copy_inside_legesher_i18n_is_not_a_source(tmp_path, monkeypatch, fake_site):
-    """A ``bundled_packs`` folder inside the package, as wheels up to 0.33
-    carried, is not read: with no packs in ``legesher-packs`` nothing loads."""
-    package = tmp_path / "legesher_i18n"
+def test_a_copy_inside_or_beside_legesher_i18n_is_not_a_source(tmp_path):
+    """Packs inside the package (``bundled_packs``, as wheels up to 0.33
+    carried) or beside it (``language-packs``, as in a checkout) are not read.
+
+    A copy of the package is imported in a new interpreter with the fixture
+    pack in both places, so a path the loader works out from its own location
+    is found whatever name the code gives it.
+    """
+    site = tmp_path / "site"
+    package = site / "legesher_i18n"
+    shutil.copytree(
+        Path(pack_loader.__file__).parent,
+        package,
+        ignore=shutil.ignore_patterns("__pycache__"),
+    )
     shutil.copytree(FIXTURE_TREE, package / "bundled_packs")
-    monkeypatch.setattr(pack_loader, "__file__", str(package / "pack_loader.py"))
-    fake_site(with_packs=False)
-    loader = LanguagePackLoader()
-    assert loader._discover_packs() == {}
-    with pytest.raises(PackNotFoundError):
-        loader.load(FIXTURE, TARGET, "3.10")
+    shutil.copytree(FIXTURE_TREE, site / "language-packs")
+    program = (
+        "import importlib.metadata, json, legesher_i18n.pack_loader as loader\n"
+        "importlib.metadata.distributions = lambda: iter(())\n"
+        "found = loader.LanguagePackLoader()._discover_packs()\n"
+        "print(json.dumps({'module': loader.__file__,"
+        " 'found': {key: str(path) for key, path in found.items()}}))\n"
+    )
+    environment = {
+        name: value
+        for name, value in os.environ.items()
+        if name not in (PACKS_DIR_ENV, "PYTHONPATH")
+    }
+    environment["PYTHONPATH"] = str(site)
+    run = subprocess.run(
+        [sys.executable, "-c", program],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=environment,
+        cwd=tmp_path,
+        check=False,
+    )
+    assert run.returncode == 0, run.stderr
+    result = json.loads(run.stdout)
+    assert Path(result["module"]).resolve().is_relative_to(site.resolve()), result[
+        "module"
+    ]
+    found = result["found"]
+    assert f"{TARGET}-{FIXTURE}" not in found, found[f"{TARGET}-{FIXTURE}"]
+    installed = _installed_root().resolve()
+    elsewhere = sorted(
+        path
+        for path in found.values()
+        if not Path(path).resolve().is_relative_to(installed)
+    )
+    assert not elsewhere, f"discovered outside {installed}: {elsewhere[:3]}"
+    assert len(found) == len(LanguagePackLoader()._discover_packs()) > 0
 
 
 def test_a_package_alone_serves_its_packs(fake_site):
@@ -371,6 +417,75 @@ def test_a_value_that_cannot_be_used_raises_and_never_falls_back(
         assert value in str(raised.value), raised.value
 
 
+# -- a loader that is given its tree ----------------------------------------------
+
+
+def test_a_loader_given_a_tree_reads_it_alone():
+    loader = LanguagePackLoader(packs_dir=FIXTURE_TREE)
+    assert set(loader._discover_packs()) == {f"{TARGET}-{FIXTURE}"}
+    pack = loader.load(FIXTURE, TARGET, "3.11")
+    assert pack.keywords["def"] == "परिभाषित"
+    assert (
+        Path(pack.inheritance_chain[-1])
+        .resolve()
+        .is_relative_to(FIXTURE_TREE.resolve())
+    )
+    assert loader.pack_version(FIXTURE) == "0.0.1"
+
+
+def test_a_loader_given_a_tree_does_not_read_the_variable(tmp_path, monkeypatch):
+    """The tool's own tree wins: the variable names another, and is not read."""
+    copy = tmp_path / "copy"
+    shutil.copytree(_installed_root(), copy, ignore=shutil.ignore_patterns("*.py[co]"))
+    monkeypatch.setenv(PACKS_DIR_ENV, str(copy))
+    assert f"{TARGET}-{FIXTURE}" not in LanguagePackLoader()._discover_packs()
+    assert set(LanguagePackLoader(packs_dir=FIXTURE_TREE)._discover_packs()) == {
+        f"{TARGET}-{FIXTURE}"
+    }
+    monkeypatch.setenv(PACKS_DIR_ENV, str(tmp_path / "missing"))
+    assert LanguagePackLoader(packs_dir=str(FIXTURE_TREE)).has_pack(FIXTURE)
+
+
+@pytest.mark.parametrize(
+    ("value", "says"),
+    [
+        ("tests/fixtures/pack_tree", "absolute path"),
+        ("{tmp}/missing", "not a directory"),
+    ],
+)
+def test_a_tree_that_cannot_be_used_is_refused_when_the_loader_is_made(
+    value, says, tmp_path
+):
+    value = value.replace("{tmp}", str(tmp_path))
+    with pytest.raises(LanguagePackError) as raised:
+        LanguagePackLoader(packs_dir=value)
+    assert "packs_dir" in str(raised.value) and says in str(raised.value), raised.value
+    assert value in str(raised.value), raised.value
+
+
+def test_a_given_tree_with_no_pack_raises_and_never_falls_back(tmp_path):
+    (tmp_path / "empty").mkdir()
+    loader = LanguagePackLoader(packs_dir=tmp_path / "empty")
+    registered = sorted(get_active_language_codes())[0]
+    for use in (loader._discover_packs, lambda: loader.has_pack(registered)):
+        with pytest.raises(LanguagePackError) as raised:
+            use()
+        assert not isinstance(raised.value, PackNotFoundError), raised.value
+        assert "packs_dir" in str(raised.value) and "holds no pack" in str(raised.value)
+
+
+def test_the_pack_audit_loads_the_tree_it_walks(monkeypatch, capsys):
+    """With the variable naming a tree that lacks the language, the audit
+    still loads it: from the checkout tree it found the file in."""
+    from legesher_i18n.scripts import audit_packs
+
+    language = _first_installed_language_with_combining_marks()
+    monkeypatch.setenv(PACKS_DIR_ENV, str(FIXTURE_TREE))
+    audit_packs.main(["--lang", language])
+    report = capsys.readouterr()
+    assert "load-error" not in report.out + report.err, report.out[:2000]
+
+
 def test_a_loader_keeps_what_it_discovered_until_refreshed(monkeypatch):
     loader = LanguagePackLoader()
     registered = sorted(get_active_language_codes())[0]
@@ -379,6 +494,22 @@ def test_a_loader_keeps_what_it_discovered_until_refreshed(monkeypatch):
     assert loader.has_pack(registered), "discovery is cached for the loader's life"
     loader.refresh_discovery()
     assert not loader.has_pack(registered) and loader.has_pack(FIXTURE)
+
+
+def test_a_loaded_pack_is_kept_until_the_cache_is_cleared(monkeypatch):
+    """What ``packs_root`` says about a variable changed in a running process."""
+    copy_free = LanguagePackLoader()
+    language = _first_installed_language_with_combining_marks()
+    before = copy_free.load(language, TARGET, "3.10", enforce_min_interpreter=False)
+    monkeypatch.setenv(PACKS_DIR_ENV, str(FIXTURE_TREE))
+    copy_free.refresh_discovery()
+    assert (
+        copy_free.load(language, TARGET, "3.10", enforce_min_interpreter=False)
+        is before
+    )
+    copy_free.clear_cache()
+    with pytest.raises(PackNotFoundError):
+        copy_free.load(language, TARGET, "3.10", enforce_min_interpreter=False)
 
 
 # -- the word history comes from the same directory -------------------------------

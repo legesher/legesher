@@ -135,7 +135,9 @@ def test_a_changed_pack_file_rebuilds_the_installed_package():
 
     The pack files sit outside ``libs/packs``. Without a cache key that names
     them, ``uv sync`` keeps the first build and every test reads words the
-    tree no longer has.
+    tree no longer has. A file key sees a file that was added or changed and
+    not one that was removed, so the commit is a key as well: a pack removed
+    by a commit, a merge or a change of branch rebuilds the package.
     """
     document = tomllib.loads(PACKS.read_text(encoding="utf-8"))
     keys = document.get("tool", {}).get("uv", {}).get("cache-keys", [])
@@ -149,3 +151,8 @@ def test_a_changed_pack_file_rebuilds_the_installed_package():
             f"lack {needed!r}, so a change there does not rebuild the installed "
             f"{PACKS_NAME}"
         )
+    assert {"git": {"commit": True}} in keys, (
+        f"libs/packs/pyproject.toml [tool.uv] cache-keys {keys} lack "
+        "{ git = { commit = true } }, so a pack file removed by a commit or a "
+        f"change of branch stays in the installed {PACKS_NAME}"
+    )

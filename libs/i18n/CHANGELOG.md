@@ -15,13 +15,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   directory laid out like `libs/i18n/language-packs/`. While it is set the loader reads that tree and nothing
   else, and the word history is that tree's own `history/` or none. A relative path, a path that is not a
   directory and a directory with no pack each raise `LanguagePackError`. [CORE-3104]
+- `LanguagePackLoader(packs_dir=...)` reads one pack tree in place of the installed `legesher-packs` and of
+  `LEGESHER_PACKS_DIR`, under the same rules. The pack audit and the dataset export use it, so they load the files
+  they walk. [CORE-3104]
 
 ### Changed
 
 - The loader reads packs from one place: the installed `legesher-packs`. It no longer reads
   `libs/i18n/language-packs/` beside a source checkout of this package, so a checkout that is not installed with
   `legesher-packs` finds no pack until `LEGESHER_PACKS_DIR` names a tree. When no pack is found the loader logs
-  one warning that says where it looked and what to install or set. [CORE-3104]
+  one warning that says where it looked and what to install or set. An environment made with `pip` reads the
+  `legesher-packs` that `pip` installed, which is the published release unless `libs/packs` was installed from the
+  checkout. [CORE-3104]
 
 ### Removed
 

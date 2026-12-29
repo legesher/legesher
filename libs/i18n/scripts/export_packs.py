@@ -599,7 +599,9 @@ def build_rows(locales: list[str], registry: dict[str, Any]) -> list[dict[str, A
     and enforcing that here would refuse to export a pack that ships perfectly
     well.
     """
-    loader = LanguagePackLoader()
+    # The tree this script walks, not the installed legesher-packs: the
+    # ``translation`` and ``defined_at`` of a row must come from the same files.
+    loader = LanguagePackLoader(packs_dir=PACKS_TREE)
     rows: list[dict[str, Any]] = []
 
     for locale in locales:

@@ -434,6 +434,7 @@ All code contributions must include tests. We use pytest for testing with a 30% 
 
 ```bash
 # Install all packages with dev dependencies
+uv pip install libs/packs  # built, not editable: install it again after a pack file changes
 uv pip install -e "libs/core[dev]"
 uv pip install -e "libs/i18n[dev]"
 uv pip install -e "libs/legesher[dev]"

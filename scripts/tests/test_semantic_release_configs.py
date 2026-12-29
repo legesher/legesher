@@ -572,9 +572,7 @@ def test_the_foundation_release_carries_no_root_package() -> None:
     steps = re.split(r"&&|\|\||[;\n]", loaded.build_command or "")
     for step in filter(None, (s.strip() for s in steps)):
         if step == FLOORS_STEP:
-            assert (REPO / step.split()[1]).is_file(), (
-                f"{FOUNDATION}: {step!r} runs no file"
-            )
+            assert (REPO / step.split()[1]).is_file(), f"{FOUNDATION}: {step!r} runs no file"
             continue
         assert "--package" in step or any(d in step for d in packages), (
             f"{FOUNDATION}: build_command step {step!r} builds the root workspace package"
@@ -691,13 +689,7 @@ def test_per_package_trains_run_from_the_root_without_a_changelog(
 RELEASE_GATE = "steps.semantic-release.outputs.release_created == 'true'"
 GATES = {RELEASE_GATE, f"${{{{ {RELEASE_GATE} }}}}"}
 TAG_FROM_VERSION_STEP = "${{ steps.semantic-release.outputs.tag }}"
-MAIN_REFSPECS = {
-    "main",
-    "main:main",
-    "HEAD:main",
-    "HEAD:refs/heads/main",
-    "refs/heads/main",
-}
+MAIN_REFSPECS = {"main", "main:main", "HEAD:main", "HEAD:refs/heads/main", "refs/heads/main"}
 # `version` flags that only print or rehearse: such a call commits, tags and
 # pushes nothing.
 PRINT_ONLY = {
@@ -711,44 +703,17 @@ SEPARATORS = {"&&", "||", ";", ";;", "|", "|&", "&", "(", ")"}
 ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
 # Words that come before the command they run: shell keywords, and commands
 # that run the rest of their line.
-PREFIXES = {
-    "if",
-    "then",
-    "elif",
-    "else",
-    "do",
-    "while",
-    "until",
-    "!",
-    "{",
-    "time",
-    "command",
-    "exec",
-    "nohup",
-}
+PREFIXES = {"if", "then", "elif", "else", "do", "while", "until", "!", "{", "time", "command",
+            "exec", "nohup"}
 # Bash starts a comment only at a `#` that begins a word; shlex starts one at
 # any `#`. A `#` after another character (`${TAG#v}`) is hidden from shlex.
 MID_WORD_HASH = re.compile(r"(?<=\S)#")
 HIDDEN_HASH = "\x00"
 # Options that take a value, so the value is not read as the next word.
-GIT_VALUE_OPTIONS = {
-    "-C",
-    "-c",
-    "--git-dir",
-    "--work-tree",
-    "--namespace",
-    "--exec-path",
-}
+GIT_VALUE_OPTIONS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
 PUSH_VALUE_OPTIONS = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
 UV_VALUE_OPTIONS = {
-    "--with",
-    "--python",
-    "-p",
-    "--group",
-    "--extra",
-    "--package",
-    "--directory",
-    "--project",
+    "--with", "--python", "-p", "--group", "--extra", "--package", "--directory", "--project",
     "--from",
 }
 ENV_VALUE_OPTIONS = {"-u", "--unset", "-C", "--chdir", "-S", "--split-string"}
@@ -816,9 +781,7 @@ def _git(words: list[str]) -> tuple[str, list[str]] | None:
     return (rest[0], rest[1:]) if rest else None
 
 
-def _semantic_release(
-    words: list[str],
-) -> tuple[str | None, str | None, list[str]] | None:
+def _semantic_release(words: list[str]) -> tuple[str | None, str | None, list[str]] | None:
     """(config, subcommand, every flag) for a semantic-release command, run
     directly or by path, through ``uv run``, ``uv tool run`` or ``uvx``, or as
     ``python -m semantic_release``."""
@@ -836,11 +799,7 @@ def _semantic_release(
         return None
     arguments = words[1:]
     config = next(
-        (
-            arguments[i + 1]
-            for i, word in enumerate(arguments[:-1])
-            if word in SR_VALUE_OPTIONS
-        ),
+        (arguments[i + 1] for i, word in enumerate(arguments[:-1]) if word in SR_VALUE_OPTIONS),
         None,
     )
     rest = _skip_options(arguments, SR_VALUE_OPTIONS)
@@ -855,10 +814,7 @@ def _cuts_a_release(words: list[str]) -> bool:
 
 def _jobs(workflow: str) -> dict[str, list[dict[str, Any]]]:
     document = yaml.safe_load((WORKFLOWS / workflow).read_text(encoding="utf-8"))
-    return {
-        name: job.get("steps") or []
-        for name, job in (document.get("jobs") or {}).items()
-    }
+    return {name: job.get("steps") or [] for name, job in (document.get("jobs") or {}).items()}
 
 
 def _step_commands(steps: list[dict[str, Any]]) -> list[tuple[int, list[str]]]:
@@ -882,9 +838,7 @@ def _shown(words: list[str]) -> str:
     return shlex.join(words)
 
 
-ALL_WORKFLOWS = sorted(
-    p.name for p in [*WORKFLOWS.glob("*.yml"), *WORKFLOWS.glob("*.yaml")]
-)
+ALL_WORKFLOWS = sorted(p.name for p in [*WORKFLOWS.glob("*.yml"), *WORKFLOWS.glob("*.yaml")])
 VERSIONING_JOBS = [
     (workflow, job)
     for workflow in ALL_WORKFLOWS
@@ -958,9 +912,7 @@ def test_each_train_pushes_once_atomically(workflow: str, job: str) -> None:
     assert MAIN_REFSPECS & set(refspecs), (
         f"{workflow} job {job!r}: {_shown(push)!r} does not push main"
     )
-    assert [r for r in refspecs if r.startswith("refs/tags/")] == [
-        "refs/tags/${TAG}"
-    ], (
+    assert [r for r in refspecs if r.startswith("refs/tags/")] == ["refs/tags/${TAG}"], (
         f"{workflow} job {job!r}: {_shown(push)!r} must push exactly the release tag, "
         "refs/tags/${TAG}"
     )
@@ -996,9 +948,7 @@ def test_each_train_posts_its_release_after_the_push(workflow: str, job: str) ->
     pushes = _pushes(steps)
     assert pushes, f"{workflow} job {job!r} never pushes"
     push_index = pushes[0][0]
-    configs = {
-        _semantic_release(words)[0] for _, words in commands if _cuts_a_release(words)
-    }
+    configs = {_semantic_release(words)[0] for _, words in commands if _cuts_a_release(words)}
     posts = []
     for index, words in commands:
         call = _semantic_release(words)
