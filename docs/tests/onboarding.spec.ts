@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 import { expect, test, type Page } from '@playwright/test';
 
@@ -10,22 +10,13 @@ import {
   CHECKLIST_STORAGE_KEY,
 } from '../src/onboarding/steps';
 
-// The onboarding page: "What will you build now?", Onboard with an agent, the
-// Onboarding Checklist, and the playground in its side-by-side layout.
+// The onboarding page: "What will you build now?", Onboard with an agent, and
+// the Onboarding Checklist.
 // Everything the assertions compare against is read from the artifacts the
 // site itself reads (docs/generated/) or from the published documents the
 // page's steps come from.
 
-const RUN_PYODIDE = process.env.PLAYGROUND_SKIP_PYODIDE !== '1';
-
 type LangMeta = { code: string; native: string; name: string; rtl: boolean };
-type OnboardingExample = {
-  slug: string;
-  file: string;
-  variants: Record<string, { code: string }>;
-  pro: Record<string, { code: string; identifier_glossary: Record<string, string> }>;
-  pro_note: string;
-};
 const generated = (path: string) =>
   JSON.parse(readFileSync(new URL(`../generated/${path}`, import.meta.url), 'utf8'));
 const VENDORED = new Set(
@@ -34,29 +25,15 @@ const VENDORED = new Set(
   ),
 );
 const OFFERED = (generated('snippet-langs.json') as LangMeta[]).filter((l) => VENDORED.has(l.code));
-const EXAMPLES = ['hello-world', 'loops', 'functions'].map(
-  (slug) => generated(`onboarding/${slug}.json`) as OnboardingExample,
-);
 const RTL_LANG = OFFERED.find((l) => l.rtl)!;
-const PRO_LANGS = [...new Set(EXAMPLES.flatMap((e) => Object.keys(e.pro)))];
-const DEFAULT_LANG = 'si';
 
 const repoFile = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
-const collapse = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 async function openOnboarding(page: Page, url = '/onboarding/') {
   await page.goto(url);
-  await expect(page.locator('#pg-editor .cm-content')).toBeVisible();
+  // The page's script has run once the progress line is live.
+  await expect(page.locator('.onb-progress-text')).toHaveAttribute('aria-live', 'polite');
 }
-
-const editorText = (page: Page) =>
-  page.evaluate(() =>
-    Array.from(document.querySelectorAll('#pg-editor .cm-line'))
-      .map((line) => line.textContent)
-      .join('\n'),
-  );
-
-const variant = (slug: string, lang: string) => EXAMPLES.find((e) => e.slug === slug)!.variants[lang].code;
 
 test.describe('the page', () => {
   test('is reachable and opens on the mark, the heading and Onboard with an agent', async ({ page }) => {
@@ -73,12 +50,11 @@ test.describe('the page', () => {
     await expect(connect).toBeVisible();
     expect((await connect.boundingBox())!.y).toBeGreaterThan(h1Box.y);
     await expect(page.getByRole('heading', { name: 'Onboarding Checklist' })).toBeVisible();
-    // Top to bottom: heading, button, checklist, playground.
+    // Top to bottom: heading, button, checklist. The playground has its own page.
     const connectBox = (await page.locator('.onb-connect').boundingBox())!;
     const checklistBox = (await page.locator('.onb-checklist').boundingBox())!;
-    const pgBox = (await page.locator('#pg-root').boundingBox())!;
     expect(checklistBox.y).toBeGreaterThan(connectBox.y + connectBox.height - 1);
-    expect(pgBox.y).toBeGreaterThan(checklistBox.y + checklistBox.height - 1);
+    await expect(page.locator('#pg-root')).toHaveCount(0);
   });
 
   test('is listed in the sidebar as Onboarding, right after Quick Start', async ({ page }) => {
@@ -224,191 +200,8 @@ test.describe('the steps for a person who sets it up themselves', () => {
   });
 });
 
-test.describe('the playground in its side-by-side layout', () => {
-  test('shows three example files as tabs, with no sample picker and no Copy link', async ({ page }) => {
-    await openOnboarding(page);
-    const tabs = page.locator('#pg-root [role="tab"]');
-    await expect(tabs).toHaveText(EXAMPLES.map((e) => e.file));
-    await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('#pg-sample')).toHaveCount(0);
-    await expect(page.locator('#pg-share')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Copy link' })).toHaveCount(0);
-    expect(await editorText(page)).toBe(variant('hello-world', DEFAULT_LANG));
-    for (const example of EXAMPLES) {
-      await page.getByRole('tab', { name: example.file }).click();
-      await expect(page.getByRole('tab', { name: example.file })).toHaveAttribute('aria-selected', 'true');
-      await expect.poll(() => editorText(page)).toBe(variant(example.slug, DEFAULT_LANG));
-    }
-  });
-
-  test('the community view keeps the comment and docstring as written', async ({ page }) => {
-    await openOnboarding(page);
-    for (const example of EXAMPLES) {
-      const english = example.variants.en.code;
-      const comment = english.split('\n').find((line) => line.startsWith('#'))!;
-      expect(example.variants[DEFAULT_LANG].code).toContain(comment);
-      expect(example.variants[DEFAULT_LANG].code).not.toBe(english);
-    }
-    await expect(page.locator('#pg-editor .cm-content')).toContainText(
-      EXAMPLES[0].variants.en.code.split('\n')[0],
-    );
-  });
-
-  test('opens on Sinhala, or on the language named in the link when it is not English', async ({ page }) => {
-    // The docs-wide code-language preference does not apply here.
-    await page.addInitScript(() => {
-      try {
-        localStorage.setItem('legesher-snippet-lang', 'es');
-      } catch {
-        /* no storage */
-      }
-    });
-    const cases: [string, string][] = [
-      ['/onboarding/', DEFAULT_LANG],
-      ['/onboarding/?tgt=fr', 'fr'],
-      [`/onboarding/?tgt=${RTL_LANG.code}`, RTL_LANG.code],
-      ['/onboarding/?tgt=en', DEFAULT_LANG],
-      ['/onboarding/?tgt=xx', DEFAULT_LANG],
-      ['/onboarding/?lang=fr', DEFAULT_LANG],
-    ];
-    for (const [url, lang] of cases) {
-      await openOnboarding(page, url);
-      await expect(page.locator('#pg-lang'), url).toHaveValue(lang);
-      expect(await editorText(page), url).toBe(variant('hello-world', lang));
-      await expect(page.locator('#pg-view-source'), url).toHaveText(OFFERED.find((l) => l.code === lang)!.native);
-    }
-  });
-
-  test('Sinhala is offered', async ({ page }) => {
-    await openOnboarding(page);
-    await expect(page.locator(`#pg-lang option[value="${DEFAULT_LANG}"]`)).toHaveCount(1);
-  });
-
-  test('the page leaves its address alone while the code is edited', async ({ page }) => {
-    await openOnboarding(page, '/onboarding/?tgt=fr');
-    await page.locator('#pg-editor .cm-content').click();
-    await page.keyboard.type('x');
-    await page.waitForTimeout(800);
-    expect(new URL(page.url()).search).toBe('?tgt=fr');
-  });
-
-  test('the language half opens the list of languages, and English switches the view', async ({ page }) => {
-    await openOnboarding(page);
-    const source = page.locator('#pg-view-source');
-    const english = page.locator('#pg-view-en');
-    await expect(source).toHaveAttribute('aria-pressed', 'true');
-    await expect(english).toHaveAttribute('aria-pressed', 'false');
-    // The list sits in the language half of the switch.
-    const pick = (await page.locator('#pg-lang').boundingBox())!;
-    const half = (await page.locator('.pg-viewseg').boundingBox())!;
-    expect(pick.x).toBeGreaterThanOrEqual(half.x - 1);
-    expect(pick.x + pick.width).toBeLessThanOrEqual(half.x + half.width + 1);
-
-    await english.click();
-    await expect(english).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => editorText(page)).toBe(variant('hello-world', 'en'));
-    await source.click();
-    await expect(source).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => editorText(page)).toBe(variant('hello-world', DEFAULT_LANG));
-
-    await page.locator('#pg-lang').selectOption('fr');
-    await expect(source).toHaveText(OFFERED.find((l) => l.code === 'fr')!.native);
-    await expect.poll(() => editorText(page)).toBe(variant('hello-world', 'fr'));
-
-    // With English chosen as the language, the switch shows English alone.
-    await page.locator('#pg-lang').selectOption('en');
-    await expect(source).toHaveText('English');
-    await expect(english).toBeHidden();
-  });
-
-  test('Pro is offered only for a language with a generated Pro view', async ({ page }) => {
-    await openOnboarding(page);
-    const pro = page.getByRole('button', { name: 'Pro', exact: true });
-    const community = page.getByRole('button', { name: 'Community', exact: true });
-    await expect(community).toHaveAttribute('aria-pressed', 'true');
-    for (const lang of OFFERED) {
-      await page.locator('#pg-lang').selectOption(lang.code);
-      const hasPro = EXAMPLES.some((e) => e.pro[lang.code]);
-      await expect(pro, lang.code).toHaveAttribute('aria-disabled', String(!hasPro));
-    }
-  });
-
-  test('a Pro button with no view stays reachable and says why', async ({ page }) => {
-    await openOnboarding(page);
-    const pro = page.getByRole('button', { name: 'Pro', exact: true });
-    test.skip(EXAMPLES[0].pro[DEFAULT_LANG] != null, 'the default language has a Pro view');
-    await expect(pro).toHaveAttribute('aria-disabled', 'true');
-    await expect(pro).toHaveAccessibleDescription('No Pro view yet.');
-    await pro.focus();
-    await expect(pro).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(pro).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByRole('button', { name: 'Community', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  test('Pro shows the generated view, marked as model output, and Community returns', async ({ page }) => {
-    // A stand-in Pro view injected into the page's data, so the Pro path is
-    // exercised whether or not generated views exist yet. The stand-in is the
-    // Community code with one name replaced by a test string.
-    const marker = 'ශ්‍රී';
-    const standIn = variant('hello-world', DEFAULT_LANG).replace(/\bgreet\b/g, marker);
-    await page.route('**/onboarding/', async (route) => {
-      const response = await route.fetch();
-      let html = await response.text();
-      html = html.replace(
-        /(<script type="application\/json" id="pg-data">)([\s\S]*?)(<\/script>)/,
-        (_m, open, json, close) => {
-          const data = JSON.parse(json);
-          const hello = data.samples.find((s: { slug: string }) => s.slug === 'hello-world');
-          hello.pro = { [DEFAULT_LANG]: { code: standIn, identifier_glossary: { greet: marker } } };
-          return open + JSON.stringify(data).replace(/</g, '\\u003c') + close;
-        },
-      );
-      await route.fulfill({ response, body: html });
-    });
-    await openOnboarding(page);
-    const pro = page.getByRole('button', { name: 'Pro', exact: true });
-    await expect(pro).toHaveAttribute('aria-disabled', 'false');
-    await pro.click();
-    await expect(pro).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => editorText(page)).toBe(standIn);
-    await expect(page.locator('#pg-pro-note')).toBeVisible();
-    await expect(page.locator('#pg-pro-note')).toHaveText(EXAMPLES[0].pro_note);
-    // Another example has no Pro view: the page falls back to Community.
-    await page.getByRole('tab', { name: 'loops.py' }).click();
-    await expect(pro).toHaveAttribute('aria-disabled', 'true');
-    await expect(page.getByRole('button', { name: 'Community', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => editorText(page)).toBe(variant('loops', DEFAULT_LANG));
-    await expect(page.locator('#pg-pro-note')).toBeHidden();
-  });
-
-  test('code on the left and output on the right, in one frame; output under the code on a phone', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await openOnboarding(page);
-    let code = (await page.locator('#pg-editor').boundingBox())!;
-    let output = (await page.locator('#pg-root .pg-output-wrap').boundingBox())!;
-    expect(output.x).toBeGreaterThanOrEqual(code.x + code.width - 1);
-    expect(Math.abs(output.y - code.y)).toBeLessThan(code.height);
-
-    await page.setViewportSize({ width: 390, height: 844 });
-    code = (await page.locator('#pg-editor').boundingBox())!;
-    output = (await page.locator('#pg-root .pg-output-wrap').boundingBox())!;
-    expect(output.y).toBeGreaterThanOrEqual(code.y + code.height - 1);
-    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-    expect(scrollWidth).toBeLessThanOrEqual(390);
-  });
-
-  test('a right-to-left language mirrors the frame: code on the right', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await openOnboarding(page, `/onboarding/?tgt=${RTL_LANG.code}`);
-    await expect(page.locator('#pg-root')).toHaveAttribute('dir', 'rtl');
-    await expect(page.locator('#pg-output')).toHaveAttribute('dir', 'rtl');
-    const code = (await page.locator('#pg-editor').boundingBox())!;
-    const output = (await page.locator('#pg-root .pg-output-wrap').boundingBox())!;
-    expect(code.x).toBeGreaterThanOrEqual(output.x + output.width - 1);
-  });
-
-  test('the /playground page keeps its design', async ({ page }) => {
+test.describe('the /playground page', () => {
+  test('keeps its own design', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/playground/');
     await expect(page.locator('#pg-editor .cm-content')).toBeVisible();
@@ -422,15 +215,10 @@ test.describe('the playground in its side-by-side layout', () => {
     expect(output.y).toBeGreaterThanOrEqual(code.y + code.height - 1);
   });
 
-  test('Run shows what the example prints', async ({ page }) => {
-    test.skip(!RUN_PYODIDE, 'PLAYGROUND_SKIP_PYODIDE=1');
-    test.setTimeout(120_000);
-    await openOnboarding(page);
-    await page.locator('#pg-run').click();
-    await expect(page.locator('#pg-output')).toContainText('Hello, world', { timeout: 110_000 });
-    await page.getByRole('tab', { name: 'functions.py' }).click();
-    await page.locator('#pg-run').click();
-    await expect(page.locator('#pg-output')).toContainText('[0, 1, 1, 2, 3, 5, 8, 13]', { timeout: 30_000 });
+  test('adds no isolates', async ({ page }) => {
+    await page.goto(`/playground/?tgt=${RTL_LANG.code}`);
+    await expect(page.locator('#pg-editor .cm-content')).toBeVisible();
+    await expect(page.locator('#pg-editor .pg-isolate')).toHaveCount(0);
   });
 });
 
@@ -515,11 +303,8 @@ test.describe('the Onboarding Checklist', () => {
     };
     const baseline = await errorsOn('/why-legesher/');
     const onboarding = await errorsOn('/onboarding/', async (page) => {
-      await expect(page.locator('#pg-editor .cm-content')).toBeVisible();
       await page.getByRole('checkbox', { name: 'Set up where you code' }).check();
       await expect(page.locator('.onb-progress-text')).toHaveText('1 of 4 done');
-      await page.getByRole('tab', { name: 'loops.py' }).click();
-      await expect(page.getByRole('tab', { name: 'loops.py' })).toHaveAttribute('aria-selected', 'true');
     });
     expect(onboarding).toEqual(baseline);
   });
@@ -530,78 +315,6 @@ test.describe('the Onboarding Checklist', () => {
     }, CHECKLIST_STORAGE_KEY);
     await openOnboarding(page);
     await expect(page.locator('.onb-progress-text')).toHaveText('0 of 4 done');
-  });
-});
-
-test('every onboarding example is in the generated artifacts', () => {
-  const files = readdirSync(new URL('../generated/onboarding/', import.meta.url))
-    .filter((name) => name.endsWith('.json'))
-    .sort();
-  expect(files).toEqual(['functions.json', 'hello-world.json', 'loops.json']);
-});
-
-test.describe('fix pass', () => {
-  test('in right-to-left code, a left-to-right comment keeps its # at its start', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await openOnboarding(page, `/onboarding/?tgt=${RTL_LANG.code}`);
-    await page.getByRole('tab', { name: 'loops.py' }).click();
-    const comment = EXAMPLES.find((e) => e.slug === 'loops')!.variants.en.code.split('\n')[0];
-    const firstWord = comment.split(' ')[1];
-    const lastWord = comment.split(' ').at(-1)!;
-    await expect(page.locator('#pg-editor .cm-line').first()).toHaveText(comment);
-    // Each comment and string is an isolate that takes its own direction.
-    const isolate = page.locator('#pg-editor .cm-line').first().locator('[dir="auto"]');
-    await expect(isolate).toHaveCount(1);
-    await expect(isolate).toHaveText(comment);
-    const boxes = await page.evaluate(
-      ([text, first, last]) => {
-        const line = document.querySelector('#pg-editor .cm-line')!;
-        const box = (needle: string) => {
-          const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
-          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            const at = (node.textContent ?? '').indexOf(needle);
-            if (at < 0) continue;
-            const range = document.createRange();
-            range.setStart(node, at);
-            range.setEnd(node, at + needle.length);
-            const r = range.getBoundingClientRect();
-            return { left: r.left, right: r.right };
-          }
-          return null;
-        };
-        void text;
-        return { hash: box('#'), first: box(first), last: box(last) };
-      },
-      [comment, firstWord, lastWord],
-    );
-    // Read left to right: "#", then the first word, then the last with its full stop.
-    expect(boxes.hash!.right).toBeLessThanOrEqual(boxes.first!.left + 1);
-    expect(boxes.first!.right).toBeLessThanOrEqual(boxes.last!.left + 1);
-  });
-
-  test('the /playground page adds no isolates', async ({ page }) => {
-    await page.goto(`/playground/?tgt=${RTL_LANG.code}`);
-    await expect(page.locator('#pg-editor .cm-content')).toBeVisible();
-    await expect(page.locator('#pg-editor .pg-isolate')).toHaveCount(0);
-  });
-
-  test('the side-by-side layout colours from the runtime version\'s terms', async ({ page }) => {
-    // The examples are spelled from the pack version the runtime reads; the
-    // highlight terms the page loads for the default language must hold the
-    // same words, read off the generated variant.
-    const runtimeTerms = JSON.parse(
-      readFileSync(new URL(`../generated/onboarding/highlight-terms/${DEFAULT_LANG}.json`, import.meta.url), 'utf8'),
-    ) as { k: string[]; b: string[] };
-    const words = new Set(variant('hello-world', DEFAULT_LANG).match(/[\p{L}\p{M}_\u200d]+/gu) ?? []);
-    const runtimeWords = [...runtimeTerms.k, ...runtimeTerms.b].filter((w) => words.has(w));
-    expect(runtimeWords.length).toBeGreaterThan(0);
-    const bodies: string[] = [];
-    page.on('response', async (response) => {
-      if (new RegExp(`/${DEFAULT_LANG}\\.[^/]*\\.js$`).test(response.url())) bodies.push(await response.text());
-    });
-    await openOnboarding(page);
-    await expect.poll(() => bodies.length).toBeGreaterThan(0);
-    for (const word of runtimeWords) expect(bodies.join('\n'), word).toContain(word);
   });
 
   test('the progress line is announced only when the reader changes it', async ({ page }) => {

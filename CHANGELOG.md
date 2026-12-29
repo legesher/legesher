@@ -16,6 +16,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   short prompt to paste into a coding agent. The agent reads the page, asks which
   languages you know, and sets up Legesher with you. [CORE-3370]
 
+### Changed
+
+- **docs**: the Onboarding page goes from the button straight to the Onboarding
+  Checklist. The box of MCP server settings and the small playground are no
+  longer on it. The settings are in the MCP server's README, and the playground
+  has its own page. [CORE-3370]
+
 ### Fixed
 
 - **legesher-language-server**: the server keeps the whole document after an
