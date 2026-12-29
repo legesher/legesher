@@ -12,9 +12,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Added
 
 - **docs**: a set-up page for coding agents at `docs.legesher.io/agent-setup.md`.
-  Connect Your Agent on the Onboarding page now opens on a short prompt to copy
-  into a coding agent. The agent reads the page, asks which languages you know,
-  and sets up Legesher with you. [CORE-3370]
+  The button on the Onboarding page, now named "Onboard with an agent", copies a
+  short prompt to paste into a coding agent. The agent reads the page, asks which
+  languages you know, and sets up Legesher with you. [CORE-3370]
 
 ## [0.33.0] - 2026-12-29
 

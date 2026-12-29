@@ -11,7 +11,7 @@ import {
   CHECKLIST_STORAGE_KEY,
 } from '../src/onboarding/steps';
 
-// The onboarding page: "What will you build now?", Connect Your Agent, the
+// The onboarding page: "What will you build now?", Onboard with an agent, the
 // playground in its side-by-side layout, and the Onboarding Checklist.
 // Everything the assertions compare against is read from the artifacts the
 // site itself reads (docs/generated/) or from the published documents the
@@ -60,7 +60,7 @@ const editorText = (page: Page) =>
 const variant = (slug: string, lang: string) => EXAMPLES.find((e) => e.slug === slug)!.variants[lang].code;
 
 test.describe('the page', () => {
-  test('is reachable and opens on the mark, the heading and Connect Your Agent', async ({ page }) => {
+  test('is reachable and opens on the mark, the heading and Onboard with an agent', async ({ page }) => {
     await openOnboarding(page);
     const h1 = page.locator('h1');
     await expect(h1).toHaveCount(1);
@@ -70,7 +70,7 @@ test.describe('the page', () => {
     const markBox = (await mark.boundingBox())!;
     const h1Box = (await h1.boundingBox())!;
     expect(markBox.y + markBox.height).toBeLessThanOrEqual(h1Box.y + 1);
-    const connect = page.getByRole('button', { name: 'Connect Your Agent' });
+    const connect = page.getByRole('button', { name: 'Onboard with an agent' });
     await expect(connect).toBeVisible();
     expect((await connect.boundingBox())!.y).toBeGreaterThan(h1Box.y);
     await expect(page.getByRole('heading', { name: 'Onboarding Checklist' })).toBeVisible();
@@ -117,40 +117,44 @@ test.describe('the page', () => {
 });
 
 test.describe('the prompt for a coding agent', () => {
-  const openPrompt = async (page: Page) => {
-    await openOnboarding(page);
-    await page.getByRole('button', { name: 'Connect Your Agent' }).click();
-    return page.locator('#onb-prompt-text');
-  };
+  const connectButton = (page: Page) => page.locator('#onb-connect-btn');
 
-  test('is the first thing Connect Your Agent shows, above the list of agents', async ({ page }) => {
-    const prompt = await openPrompt(page);
-    await expect(prompt).toBeVisible();
-    expect(await prompt.textContent()).toBe(AGENT_PROMPT);
-    const promptBox = (await prompt.boundingBox())!;
-    const listBox = (await page.locator('.onb-agent-list').boundingBox())!;
-    expect(promptBox.y + promptBox.height).toBeLessThanOrEqual(listBox.y);
-  });
-
-  test('Copy puts exactly the prompt on the clipboard and says so', async ({ page, context }) => {
+  test('one press on Onboard with an agent copies exactly the prompt and says so, and nothing opens', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await openPrompt(page);
-    const copy = page.locator('#onb-prompt-copy');
-    await copy.click();
-    await expect(copy).toHaveText('Copied');
-    await expect(page.locator('.onb-prompt [role="status"]')).toHaveText('Copied');
+    await openOnboarding(page);
+    const button = connectButton(page);
+    await expect(button).toHaveAccessibleName('Onboard with an agent');
+    const before = { button: (await button.boundingBox())!, playground: (await page.locator('#pg-root').boundingBox())! };
+    await button.click();
+    await expect(button).toHaveAccessibleName('Prompt copied');
+    await expect(page.locator('#onb-connect-status')).toHaveText('Prompt copied');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(AGENT_PROMPT);
-    await expect(copy).toHaveText('Copy', { timeout: 4000 });
+    await expect(page.locator('#onb-prompt-text')).toBeHidden();
+    expect((await button.boundingBox())!.width).toBe(before.button.width);
+    expect((await page.locator('#pg-root').boundingBox())!.y).toBe(before.playground.y);
+    await expect(button).toHaveAccessibleName('Onboard with an agent', { timeout: 5000 });
   });
 
-  test('when the browser refuses the copy, the prompt is left selected and the button says it failed', async ({ page }) => {
-    await openPrompt(page);
+  test('when the browser refuses the copy, the button says so and the prompt appears, selected', async ({ page }) => {
+    await openOnboarding(page);
+    await expect(page.locator('#onb-prompt-text')).toBeHidden();
     await page.evaluate(() => {
       navigator.clipboard.writeText = () => Promise.reject(new Error('refused'));
     });
-    await page.locator('#onb-prompt-copy').click();
-    await expect(page.locator('#onb-prompt-copy')).toHaveText('Copy failed');
+    await connectButton(page).click();
+    await expect(connectButton(page)).toHaveAccessibleName("Couldn't copy");
+    await expect(page.locator('#onb-prompt-text')).toBeVisible();
     expect(await page.evaluate(() => getSelection()!.toString().trim())).toBe(AGENT_PROMPT);
+  });
+
+  test('the button carries Peggy on white, and no other picture', async ({ page }) => {
+    await openOnboarding(page);
+    const pictures = connectButton(page).locator('img');
+    await expect(pictures).toHaveCount(1);
+    await expect(pictures).toHaveAttribute('src', /Peggy-HeadshotAlpha/);
+    await expect(pictures).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(pictures).toHaveAttribute('alt', '');
+    expect(await pictures.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   });
 
   test('names no language, because the site does not know which ones a reader has', () => {
@@ -172,8 +176,8 @@ test.describe('the prompt for a coding agent', () => {
     const served = (await response.body()).toString('utf8');
     expect(served).toBe(repoFile('docs/public/agent-setup.md'));
     expect(served).toContain(`url: ${AGENT_SETUP_URL}`);
-    await openPrompt(page);
-    await expect(page.locator('.onb-prompt a')).toHaveAttribute('href', pathname);
+    await openOnboarding(page);
+    await expect(page.locator('.onb-connect-note a')).toHaveAttribute('href', pathname);
   });
 
   test('every docs page the agent is sent to exists', async ({ request }) => {
@@ -187,15 +191,10 @@ test.describe('the prompt for a coding agent', () => {
   });
 });
 
-test.describe('Connect Your Agent', () => {
-  test('opens a list of agents in place, and picking one shows its one step', async ({ page }) => {
+test.describe('the MCP server steps under Onboard with an agent', () => {
+  test('list the agents without a press, and picking one shows its one step', async ({ page }) => {
     await openOnboarding(page);
-    const connect = page.getByRole('button', { name: 'Connect Your Agent' });
-    await expect(connect).toHaveAttribute('aria-expanded', 'false');
     const panel = page.locator('#onb-agents');
-    await expect(panel).toBeHidden();
-    await connect.click();
-    await expect(connect).toHaveAttribute('aria-expanded', 'true');
     await expect(panel).toBeVisible();
     for (const agent of AGENTS) {
       await expect(panel.getByRole('button', { name: agent.name, exact: true })).toBeVisible();
@@ -212,8 +211,6 @@ test.describe('Connect Your Agent', () => {
       await expect(visible).toHaveAttribute('data-agent', agent.id);
       await expect(visible.locator('pre')).toContainText(agent.code.split('\n')[0]);
     }
-    await connect.click();
-    await expect(panel).toBeHidden();
   });
 
   test('lists every client the MCP server documents, with the step it documents', () => {
@@ -644,7 +641,6 @@ test.describe('fix pass', () => {
 
   test('the agent steps and the setup commands share one frameless style', async ({ page }) => {
     await openOnboarding(page);
-    await page.getByRole('button', { name: 'Connect Your Agent' }).click();
     await page.locator('#onb-agents').getByRole('button', { name: 'Claude Code', exact: true }).click();
     const agentFrame = page.locator('.onb-agent-step:visible .expressive-code .frame');
     const wayFrame = page.locator('.onb-way .expressive-code .frame').first();
