@@ -11,7 +11,7 @@ import {
 } from '../src/onboarding/steps';
 
 // The onboarding page: "What will you build now?", Onboard with an agent, the
-// playground in its side-by-side layout, and the Onboarding Checklist.
+// Onboarding Checklist, and the playground in its side-by-side layout.
 // Everything the assertions compare against is read from the artifacts the
 // site itself reads (docs/generated/) or from the published documents the
 // page's steps come from.
@@ -73,11 +73,12 @@ test.describe('the page', () => {
     await expect(connect).toBeVisible();
     expect((await connect.boundingBox())!.y).toBeGreaterThan(h1Box.y);
     await expect(page.getByRole('heading', { name: 'Onboarding Checklist' })).toBeVisible();
-    // Top to bottom: heading, playground, checklist.
-    const pgBox = (await page.locator('#pg-root').boundingBox())!;
+    // Top to bottom: heading, button, checklist, playground.
+    const connectBox = (await page.locator('.onb-connect').boundingBox())!;
     const checklistBox = (await page.locator('.onb-checklist').boundingBox())!;
-    expect(pgBox.y).toBeGreaterThan(h1Box.y);
-    expect(checklistBox.y).toBeGreaterThan(pgBox.y + pgBox.height - 1);
+    const pgBox = (await page.locator('#pg-root').boundingBox())!;
+    expect(checklistBox.y).toBeGreaterThan(connectBox.y + connectBox.height - 1);
+    expect(pgBox.y).toBeGreaterThan(checklistBox.y + checklistBox.height - 1);
   });
 
   test('is listed in the sidebar as Onboarding, right after Quick Start', async ({ page }) => {
@@ -123,14 +124,14 @@ test.describe('the prompt for a coding agent', () => {
     await openOnboarding(page);
     const button = connectButton(page);
     await expect(button).toHaveAccessibleName('Onboard with an agent');
-    const before = { button: (await button.boundingBox())!, playground: (await page.locator('#pg-root').boundingBox())! };
+    const before = { button: (await button.boundingBox())!, checklist: (await page.locator('.onb-checklist').boundingBox())! };
     await button.click();
     await expect(button).toHaveAccessibleName('Prompt copied');
     await expect(page.locator('#onb-connect-status')).toHaveText('Prompt copied');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(AGENT_PROMPT);
     await expect(page.locator('#onb-prompt-text')).toBeHidden();
     expect((await button.boundingBox())!.width).toBe(before.button.width);
-    expect((await page.locator('#pg-root').boundingBox())!.y).toBe(before.playground.y);
+    expect((await page.locator('.onb-checklist').boundingBox())!.y).toBe(before.checklist.y);
     await expect(button).toHaveAccessibleName('Onboard with an agent', { timeout: 5000 });
   });
 
@@ -192,28 +193,29 @@ test.describe('the prompt for a coding agent', () => {
 
 test.describe('the steps for a person who sets it up themselves', () => {
   test('one link under the button leads to the steps on this page', async ({ page }) => {
+    // A short window, so the steps start out of view.
+    await page.setViewportSize({ width: 1280, height: 420 });
     await openOnboarding(page);
     const link = page.getByRole('link', { name: 'Or walk through the steps yourself' });
     await expect(link).toHaveCount(1);
     const linkBox = (await link.boundingBox())!;
     const buttonBox = (await page.locator('#onb-connect-btn').boundingBox())!;
-    const playgroundBox = (await page.locator('#pg-root').boundingBox())!;
+    const checklistBox = (await page.locator('.onb-checklist').boundingBox())!;
     expect(linkBox.y).toBeGreaterThan(buttonBox.y + buttonBox.height - 1);
-    expect(linkBox.y + linkBox.height).toBeLessThan(playgroundBox.y);
+    expect(linkBox.y + linkBox.height).toBeLessThan(checklistBox.y);
     const steps = page.getByRole('heading', { name: 'Onboarding Checklist' });
     await expect(steps).not.toBeInViewport();
     await link.click();
-    await expect(steps).toBeInViewport({ ratio: 1 });
-    // Below the fixed header, not behind it.
-    await expect
-      .poll(async () => {
-        const header = (await page.locator('header.header').boundingBox())!;
-        return (await steps.boundingBox())!.y - (header.y + header.height);
-      })
-      .toBeGreaterThanOrEqual(0);
+    // They land just below the fixed header, not behind it.
+    const gap = async () => {
+      const header = (await page.locator('header.header').boundingBox())!;
+      return (await steps.boundingBox())!.y - (header.y + header.height);
+    };
+    await expect.poll(gap).toBeLessThan(48);
+    expect(await gap()).toBeGreaterThanOrEqual(0);
   });
 
-  test('nothing but the button, its note and the link comes before the playground', async ({ page }) => {
+  test('nothing but the button, its note and the link comes before the checklist', async ({ page }) => {
     await openOnboarding(page);
     const connect = page.locator('.onb-connect');
     await expect(connect.getByRole('button')).toHaveCount(1);
