@@ -30,14 +30,14 @@ dependencies = [
     # the release commit sets each floor to it
     # (scripts/write_foundation_sibling_floors.py, CORE-3121). A pull request
     # that changes either fails scripts/tests/test_foundation_sibling_floors.py.
-    "legesher-core[treesitter]>=0.32.0,<1.0.0",
-    "legesher-i18n>=0.32.0,<1.0.0",
+    "legesher-core[treesitter]>=0.33.0,<1.0.0",
+    "legesher-i18n>=0.33.0,<1.0.0",
     # legesher-runtime has its own version line, so this floor is raised by
     # hand; scripts/tests/test_internal_dependency_floors.py checks it.
     "legesher-runtime>=0.1.0,<1.0.0",
 ]
 name = "legesher"
-version = "0.32.0"
+version = "0.33.0"
 description = "Command-line tools to write, translate, and run Python in your own language"
 readme = "README.md"
 keywords = ["translation", "programming", "multilingual", "i18n", "cli", "developer-tools"]
