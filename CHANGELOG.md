@@ -2062,7 +2062,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 | legesher-core            | 0.33.0  | Yes      |
 | legesher-i18n            | 0.33.0  | Yes      |
 | legesher (CLI)           | 0.33.0  | —        |
-| legesher-language-server | 0.4.0   | Yes      |
+| legesher-language-server | 0.5.0   | Yes      |
 | legesher-vscode          | 0.1.8   | —        |
 
 ### Removed
