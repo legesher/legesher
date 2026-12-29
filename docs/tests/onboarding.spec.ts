@@ -2,7 +2,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { AGENTS, SETUP_WAYS, CHECKLIST_STEPS, CHECKLIST_STORAGE_KEY } from '../src/onboarding/steps';
+import {
+  AGENTS,
+  AGENT_PROMPT,
+  AGENT_SETUP_URL,
+  SETUP_WAYS,
+  CHECKLIST_STEPS,
+  CHECKLIST_STORAGE_KEY,
+} from '../src/onboarding/steps';
 
 // The onboarding page: "What will you build now?", Connect Your Agent, the
 // playground in its side-by-side layout, and the Onboarding Checklist.
@@ -106,6 +113,77 @@ test.describe('the page', () => {
     const sidebar = (await page.locator('.sidebar-pane').boundingBox())!;
     const main = (await page.locator('main').boundingBox())!;
     expect(sidebar.x).toBeGreaterThanOrEqual(main.x + main.width - 1);
+  });
+});
+
+test.describe('the prompt for a coding agent', () => {
+  const openPrompt = async (page: Page) => {
+    await openOnboarding(page);
+    await page.getByRole('button', { name: 'Connect Your Agent' }).click();
+    return page.locator('#onb-prompt-text');
+  };
+
+  test('is the first thing Connect Your Agent shows, above the list of agents', async ({ page }) => {
+    const prompt = await openPrompt(page);
+    await expect(prompt).toBeVisible();
+    expect(await prompt.textContent()).toBe(AGENT_PROMPT);
+    const promptBox = (await prompt.boundingBox())!;
+    const listBox = (await page.locator('.onb-agent-list').boundingBox())!;
+    expect(promptBox.y + promptBox.height).toBeLessThanOrEqual(listBox.y);
+  });
+
+  test('Copy puts exactly the prompt on the clipboard and says so', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openPrompt(page);
+    const copy = page.locator('#onb-prompt-copy');
+    await copy.click();
+    await expect(copy).toHaveText('Copied');
+    await expect(page.locator('.onb-prompt [role="status"]')).toHaveText('Copied');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(AGENT_PROMPT);
+    await expect(copy).toHaveText('Copy', { timeout: 4000 });
+  });
+
+  test('when the browser refuses the copy, the prompt is left selected and the button says it failed', async ({ page }) => {
+    await openPrompt(page);
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = () => Promise.reject(new Error('refused'));
+    });
+    await page.locator('#onb-prompt-copy').click();
+    await expect(page.locator('#onb-prompt-copy')).toHaveText('Copy failed');
+    expect(await page.evaluate(() => getSelection()!.toString().trim())).toBe(AGENT_PROMPT);
+  });
+
+  test('names no language, because the site does not know which ones a reader has', () => {
+    const words = AGENT_PROMPT.toLowerCase();
+    expect(OFFERED.length).toBeGreaterThan(50);
+    for (const lang of OFFERED) {
+      expect(words, lang.code).not.toContain(lang.name.toLowerCase());
+      expect(words, lang.code).not.toContain(lang.native.toLowerCase());
+    }
+  });
+
+  test('sends the agent to a page this site serves, as written in the repository', async ({ page, request }) => {
+    expect(AGENT_PROMPT).toContain(AGENT_SETUP_URL);
+    const { origin, pathname } = new URL(AGENT_SETUP_URL);
+    expect(origin).toBe('https://docs.legesher.io');
+    const response = await request.get(pathname);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toMatch(/^text\/(markdown|plain)/);
+    const served = (await response.body()).toString('utf8');
+    expect(served).toBe(repoFile('docs/public/agent-setup.md'));
+    expect(served).toContain(`url: ${AGENT_SETUP_URL}`);
+    await openPrompt(page);
+    await expect(page.locator('.onb-prompt a')).toHaveAttribute('href', pathname);
+  });
+
+  test('every docs page the agent is sent to exists', async ({ request }) => {
+    const links = [...repoFile('docs/public/agent-setup.md').matchAll(/https:\/\/docs\.legesher\.io(\/[^\s)`,]*)/g)].map(
+      (m) => m[1].replace(/\.$/, ''),
+    );
+    expect(new Set(links).size).toBeGreaterThan(3);
+    for (const path of new Set(links)) {
+      expect((await request.get(path)).status(), path).toBe(200);
+    }
   });
 });
 

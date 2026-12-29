@@ -3,6 +3,20 @@
 // tests/onboarding.spec.ts checks each one against that document, so a step
 // that is not documented cannot appear on the page.
 
+/**
+ * The page a person's coding agent reads and follows to set Legesher up with
+ * them (public/agent-setup.md, served as written).
+ */
+export const AGENT_SETUP_URL = 'https://docs.legesher.io/agent-setup.md';
+
+/**
+ * What a person copies into their coding agent. It names no language: the site
+ * does not know which ones a reader has, so the agent asks. The steps are on
+ * the page it links to, so they can change without a new prompt.
+ */
+export const AGENT_PROMPT = `Set me up with Legesher, so I can write code in my language.
+Read ${AGENT_SETUP_URL} and follow it.`;
+
 /** One way to connect an AI agent to Legesher's MCP server. */
 export interface Agent {
   id: string;

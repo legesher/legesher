@@ -9,6 +9,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **docs**: a set-up page for coding agents at `docs.legesher.io/agent-setup.md`.
+  Connect Your Agent on the Onboarding page now opens on a short prompt to copy
+  into a coding agent. The agent reads the page, asks which languages you know,
+  and sets up Legesher with you. [CORE-3370]
+
 ### Changed
 
 - **legesher-i18n**: requires `legesher-packs` (`>=0.1.0,<0.2.0`), so `pip install legesher` installs every

@@ -214,6 +214,7 @@ const CORNERS: [string, string, number][] = [
   ['/playground/', '#pg-root select.lg-field', 8],
   ['/onboarding/', '#onb-connect-btn', 8],
   ['/onboarding/', '.onb-agent-list .lg-chip', 8],
+  ['/onboarding/', '#onb-prompt-copy', 8],
   ['/onboarding/', '#pg-root .lg-seg', 8],
   ['/onboarding/', '#pg-root .lg-seg button:visible', 4],
   ['/onboarding/', '.onb-checklist .lg-check-box', 5],
@@ -225,7 +226,7 @@ for (const [path, selector, radius] of CORNERS) {
   test(`${selector} on ${path} has ${radius}px corners`, async ({ page }) => {
     await page.setViewportSize(WIDTHS.desktop);
     await page.goto(path);
-    if (path === '/onboarding/' && selector.includes('lg-chip')) await page.locator('#onb-connect-btn').click();
+    if (path === '/onboarding/' && /lg-chip|onb-prompt/.test(selector)) await page.locator('#onb-connect-btn').click();
     const all = page.locator(selector);
     expect(await all.count(), `${selector} is on the page`).toBeGreaterThan(0);
     const radii = await all.evaluateAll((els) =>

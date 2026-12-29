@@ -1,11 +1,19 @@
 ---
-// "Connect Your Agent": one button that opens, in place, a short list of the
-// AI agents Legesher's MCP server documents. Picking one shows that agent's
-// one step. Names are text; there are no logos. The steps come from the MCP
-// server's README (src/onboarding/steps.ts says how, and the onboarding spec
-// checks them against it).
+// "Connect Your Agent": one button that opens, in place, a short prompt to copy
+// into any coding agent. The agent reads the page the prompt names
+// (public/agent-setup.md) and sets Legesher up with the person. Under it, for a
+// person who wants only the MCP server, a short list of the AI agents that
+// server documents; picking one shows that agent's one step. Names are text;
+// there are no logos. The steps come from the MCP server's README
+// (src/onboarding/steps.ts says how, and the onboarding spec checks them
+// against it).
 import { Code } from '@astrojs/starlight/components';
-import { AGENTS } from '../onboarding/steps';
+import labels from '../localized-code/labels.json';
+import { AGENTS, AGENT_PROMPT, AGENT_SETUP_URL } from '../onboarding/steps';
+
+// The page is in English in every locale, so its labels are too.
+const label = labels.en;
+const setupPath = new URL(AGENT_SETUP_URL).pathname;
 
 const README_URL = 'https://github.com/legesher/legesher/tree/main/libs/mcp#client-configuration';
 
@@ -24,7 +32,16 @@ const parts = (text: string): Part[] =>
     Connect Your Agent
   </button>
   <div id="onb-agents" class="onb-agents" hidden>
-    <p class="onb-agents-lead">Pick your agent to see how to connect it.</p>
+    <p class="onb-agents-lead">Copy this into your coding agent. It asks which languages you know, then sets up Legesher with you.</p>
+    <div class="onb-prompt">
+      <pre id="onb-prompt-text" dir="ltr" tabindex="0" role="group" aria-label="Prompt for your coding agent"><code>{AGENT_PROMPT}</code></pre>
+      <div class="onb-prompt-bar">
+        <button type="button" id="onb-prompt-copy" class="lg-btn lg-btn-sec lg-btn-sm" data-copied={label.copied} data-failed={label.failed}>{label.copy}</button>
+        <span class="sr-only" role="status"></span>
+        <a href={setupPath}>See what your agent will read</a>
+      </div>
+    </div>
+    <p class="onb-agents-lead onb-agents-next">Or connect only the MCP server. Pick your agent to see how.</p>
     <div class="onb-agent-list" role="group" aria-label="Your agent">
       {AGENTS.map((agent) => (
         <button type="button" class="lg-chip" aria-pressed="false" aria-controls={`onb-agent-${agent.id}`} data-agent={agent.id}>
@@ -49,6 +66,33 @@ const parts = (text: string): Part[] =>
 </div>
 
 <script>
+  const copy = document.getElementById('onb-prompt-copy');
+  const prompt = document.getElementById('onb-prompt-text');
+  const status = copy?.parentElement?.querySelector('[role="status"]');
+  if (copy && prompt && status) {
+    const idle = copy.textContent;
+    let reset = 0;
+    const show = (text = '') => {
+      copy.textContent = text;
+      status.textContent = text;
+      clearTimeout(reset);
+      reset = window.setTimeout(() => {
+        copy.textContent = idle;
+        status.textContent = '';
+      }, 2000);
+    };
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(prompt.textContent ?? '');
+        show(copy.dataset.copied);
+      } catch {
+        // The browser refused: leave the prompt selected, ready to copy by hand.
+        getSelection()?.selectAllChildren(prompt);
+        show(copy.dataset.failed);
+      }
+    });
+  }
+
   const button = document.getElementById('onb-connect-btn');
   const panel = document.getElementById('onb-agents');
   if (button && panel) {
@@ -92,12 +136,49 @@ const parts = (text: string): Part[] =>
   .onb-agents > * + * {
     margin-top: 0.75rem;
   }
+  .onb-agents > .onb-agents-next {
+    margin-top: 1rem;
+  }
   .onb-agents-lead,
   .onb-agents-more,
   .onb-agent-where {
     margin: 0;
     font-size: var(--sl-text-sm);
     color: var(--sl-color-gray-2);
+  }
+  .onb-prompt {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .onb-prompt pre {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-code);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+  .onb-prompt pre:focus-visible {
+    outline: 2px solid var(--lg-focus);
+    outline-offset: 2px;
+  }
+  .onb-prompt-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    font-size: var(--sl-text-sm);
+  }
+  .onb-prompt-bar a {
+    color: var(--sl-color-text-accent);
+  }
+  .onb-agents-next {
+    padding-top: 1rem;
+    border-top: 1px solid var(--sl-color-gray-5);
   }
   .onb-agent-list {
     display: flex;
