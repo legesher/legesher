@@ -15,6 +15,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   links the `legesher-packs` page on PyPI and the in-your-language repository
   under a Related heading, and says the pack files ship in one package where
   it said each language ships as its own distribution. [CORE-3105]
+- The warning that `AnthropicProvider`, `CohereAyaProvider` and `OpenAICompatProvider` log when the prompt builder
+  is unavailable gives the length of the text being translated, in characters, where it gave the text or its
+  first fifty characters. The line still names the two languages and says that style guides are not applied.
+  [CORE-3398]
 
 ### Fixed
 
