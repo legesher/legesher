@@ -584,7 +584,11 @@ class TestTheChangeHandler:
         assert proxy.sent[-1] == (self.URI, DEVANAGARI.replace("नाम +", "longitud(नाम +"), "es")
 
     async def test_the_translations_kept_for_the_type_checker_stop_adding_up(self, monkeypatch):
-        """Each is a copy of the whole document and its source map, one for every keystroke."""
+        """Each is a copy of the whole document and its source map, one for every keystroke.
+
+        The text as it now stands is the one asked about next, so its
+        translation is one of those kept.
+        """
         server = make_server()
         proxy = EnhancedIntelligenceProxy(server.config)
         monkeypatch.setattr(proxy, "is_running", lambda: True)
@@ -596,6 +600,11 @@ class TestTheChangeHandler:
         assert kept == MAX_CACHED_TRANSLATIONS, (
             f"{len(DEVANAGARI)} keystrokes left {kept} translations of the document in memory, "
             f"and the limit is {MAX_CACHED_TRANSLATIONS}"
+        )
+        translator = proxy.translator_for("es")
+        newest = await translator.translate_to_english(DEVANAGARI)
+        assert await translator.translate_to_english(DEVANAGARI) is newest, (
+            "the text as it now stands is translated again each time it is asked about"
         )
 
     async def test_a_file_shown_beside_the_edited_one_keeps_its_translation(self):
@@ -774,6 +783,8 @@ class Client:
             if self.process.poll() is None:
                 self.process.kill()
                 self.process.wait()
+            # Its exit shows before the last of what it printed has been read.
+            self._stderr_reader.join(timeout=5)
             assert self.process.stdin is not None
             with contextlib.suppress(OSError):
                 # Whatever a dead server never read is dropped here, not
@@ -1036,6 +1047,46 @@ def test_a_server_that_exits_is_reported_with_what_it_said(tmp_path: Path):
     client.process.wait(timeout=ANSWER_TIMEOUT)
     with pytest.raises(AssertionError, match=r"at shutdown \(exit code 1\):\nno such pack"):
         client.close()
+
+
+#: A server that shuts down when it is asked to, prints a traceback on the way
+#: out and exits 0 all the same.
+FAILS_ON_THE_WAY_OUT = """
+import json, sys
+
+def read():
+    length = int(sys.stdin.buffer.readline().split(b":")[1])
+    sys.stdin.buffer.readline()
+    return json.loads(sys.stdin.buffer.read(length))
+
+body = json.dumps({"id": read()["id"], "result": None}).encode()
+sys.stdout.buffer.write(b"Content-Length: %d\\r\\n\\r\\n" % len(body) + body)
+sys.stdout.buffer.flush()
+read()
+sys.stderr.write("Traceback (most recent call last):")
+"""
+
+
+def test_what_a_server_prints_as_it_exits_is_read_by_the_time_it_is_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """The fixture looks there for a traceback, the one sign of a failure that exits 0.
+
+    The text can be read later than the exit is seen, on a busy machine. Here
+    it always is: the reader starts once the server is gone.
+    """
+    read = Client._read_stderr
+
+    def read_late(client: Client) -> None:
+        client.process.wait(timeout=ANSWER_TIMEOUT)
+        time.sleep(0.2)
+        read(client)
+
+    monkeypatch.setattr(Client, "_read_stderr", read_late)
+    client = Client([sys.executable, "-c", FAILS_ON_THE_WAY_OUT], tmp_path, server_environment())
+
+    assert client.close() == 0
+    assert "Traceback" in client.stderr
 
 
 def _wire_shape(value: object) -> object:

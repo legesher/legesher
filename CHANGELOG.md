@@ -9,6 +9,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- **legesher-language-server**: the server keeps the whole document after an
+  edit. One keystroke after a file opened, it held only the character typed,
+  so hover and highlighting stopped and a valid file could show a false syntax
+  error. The server's own hover, highlighting and diagnostics now follow every
+  edit. A file closed and opened again is completed from the text it has now.
+  [CORE-3288]
+
 ## [0.33.0] - 2026-12-29
 
 ### Changed
@@ -35,11 +44,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **legesher-i18n**: an answer from a Claude model that thinks first is read
   instead of failing. A declined or cut-off answer is reported with its
   reason. [CORE-2320]
-- **legesher-language-server**: the server keeps the whole document after an
-  edit. One keystroke after a file opened, it held only the character typed,
-  so hover and highlighting stopped and a valid file could show a false syntax
-  error. Hover, highlighting and diagnostics now follow every edit. A file
-  closed and opened again is completed from the text it has now. [CORE-3288]
 
 ## [0.32.0] - 2026-12-22
 
