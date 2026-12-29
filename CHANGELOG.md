@@ -16,6 +16,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   into a coding agent. The agent reads the page, asks which languages you know,
   and sets up Legesher with you. [CORE-3370]
 
+## [0.33.0] - 2026-12-29
+
 ### Changed
 
 - **legesher-i18n**: requires `legesher-packs` (`>=0.1.0,<0.2.0`), so `pip install legesher` installs every
@@ -2041,9 +2043,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 | Package                  | Version | Changed? |
 | ------------------------ | ------- | -------- |
-| legesher-core            | 0.32.0  | Yes      |
-| legesher-i18n            | 0.32.0  | Yes      |
-| legesher (CLI)           | 0.32.0  | —        |
+| legesher-core            | 0.33.0  | Yes      |
+| legesher-i18n            | 0.33.0  | Yes      |
+| legesher (CLI)           | 0.33.0  | —        |
 | legesher-language-server | 0.4.0   | Yes      |
 | legesher-vscode          | 0.1.8   | —        |
 

@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-29
+
 ### Changed
 
 - `legesher-i18n` requires `legesher-packs` (`>=0.1.0,<0.2.0`), so installing it installs every language pack
