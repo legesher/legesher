@@ -309,7 +309,7 @@ def read_credits(path: Path, record: dict[str, Any]) -> dict[str, dict[str, Any]
     if not isinstance(data["languages"], dict):
         raise BundleRefused(f"{path}: languages is an object")
     credits: dict[str, dict[str, Any]] = {}
-    for code, entry in sorted(data["languages"].items()):
+    for code, entry in data["languages"].items():
         language = record["languages"].get(code)
         if language is None or language["words"] not in ("changed", "added"):
             raise BundleRefused(
@@ -338,10 +338,9 @@ def read_credits(path: Path, record: dict[str, Any]) -> dict[str, dict[str, Any]
             if not is_listed(shown, credited):
                 credited.append(shown)
         credited.sort(
-            key=lambda p: (
-                unicodedata.normalize("NFKC", next(iter(p.values()))).casefold(),
-                next(iter(p)),
-            )
+            key=lambda p: unicodedata.normalize(
+                "NFKC", next(iter(p.values()))
+            ).casefold()
         )
         credits[code] = {"credited": credited, "anonymous": anonymous}
     return credits
@@ -605,7 +604,7 @@ def _write(
     for path in files:
         if not _is_taken(path):
             raise BundleRefused(f"{path}: {TAKEN}")
-    record = {**record, "files": {p: _sha256(d) for p, d in sorted(files.items())}}
+    record = {**record, "files": {p: _sha256(d) for p, d in files.items()}}
     record["sha256"] = _record_sha256(record)
     for path, data in files.items():
         target = out / path

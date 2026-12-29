@@ -31,6 +31,7 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[2]
 WORKFLOW = REPO / ".github" / "workflows" / "release-packs.yml"
+RUNBOOK = REPO / ".github" / "RELEASE_CHECKLIST.md"
 
 
 def _load(name: str) -> Any:
@@ -286,7 +287,7 @@ def _bundle_of_the_tree(root: Path, **plan: Any) -> Path:
     baseline = json.loads((work / "plan.json").read_text(encoding="utf-8"))["baseline"]
     same = {
         code: {"release": number, "before": number, "words": "same"}
-        for code, number in NUMBERS.items()
+        for code, number in reversed(NUMBERS.items())
     }
     report = {
         "baseline": f"{baseline['kind']} {baseline['version']}",
@@ -379,9 +380,19 @@ def test_the_trees_own_page_ships_for_every_pack(whole_tree, code):
 def test_the_trees_bundle_holds_one_page_for_each_pack_and_one_note(whole_tree):
     record = bundle.check(whole_tree)
     assert len(record["files"]) == len(NUMBERS) + 2
+    assert list(record["languages"]) == sorted(NUMBERS)
     note = _note(whole_tree)
     assert f"| Words unchanged | {len(NUMBERS)} |" in note
-    assert "## Words that changed" not in note
+    headings = re.findall(r"^## (.+)$", note, re.MULTILINE)
+    assert headings == ["How a word changes"], "a heading with nothing under it"
+
+
+def test_a_language_that_has_one_name_is_not_named_twice():
+    alike = [c for c in NUMBERS if REGISTRY[c]["name"] == REGISTRY[c]["native"]]
+    assert alike
+    for code in alike:
+        heading = bundle._heading(bundle._language(code, REGISTRY), code)
+        assert heading == f"{REGISTRY[code]['name']}, `{REGISTRY[code]['bcp47']}`"
 
 
 def test_the_pull_request_text_promises_no_changed_word_when_none_changed(whole_tree):
@@ -474,6 +485,18 @@ def test_a_link_in_place_of_a_file_is_refused(release, tmp_path, path):
         bundle.check(copy)
 
 
+@pytest.mark.parametrize("to", ["a folder", "nothing"])
+def test_a_link_that_is_no_file_is_refused_too(release, tmp_path, to):
+    (tmp_path / "a folder").mkdir()
+    copy = _copy(release, tmp_path)
+    try:
+        (copy / "extra").symlink_to(tmp_path / to)
+    except OSError:
+        pytest.skip("this platform does not make symbolic links")
+    with pytest.raises(bundle.BundleRefused, match="extra: not in the record"):
+        bundle.check(copy)
+
+
 #: Ways a record can stop being the one its bundle was built with.
 RECORD_EDITS = {
     "a word": lambda r: r["languages"][MARKED]["changes"][0].update(after="x"),
@@ -526,10 +549,12 @@ def test_a_record_laid_out_another_way_is_the_same_record(release, tmp_path):
     assert bundle.check(copy) == record
 
 
-@pytest.mark.parametrize("text", ["", "not json", "null", "7", '"x"', "[]", "{}"])
+@pytest.mark.parametrize("text", [None, "", "not json", "null", "7", '"x"', "[]", "{}"])
 def test_a_file_that_is_no_record_is_refused(release, tmp_path, text):
     copy = _copy(release, tmp_path)
-    (copy / bundle.RECORD).write_text(text, encoding="utf-8")
+    (copy / bundle.RECORD).unlink()
+    if text is not None:
+        (copy / bundle.RECORD).write_text(text, encoding="utf-8")
     with pytest.raises(bundle.BundleRefused, match="is not the record of a bundle"):
         bundle.check(copy)
 
@@ -540,6 +565,15 @@ def test_a_bundle_is_not_built_over_another(release, tmp_path):
     (out / "left-over.md").write_text("x", encoding="utf-8")
     with pytest.raises(bundle.BundleRefused, match="^BUNDLE REFUSED: .* is not empty"):
         bundle.build(release.work, out)
+
+
+@pytest.mark.parametrize("out", ["empty", "new/bundle"])
+def test_a_bundle_is_built_in_an_empty_or_a_new_folder(
+    release, tmp_path, monkeypatch, out
+):
+    (tmp_path / "empty").mkdir()
+    monkeypatch.setattr(rp, "PACK_TREE", release.tree)
+    assert bundle.build(release.work, tmp_path / out) == release.record
 
 
 @pytest.mark.parametrize("out", ["file", "file/bundle"])
@@ -573,6 +607,18 @@ def test_a_language_outside_the_registry_is_refused(release, tmp_path, monkeypat
     kept = {c: v for c, v in REGISTRY.items() if c != TAGGED}
     why = f"{TAGGED} is in the release"
     _refuses_the_registry(release, tmp_path, monkeypatch, kept, why)
+
+
+def test_a_removed_language_may_be_gone_from_the_registry_too(
+    release, tmp_path, monkeypatch
+):
+    registry, out = tmp_path / "languages.json", tmp_path / "out"
+    kept = {c: v for c, v in REGISTRY.items() if c != REMOVED}
+    registry.write_text(json.dumps({"languages": kept}), encoding="utf-8")
+    monkeypatch.setattr(bundle, "REGISTRY", registry)
+    monkeypatch.setattr(rp, "PACK_TREE", release.tree)
+    bundle.build(release.work, out)
+    assert f"\n- {REMOVED}, `{REMOVED}`: last pack release " in _note(out)
 
 
 @pytest.mark.parametrize("tag", ["", "../th", "th/x", "th\n", "-th", "th-", "th TH"])
@@ -732,6 +778,40 @@ def test_a_new_tier_is_compared_with_the_newest_tier_before_it():
     ]
 
 
+def test_a_tier_older_than_any_the_pack_had_is_all_new():
+    words = {"keywords": {"if": "ถ้า"}}
+    history = _history("th", {"0.0.1": {"3.11": words}, "0.0.2": {"3.10": words}})
+    (change,) = bundle.word_changes(history, "0.0.1", "0.0.2")["changes"]
+    assert (change["python"], change["before"], change["after"]) == (
+        "3.10",
+        None,
+        "ถ้า",
+    )
+
+
+def test_a_term_of_two_kinds_is_listed_for_each():
+    """``type`` is a keyword and a builtin."""
+    before, after = (
+        {"3.12": {kind: {"type": word} for kind in ("keywords", "builtins")}}
+        for word in ("ชนิด", "ประเภท")
+    )
+    history = _history("th", {"0.0.1": before, "0.0.2": after})
+    found = bundle.word_changes(history, "0.0.1", "0.0.2")["changes"]
+    assert [(c["section"], c["term"]) for c in found] == [
+        ("keywords", "type"),
+        ("builtins", "type"),
+    ]
+
+
+def test_the_words_of_one_kind_are_listed_by_term():
+    terms = ["while", "in", "or", "if", "del", "as", "is", "not"]
+    before = {"3.10": {"keywords": dict.fromkeys(terms, "ก่อน")}}
+    after = {"3.10": {"keywords": dict.fromkeys(terms, "หลัง")}}
+    history = _history("th", {"0.0.1": before, "0.0.2": after})
+    found = bundle.word_changes(history, "0.0.1", "0.0.2")["changes"]
+    assert [c["term"] for c in found] == sorted(terms)
+
+
 def test_a_change_that_one_tier_undoes_is_listed_again_after_it():
     """3.11 has the word of the release before, so 3.12 changes it anew."""
     before = {tier: {"keywords": {"if": "ถ้า"}} for tier in ("3.10", "3.11", "3.12")}
@@ -796,15 +876,16 @@ def test_the_note_says_which_python_versions_a_pack_gained_and_lost():
     note = _note_of(
         "th", {"3.10": words, "3.11": words}, {"3.11": words, "3.12": words}
     )
-    assert "\nNow also covers Python 3.12.\n" in note
-    assert "\nNo longer covers Python 3.10.\n" in note
+    said = "Now also covers Python 3.12.\n\nNo longer covers Python 3.10."
+    assert f"\n\n{said}\n\n" in note
     assert "| Python | Kind |" not in note, "a table with no row"
 
 
-def test_a_history_without_the_release_before_is_refused():
+@pytest.mark.parametrize("numbers", [("0.0.1", "0.0.2"), ("0.0.2", "0.0.1")])
+def test_a_history_without_one_of_the_two_releases_is_refused(numbers):
     history = _history("th", {"0.0.2": {"3.10": {"keywords": {"if": "ถ้า"}}}})
     with pytest.raises(bundle.BundleRefused, match="has no release 0.0.1"):
-        bundle.word_changes(history, "0.0.1", "0.0.2")
+        bundle.word_changes(history, *numbers)
 
 
 @pytest.mark.parametrize(
@@ -813,6 +894,7 @@ def test_a_history_without_the_release_before_is_refused():
         ("a|b", "`a\\|b`"),
         ("a`b", "``a`b``"),
         ("`a", "`` `a ``"),
+        ("a`", "`` a` ``"),
     ],
 )
 def test_a_word_cannot_break_out_of_its_table_cell(word, cell):
@@ -1257,6 +1339,18 @@ def test_a_retraction_counts_whatever_its_weight(tmp_path):
     assert _reviewers(path, "ถ้า") == set()
 
 
+def test_the_reviewers_of_another_word_for_the_term_do_not_count(tmp_path):
+    path = tmp_path / "v2.db"
+    with _Store(path, "th") as store:
+        word, another = store.word("ถ้า"), store.word("หาก")
+        offered, endorsed = store.person(), store.person()
+        store.offer(word, offered)
+        store.endorse(word, endorsed)
+        store.offer(another, store.person())
+        store.endorse(another, store.person())
+    assert _reviewers(path, "ถ้า") == {offered, endorsed}
+
+
 #: The changed word's spelling in places that are not the changed word.
 ELSEWHERE = {
     "a withdrawn word": lambda s: s.word("ถ้า", withdrawn="2026-11-01"),
@@ -1446,6 +1540,16 @@ def test_the_paths_may_be_relative_as_the_runbook_writes_them(
     assert set(listed) == {MARKED}
 
 
+def test_nobody_is_listed_for_a_bundle_that_is_not_whole(release, tmp_path):
+    store, out = tmp_path / "v2.db", tmp_path / "credits.json"
+    _review_store(store, REGISTRY[MARKED]["bcp47"], release.term, release.new)
+    copy = _copy(release, tmp_path)
+    (copy / bundle.PULL_REQUEST).write_text("another text\n", encoding="utf-8")
+    with pytest.raises(bundle.BundleRefused, match="not the bundle its record names"):
+        _list_credits(copy, store, out)
+    assert not out.exists()
+
+
 def test_the_script_reads_nothing_that_it_does_not_require(release, tmp_path):
     """So a store that lacks something it reads is refused by name, not by a
     crash halfway."""
@@ -1523,12 +1627,14 @@ def _entry(**fields: Any) -> dict[str, Any]:
         ({RENUMBERED: _entry(anonymous=1)}, {}, "has no changed word"),
         ({REMOVED: _entry(anonymous=1)}, {}, "has no changed word"),
         ({"qqq": _entry(anonymous=1)}, {}, "has no changed word"),
+        ([], {}, "languages is an object"),
         ({MARKED: _entry()}, {"version": "0.1.0"}, "the bundle is 0.2.0"),
         ({MARKED: _entry()}, {"package": "another"}, "not a format 1 credit list"),
         ({MARKED: _entry()}, {"format": 2}, "not a format 1 credit list"),
         ({MARKED: _entry()}, {"notes": "x"}, "holds exactly format"),
         ({MARKED: _entry(words={"if": ["a"]})}, {}, "exactly credited and anonymous"),
         ({MARKED: {"credited": []}}, {}, "exactly credited and anonymous"),
+        ({MARKED: ["credited", "anonymous"]}, {}, "exactly credited and anonymous"),
         ({MARKED: _entry(anonymous=-1)}, {}, "anonymous is a count"),
         ({MARKED: _entry(anonymous=True)}, {}, "anonymous is a count"),
         ({MARKED: _entry(anonymous=1.5)}, {}, "anonymous is a count"),
@@ -1553,6 +1659,15 @@ def test_a_credit_list_that_says_more_than_it_may_is_refused(
     with pytest.raises(bundle.BundleRefused, match=re.escape(why)):
         bundle.credit(copy, _credits_file(tmp_path, languages, **fields))
     assert _note(copy) == before and bundle.check(copy)["credits"] is None
+
+
+@pytest.mark.parametrize("text", [None, "", "not json", "null", "[]", "{}"])
+def test_a_file_that_is_no_credit_list_is_refused(release, tmp_path, text):
+    path = tmp_path / "credits.json"
+    if text is not None:
+        path.write_text(text, encoding="utf-8")
+    with pytest.raises(bundle.BundleRefused, match=r"(not|:) a credit list"):
+        bundle.credit(_copy(release, tmp_path), path)
 
 
 #: What someone may have typed as their name or handle that a page cannot
@@ -1651,6 +1766,13 @@ def test_a_name_keeps_its_letters_in_every_script(release, tmp_path, script):
     assert line.encode("utf-8") == f"Reviewed by: {composed}.".encode()
 
 
+@pytest.mark.parametrize(
+    "person", [{"name": "ก" * bundle.MAX_NAME}, {"handle": "a" * 39}, {"handle": "a"}]
+)
+def test_a_name_and_a_handle_may_be_as_long_as_the_limit(person):
+    assert bundle.checked_person(person) == person
+
+
 def test_a_name_cannot_write_markup(release, tmp_path):
     copy = _copy(release, tmp_path)
     name = "A_B*C [x](y) <b> `c` | #1"
@@ -1670,9 +1792,9 @@ def test_a_name_cannot_write_markup(release, tmp_path):
         (_entry(anonymous=1), "Reviewed by: 1 anonymous reviewer."),
         (_entry(anonymous=2), "Reviewed by: 2 anonymous reviewers."),
         (
-            _entry(credited=[{"handle": "b-b"}, {"handle": "a-a"}, {"handle": "B-b"}]),
+            _entry(credited=[{"handle": "B-b"}, {"handle": "a-a"}, {"handle": "b-b"}]),
             "Reviewed by: [@a-a](https://github.com/a-a) and "
-            "[@b-b](https://github.com/b-b).",
+            "[@B-b](https://github.com/B-b).",
         ),
         (
             _entry(credited=[{"name": "सान्वी"}, {"name": "सान्वी"}], anonymous=1),
@@ -1841,6 +1963,60 @@ def test_the_bundle_is_built_from_the_words_and_saved_from_where_it_was_built(
         "if-no-files-found": "error",
         "retention-days": 90,
     }
+
+
+def _run_as_written(command: str, places: dict[str, Path]) -> None:
+    """Run a command of either script with each place in it filled in."""
+    for place, path in places.items():
+        command = command.replace(place, str(path))
+    words = shlex.split(command)
+    at = next(i for i, word in enumerate(words) if word.startswith("scripts/"))
+    script = {"packs_release_bundle": bundle, "packs_release_credits": credits}
+    assert script[Path(words[at]).stem].main(words[at + 1 :]) == 0
+
+
+def test_the_runs_own_command_builds_the_bundle_that_it_saves(
+    release, workflow, tmp_path, monkeypatch, capsys
+):
+    shutil.copytree(release.work, tmp_path / "release")
+    monkeypatch.setattr(rp, "PACK_TREE", release.tree)
+    plan = workflow["jobs"]["plan"]
+    build = _step(plan, "packs_release_bundle.py build")
+    _run_as_written(build["run"], {"$RUNNER_TEMP": tmp_path})
+    assert capsys.readouterr().out == (
+        "legesher-packs 0.2.0 for legesher/in-your-language: 6 files; 1 changed, "
+        "1 new, 1 removed, 2 unchanged; credits not added\n"
+    )
+    saved = _step(plan, "legesher-packs-in-your-language")["with"]["path"]
+    built = Path(saved.replace("${{ runner.temp }}", str(tmp_path)))
+    assert bundle.check(built) == release.record
+
+
+def test_the_runbooks_own_commands_credit_the_bundle(
+    release, workflow, tmp_path, capsys
+):
+    """Each command of the section, in its order, on a bundle as downloaded."""
+    text = RUNBOOK.read_text(encoding="utf-8")
+    section = text.split("\n### The in-your-language pull request\n")[1].split(
+        "\n### "
+    )[0]
+    blocks = "".join(re.findall(r"```bash\n(.*?)```", section, re.DOTALL))
+    download, *commands = re.sub(r"\\\n\s*", "", blocks).strip().splitlines()
+    saved = _step(workflow["jobs"]["plan"], "legesher-packs-in-your-language")["with"]
+    assert f" -n {saved['name']} " in download
+    store = tmp_path / "v2.db"
+    _review_store(store, REGISTRY[MARKED]["bcp47"], release.term, release.new)
+    places = {
+        "<bundle>": _copy(release, tmp_path),
+        "libs/i18n/build/translations_v2.db": store,
+        "<a folder outside any git checkout>": tmp_path,
+        "<the same folder>": tmp_path,
+    }
+    for command in commands:
+        _run_as_written(command, places)
+    said = [line.rpartition("; ")[2] for line in capsys.readouterr().out.splitlines()]
+    assert said == ["credits not added", "2 named, 3 counted", "credits added"]
+    assert "Reviewed by: " in _note(places["<bundle>"])
 
 
 def test_no_job_can_write_to_in_your_language(workflow):
