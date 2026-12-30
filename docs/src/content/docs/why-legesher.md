@@ -44,7 +44,7 @@ For billions of people, learning to code means first learning enough English to 
 
 Language doesn't have to be a barrier. Language can be a **bridge**.
 
-With Legesher, a Spanish-speaking student writes `definir` instead of `def`. A Japanese developer writes `もし` instead of `if`. An Arabic programmer writes `طباعة` instead of `print`. The code runs the same. It collaborates the same. It's stored the same way in git.
+With Legesher, a Spanish-speaking student writes `definir` instead of `def`. A Japanese developer writes `もし` instead of `if`. An Arabic programmer writes `طَبْع` instead of `print`. The code runs the same. It collaborates the same. It's stored the same way in git.
 
 The only thing that changes is that **the developer can think in their own language** while they code.
 
