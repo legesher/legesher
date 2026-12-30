@@ -89,8 +89,9 @@
 }
 
 /*
- * The onboarding page sets its playground side by side, so its column takes
- * the room a table of contents would. Only a page holding .onb-wide changes.
+ * The onboarding page's checklist sets its three ways to set up side by side,
+ * so its column takes the room a table of contents would. Only a page holding
+ * .onb-wide changes.
  */
 :root:has(.onb-wide) {
 	--sl-content-width: 60rem;
