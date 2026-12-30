@@ -45,6 +45,8 @@ def _load() -> Any:
 rp = _load()
 HOOK = rp.build_hook()
 NUMBERS = rp.release_numbers(rp.PACK_TREE)
+ALL_NUMBERS = rp.all_release_numbers(rp.PACK_TREE)
+LABELLED = rp.labelled_numbers(rp.PACK_TREE)
 #: The legesher-i18n wheels the script names by checksum, read before any
 #: test replaces them.
 NAMED_WHEELS = dict(rp.I18N_WHEELS)
@@ -767,15 +769,17 @@ def test_a_patch_word_change_while_the_checks_do_not_pass_names_both_rules():
 # -- words(): the history, read the way the run reads it ---------------------
 
 
-def _history(root: Path, digests: dict[str, dict[str, str]]) -> None:
+def _history(
+    root: Path, digests: dict[str, dict[str, str]], target: str = "python"
+) -> None:
     for code, releases in digests.items():
-        path = root / "python" / f"{code}.json"
+        path = root / target / f"{code}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
             json.dumps(
                 {
                     "format": 1,
-                    "target": "python",
+                    "target": target,
                     "language": code,
                     "releases": releases,
                     "words": {},
@@ -817,9 +821,11 @@ def previous_release(tmp_path, monkeypatch):
     """A previous release with this tree's numbers, and a writer that records digests."""
     work = tmp_path / "work"
     previous = work / "previous"
-    _history(previous / "history", {c: {n: f"sha256:{c}"} for c, n in NUMBERS.items()})
+    for target, numbers in ALL_NUMBERS.items():
+        digests = {c: {n: f"sha256:{c}"} for c, n in numbers.items()}
+        _history(previous / "history", digests, target)
     (previous / "manifest.json").write_text(
-        json.dumps({"format": HOOK.MANIFEST_FORMAT, "languages": {"python": NUMBERS}}),
+        json.dumps({"format": HOOK.MANIFEST_FORMAT, "languages": ALL_NUMBERS}),
         encoding="utf-8",
     )
     written: dict[str, str] = {}
@@ -827,10 +833,15 @@ def previous_release(tmp_path, monkeypatch):
     def fake_writer(
         packs_root: Path, history_dir: Path, prior: Path | None, **_: Any
     ) -> None:
-        _history(
-            history_dir,
-            {c: {n: written.get(c, f"sha256:{c}")} for c, n in NUMBERS.items()},
-        )
+        for target, numbers in rp.all_release_numbers(packs_root).items():
+            _history(
+                history_dir,
+                {
+                    c: {n: written.get(rp.pack_label(target, c), f"sha256:{c}")}
+                    for c, n in numbers.items()
+                },
+                target,
+            )
 
     monkeypatch.setattr(rp, "write_history", fake_writer)
     return work, written
@@ -841,7 +852,122 @@ def test_words_pass_when_every_digest_matches_the_previous_release(previous_rele
     _plan_file(work)
     report = rp.words(work)
     assert {e["words"] for e in report["languages"].values()} == {"same"}
-    assert set(report["languages"]) == set(NUMBERS)
+    assert set(report["languages"]) == set(LABELLED)
+
+
+OTHER_TARGET = "lambda-calculus"
+
+
+def _with_another_target(root: Path, number: str = "0.0.1") -> Path:
+    """A copy of a few of the tree's Python packs, and one pack for another
+    programming language in a language that has a Python pack too."""
+    _copy_packs(root, (LATIN, MARKED))
+    _write_other(root, number, {"lambda": "लैम्ब्डा", "in": "में"})
+    return root
+
+
+def _write_other(root: Path, number: str, keywords: dict[str, str]) -> None:
+    module = root / OTHER_TARGET / MARKED / f"legesher_i18n_{OTHER_TARGET}_{MARKED}"
+    (module / "packs").mkdir(parents=True, exist_ok=True)
+    (module / "__init__.py").write_text(f'__version__ = "{number}"\n', "utf-8")
+    data = {
+        "language": MARKED,
+        "target": OTHER_TARGET,
+        "version": "1.0",
+        "keywords": keywords,
+        "builtins": {},
+        "exceptions": {},
+    }
+    for stem in ("1.0", "default"):
+        (module / "packs" / f"{stem}.yml").write_text(
+            yaml.safe_dump(data, allow_unicode=True), "utf-8"
+        )
+
+
+@pytest.fixture
+def two_targets(tmp_path, monkeypatch) -> Path:
+    """A release of Python and one other target, and the tree it came from.
+    The history is the real writer's."""
+    monkeypatch.setattr(rp, "PACK_TREE", _with_another_target(tmp_path / "tree"))
+    work = tmp_path / "work"
+    previous = work / "previous"
+    rp.write_history(rp.PACK_TREE, previous / "history", None)
+    (previous / "manifest.json").write_text(
+        json.dumps(
+            {
+                "format": HOOK.MANIFEST_FORMAT,
+                "languages": rp.all_release_numbers(rp.PACK_TREE),
+            }
+        ),
+        encoding="utf-8",
+    )
+    _plan_file(work)
+    return work
+
+
+def test_words_compare_every_programming_language(two_targets):
+    label = f"{OTHER_TARGET}/{MARKED}"
+    report = rp.words(two_targets)
+    assert set(report["languages"]) == {LATIN, MARKED, label}
+    assert {e["words"] for e in report["languages"].values()} == {"same"}
+
+    _write_other(rp.PACK_TREE, "0.0.2", {"lambda": "लैम्ब्डा", "in": "भीतर"})
+    with pytest.raises(rp.ReleaseRefused, match=f"differ from .* in {label},"):
+        rp.words(two_targets)
+    report = json.loads((two_targets / "words.json").read_text(encoding="utf-8"))
+    changed = {c for c, e in report["languages"].items() if e["words"] != "same"}
+    assert changed == {label}
+
+
+def test_a_target_new_to_the_package_is_added_and_a_lost_one_is_removed(two_targets):
+    label = f"{OTHER_TARGET}/{MARKED}"
+    manifest = two_targets / "previous" / "manifest.json"
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    del data["languages"][OTHER_TARGET]
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+    assert rp.words(two_targets)["languages"][label]["words"] == "added"
+
+    data["languages"][OTHER_TARGET] = {MARKED: "0.0.1"}
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+    shutil.rmtree(rp.PACK_TREE / OTHER_TARGET)
+    with pytest.raises(rp.ReleaseRefused, match=f"in {label},"):
+        rp.words(two_targets)
+
+
+def test_a_number_reused_with_other_words_names_the_pack_to_raise(two_targets):
+    _write_other(rp.PACK_TREE, "0.0.1", {"lambda": "लैम्ब्डा", "in": "भीतर"})
+    with pytest.raises(
+        rp.ReleaseRefused, match=f"Raise the {OTHER_TARGET}/{MARKED} pack's release"
+    ):
+        rp.words(two_targets)
+
+
+def test_the_note_names_another_target_and_where_its_packs_are(two_targets):
+    rp.words(two_targets)
+    (two_targets / "package.json").write_text('{"fingerprint": "sha256:x"}', "utf-8")
+    note = rp.notes(two_targets, None)
+    assert f"| `{OTHER_TARGET}/{MARKED}` | `0.0.1` | unchanged |" in note
+    assert f"packs for {OTHER_TARGET} are in {rp.PACKAGE} only" in note
+
+    shutil.rmtree(rp.PACK_TREE / OTHER_TARGET)
+    manifest = two_targets / "previous" / "manifest.json"
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    del data["languages"][OTHER_TARGET]
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+    rp.words(two_targets)
+    assert f"are in {rp.PACKAGE} only" not in rp.notes(two_targets, None)
+
+
+def test_the_note_does_not_place_the_packs_of_a_removed_target(
+    two_targets, monkeypatch
+):
+    monkeypatch.setattr(rp, "refusals", lambda *_, **__: [])
+    shutil.rmtree(rp.PACK_TREE / OTHER_TARGET)
+    rp.words(two_targets)
+    (two_targets / "package.json").write_text('{"fingerprint": "sha256:x"}', "utf-8")
+    note = rp.notes(two_targets, None)
+    assert f"| `{OTHER_TARGET}/{MARKED}` | `0.0.1` | removed |" in note
+    assert f"are in {rp.PACKAGE} only" not in note
 
 
 def test_words_refuse_one_changed_digest_and_record_the_report(previous_release):
@@ -1287,6 +1413,18 @@ def test_only_shipped_pack_files_count_as_changed(repo):
     ]
 
 
+@pytest.mark.parametrize("target", ["lambda-calculus", "iota", "python"])
+def test_a_shipped_file_of_every_target_counts_as_changed(target):
+    module = f"{target}/xx/legesher_i18n_{target}_xx"
+    for name in ("__init__.py", "packs/1.0.yml", "packs/default.yml"):
+        assert rp.SHIPPED.fullmatch(f"{module}/{name}")
+    assert rp.SHIPPED.fullmatch(f"{target}/version-index.yml")
+    assert not rp.SHIPPED.fullmatch(f"{target}/xx/README.md")
+    assert not rp.SHIPPED.fullmatch(
+        f"{target}/xx/legesher_i18n_{target}_yy/__init__.py"
+    )
+
+
 def test_a_tag_names_its_commit_and_a_missing_one_names_none(repo):
     assert rp.tag_commit("language-packs-v0.1.0") == repo["first"]
     assert rp.tag_commit("language-packs-v9.9.9") is None
@@ -1323,7 +1461,9 @@ def _head() -> str:
 def built(tmp_path_factory) -> Path:
     """legesher-packs built the way the run builds it, with a history for every pack."""
     work = tmp_path_factory.mktemp("work")
-    _history(work / "history", {c: {n: f"sha256:{c}"} for c, n in NUMBERS.items()})
+    for target, numbers in ALL_NUMBERS.items():
+        digests = {c: {n: f"sha256:{c}"} for c, n in numbers.items()}
+        _history(work / "history", digests, target)
     (work / "generation.json").write_text(
         json.dumps(rp.generation_record(["gate"], None)), encoding="utf-8"
     )
@@ -1547,6 +1687,10 @@ def _no_licence(files: dict[str, bytes]) -> None:
             _in_manifest(lambda m: m["languages"]["python"].update({MARKED: "9.9.9"})),
             "release numbers are not the tree's",
         ),
+        (
+            _in_manifest(lambda m: m["languages"].update({"iota": {MARKED: "0.0.1"}})),
+            "release numbers are not the tree's",
+        ),
         (_in_manifest(lambda m: m.update(generation=None)), "no generation record"),
         (
             _in_manifest(lambda m: m.update(fingerprint="sha256:" + "0" * 64)),
@@ -1561,6 +1705,16 @@ def _no_licence(files: dict[str, bytes]) -> None:
 def test_a_wheel_that_is_not_the_release_is_refused(work, edit, problem):
     _rewrite(next((work / "dist").glob("*.whl")), edit)
     with pytest.raises(rp.ReleaseRefused, match=re.escape(problem)):
+        rp.check_build(work, work / "dist", FakeNet())
+
+
+@needs_clean_tree
+def test_a_wheel_without_the_history_of_another_target_is_refused(work, monkeypatch):
+    numbers = {**ALL_NUMBERS, OTHER_TARGET: {MARKED: "0.0.1"}}
+    monkeypatch.setattr(rp, "all_release_numbers", lambda _: numbers)
+    with pytest.raises(
+        rp.ReleaseRefused, match=f"no word history for {OTHER_TARGET}/{MARKED}"
+    ):
         rp.check_build(work, work / "dist", FakeNet())
 
 

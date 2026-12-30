@@ -9,8 +9,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **docs**: a set-up page for coding agents at `docs.legesher.io/agent-setup.md`.
+  The button on the Onboarding page, now named "Onboard with an agent", copies a
+  short prompt to paste into a coding agent. The agent reads the page, asks which
+  languages you know, and sets up Legesher with you. [CORE-3370]
+
 ### Changed
 
+- **docs**: the Onboarding page goes from the button straight to the Onboarding
+  Checklist. The box of MCP server settings and the small playground are no
+  longer on it. The settings are in the MCP server's README, and the playground
+  has its own page. [CORE-3370]
 - **install**: the one-line installers install `legesher` 0.33.0 and
   `legesher-language-server` 0.5.0, with `legesher-core` and `legesher-i18n`
   0.33.0 and `legesher-packs` 0.1.0. The language server they installed

@@ -3,88 +3,23 @@
 // tests/onboarding.spec.ts checks each one against that document, so a step
 // that is not documented cannot appear on the page.
 
-/** One way to connect an AI agent to Legesher's MCP server. */
-export interface Agent {
-  id: string;
-  /** The client's name, as the MCP server's README heads its section. */
-  name: string;
-  /** Where the config goes, as the README says it (inline code in backticks). */
-  where: string | null;
-  /** The command or the config. JSON configs leave out the optional `env` block. */
-  code: string;
-  lang: 'bash' | 'json';
-}
+/**
+ * The page a person's coding agent reads and follows to set Legesher up with
+ * them (public/agent-setup.md, served as written).
+ */
+export const AGENT_SETUP_URL = 'https://docs.legesher.io/agent-setup.md';
+
+/**
+ * What a person copies into their coding agent. It names no language: the site
+ * does not know which ones a reader has, so the agent asks. The steps are on
+ * the page it links to, so they can change without a new prompt. It asks for the
+ * full text because some agents read a web page through a tool that sums it up,
+ * and a summary loses the commands and the rules that protect a project.
+ */
+export const AGENT_PROMPT = `Set me up with Legesher, so I can write code in my language.
+Read the full text of ${AGENT_SETUP_URL} (use curl if you can, not a summary) and follow it.`;
 
 const MCP_README = 'libs/mcp/README.md';
-
-// Configs keep the README's own layout, less its optional `env` line.
-const mcpServers = `{
-  "mcpServers": {
-    "legesher": {
-      "command": "uvx",
-      "args": ["legesher-mcp"]
-    }
-  }
-}`;
-
-/** The clients in the order the README's "Client configuration" lists them. */
-export const AGENTS: Agent[] = [
-  {
-    id: 'claude-desktop',
-    name: 'Claude Desktop',
-    where: '`claude_desktop_config.json` (Settings → Developer → Edit Config)',
-    code: mcpServers,
-    lang: 'json',
-  },
-  {
-    id: 'claude-code',
-    name: 'Claude Code',
-    where: null,
-    code: 'claude mcp add legesher -- uvx legesher-mcp',
-    lang: 'bash',
-  },
-  {
-    id: 'cursor',
-    name: 'Cursor',
-    where: '`.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global)',
-    code: mcpServers,
-    lang: 'json',
-  },
-  {
-    id: 'vs-code',
-    name: 'VS Code',
-    where:
-      '`.vscode/mcp.json` (workspace) or the user-level `mcp.json` (Command Palette: *MCP: Open User Configuration*)',
-    code: `{
-  "servers": {
-    "legesher": {
-      "type": "stdio",
-      "command": "uvx",
-      "args": ["legesher-mcp"]
-    }
-  }
-}`,
-    lang: 'json',
-  },
-  {
-    id: 'zed',
-    name: 'Zed',
-    where: '`settings.json` → `context_servers`',
-    code: `{
-  "context_servers": {
-    "legesher": {
-      "command": {
-        "path": "uvx",
-        "args": ["legesher-mcp"]
-      }
-    }
-  }
-}`,
-    lang: 'json',
-  },
-];
-
-export const AGENTS_SOURCE = MCP_README;
 
 /** The three ways to set up, in step 3 of the checklist: a title and its commands. */
 export interface SetupWay {
