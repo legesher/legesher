@@ -958,6 +958,18 @@ def test_the_note_names_another_target_and_where_its_packs_are(two_targets):
     assert f"are in {rp.PACKAGE} only" not in rp.notes(two_targets, None)
 
 
+def test_the_note_does_not_place_the_packs_of_a_removed_target(
+    two_targets, monkeypatch
+):
+    monkeypatch.setattr(rp, "refusals", lambda *_, **__: [])
+    shutil.rmtree(rp.PACK_TREE / OTHER_TARGET)
+    rp.words(two_targets)
+    (two_targets / "package.json").write_text('{"fingerprint": "sha256:x"}', "utf-8")
+    note = rp.notes(two_targets, None)
+    assert f"| `{OTHER_TARGET}/{MARKED}` | `0.0.1` | removed |" in note
+    assert f"are in {rp.PACKAGE} only" not in note
+
+
 def test_words_refuse_one_changed_digest_and_record_the_report(previous_release):
     work, written = previous_release
     written[MARKED] = "sha256:changed"
@@ -1693,6 +1705,16 @@ def _no_licence(files: dict[str, bytes]) -> None:
 def test_a_wheel_that_is_not_the_release_is_refused(work, edit, problem):
     _rewrite(next((work / "dist").glob("*.whl")), edit)
     with pytest.raises(rp.ReleaseRefused, match=re.escape(problem)):
+        rp.check_build(work, work / "dist", FakeNet())
+
+
+@needs_clean_tree
+def test_a_wheel_without_the_history_of_another_target_is_refused(work, monkeypatch):
+    numbers = {**ALL_NUMBERS, OTHER_TARGET: {MARKED: "0.0.1"}}
+    monkeypatch.setattr(rp, "all_release_numbers", lambda _: numbers)
+    with pytest.raises(
+        rp.ReleaseRefused, match=f"no word history for {OTHER_TARGET}/{MARKED}"
+    ):
         rp.check_build(work, work / "dist", FakeNet())
 
 

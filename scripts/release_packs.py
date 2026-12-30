@@ -588,8 +588,8 @@ def plan(index_name: str, ref: str, sha: str, work: Path, net: Net) -> Plan:
         if changed:
             raise ReleaseRefused(
                 f"{len(changed)} pack file(s) changed since {d_tag}, which the Hub "
-                f"holds ({', '.join(changed[:5])}); raise DATASET_VERSION so the "
-                "dataset and the package carry the same files"
+                f"holds ({', '.join(changed[:5])}); raise DATASET_VERSION: "
+                "a dataset version pairs with one set of package files"
             )
 
     if index.name == "pypi" and not (publish_package or push_dataset):
@@ -1292,7 +1292,13 @@ def notes(work: Path, hub_commit: str | None) -> str:
         )
     else:
         lines.append(f"Words are compared with {report['baseline']}.")
-    others = sorted({c.split("/")[0] for c in report["languages"] if "/" in c})
+    others = sorted(
+        {
+            code.split("/")[0]
+            for code, entry in report["languages"].items()
+            if "/" in code and entry["words"] != "removed"
+        }
+    )
     if others:
         lines += [
             "",

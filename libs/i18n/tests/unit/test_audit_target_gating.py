@@ -25,6 +25,7 @@ import yaml
 from legesher_i18n import pack_loader
 from legesher_i18n.schema_validator import LanguagePackSchema, SchemaValidator
 from legesher_i18n.scripts import audit_packs, enforce_data_contract
+from legesher_i18n.word_history import WORD_SECTIONS
 
 # A character that only became a valid identifier char in CPython 3.13
 # (Unicode 15.1 XID). Pulled from the validator's own set so the test tracks it,
@@ -288,6 +289,7 @@ class TestDefaultFile:
         assert audit_packs.main([]) == 1
         out = capsys.readouterr().out
         assert "missing-default (lambda-calculus/ar default)" in out
+        assert "Packs audited: 4" in out
         assert "lambda-calculus/hi" not in out
 
     def test_python_packs_need_none(self, tree, capsys) -> None:
@@ -308,3 +310,45 @@ class TestDefaultFile:
         _write_pack(tree, "lambda-calculus", "mr", {"2.0": HINDI, "default": HINDI})
         assert audit_packs.main([]) == 1
         assert "default-version (lambda-calculus/mr default)" in capsys.readouterr().out
+
+    def test_a_default_that_states_a_later_version_is_an_error(
+        self, tree, capsys
+    ) -> None:
+        """The loader answers a later version with the newest it has."""
+        packs = _write_pack(
+            tree, "lambda-calculus", "mr", {"1.0": HINDI, "default": HINDI}
+        )
+        default = packs / "default.yml"
+        text = default.read_text("utf-8")
+        default.write_text(text.replace("'1.0'", "'1.5'"), "utf-8")
+        assert audit_packs.main([]) == 1
+        out = capsys.readouterr().out
+        assert "default-version (lambda-calculus/mr default)" in out
+        assert "states version 1.5, which the pack does not have" in out
+
+    def test_every_word_section_of_a_default_is_compared(self, tree, capsys) -> None:
+        for section in WORD_SECTIONS:
+            packs = tree / "lambda-calculus/hi/legesher_i18n_lambda-calculus_hi/packs"
+            data = yaml.safe_load((packs / "1.0.yml").read_text("utf-8"))
+            data[section] = {**data.get(section, {}), "succ": "अगला"}
+            (packs / "default.yml").write_text(
+                yaml.safe_dump(data, allow_unicode=True), "utf-8"
+            )
+            assert audit_packs.main([]) == 1, section
+            assert f"has other {section} than 1.0.yml" in capsys.readouterr().out
+
+    @pytest.mark.parametrize("name", ["default", "1.0"])
+    @pytest.mark.parametrize(
+        "content",
+        [b"a: [1", b"\xff\xfe\x00", b"- a\n- b\n"],
+        ids=["yaml", "utf8", "list"],
+    )
+    def test_a_file_that_cannot_be_read_is_reported_with_the_rest(
+        self, tree, capsys, name, content
+    ) -> None:
+        packs = tree / "lambda-calculus/ar/legesher_i18n_lambda-calculus_ar/packs"
+        (packs / f"{name}.yml").write_bytes(content)
+        assert audit_packs.main([]) == 1
+        out = capsys.readouterr().out
+        assert f"load-error (lambda-calculus/ar {name})" in out
+        assert "Packs audited: 5" in out

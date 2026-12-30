@@ -40,7 +40,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from legesher_i18n.pack_loader import LanguagePackError, LanguagePackLoader
+from legesher_i18n.pack_loader import LanguagePackLoader
 from legesher_i18n.schema_validator import (
     Finding,
     LanguagePackSchema,
@@ -153,22 +153,33 @@ def _default_findings(
                 stated = loader.load(
                     lang, target, default.version, enforce_min_interpreter=False
                 )
-            except LanguagePackError as exc:
+            except Exception as exc:  # noqa: BLE001 (report, don't abort the run)
                 code = "default-version"
-                message = f"default.yml or the version it states does not load: {exc}"
+                message = (
+                    "default.yml or the version it states does not load: "
+                    f"{type(exc).__name__}: {exc}"
+                )
             else:
                 differ = [
                     section
                     for section in WORD_SECTIONS
                     if getattr(default, section) != getattr(stated, section)
                 ]
-                if not differ:
+                # The loader answers a later version with the newest it has.
+                if stated.version != default.version:
+                    code = "default-version"
+                    message = (
+                        f"default.yml states version {default.version}, which the "
+                        "pack does not have"
+                    )
+                elif differ:
+                    code = "default-differs"
+                    message = (
+                        f"default.yml states version {default.version} and has other "
+                        f"{', '.join(differ)} than {default.version}.yml"
+                    )
+                else:
                     continue
-                code = "default-differs"
-                message = (
-                    f"default.yml states version {default.version} and has other "
-                    f"{', '.join(differ)} than {default.version}.yml"
-                )
         location = str(folder / "default.yml")
         found.append((lang, "default", [Finding("error", code, location, message)]))
     return found
@@ -248,9 +259,12 @@ def _audit_pack_file(
 
 
 def _print_report(
-    results: list[tuple[str, str, list[Finding]]], quiet: bool
+    results: list[tuple[str, str, list[Finding]]], quiet: bool, audited: int
 ) -> tuple[int, int]:
     """Print the grouped report and return ``(errors, warnings)``.
+
+    ``audited`` is the number of pack files read. A file can have more than one
+    entry in ``results``, and a missing ``default.yml`` has one and no file.
 
     Errors are BLOCKING (safety / correctness: foreign script, NFKC instability,
     keyword collisions, illegal format chars, min-interpreter traps, duplicate
@@ -285,7 +299,7 @@ def _print_report(
                 )
 
     print("\n--- Audit summary ---")
-    print(f"Packs audited: {len(results)}")
+    print(f"Packs audited: {audited}")
     print(f"Languages with findings: {len(by_lang)}")
     print(f"Blocking errors: {errors}")
     print(f"Advisory warnings: {warnings}")
@@ -340,7 +354,9 @@ def main(argv: list[str] | None = None) -> int:
         ]:
             label = lang if target == _DEFAULT_TARGET else f"{target}/{lang}"
             results.append((label, version, findings))
-    errors, _warnings = _print_report(results, args.quiet)
+    errors, _warnings = _print_report(
+        results, args.quiet, sum(map(len, files.values()))
+    )
 
     # BLOCKING gate (CORE-1318): fail only on ERRORS. Advisory warnings
     # (descriptions-as-terms, non-ASCII digits) are surfaced for native review
