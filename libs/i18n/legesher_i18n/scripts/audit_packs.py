@@ -166,7 +166,7 @@ def _default_findings(
                     if getattr(default, section) != getattr(stated, section)
                 ]
                 # The loader answers a later version with the newest it has.
-                if stated.version != default.version:
+                if not (folder / f"{default.version}.yml").is_file():
                     code = "default-version"
                     message = (
                         f"default.yml states version {default.version}, which the "

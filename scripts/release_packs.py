@@ -263,6 +263,11 @@ def pack_label(target: str, language: str) -> str:
     return language if target == TARGET else f"{target}/{language}"
 
 
+def label_target(label: str) -> str:
+    """The programming language of the pack a :func:`pack_label` names."""
+    return label.split("/")[0] if "/" in label else TARGET
+
+
 def all_release_numbers(packs_root: Path) -> dict[str, dict[str, str]]:
     """:func:`release_numbers` of every programming language under ``packs_root``."""
     hook = build_hook()
@@ -1294,10 +1299,11 @@ def notes(work: Path, hub_commit: str | None) -> str:
         lines.append(f"Words are compared with {report['baseline']}.")
     others = sorted(
         {
-            code.split("/")[0]
+            label_target(code)
             for code, entry in report["languages"].items()
-            if "/" in code and entry["words"] != "removed"
+            if entry["words"] != "removed"
         }
+        - {TARGET}
     )
     if others:
         lines += [

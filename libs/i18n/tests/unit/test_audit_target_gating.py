@@ -311,16 +311,19 @@ class TestDefaultFile:
         assert audit_packs.main([]) == 1
         assert "default-version (lambda-calculus/mr default)" in capsys.readouterr().out
 
+    @pytest.mark.parametrize("stems", [["default"], ["default", "1.0"]])
     def test_a_default_that_states_a_later_version_is_an_error(
-        self, tree, capsys
+        self, tree, capsys, stems
     ) -> None:
-        """The loader answers a later version with the newest it has."""
+        """The loader answers a later version with the newest it has, also when
+        that file states the later version itself."""
         packs = _write_pack(
             tree, "lambda-calculus", "mr", {"1.0": HINDI, "default": HINDI}
         )
-        default = packs / "default.yml"
-        text = default.read_text("utf-8")
-        default.write_text(text.replace("'1.0'", "'1.5'"), "utf-8")
+        for stem in stems:
+            path = packs / f"{stem}.yml"
+            text = path.read_text("utf-8")
+            path.write_text(text.replace("'1.0'", "'1.5'"), "utf-8")
         assert audit_packs.main([]) == 1
         out = capsys.readouterr().out
         assert "default-version (lambda-calculus/mr default)" in out
