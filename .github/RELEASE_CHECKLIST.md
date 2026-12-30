@@ -291,11 +291,51 @@ those entries, and adds no `legesher-i18n` published since (CORE-3201).
 4. The run installs the package from PyPI in a clean environment, checks it against the
    tree and the Hub, and writes the GitHub release, whose note states both versions and
    each language's own number. It is not marked as the repository's latest release.
+5. Show the release where language contributors take part: open
+   [the in-your-language pull request](#the-in-your-language-pull-request).
+
+### The in-your-language pull request
+
+`legesher/in-your-language` shows each release to language contributors through one pull
+request. The run that publishes the package saves what the pull request carries as the
+artifact `legesher-packs-in-your-language`: the release note, the reference pages, and the
+title and text. A later run of the same version, which moves the dataset or finishes the
+first run, saves none: use the artifact of the run that published.
+
+1. Download the artifact and check it:
+
+   ```bash
+   gh run download <run id> -n legesher-packs-in-your-language -D <bundle>
+   uv run --frozen python scripts/packs_release_bundle.py check --bundle <bundle>
+   ```
+
+2. When a word changed, add the reviewer credits from a working copy of the v2 database
+   (`libs/i18n/CLAUDE.md`, "Durable home & sync ritual"):
+
+   ```bash
+   uv run --frozen python scripts/packs_release_credits.py --bundle <bundle> \
+     --db libs/i18n/build/translations_v2.db --out <a folder outside any git checkout>/credits.json
+   uv run --frozen python scripts/packs_release_bundle.py credit --bundle <bundle> \
+     --credits <the same folder>/credits.json
+   ```
+
+   The note names a reviewer only by their own choice (`CONTRIBUTOR_PRIVACY.md`) and counts
+   the others. The first command prints how many of the changed languages have a reviewer on
+   record; when one you expect is missing, the working copy is behind the store or moderation
+   has not cleared the word. It also prints the contributor id of anyone whose name or handle
+   cannot be shown, who is counted. Read the names in the note before it goes out. To leave one
+   out, move it in the credit list from `credited` to the `anonymous` count, and run the second
+   command again. Never commit the credit list.
+3. In a checkout of `legesher/in-your-language`, on a new branch, copy the contents of
+   `<bundle>/in-your-language/` over the repository root, and delete the pages that
+   `<bundle>/PULL_REQUEST.md` lists as deleted. Commit with a sign-off, and open one pull
+   request with the title and text from that file.
 
 ### What the run refuses
 
 `scripts/release_packs.py` holds the run's refusals and `scripts/tests/test_release_packs.py`
-tests them; the dataset push's own are in `export_packs.py` and its tests.
+tests them; the dataset push's own are in `export_packs.py` and its tests, and the
+in-your-language bundle's in `scripts/packs_release_bundle.py` and its tests.
 
 | Refusal | When |
 | --- | --- |
@@ -307,6 +347,7 @@ tests them; the dataset push's own are in `export_packs.py` and its tests.
 | Word history | a pack's release number comes again with other words: from the tree, raise that pack's number; from two published `legesher-i18n` releases, which the refusal names, a maintainer decides. On the first release also: a `legesher-i18n` wheel the script names by checksum is not the file PyPI serves or is missing from PyPI's list, PyPI lists a `legesher-i18n` it does not serve, one carries no bundled packs, or a release one bundled is missing from the history the release ships |
 | Gates | the pack audit, the collision audit, the every-pack round trip, the package suite, and when the dataset moves, the corpus freshness check |
 | Build | the package is not the tree at the commit: a pack file, a release number, the word history, the dataset revision or the licence differs |
+| In-your-language bundle | a released language is not in the registry (`libs/i18n/legesher_i18n/languages.json`), has a tag that is not a language tag or is another language's, or has no `REFERENCE.md`; a removed one is not in the registry of the release before; or a changed pack's word history lacks the release before |
 | Pairing | the dataset does not move while its pack files changed since its tag, or the Hub's revision does not state this package's fingerprint |
 | Dataset push | the push's own refusals, in `libs/i18n/docs/packs-publish-runbook.md` |
 
