@@ -281,7 +281,10 @@ Facts that change what you write:
 ## CI
 
 - `ci.yml`: pre-commit on all files, `scripts/tests`, then each package suite with coverage. PRs run Ubuntu on
-  Python 3.10 and 3.13; pushes to `main` add macOS and Windows on 3.13.
+  Python 3.10 and 3.13; pushes to `main` add macOS and Windows on 3.13. Each platform runs three test jobs side
+  by side (`core`, `i18n`, and `others` for the remaining five packages), and each suite writes its duration,
+  test count and result to the run's summary through `scripts/timed_suite.py`. A new package's suite needs a
+  step that names one of those jobs; `scripts/tests/test_ci_suites.py` fails until it has one.
 - `security.yml` (bandit and more) and `codeql.yml` run on every PR. `validate-packs.yml`, `docs.yml`,
   `mcp-surface-scan.yml` and `workflow-lint.yml` run on PRs that touch their area.
 - Actions are pinned by commit SHA and checked by zizmor. Keep new actions pinned the same way.
