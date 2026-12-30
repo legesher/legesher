@@ -26,11 +26,15 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import IO
 
 USAGE = "usage: timed_suite.py NAME -- COMMAND [ARG ...]"
+# How long to keep reading output after the command itself has exited.
+OUTPUT_GRACE_SECONDS = 5.0
 
 _ANSI = re.compile(rb"\x1b\[[0-9;]*m")
 # pytest-xdist: "2 workers [18990 items]" (also "1 worker [1 item]").
@@ -107,28 +111,59 @@ def summary_line(
     return "; ".join(parts)
 
 
+def _copy_output(pipe: IO[bytes], facts: PytestFacts) -> None:
+    """Copy the command's output through as it arrives and give ``facts`` each whole line."""
+    out: IO[bytes] | None = sys.stdout.buffer
+    pending = b""
+    while chunk := pipe.read(65536):
+        if out is not None:
+            try:
+                out.write(chunk)
+                out.flush()
+            except (OSError, ValueError):
+                # Nobody reads our output any more. Keep taking the command's,
+                # so it is not left blocked on a full pipe.
+                out = None
+        *lines, pending = (pending + chunk).split(b"\n")
+        for line in lines:
+            facts.read(line)
+    facts.read(pending)
+
+
 def run(command: list[str], facts: PytestFacts) -> int:
     """Run ``command``, copy its output through byte for byte, and return its exit code."""
     program = shutil.which(command[0])
     if program is None:
         print(f"timed_suite: command not found: {command[0]}", file=sys.stderr)
         return 127
-    out = sys.stdout.buffer
-    with subprocess.Popen([program, *command[1:]], stdout=subprocess.PIPE) as child:
-        assert child.stdout is not None
-        while True:
-            try:
-                for raw_line in child.stdout:
-                    out.write(raw_line)
-                    out.flush()
-                    facts.read(raw_line)
-                break
-            except KeyboardInterrupt:
-                # A cancelled job interrupts the child as well. Keep reading
-                # until the child closes its output, so its own report is
-                # printed and the summary line is still written.
-                continue
-        code = child.wait()
+    # Unbuffered, so the copying thread reads the pipe itself and holds no lock.
+    child = subprocess.Popen([program, *command[1:]], stdout=subprocess.PIPE, bufsize=0)
+    assert child.stdout is not None
+    copier = threading.Thread(
+        target=_copy_output, args=(child.stdout, facts), daemon=True
+    )
+    copier.start()
+    while True:
+        try:
+            code = child.wait()
+            # The output ends when the command exits, unless a process it
+            # started is still running and holds the pipe. The step is over
+            # when the command is, so that one gets a few seconds and no more.
+            copier.join(OUTPUT_GRACE_SECONDS)
+            break
+        except KeyboardInterrupt:
+            # Ctrl-C in a terminal interrupts the command as well. Keep
+            # waiting, so its own report is printed and the summary line is
+            # still written.
+            continue
+    if copier.is_alive():
+        print(
+            "timed_suite: the command exited, but a process it started still holds "
+            "its output; not waiting for it",
+            file=sys.stderr,
+        )
+    else:
+        child.stdout.close()
     return code if code >= 0 else 128 - code
 
 
@@ -148,8 +183,15 @@ def main(argv: list[str]) -> int:
     print(line, flush=True)
     summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_file:
-        with open(summary_file, "a", encoding="utf-8", newline="\n") as handle:
-            handle.write(line + "\n")
+        try:
+            with open(summary_file, "a", encoding="utf-8", newline="\n") as handle:
+                handle.write(line + "\n")
+        except OSError as error:
+            # The summary is a convenience; the suite's own result stands.
+            print(
+                f"timed_suite: could not write the job summary: {error}",
+                file=sys.stderr,
+            )
     return exit_code
 
 

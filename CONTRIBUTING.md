@@ -514,7 +514,8 @@ Cache behavior:
 The test jobs in `ci.yml` run `pytest` with `--cov` flags and generate
 per-package XML coverage reports. The Ubuntu + Python 3.13 jobs hand theirs
 to the `coverage` job, which uploads them to Codecov together on every PR and
-push to main. It uploads nothing when one of those jobs failed.
+push to main. A job keeps its reports only when all its suites passed, and
+the `coverage` job uploads nothing until it has every report.
 
 View coverage:
 

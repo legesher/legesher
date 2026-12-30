@@ -170,7 +170,7 @@ jobs:
       # CPUs on two cores; `auto` counts cores and starts two workers,
       # `logical` starts four. Every suite was run on both settings, twice,
       # in jobs started together: four workers finished sooner in 9 of 12
-      # pairs, by about 15% on average. Runners differ from each other by
+      # pairs, by about 13% on average. Runners differ from each other by
       # more than that. The other platforms were not measured and keep `auto`.
       XDIST_WORKERS: ${{ matrix.os == 'ubuntu-latest' && 'logical' || 'auto' }}
 
@@ -303,7 +303,7 @@ jobs:
       # its reports to the `coverage` job below, which uploads them together.
       #
       # Deliberately NOT given `!cancelled()` (CORE-1921). Every suite above
-      # runs regardless, so the XMLs exist even on a red job — but coverage
+      # runs regardless, so the XMLs exist even on a red job. But coverage
       # from a run whose assertions failed is lines executed, not behaviour
       # verified, and publishing it as the project number would overstate
       # what is actually covered. Fix the build, then measure.
@@ -321,7 +321,9 @@ jobs:
     needs: test
     # Runs whenever the test jobs ran, whatever the other platforms did. A
     # job with a failed suite keeps no report, so the step below finds the
-    # set incomplete and nothing is published for that commit.
+    # set incomplete and publishes nothing. Every report it does publish
+    # comes from a job whose suites all passed, in this attempt of the run
+    # or an earlier one.
     if: ${{ !cancelled() && needs.test.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -333,7 +335,7 @@ jobs:
           persist-credentials: false
 
       - name: Collect the coverage reports
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           pattern: coverage-*
           merge-multiple: true
