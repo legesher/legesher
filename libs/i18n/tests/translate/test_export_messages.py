@@ -19,6 +19,8 @@ the packs' are vocalised Arabic and Devanagari.
 
 from __future__ import annotations
 
+import functools
+import hashlib
 import importlib.util
 import json
 import re
@@ -68,8 +70,13 @@ SEED = json.loads(
 )
 
 
+@functools.cache
 def shipped_messages(locale: str) -> list[tuple[str, dict]]:
-    """``(version, messages)`` per shipped pack file of ``locale``, oldest first."""
+    """``(version, messages)`` per shipped pack file of ``locale``, oldest first.
+
+    Each pack file is read once per test process and the result is shared, so
+    callers read it and never change it.
+    """
     packs = PACKS_DIR / locale / f"legesher_i18n_python_{locale}" / "packs"
     found = []
     for path in sorted(packs.glob("3.*.yml"), key=lambda p: int(p.stem.split(".")[1])):
@@ -119,11 +126,88 @@ def by_version(locale: str) -> dict[str, dict[str, str]]:
     }
 
 
+def _contents(path: Path) -> str:
+    """A digest of every statement that would rebuild the database at ``path``."""
+    connection = sqlite3.connect(path)
+    try:
+        return hashlib.sha256("\n".join(connection.iterdump()).encode()).hexdigest()
+    finally:
+        connection.close()
+
+
+@pytest.fixture(scope="session")
+def seeded_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The database ``make_db`` builds from its defaults, built once.
+
+    Building it imports the messages of every shipped pack, which is most of
+    what a test here used to spend. No test opens this file: each takes its
+    own copy through ``copy_of``. The teardown fails the run if the file
+    changed, because every later copy would then differ from a fresh build.
+    """
+    path = tmp_path_factory.mktemp("seeded-template") / "translations.db"
+    make_db(path).close()
+    built = _contents(path)
+    yield path
+    assert _contents(path) == built, f"a test changed the shared template {path}"
+
+
+def copy_of(template: Path, path: Path) -> TranslationDatabase:
+    """A database at ``path`` that holds what ``template`` holds, opened."""
+    source = sqlite3.connect(template)
+    target = sqlite3.connect(path)
+    try:
+        source.backup(target)
+    finally:
+        target.close()
+        source.close()
+    return TranslationDatabase(db_path=str(path))
+
+
 @pytest.fixture
-def seeded(tmp_path: Path) -> TranslationDatabase:
-    db = make_db(tmp_path / "translations.db")
+def seeded(tmp_path: Path, seeded_template: Path) -> TranslationDatabase:
+    """A test's own database, as ``make_db`` builds it from its defaults."""
+    db = copy_of(seeded_template, tmp_path / "translations.db")
     yield db
     db.close()
+
+
+def test_a_copy_holds_what_a_fresh_build_holds(
+    seeded: TranslationDatabase, seeded_template: Path, tmp_path: Path
+) -> None:
+    """``seeded`` is a copy of one build; it must not differ from its own."""
+    assert _contents(Path(seeded.db_path)) == _contents(seeded_template)
+    make_db(tmp_path / "fresh.db").close()
+    assert _rows(Path(seeded.db_path)) == _rows(tmp_path / "fresh.db")
+
+
+def _rows(path: Path) -> dict[str, list[tuple]]:
+    """Every table's rows, without the columns that hold the time of the build."""
+    connection = sqlite3.connect(path)
+    try:
+        tables = [
+            name
+            for (name,) in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' "
+                "AND name NOT LIKE 'sqlite_%' ORDER BY name"
+            )
+        ]
+        rows = {}
+        for table in tables:
+            columns = [
+                column[1]
+                for column in connection.execute(f"PRAGMA table_info('{table}')")
+                if not column[1].endswith("_at")
+            ]
+            if not columns:
+                continue
+            listed = ", ".join(f'"{column}"' for column in columns)
+            rows[table] = sorted(
+                connection.execute(f'SELECT {listed} FROM "{table}"'),  # noqa: S608
+                key=repr,
+            )
+        return rows
+    finally:
+        connection.close()
 
 
 @pytest.fixture
@@ -334,8 +418,8 @@ class TestBuild:
         with pytest.raises(CorruptSelectionError, match="NameError.not_defined"):
             exporter._build_message_sections("es")
 
-    def test_a_refused_message_leaves_every_pack_file_untouched(self, tmp_path):
-        db = make_db(tmp_path / "translations.db")
+    def test_a_refused_message_leaves_every_pack_file_untouched(self, seeded, tmp_path):
+        db = seeded
         try:
             _populate_full_language(db, "es")
             out = tmp_path / "out"
@@ -370,8 +454,8 @@ class TestBuild:
         finally:
             db.close()
 
-    def test_an_unplaceable_message_is_ranked_as_a_data_failure(self, tmp_path):
-        db = make_db(tmp_path / "translations.db")
+    def test_an_unplaceable_message_is_ranked_as_a_data_failure(self, seeded, tmp_path):
+        db = seeded
         try:
             _populate_full_language(db, "es")
             connection = sqlite3.connect(db.db_path)
@@ -869,10 +953,8 @@ def shipped_message_texts() -> dict[str, set[str]]:
     """Every non-empty message text each shipped pack carries, by locale."""
     texts: dict[str, set[str]] = {}
     for locale in get_active_language_codes():
-        packs = PACKS_DIR / locale / f"legesher_i18n_python_{locale}" / "packs"
-        for path in packs.glob("3.*.yml"):
-            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-            for entries in (data.get("messages") or {}).values():
+        for _version, messages in shipped_messages(locale):
+            for entries in messages.values():
                 for entry in entries.values():
                     if entry["text"]:
                         texts.setdefault(locale, set()).add(entry["text"])
@@ -905,9 +987,11 @@ def test_message_translations_stay_out_of_the_vocabulary_config() -> None:
 
 
 @pytest.fixture(scope="module")
-def seeded_catalog(tmp_path_factory: pytest.TempPathFactory) -> Path:
+def seeded_catalog(
+    tmp_path_factory: pytest.TempPathFactory, seeded_template: Path
+) -> Path:
     path = tmp_path_factory.mktemp("catalog") / "translations.db"
-    make_db(path).close()
+    copy_of(seeded_template, path).close()
     return path
 
 
@@ -937,10 +1021,13 @@ def _parity_case(locale: str, version: str):
     return pytest.param(locale, version, marks=marks, id=f"{locale}-{version}")
 
 
+#: Asked of one loader, once: every loader looks for the installed packs again.
+PARITY_VERSIONS = LanguagePackLoader().list_available_versions()
+
 PARITY = [
     _parity_case(locale, version)
     for locale in PACK_LOCALES
-    for version in LanguagePackLoader().list_available_versions()
+    for version in PARITY_VERSIONS
 ]
 
 
