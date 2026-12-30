@@ -2078,7 +2078,7 @@ wheels = [
 
 [[package]]
 name = "legesher"
-version = "0.32.0"
+version = "0.33.0"
 source = { editable = "libs/legesher" }
 dependencies = [
     { name = "click" },
@@ -2123,7 +2123,7 @@ dev = [
 
 [[package]]
 name = "legesher-core"
-version = "0.32.0"
+version = "0.33.0"
 source = { editable = "libs/core" }
 dependencies = [
     { name = "click" },
@@ -2171,7 +2171,7 @@ dev = [
 
 [[package]]
 name = "legesher-i18n"
-version = "0.32.0"
+version = "0.33.0"
 source = { editable = "libs/i18n" }
 dependencies = [
     { name = "anthropic" },
@@ -2879,7 +2879,7 @@ requires-dist = [{ name = "legesher-i18n", specifier = ">=0.28.0,<1.0.0" }]
 
 [[package]]
 name = "legesher-language-server"
-version = "0.4.0"
+version = "0.5.0"
 source = { editable = "libs/language-server" }
 dependencies = [
     { name = "legesher-i18n" },
@@ -2952,7 +2952,7 @@ dev = [
 
 [[package]]
 name = "legesher-monorepo"
-version = "0.32.0"
+version = "0.33.0"
 source = { editable = "." }
 dependencies = [
     { name = "legesher" },

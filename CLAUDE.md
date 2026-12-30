@@ -178,6 +178,7 @@ Regenerate these; never edit them by hand. `make check-generated` diffs each aga
 | `libs/i18n/legesher_i18n/languages.json`              | `languages` rows with `in_registry = 1` in the DB      | `make generate-languages` (needs the DB)                |
 | `libs/vs-code/src/generated/languages.ts`             | the same rows, written by the same generator           | `make generate-languages` (needs the DB)                |
 | `docs/generated/`                                     | `docs/snippets/*.py`, shipped packs, `languages.json`  | `make generate-docs`                                    |
+| `docs/pack-reference/`                                | the pinned `legesher-packs` release, `languages.json`  | `make generate-pack-reference`                          |
 | `libs/i18n/docs/schema-v2-reference.md`               | `schema_v2.sql` and `schema_v2.descriptions.yml`       | `make generate-schema-reference`                        |
 | `libs/i18n/language-packs/python/*/REFERENCE.md`      | pack YAML, `languages.json`, the generator itself      | `uv run python scripts/generate_reference_docs.py`      |
 | Pack README term counts                               | pack YAML                                              | `uv run python scripts/update_pack_readme_counts.py`    |
@@ -268,6 +269,10 @@ Facts that change what you write:
 - `release-packs.yml` is not a train: it is dispatched, it does not compute versions (the package's and
   `DATASET_VERSION` are set by hand), and one run uploads `legesher-packs` and pushes the dataset revision.
   `scripts/release_packs.py` decides and refuses; `.github/RELEASE_CHECKLIST.md` walks a release.
+- When that run publishes the package, it saves the artifact `legesher-packs-in-your-language`
+  (`scripts/packs_release_bundle.py`): the release note, the reference pages and the text of the one pull request
+  that shows the release in `legesher/in-your-language`. That pull request is opened by hand. The output of
+  `scripts/packs_release_credits.py` names people and is never committed.
 - No train uploads to PyPI. `publish-pypi.yml` is a manual dispatch per target (`foundation`, `language-server`,
   `mcp`, `runtime`, packs). `legesher-runtime` has no train: its version moves by hand, and a new runtime version
   is published before `foundation`. The `i18n`, `core` and `cli` targets exist only for the first publish to an
@@ -277,7 +282,10 @@ Facts that change what you write:
 ## CI
 
 - `ci.yml`: pre-commit on all files, `scripts/tests`, then each package suite with coverage. PRs run Ubuntu on
-  Python 3.10 and 3.13; pushes to `main` add macOS and Windows on 3.13.
+  Python 3.10 and 3.13; pushes to `main` add macOS and Windows on 3.13. Each platform runs three test jobs side
+  by side (`core`, `i18n`, and `others` for the remaining five packages), and each suite writes its duration,
+  test count and result to the run's summary through `scripts/timed_suite.py`. A new package's suite needs a
+  step that names one of those jobs; `scripts/tests/test_ci_suites.py` fails until it has one.
 - `security.yml` (bandit and more) and `codeql.yml` run on every PR. `validate-packs.yml`, `docs.yml`,
   `mcp-surface-scan.yml` and `workflow-lint.yml` run on PRs that touch their area.
 - Actions are pinned by commit SHA and checked by zizmor. Keep new actions pinned the same way.
@@ -290,6 +298,10 @@ cd docs && pnpm install && pnpm dev   # http://localhost:4321; `pnpm build` for 
 
 Content is in `docs/src/content/docs/`. Prefer package READMEs, `pyproject.toml` files and the code over older
 prose anywhere in `docs/` when they disagree.
+
+The Supported Languages list and each language's reference page are built from the `legesher-packs` release pinned
+in `docs/scripts/requirements.txt`, never from the pack tree. Moving the pin means regenerating
+`docs/pack-reference/` in the same change; `docs/README.md` ("Pack reference pages") has the steps.
 
 ## Claude Code configuration
 

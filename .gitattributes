@@ -1,3 +1,9 @@
 # The pack files ship byte for byte in legesher-packs (libs/packs). Keep them
 # LF on every checkout, so a build on Windows ships the committed bytes.
 libs/i18n/language-packs/** text eol=lf
+
+# The pack words and the reference pages are generated from the translations
+# database. A word changes through a review in legesher/in-your-language, not
+# through an edit here, so a pull request shows these files folded.
+libs/i18n/language-packs/*/*/legesher_i18n_*/packs/*.yml linguist-generated
+libs/i18n/language-packs/*/*/REFERENCE.md linguist-generated

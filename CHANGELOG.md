@@ -9,10 +9,57 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **docs**: a set-up page for coding agents at `docs.legesher.io/agent-setup.md`.
+  The button on the Onboarding page, now named "Onboard with an agent", copies a
+  short prompt to paste into a coding agent. The agent reads the page, asks which
+  languages you know, and sets up Legesher with you. [CORE-3370]
+- **docs**: a reference page for every language pack on docs.legesher.io, in
+  English, Spanish and Arabic. A page leads with the language's own release
+  number and its stage, then lists what the language calls Python's keywords,
+  built-in functions, exceptions and conventional names such as `self`, with
+  the Python version each word starts at. The package release and the dataset
+  revision are shown once, as release details. In Spanish and Arabic the pages
+  carry the site's needs-review badge, because no speaker has reviewed the
+  translation yet. [CORE-3105]
+
 ### Changed
 
 - **docs**: the onboarding examples and the supported languages page now say "an AI model" where they named
   a model. [CORE-3235]
+- **docs**: the Onboarding page goes from the button straight to the Onboarding
+  Checklist. The box of MCP server settings and the small playground are no
+  longer on it. The settings are in the MCP server's README, and the playground
+  has its own page. [CORE-3370]
+- **install**: the one-line installers install `legesher` 0.33.0 and
+  `legesher-language-server` 0.5.0, with `legesher-core` and `legesher-i18n`
+  0.33.0 and `legesher-packs` 0.1.0. The language server they installed
+  before, 0.3.1, lost the rest of a file after the first edit. Running one
+  again over an earlier install upgrades it. [CORE-3219]
+- **CI**: each platform runs the test suites in three jobs side by side
+  (core, i18n, and the other five packages together) instead of one job that
+  ran all seven in a row and was cancelled at its time limit on slower
+  runners. The summary of a run lists every suite with its duration, test
+  count and result. [CORE-3169]
+- **docs**: the Supported Languages list and the counts in its text are built
+  from the `legesher-packs` release pinned in `docs/scripts/requirements.txt`,
+  where they were written by hand. `make check-generated-pack-reference` fails
+  while the committed page data differs from that release. [CORE-3105]
+
+### Fixed
+
+- **legesher-language-server**: the server keeps the whole document after an
+  edit. One keystroke after a file opened, it held only the character typed,
+  so hover and highlighting stopped and a valid file could show a false syntax
+  error. The server's own hover, highlighting and diagnostics now follow every
+  edit. A file closed and opened again is completed from the text it has now.
+  [CORE-3288]
+
+## [0.33.0] - 2026-12-29
+
+### Changed
+
 - **legesher-i18n**: requires `legesher-packs` (`>=0.1.0,<0.2.0`), so `pip install legesher` installs every
   language pack from that package, and the words are read from there. The packs inside the `legesher-i18n`
   wheel stay in this release as a fallback; a later release removes them. [CORE-3104]
@@ -2036,10 +2083,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 | Package                  | Version | Changed? |
 | ------------------------ | ------- | -------- |
-| legesher-core            | 0.32.0  | Yes      |
-| legesher-i18n            | 0.32.0  | Yes      |
-| legesher (CLI)           | 0.32.0  | —        |
-| legesher-language-server | 0.4.0   | Yes      |
+| legesher-core            | 0.33.0  | Yes      |
+| legesher-i18n            | 0.33.0  | Yes      |
+| legesher (CLI)           | 0.33.0  | —        |
+| legesher-language-server | 0.5.0   | Yes      |
 | legesher-vscode          | 0.1.8   | —        |
 
 ### Removed
