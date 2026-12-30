@@ -1,0 +1,1135 @@
+{
+ "format": 1,
+ "package": {
+  "name": "legesher-packs",
+  "version": "0.1.0"
+ },
+ "dataset": {
+  "name": "legesher/language-packs",
+  "revision": "language-packs-v0.6.0"
+ },
+ "target": "python",
+ "canonical_language": "en",
+ "languages": [
+  {
+   "code": "am",
+   "bcp47": "am",
+   "name": "Amharic",
+   "native": "አማርኛ",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "ar",
+   "bcp47": "ar",
+   "name": "Arabic",
+   "native": "العربية",
+   "rtl": true,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.8",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "bn",
+   "bcp47": "bn",
+   "name": "Bengali",
+   "native": "বাংলা",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "bs",
+   "bcp47": "bs",
+   "name": "Bosnian",
+   "native": "Bosanski",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "ca",
+   "bcp47": "ca",
+   "name": "Catalan",
+   "native": "Català",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "cs",
+   "bcp47": "cs",
+   "name": "Czech",
+   "native": "Čeština",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "cy",
+   "bcp47": "cy",
+   "name": "Welsh",
+   "native": "Cymraeg",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "da",
+   "bcp47": "da",
+   "name": "Danish",
+   "native": "Dansk",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.6",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "de",
+   "bcp47": "de",
+   "name": "German",
+   "native": "Deutsch",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.6",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "el",
+   "bcp47": "el",
+   "name": "Greek",
+   "native": "Ελληνικά",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.7",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "en",
+   "bcp47": "en",
+   "name": "English",
+   "native": "English",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "es",
+   "bcp47": "es",
+   "name": "Spanish",
+   "native": "Español",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.8",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "fa",
+   "bcp47": "fa",
+   "name": "Persian",
+   "native": "فارسی",
+   "rtl": true,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "fi",
+   "bcp47": "fi",
+   "name": "Finnish",
+   "native": "Suomi",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.7",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "fr",
+   "bcp47": "fr",
+   "name": "French",
+   "native": "Français",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.6",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "ga",
+   "bcp47": "ga",
+   "name": "Irish",
+   "native": "Gaeilge",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "gd",
+   "bcp47": "gd",
+   "name": "Scottish Gaelic",
+   "native": "Gàidhlig",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "gl",
+   "bcp47": "gl",
+   "name": "Galician",
+   "native": "Galego",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "gu",
+   "bcp47": "gu",
+   "name": "Gujarati",
+   "native": "ગુજરાતી",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "he",
+   "bcp47": "he",
+   "name": "Hebrew",
+   "native": "עברית",
+   "rtl": true,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.7",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "hi",
+   "bcp47": "hi",
+   "name": "Hindi",
+   "native": "हिन्दी",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.7",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "hr",
+   "bcp47": "hr",
+   "name": "Croatian",
+   "native": "Hrvatski",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "hu",
+   "bcp47": "hu",
+   "name": "Hungarian",
+   "native": "Magyar",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.7",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "id",
+   "bcp47": "id",
+   "name": "Indonesian",
+   "native": "Bahasa Indonesia",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.6",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "it",
+   "bcp47": "it",
+   "name": "Italian",
+   "native": "Italiano",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.7",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "ja",
+   "bcp47": "ja",
+   "name": "Japanese",
+   "native": "日本語",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.6",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "kn",
+   "bcp47": "kn",
+   "name": "Kannada",
+   "native": "ಕನ್ನಡ",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "ko",
+   "bcp47": "ko",
+   "name": "Korean",
+   "native": "한국어",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.7",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "lv",
+   "bcp47": "lv",
+   "name": "Latvian",
+   "native": "Latviešu",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "mk",
+   "bcp47": "mk",
+   "name": "Macedonian",
+   "native": "Македонски",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "ml",
+   "bcp47": "ml",
+   "name": "Malayalam",
+   "native": "മലയാളം",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "mn",
+   "bcp47": "mn-Cyrl",
+   "name": "Mongolian",
+   "native": "Монгол",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "ms",
+   "bcp47": "ms",
+   "name": "Malay",
+   "native": "Bahasa Melayu",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.6",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "my",
+   "bcp47": "my",
+   "name": "Burmese",
+   "native": "မြန်မာ",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "ne",
+   "bcp47": "ne",
+   "name": "Nepali",
+   "native": "नेपाली",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.3",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "nl",
+   "bcp47": "nl",
+   "name": "Dutch",
+   "native": "Nederlands",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.6",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "no",
+   "bcp47": "nb",
+   "name": "Norwegian",
+   "native": "Norsk",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.7",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "pl",
+   "bcp47": "pl",
+   "name": "Polish",
+   "native": "Polski",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.7",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "pt",
+   "bcp47": "pt",
+   "name": "Portuguese",
+   "native": "Português",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.7",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "ro",
+   "bcp47": "ro",
+   "name": "Romanian",
+   "native": "Română",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "ru",
+   "bcp47": "ru",
+   "name": "Russian",
+   "native": "Русский",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.7",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "si",
+   "bcp47": "si",
+   "name": "Sinhala",
+   "native": "සිංහල",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "sr",
+   "bcp47": "sr-Cyrl",
+   "name": "Serbian",
+   "native": "Српски",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "su",
+   "bcp47": "su",
+   "name": "Sundanese",
+   "native": "Basa Sunda",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.6",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "sv",
+   "bcp47": "sv",
+   "name": "Swedish",
+   "native": "Svenska",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.7",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "sw",
+   "bcp47": "sw",
+   "name": "Swahili",
+   "native": "Kiswahili",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.3",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "te",
+   "bcp47": "te",
+   "name": "Telugu",
+   "native": "తెలుగు",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "th",
+   "bcp47": "th",
+   "name": "Thai",
+   "native": "ไทย",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.7",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "tl",
+   "bcp47": "fil",
+   "name": "Filipino",
+   "native": "Filipino",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.3",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "tr",
+   "bcp47": "tr",
+   "name": "Turkish",
+   "native": "Türkçe",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.7",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "uk",
+   "bcp47": "uk",
+   "name": "Ukrainian",
+   "native": "Українська",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.3",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "ur",
+   "bcp47": "ur",
+   "name": "Urdu",
+   "native": "اردو",
+   "rtl": true,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.6",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "uz",
+   "bcp47": "uz-Latn",
+   "name": "Uzbek",
+   "native": "O'zbek",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.5",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "vi",
+   "bcp47": "vi",
+   "name": "Vietnamese",
+   "native": "Tiếng Việt",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.7",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "xh",
+   "bcp47": "xh",
+   "name": "Xhosa",
+   "native": "isiXhosa",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.3",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  },
+  {
+   "code": "zh",
+   "bcp47": "zh-Hans",
+   "name": "Chinese",
+   "native": "中文",
+   "rtl": false,
+   "deprecated": false,
+   "stage": "experimental",
+   "release": "0.0.8",
+   "python_versions": [
+    "3.10",
+    "3.15"
+   ],
+   "terms": {
+    "keywords": 40,
+    "builtins": 76,
+    "exceptions": 71,
+    "implicit_params": 2
+   }
+  }
+ ]
+}
