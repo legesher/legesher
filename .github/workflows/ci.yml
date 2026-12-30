@@ -117,7 +117,7 @@ jobs:
         run: uv run pytest scripts/tests -q
 
   test:
-    name: Test (${{ matrix.suite }}, ${{ matrix.os }}, Python ${{ matrix.python-version }}, -n ${{ matrix.workers }})
+    name: Test (${{ matrix.suite }}, ${{ matrix.os }}, Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
     # The Windows runner needs well over thirty minutes for the i18n suite,
     # so it has a longer budget than the other legs.
@@ -153,8 +153,6 @@ jobs:
         # below names the job it belongs to; scripts/tests/test_ci_suites.py
         # checks that every package's tests are still run by one of them.
         suite: [core, i18n, others]
-        # MEASUREMENT ONLY, removed before review: the same suites on both worker counts.
-        workers: [auto, logical]
         exclude:
           # Only test 3.13 on macOS/Windows to save credits
           - os: macos-latest
@@ -168,6 +166,13 @@ jobs:
     # "Install dependencies" step checks the result.
     env:
       UV_PYTHON: ${{ matrix.python-version }}
+      # pytest-xdist workers for the larger suites. The Linux runner has four
+      # CPUs on two cores; `auto` counts cores and starts two workers,
+      # `logical` starts four. Every suite was run on both settings, twice,
+      # in jobs started together: four workers finished sooner in 9 of 12
+      # pairs, by about 15% on average. Runners differ from each other by
+      # more than that. The other platforms were not measured and keep `auto`.
+      XDIST_WORKERS: ${{ matrix.os == 'ubuntu-latest' && 'logical' || 'auto' }}
 
     steps:
       - name: Checkout code
@@ -206,33 +211,6 @@ jobs:
           print(f"the environment runs Python {got}, as the matrix asks")
           EOF
 
-      # MEASUREMENT ONLY, removed before review.
-      - name: Count the runner's CPUs
-        shell: bash
-        run: |
-          nproc || true
-          uv run python -c "import os, psutil; print('logical', os.cpu_count(), 'physical', psutil.cpu_count(logical=False))"
-          uv run python - <<'EOF'
-          import multiprocessing as mp
-          import time
-
-
-          def burn(_):
-              total = 0
-              for i in range(20_000_000):
-                  total += i * i
-              return total
-
-
-          if __name__ == "__main__":
-              for count in (1, 2, 4):
-                  started = time.perf_counter()
-                  with mp.Pool(count) as pool:
-                      pool.map(burn, range(count))
-                  wall = time.perf_counter() - started
-                  print(f"calibration: {count} processes, wall {wall:.2f}s, throughput {count / wall:.3f}")
-          EOF
-
       # Every suite below runs even when an earlier SUITE fails (CORE-1921).
       # GitHub stops a job at the first failing step, so a red `libs/core`
       # used to mark the other five `skipped` and report a single failure —
@@ -257,9 +235,10 @@ jobs:
       # true` a sibling leg's failure cancels this one, `cancelled()` flips
       # true, and every gated step would skip — losing exactly the
       # visibility this buys.
-      # The larger suites run on one worker per CPU (pytest-xdist); the
-      # runtime suite is small enough that starting workers costs more.
-      # i18n stays serial on Windows, where parallel workers made it slower.
+      # The larger suites run in parallel (pytest-xdist, XDIST_WORKERS
+      # above); the runtime suite is small enough that starting workers
+      # costs more. i18n stays serial on Windows, where parallel workers
+      # made it slower.
       #
       # Each suite runs through scripts/timed_suite.py, which adds one line
       # to the job summary: the suite's duration, how many tests it
@@ -267,11 +246,11 @@ jobs:
       # unchanged and its exit code is the step's.
       - name: Run core tests
         if: ${{ matrix.suite == 'core' }}
-        run: uv run python scripts/timed_suite.py core -- pytest libs/core/tests/ -v -n ${{ matrix.workers }} --cov=legesher_core --cov-report=xml:coverage-core.xml
+        run: uv run python scripts/timed_suite.py core -- pytest libs/core/tests/ -v -n ${{ env.XDIST_WORKERS }} --cov=legesher_core --cov-report=xml:coverage-core.xml
 
       - name: Run i18n tests
         if: ${{ matrix.suite == 'i18n' }}
-        run: uv run python scripts/timed_suite.py i18n -- pytest libs/i18n/tests/ -v -n ${{ matrix.os == 'windows-latest' && '0' || matrix.workers }} --cov=legesher_i18n --cov-report=xml:coverage-i18n.xml
+        run: uv run python scripts/timed_suite.py i18n -- pytest libs/i18n/tests/ -v -n ${{ matrix.os == 'windows-latest' && '0' || env.XDIST_WORKERS }} --cov=legesher_i18n --cov-report=xml:coverage-i18n.xml
 
       # CORE-950 collision guardrail. Pre-commit's
       # validate-language-pack-yaml hook (configured at
@@ -290,18 +269,18 @@ jobs:
 
       - name: Run legesher tests
         if: ${{ matrix.suite == 'others' }}
-        run: uv run python scripts/timed_suite.py legesher -- pytest libs/legesher/tests/ -v -n ${{ matrix.workers }} --cov=legesher --cov-report=xml:coverage-legesher.xml
+        run: uv run python scripts/timed_suite.py legesher -- pytest libs/legesher/tests/ -v -n ${{ env.XDIST_WORKERS }} --cov=legesher --cov-report=xml:coverage-legesher.xml
 
       - name: Run language-server tests
         if: ${{ matrix.suite == 'others' && !cancelled() && steps.deps.outcome == 'success' }}
-        run: uv run python scripts/timed_suite.py language-server -- pytest libs/language-server/tests/ -v -n ${{ matrix.workers }} --cov=legesher_language_server --cov-report=xml:coverage-ls.xml
+        run: uv run python scripts/timed_suite.py language-server -- pytest libs/language-server/tests/ -v -n ${{ env.XDIST_WORKERS }} --cov=legesher_language_server --cov-report=xml:coverage-ls.xml
 
       # Per-commit tier only. The `scheduled` suites (all-packs round-trip
       # sweep, clean-environment wheel spawn) are deselected by libs/mcp's
       # own addopts and gate the release instead — see release-mcp.yml.
       - name: Run MCP server tests
         if: ${{ matrix.suite == 'others' && !cancelled() && steps.deps.outcome == 'success' }}
-        run: uv run python scripts/timed_suite.py mcp -- pytest libs/mcp/tests/ -v -n ${{ matrix.workers }} --cov=legesher_mcp --cov-report=xml:coverage-mcp.xml
+        run: uv run python scripts/timed_suite.py mcp -- pytest libs/mcp/tests/ -v -n ${{ env.XDIST_WORKERS }} --cov=legesher_mcp --cov-report=xml:coverage-mcp.xml
 
       # Never ran here before CORE-2129: `make test` had a test-runtime
       # target, this workflow did not. The suite builds its own message
@@ -329,7 +308,7 @@ jobs:
       # verified, and publishing it as the project number would overstate
       # what is actually covered. Fix the build, then measure.
       - name: Keep the coverage reports
-        if: ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13' && matrix.workers == 'auto' }}
+        if: ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: coverage-${{ matrix.suite }}
