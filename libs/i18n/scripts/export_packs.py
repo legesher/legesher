@@ -154,6 +154,14 @@ REGISTRY = _I18N_ROOT / "legesher_i18n" / "languages.json"
 #: Where a push goes unless a second key says otherwise.
 DEFAULT_TARGET_REPO = "legesher/language-packs"
 
+#: The two other places a reader meets these pack files, and the card links
+#: both: the package they ship in, and the repository where each language's
+#: words are reviewed (CORE-3105).
+PACKS_PACKAGE = "legesher-packs"
+PACKS_PACKAGE_URL = f"https://pypi.org/project/{PACKS_PACKAGE}/"
+CONTRIBUTION_REPO = "legesher/in-your-language"
+CONTRIBUTION_REPO_URL = f"https://github.com/{CONTRIBUTION_REPO}"
+
 #: The ``legesher-packs`` build hook. Its checksum and fingerprint functions
 #: are the ones the package's manifest was written with, so the pairing check
 #: loads them rather than restating them.
@@ -322,10 +330,11 @@ PL_TERMINOLOGY_COLUMNS: tuple[str, ...] = (
     "pl_versions",
 )
 
-#: The shipping unit and its state: one row per (locale, target) pairing.
-#: ``package_version`` is the semver of that pairing's own distributable, so a
-#: reader can line a Hub revision up against PyPI without guessing; ``tier`` is
-#: the maturity of exactly this pairing.
+#: Each language's pack and its state: one row per (locale, target) pairing.
+#: ``package_version`` is that pairing's own release number, the one
+#: ``legesher-packs`` carries for it, so a reader can line a Hub revision up
+#: against PyPI without guessing; ``tier`` is the maturity of exactly this
+#: pairing.
 PACKS_COLUMNS: tuple[str, ...] = (
     "locale",
     "target",
@@ -687,7 +696,7 @@ def build_packs_rows(
     rows: list[dict[str, Any]],
     package_versions: dict[str, str],
 ) -> list[dict[str, Any]]:
-    """One row per (locale, target) pairing: the shipping unit and its state.
+    """One row per (locale, target) pairing: each language's pack and its state.
 
     This is the grain progress lives at. ``tier`` and ``package_version`` were
     per-locale columns while Python was the only target; they are per-pairing
@@ -987,14 +996,15 @@ def terms_per_version(rows: list[dict[str, Any]]) -> dict[str, int]:
 
 
 def read_package_version(locale: str) -> str:
-    """Return the semver of ``locale``'s distributable, from its pyproject.
+    """Return ``locale``'s own release number, from its pyproject.
 
-    This is the number PyPI publishes for that pack, and publishing it here is
-    what lets a reader align the two: revision R of this dataset says Arabic is
-    at ``0.0.4``, and ``legesher-i18n-python-ar==0.0.4`` is the wheel carrying
-    those words. Without it the two artifacts version on unrelated clocks --
-    this dataset on :data:`DATASET_VERSION`, each pack on its own semver -- and
-    nothing states which pack version a given revision actually describes.
+    This is the number ``legesher-packs`` carries for that pack, and publishing
+    it here is what lets a reader align the two: revision R of this dataset says
+    Arabic is at ``0.0.4``, and the ``legesher-packs`` release that carries
+    Arabic ``0.0.4`` has those words. Without it the two artifacts version on
+    unrelated clocks -- this dataset on :data:`DATASET_VERSION`, each pack on
+    its own semver -- and nothing states which pack version a given revision
+    actually describes. No pack is published on its own (CORE-2414).
 
     Read from ``pyproject.toml`` rather than the installed distribution: the
     export must describe the packs in the tree it is exporting, not whatever
@@ -1009,7 +1019,7 @@ def read_package_version(locale: str) -> str:
     if not pyproject.exists():
         raise SystemExit(
             f"{locale}: no pyproject.toml at {pyproject}. Every shipped pack "
-            f"is a distributable and must declare the version it ships as."
+            f"must state its own release number there."
         )
     try:
         import tomllib
@@ -1459,7 +1469,6 @@ def render_card(
     )
     eg_locale = example["locale"]
     eg_version = example["package_version"]
-    eg_package = f"legesher-i18n-python-{eg_locale}"
     # A range, not a list. Five cells' worth of versions in one column is a
     # column nobody can read; the per-version facts are in `pl_versions`.
     target_versions = f"`{VERSIONS[0]}`-`{VERSIONS[-1]}`"
@@ -1628,11 +1637,13 @@ that differ.
 
 ### `packs`
 
-The shipping unit, one row per (locale, target) pairing.
+One row per (locale, target) pairing: each language's pack and its own release
+number.
 
-* `package_version`: the semver of this pairing's own distributable. A row
-  reading `{eg_locale}` / `{TARGET}` / `{eg_version}` means these are the words
-  in `{eg_package}=={eg_version}`. Each pairing versions on its own clock
+* `package_version`: this pairing's own release number, the one
+  `legesher-packs` carries for it. A row reading `{eg_locale}` / `{TARGET}` /
+  `{eg_version}` means these are the words of the `{eg_locale}` pack at release
+  `{eg_version}`. Each pairing versions on its own clock
 * `tier`: the maturity of exactly this pairing
 * `pl_versions`: the target versions this pack covers
 
@@ -1651,11 +1662,17 @@ per-version structure the JSON leaves out.
 ## Packages
 
 Legesher uses this dataset as the language packs for coding in other natural
-languages. Each language ships as its own distribution,
-`legesher-i18n-python-<locale>`, so Arabic is `{eg_package}`, and they are
-loaded by `legesher-i18n`, which resolves a pack against the interpreter you are
-running.
+languages. The same pack files ship in one package, `legesher-packs`, which
+keeps each language's release number, and `legesher-i18n` loads them, resolving
+a pack against the interpreter you are running.
 {license_note}
+## Related
+
+- [`{PACKS_PACKAGE}` on PyPI]({PACKS_PACKAGE_URL}): the package these pack
+  files ship in.
+- [`{CONTRIBUTION_REPO}` on GitHub]({CONTRIBUTION_REPO_URL}): where each
+  language's words are reviewed, by pull request.
+
 ## Citation
 
 ```bibtex

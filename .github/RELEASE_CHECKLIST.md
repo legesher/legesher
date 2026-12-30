@@ -293,6 +293,9 @@ those entries, and adds no `legesher-i18n` published since (CORE-3201).
    each language's own number. It is not marked as the repository's latest release.
 5. Show the release where language contributors take part: open
    [the in-your-language pull request](#the-in-your-language-pull-request).
+6. Move the docs site to the release. In a pull request, change the `legesher-packs` pin in
+   `docs/scripts/requirements.txt`, run `make generate-pack-reference` and commit both.
+   Until then the site's language pages show the release before.
 
 ### The in-your-language pull request
 

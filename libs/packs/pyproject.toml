@@ -46,6 +46,7 @@ Repository = "https://github.com/legesher/legesher"
 Changelog = "https://github.com/legesher/legesher/blob/main/libs/packs/CHANGELOG.md"
 Issues = "https://github.com/legesher/legesher/issues"
 Dataset = "https://huggingface.co/datasets/legesher/language-packs"
+Contribute = "https://github.com/legesher/in-your-language"
 
 [tool.pdm.build]
 includes = ["legesher_packs/"]

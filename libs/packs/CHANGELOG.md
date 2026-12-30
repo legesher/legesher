@@ -12,6 +12,14 @@ number is in its pack's `__init__.py`.
 
 ## [Unreleased]
 
+### Changed
+
+- The package's page links the [in-your-language repository](https://github.com/legesher/in-your-language), where the
+  words in each pack are offered and reviewed: a `Contribute` project link, and a sentence in the README beside the
+  dataset link. [CORE-3105]
+
+## [0.1.0] - 2026-12-22
+
 ### Added
 
 - The package: every language pack, `version-index.yml` and each language's own release number, built from

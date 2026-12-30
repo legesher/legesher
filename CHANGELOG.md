@@ -15,6 +15,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   The button on the Onboarding page, now named "Onboard with an agent", copies a
   short prompt to paste into a coding agent. The agent reads the page, asks which
   languages you know, and sets up Legesher with you. [CORE-3370]
+- **docs**: a reference page for every language pack on docs.legesher.io, in
+  English, Spanish and Arabic. A page leads with the language's own release
+  number and its stage, then lists what the language calls Python's keywords,
+  built-in functions, exceptions and conventional names such as `self`, with
+  the Python version each word starts at. The package release and the dataset
+  revision are shown once, as release details. In Spanish and Arabic the pages
+  carry the site's needs-review badge, because no speaker has reviewed the
+  translation yet. [CORE-3105]
 
 ### Changed
 
@@ -32,6 +40,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   ran all seven in a row and was cancelled at its time limit on slower
   runners. The summary of a run lists every suite with its duration, test
   count and result. [CORE-3169]
+- **docs**: the Supported Languages list and the counts in its text are built
+  from the `legesher-packs` release pinned in `docs/scripts/requirements.txt`,
+  where they were written by hand. `make check-generated-pack-reference` fails
+  while the committed page data differs from that release. [CORE-3105]
 
 ### Fixed
 
