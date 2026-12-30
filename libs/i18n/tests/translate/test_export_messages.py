@@ -13,12 +13,14 @@ The runtime goldens pin the messages they render.
 
 The English side is the real tracked seed. The seed carries no translations,
 so a test database takes them from the shipped packs through the reverse
-import, which every such test therefore exercises. Translations that are not
-the packs' are vocalised Arabic and Devanagari.
+import. That import runs once, for the template every test's database is
+copied from (``seeded_template``). Translations that are not the packs' are
+vocalised Arabic and Devanagari.
 """
 
 from __future__ import annotations
 
+import copy
 import functools
 import hashlib
 import importlib.util
@@ -71,12 +73,8 @@ SEED = json.loads(
 
 
 @functools.cache
-def shipped_messages(locale: str) -> list[tuple[str, dict]]:
-    """``(version, messages)`` per shipped pack file of ``locale``, oldest first.
-
-    Each pack file is read once per test process and the result is shared, so
-    callers read it and never change it.
-    """
+def _read_shipped_messages(locale: str) -> list[tuple[str, dict]]:
+    """Each pack file of ``locale`` parsed once per test process."""
     packs = PACKS_DIR / locale / f"legesher_i18n_python_{locale}" / "packs"
     found = []
     for path in sorted(packs.glob("3.*.yml"), key=lambda p: int(p.stem.split(".")[1])):
@@ -84,6 +82,15 @@ def shipped_messages(locale: str) -> list[tuple[str, dict]]:
         if data.get("messages"):
             found.append((path.stem, data["messages"]))
     return found
+
+
+def shipped_messages(locale: str) -> list[tuple[str, dict]]:
+    """``(version, messages)`` per shipped pack file of ``locale``, oldest first.
+
+    The files are parsed once and every caller gets a copy of its own, so a
+    test that changes what it was given changes nothing for the next one.
+    """
+    return copy.deepcopy(_read_shipped_messages(locale))
 
 
 #: Every locale whose shipped pack carries messages, read from the packs.
@@ -135,20 +142,72 @@ def _contents(path: Path) -> str:
         connection.close()
 
 
+#: Columns that hold the moment a row was written, which differs between two
+#: builds of the same database.
+_BUILD_TIMES = frozenset({"created_at", "updated_at", "selected_at"})
+
+
+def _rows(path: Path) -> dict[str, list[tuple]]:
+    """Every table's rows, without the columns in ``_BUILD_TIMES``."""
+    connection = sqlite3.connect(path)
+    try:
+        tables = [
+            name
+            for (name,) in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' "
+                "AND name NOT LIKE 'sqlite_%' ORDER BY name"
+            )
+        ]
+        rows = {}
+        for table in tables:
+            columns = [
+                column[1]
+                for column in connection.execute(f"PRAGMA table_info('{table}')")
+                if column[1] not in _BUILD_TIMES
+            ]
+            if not columns:
+                continue
+            listed = ", ".join(f'"{column}"' for column in columns)
+            rows[table] = sorted(
+                connection.execute(f'SELECT {listed} FROM "{table}"'),  # noqa: S608
+                key=repr,
+            )
+        return rows
+    finally:
+        connection.close()
+
+
+def _schema(path: Path) -> dict[str, str | None]:
+    """Every table, index, trigger and view by name, with the statement that makes it."""
+    connection = sqlite3.connect(path)
+    try:
+        return {
+            f"{kind} {name}": sql
+            for kind, name, sql in connection.execute(
+                "SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'"
+            )
+        }
+    finally:
+        connection.close()
+
+
 @pytest.fixture(scope="session")
 def seeded_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """The database ``make_db`` builds from its defaults, built once.
 
     Building it imports the messages of every shipped pack, which is most of
-    what a test here used to spend. No test opens this file: each takes its
-    own copy through ``copy_of``. The teardown fails the run if the file
+    what a test here used to spend. No test writes to this file: each takes
+    its own copy through ``copy_of``. The teardown fails the run if the file
     changed, because every later copy would then differ from a fresh build.
     """
     path = tmp_path_factory.mktemp("seeded-template") / "translations.db"
     make_db(path).close()
     built = _contents(path)
     yield path
-    assert _contents(path) == built, f"a test changed the shared template {path}"
+    assert _contents(path) == built, (
+        f"a test in {Path(__file__).name} wrote to the shared template {path}; "
+        "a test writes only to its own copy, from the `seeded` fixture or `copy_of`"
+    )
 
 
 def copy_of(template: Path, path: Path) -> TranslationDatabase:
@@ -174,40 +233,55 @@ def seeded(tmp_path: Path, seeded_template: Path) -> TranslationDatabase:
 def test_a_copy_holds_what_a_fresh_build_holds(
     seeded: TranslationDatabase, seeded_template: Path, tmp_path: Path
 ) -> None:
-    """``seeded`` is a copy of one build; it must not differ from its own."""
-    assert _contents(Path(seeded.db_path)) == _contents(seeded_template)
-    make_db(tmp_path / "fresh.db").close()
-    assert _rows(Path(seeded.db_path)) == _rows(tmp_path / "fresh.db")
+    """``seeded`` is a copy of one build; it must hold what a build of its own would."""
+    own = Path(seeded.db_path)
+    fresh = tmp_path / "fresh.db"
+    make_db(fresh).close()
+    # Rows and schema first: a difference there names the table, index or trigger.
+    assert _rows(own) == _rows(fresh)
+    assert _schema(own) == _schema(fresh)
+    assert _contents(own) == _contents(seeded_template), (
+        f"{own} differs from the template it was copied from, outside its rows and schema"
+    )
 
 
-def _rows(path: Path) -> dict[str, list[tuple]]:
-    """Every table's rows, without the columns that hold the time of the build."""
-    connection = sqlite3.connect(path)
-    try:
-        tables = [
-            name
-            for (name,) in connection.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table' "
-                "AND name NOT LIKE 'sqlite_%' ORDER BY name"
-            )
-        ]
-        rows = {}
-        for table in tables:
-            columns = [
-                column[1]
-                for column in connection.execute(f"PRAGMA table_info('{table}')")
-                if not column[1].endswith("_at")
-            ]
-            if not columns:
-                continue
-            listed = ", ".join(f'"{column}"' for column in columns)
-            rows[table] = sorted(
-                connection.execute(f'SELECT {listed} FROM "{table}"'),  # noqa: S608
-                key=repr,
-            )
-        return rows
-    finally:
-        connection.close()
+def test_a_test_database_is_its_own_file(
+    seeded: TranslationDatabase, seeded_template: Path, tmp_path: Path
+) -> None:
+    """What a test writes to ``seeded`` reaches neither the template nor another copy."""
+    own = Path(seeded.db_path)
+    assert own == tmp_path / "translations.db", (
+        f"`seeded` is {own}, which is not this test's own file"
+    )
+    template_before = _contents(seeded_template)
+
+    connection = seeded._get_connection()
+    connection.execute(
+        "INSERT INTO languages (code, name, native_name) VALUES ('zy', 'zy', 'zy')"
+    )
+    connection.commit()
+
+    assert _contents(own) != template_before
+    assert _contents(seeded_template) == template_before, (
+        "a write to `seeded` changed the template"
+    )
+    copy_of(seeded_template, tmp_path / "another.db").close()
+    assert _contents(tmp_path / "another.db") == template_before, (
+        "a write to `seeded` shows in a later copy"
+    )
+
+
+def test_shipped_messages_hands_each_caller_its_own_copy() -> None:
+    """The parsed pack files are shared; what a caller is given is not."""
+    locale = PACK_LOCALES[0]
+    given = shipped_messages(locale)
+    untouched = copy.deepcopy(given)
+    version, messages = given[0]
+    messages["cpython"].clear()
+    given.clear()
+    assert shipped_messages(locale) == untouched, (
+        f"a change to what shipped_messages({locale!r}) returned shows in the next call"
+    )
 
 
 @pytest.fixture
