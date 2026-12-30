@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-30
+
 ### Added
 
 - **docs**: a set-up page for coding agents at `docs.legesher.io/agent-setup.md`.
@@ -2087,9 +2089,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 | Package                  | Version | Changed? |
 | ------------------------ | ------- | -------- |
-| legesher-core            | 0.33.0  | Yes      |
-| legesher-i18n            | 0.33.0  | Yes      |
-| legesher (CLI)           | 0.33.0  | —        |
+| legesher-core            | 0.33.1  | Yes      |
+| legesher-i18n            | 0.33.1  | Yes      |
+| legesher (CLI)           | 0.33.1  | —        |
 | legesher-language-server | 0.5.0   | Yes      |
 | legesher-vscode          | 0.1.8   | —        |
 
