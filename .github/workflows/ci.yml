@@ -119,9 +119,24 @@ jobs:
   test:
     name: Test (${{ matrix.suite }}, ${{ matrix.os }}, Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
-    # The Windows runner needs well over thirty minutes for the i18n suite,
-    # so it has a longer budget than the other legs.
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 75 || 30 }}
+    # Set from the slowest whole job measured, with room for a slower
+    # runner: the same job has taken about twice as long on one runner as
+    # on another. Slowest whole jobs on 30 December 2026, rounded up to the
+    # minute (the i18n figures are from runs made after its export tests
+    # began sharing one built database):
+    #   Linux    core 15 min, i18n 17 min, others 12 min  -> 30
+    #   macOS    core  8 min, i18n 10 min, others 12 min  -> 30
+    #   Windows  core 15 min                              -> 30
+    #   Windows  others 21 min                            -> 45
+    #   Windows  i18n 45 min (it runs serially there)     -> 75
+    # No job has less than thirty minutes. Each limit is at least twice the
+    # job's slowest run, except for i18n: Linux i18n has 1.8 times its
+    # slowest run, and Windows i18n, which keeps the limit it had, has 1.7
+    # times.
+    # The run's summary lists each suite's duration. When a job takes more
+    # than two thirds of its limit, look for what grew before raising the
+    # number.
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && matrix.suite == 'i18n' && 75 || matrix.os == 'windows-latest' && matrix.suite == 'others' && 45 || 30 }}
     # Same skip-gate as the `lint` job above — see its comment for why this
     # uses `startsWith` instead of `contains`.
     # Two independent gates:
