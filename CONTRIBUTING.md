@@ -488,6 +488,12 @@ All pull requests automatically run tests via GitHub Actions:
 
 Tests must pass on all platforms before merging to `main`.
 
+Each platform runs the suites in three jobs side by side: `core`, `i18n`, and
+`others` (legesher, language-server, MCP, runtime and legesher-packs). The
+summary page of a run lists every suite with its duration, the number of
+tests it collected and pytest's result line, so a suite that is growing
+towards the job's time limit, or one that lost tests, shows there first.
+
 #### CI Dependency Caching
 
 CI jobs use `astral-sh/setup-uv@v7` with `enable-cache: true`, which caches the
@@ -505,10 +511,10 @@ Cache behavior:
 
 #### Coverage Reporting (Codecov)
 
-The test job in `ci.yml` runs `pytest` with `--cov` flags and generates
-per-package XML coverage reports. The Ubuntu + Python 3.13 matrix cell
-uploads these to Codecov via `codecov/codecov-action@v5` on every PR and
-push to main.
+The test jobs in `ci.yml` run `pytest` with `--cov` flags and generate
+per-package XML coverage reports. The Ubuntu + Python 3.13 jobs hand theirs
+to the `coverage` job, which uploads them to Codecov together on every PR and
+push to main. It uploads nothing when one of those jobs failed.
 
 View coverage:
 

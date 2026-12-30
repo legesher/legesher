@@ -16,6 +16,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   0.33.0 and `legesher-packs` 0.1.0. The language server they installed
   before, 0.3.1, lost the rest of a file after the first edit. Running one
   again over an earlier install upgrades it. [CORE-3219]
+- **CI**: each platform runs the test suites in three jobs side by side
+  (core, i18n, and the other five packages together) instead of one job that
+  ran all seven in a row and was cancelled at its time limit on slower
+  runners. The summary of a run lists every suite with its duration, test
+  count and result. [CORE-3169]
 
 ### Fixed
 
