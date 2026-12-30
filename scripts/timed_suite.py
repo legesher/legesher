@@ -8,7 +8,8 @@ that tests stopped being collected.
 
 The command's output passes through unchanged and its exit code becomes
 this script's exit code, so a step that fails without the script fails the
-same way with it.
+same way with it. The step ends when the command does: a process the command
+started and left running is not waited for beyond a few seconds.
 
 Usage::
 
