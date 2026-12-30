@@ -212,6 +212,26 @@ jobs:
         run: |
           nproc || true
           uv run python -c "import os, psutil; print('logical', os.cpu_count(), 'physical', psutil.cpu_count(logical=False))"
+          uv run python - <<'EOF'
+          import multiprocessing as mp
+          import time
+
+
+          def burn(_):
+              total = 0
+              for i in range(20_000_000):
+                  total += i * i
+              return total
+
+
+          if __name__ == "__main__":
+              for count in (1, 2, 4):
+                  started = time.perf_counter()
+                  with mp.Pool(count) as pool:
+                      pool.map(burn, range(count))
+                  wall = time.perf_counter() - started
+                  print(f"calibration: {count} processes, wall {wall:.2f}s, throughput {count / wall:.3f}")
+          EOF
 
       # Every suite below runs even when an earlier SUITE fails (CORE-1921).
       # GitHub stops a job at the first failing step, so a red `libs/core`
