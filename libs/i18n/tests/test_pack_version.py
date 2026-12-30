@@ -289,17 +289,18 @@ root = Path(sys.argv[1]).resolve()
 assert Path(legesher_i18n.__file__).resolve().is_relative_to(root), legesher_i18n.__file__
 loader = LanguagePackLoader()
 found = {}
-for key, directory in loader._discover_packs().items():
-    code = key.split("-", 1)[1]
-    assert Path(directory).resolve().is_relative_to(root), directory
+for directory in map(Path, loader._discover_packs().values()):
+    target, code = directory.parts[-3:-1]
+    assert directory.resolve().is_relative_to(root), directory
     tiers = {}
     for tier in _tier_versions(Path(directory) / "packs"):
         try:
-            pack = loader.load(code, "python", tier, enforce_min_interpreter=False)
+            pack = loader.load(code, target, tier, enforce_min_interpreter=False)
             tiers[tier] = pack.metadata.pack_version
         except LanguagePackError as exc:
             tiers[tier] = "error: " + type(exc).__name__
-    found[code] = {"release": loader.pack_version(code), "tiers": tiers}
+    release = loader.pack_version(code, target)
+    found.setdefault(target, {})[code] = {"release": release, "tiers": tiers}
 print(json.dumps(found))
 """
 
@@ -342,20 +343,38 @@ def in_the_wheel(tmp_path_factory: pytest.TempPathFactory) -> dict:
 
 
 def test_the_wheel_holds_every_pack_and_tier(in_the_wheel: dict) -> None:
-    assert set(in_the_wheel) == set(LANGUAGES)
-    for code in LANGUAGES:
-        assert sorted(in_the_wheel[code]["tiers"]) == sorted(tiers_of(code)), code
+    """Of every programming language in the tree, not of Python alone."""
+    tree = {
+        target.name: {
+            lang.name: (
+                read_pack_version(module),
+                sorted(_tier_versions(module / "packs")),
+            )
+            for lang in target.iterdir()
+            if (module := lang / f"legesher_i18n_{target.name}_{lang.name}").is_dir()
+        }
+        for target in PACKS_ROOT.parent.iterdir()
+        if target.is_dir()
+    }
+    assert set(tree["python"]) == set(LANGUAGES)
+    assert {
+        target: {
+            code: (pack["release"], sorted(pack["tiers"]))
+            for code, pack in packs.items()
+        }
+        for target, packs in in_the_wheel.items()
+    } == tree
 
 
 @pytest.mark.parametrize("code", LANGUAGES)
 def test_every_pack_in_the_wheel_states_its_release(
     in_the_wheel: dict, code: str
 ) -> None:
-    assert in_the_wheel[code]["release"] == released(code)
+    assert in_the_wheel["python"][code]["release"] == released(code)
 
 
 @pytest.mark.parametrize(("code", "tier"), TIER_CASES)
 def test_every_tier_in_the_wheel_carries_its_release(
     in_the_wheel: dict, code: str, tier: str
 ) -> None:
-    assert in_the_wheel[code]["tiers"][tier] == released(code)
+    assert in_the_wheel["python"][code]["tiers"][tier] == released(code)

@@ -20,9 +20,9 @@ are the executing gate (see libs/i18n/docs/quality-gates.md).
 
 Usage::
 
-    python -m legesher_i18n.scripts.enforce_data_contract              # all python packs
+    python -m legesher_i18n.scripts.enforce_data_contract              # every pack
     python -m legesher_i18n.scripts.enforce_data_contract --lang es    # one language
-    python -m legesher_i18n.scripts.enforce_data_contract --target javascript
+    python -m legesher_i18n.scripts.enforce_data_contract --target python
     python -m legesher_i18n.scripts.enforce_data_contract --quiet      # summary only
 """
 
@@ -36,10 +36,10 @@ from legesher_i18n.data_contract import check_map_roundtrip, enforce_file_contra
 from legesher_i18n.pack_loader import LanguagePackLoader
 from legesher_i18n.schema_validator import Finding
 from legesher_i18n.scripts.audit_packs import (
-    _KNOWN_TARGETS,
     _PYTHON_GATE_TARGETS,
     _discover_pack_files,
-    _language_packs_root,
+    _pack_files_by_target,
+    _targets_in_tree,
 )
 
 _DEFAULT_TARGET = "python"
@@ -72,6 +72,7 @@ def _check_pack_file(
 
 def main(argv: list[str] | None = None) -> int:
     """Entry point. Returns a process exit code (0 == clean)."""
+    targets = _targets_in_tree()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--lang",
@@ -80,9 +81,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--target",
-        default=_DEFAULT_TARGET,
-        choices=_KNOWN_TARGETS,
-        help="Programming-language target to check (default: python).",
+        default=None,
+        choices=targets,
+        help=(
+            "Check only this programming language. Default: every one with a "
+            "folder under language-packs, or Python with --root."
+        ),
     )
     parser.add_argument(
         "--root",
@@ -99,20 +103,26 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    root = Path(args.root) if args.root else _language_packs_root(args.target)
-    if not root.exists():
-        print(f"language-packs root not found: {root}", file=sys.stderr)
-        return 2
-
-    pack_files = _discover_pack_files(root, args.lang, args.target)
-    if not pack_files:
-        print(f"No pack files found under {root}", file=sys.stderr)
-        return 2
+    if args.root:
+        target = args.target or _DEFAULT_TARGET
+        files = {target: _discover_pack_files(Path(args.root), args.lang, target)}
+        if not files[target]:
+            print(f"No pack files found under {args.root}", file=sys.stderr)
+            return 2
+    else:
+        try:
+            files = _pack_files_by_target(
+                [args.target] if args.target else targets, args.lang
+            )
+        except FileNotFoundError as exc:
+            print(exc, file=sys.stderr)
+            return 2
 
     loader = LanguagePackLoader()
     all_findings: list[Finding] = []
-    for pack_file in pack_files:
-        findings = _check_pack_file(loader, pack_file, args.target)
+    pack_files = [(target, path) for target, paths in files.items() for path in paths]
+    for target, pack_file in pack_files:
+        findings = _check_pack_file(loader, pack_file, target)
         all_findings.extend(findings)
         if findings and not args.quiet:
             for finding in findings:

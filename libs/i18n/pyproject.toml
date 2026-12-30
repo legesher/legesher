@@ -24,7 +24,7 @@ dependencies = [
     "legesher-packs>=0.1.0,<0.2.0",
 ]
 name = "legesher-i18n"
-version = "0.32.0"
+version = "0.33.0"
 description = "Language packs for Legesher: version-aware loading, inheritance, and schema validation"
 readme = "README.md"
 keywords = ["translation", "i18n", "l10n", "programming", "multilingual", "languages"]
