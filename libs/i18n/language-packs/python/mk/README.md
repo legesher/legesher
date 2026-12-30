@@ -41,6 +41,13 @@ uv pip install legesher-i18n legesher-i18n-python-mk
 - `3.15.yml` - Extends 3.14, adds `lazy`, `frozendict`, `sentinel`, `__lazy_import__` and
   `ImportCycleError`
 
+## Contributing
+
+To review these translations or suggest better ones, copy this language's review file in the
+[in-your-language repository](https://github.com/legesher/in-your-language), mark what you would change,
+and open a pull request. The pack files in this folder are generated, so a direct edit to them is replaced
+at the next regeneration.
+
 ## License
 
 Apache License 2.0 - See [LICENSE](../../../LICENSE) for details.

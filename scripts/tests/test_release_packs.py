@@ -1841,11 +1841,41 @@ def test_the_run_is_dispatched_and_nothing_else_starts_it(workflow):
     )
 
 
+#: What an expression in the plan job may read, and the actions the job may
+#: use. A secret, a token or a step that writes elsewhere is none of these,
+#: however it is spelled.
+PLAN_READS = re.compile(
+    r"inputs\.index|runner\.temp|steps\.plan\.outputs\.\w+"
+    r"|github\.(?:ref_name|sha|server_url|repository|run_id)"
+)
+PLAN_ACTIONS = {
+    "actions/checkout",
+    "actions/setup-python",
+    "actions/upload-artifact",
+    "astral-sh/setup-uv",
+}
+
+
+def _texts(node: Any) -> list[str]:
+    """Every key and value in a part of the workflow, as text."""
+    if isinstance(node, dict):
+        return [t for pair in node.items() for part in pair for t in _texts(part)]
+    if isinstance(node, list):
+        return [t for item in node for t in _texts(item)]
+    return [str(node)]
+
+
 def test_the_plan_holds_no_secret_and_writes_nothing(workflow):
     plan = workflow["jobs"]["plan"]
     assert "environment" not in plan and "permissions" not in plan
     assert workflow["permissions"] == {"contents": "read"}
-    assert "secrets." not in yaml.safe_dump(plan)
+    assert "env" not in workflow, "the workflow's env reaches every job"
+    read = re.findall(r"\$\{\{(.*?)\}\}", "\n".join(_texts(plan)), re.DOTALL)
+    assert read
+    assert [r for r in read if not PLAN_READS.fullmatch(r.strip())] == []
+    used = {s["uses"].split("@")[0]: s for s in plan["steps"] if "uses" in s}
+    assert set(used) <= PLAN_ACTIONS
+    assert used["actions/checkout"]["with"]["persist-credentials"] is False
 
 
 def test_the_plan_refuses_before_it_builds(workflow):

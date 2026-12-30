@@ -9,6 +9,23 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- **install**: the one-line installers install `legesher` 0.33.0 and
+  `legesher-language-server` 0.5.0, with `legesher-core` and `legesher-i18n`
+  0.33.0 and `legesher-packs` 0.1.0. The language server they installed
+  before, 0.3.1, lost the rest of a file after the first edit. Running one
+  again over an earlier install upgrades it. [CORE-3219]
+
+### Fixed
+
+- **legesher-language-server**: the server keeps the whole document after an
+  edit. One keystroke after a file opened, it held only the character typed,
+  so hover and highlighting stopped and a valid file could show a false syntax
+  error. The server's own hover, highlighting and diagnostics now follow every
+  edit. A file closed and opened again is completed from the text it has now.
+  [CORE-3288]
+
 ## [0.33.0] - 2026-12-29
 
 ### Changed
@@ -2039,7 +2056,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 | legesher-core            | 0.33.0  | Yes      |
 | legesher-i18n            | 0.33.0  | Yes      |
 | legesher (CLI)           | 0.33.0  | —        |
-| legesher-language-server | 0.4.0   | Yes      |
+| legesher-language-server | 0.5.0   | Yes      |
 | legesher-vscode          | 0.1.8   | —        |
 
 ### Removed
