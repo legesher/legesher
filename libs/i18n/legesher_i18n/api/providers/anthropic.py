@@ -229,10 +229,11 @@ class AnthropicProvider(TranslationProvider):
                 )
         else:
             prompt_source = "legacy_fallback"
+            # The text is counted, never printed.
             logger.warning(
-                "PromptBuilder unavailable — translating '%s' (%s->%s) with "
-                "the minimal fallback prompt; style guides NOT applied",
-                text,
+                "PromptBuilder unavailable: translating %d characters (%s->%s) "
+                "with the minimal fallback prompt; style guides NOT applied",
+                len(text),
                 source_lang,
                 target_lang,
             )
