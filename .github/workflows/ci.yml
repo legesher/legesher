@@ -127,11 +127,13 @@ jobs:
     #   macOS    core  8 min, i18n 10 min, others 12 min  -> 30
     #   Windows  core 15 min                              -> 30
     #   Windows  others 21 min                            -> 45
-    #   Windows  i18n 44 min (it runs serially there)     -> 90
+    #   Windows  i18n 44 min (it runs serially there)     -> 75
+    # Windows i18n keeps the limit it had, which is less than twice its
+    # slowest run.
     # The run's summary lists each suite's duration. When a job comes
     # within a third of its limit on an ordinary runner, look for what
     # grew before raising the number.
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && matrix.suite == 'i18n' && 90 || matrix.os == 'windows-latest' && matrix.suite == 'others' && 45 || 30 }}
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && matrix.suite == 'i18n' && 75 || matrix.os == 'windows-latest' && matrix.suite == 'others' && 45 || 30 }}
     # Same skip-gate as the `lint` job above — see its comment for why this
     # uses `startsWith` instead of `contains`.
     # Two independent gates:
