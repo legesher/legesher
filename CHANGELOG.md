@@ -26,6 +26,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- **docs**: the onboarding examples and the supported languages page now say "an AI model" where they named
+  a model. [CORE-3235]
 - **docs**: the Onboarding page goes from the button straight to the Onboarding
   Checklist. The box of MCP server settings and the small playground are no
   longer on it. The settings are in the MCP server's README, and the playground
