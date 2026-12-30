@@ -11,6 +11,23 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The language-packs dataset card, as `scripts/export_packs.py` writes it,
+  links the `legesher-packs` page on PyPI and the in-your-language repository
+  under a Related heading, and says the pack files ship in one package where
+  it said each language ships as its own distribution. [CORE-3105]
+
+### Fixed
+
+- `python -m legesher_i18n.scripts.audit_packs` and `enforce_data_contract`
+  read the packs of every programming language in the tree. They read Python
+  only, and passed without naming the others. In the audit, a pack for a
+  language other than Python must have a `default.yml`, the file served when
+  no version is named. [CORE-3373]
+
+## [0.33.0] - 2026-12-29
+
+### Changed
+
 - `legesher-i18n` requires `legesher-packs` (`>=0.1.0,<0.2.0`), so installing it installs every language pack
   from that package, and the loader reads them from there. The packs inside this wheel stay in this release as a
   fallback; a later release removes them. [CORE-3104]

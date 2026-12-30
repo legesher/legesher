@@ -196,14 +196,18 @@ jsonschema-specifications==2025.9.1 \
     --hash=sha256:98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe \
     --hash=sha256:b540987f239e745613c7a9176f3edb72b832a4ac465cf02712288397832b5e8d
     # via jsonschema
-legesher-i18n==0.28.3 \
-    --hash=sha256:1903deb2d91bf154bb366d096bcee89eef87e8f96b9e1afc66a18f18aa36b02d \
-    --hash=sha256:3a95796c68e175320fee4d772de0e7397d401a19d6aea06bc6a5d8e767730c3c
+legesher-i18n==0.33.0 \
+    --hash=sha256:70edbf3768578e048ef955b291b6832e323a8a4c4997c10563cef0c2ad19c81e \
+    --hash=sha256:ec64d645bf94c0b22df170788a2786ccfb2a5fe0c6da68665586b8be30f0a581
     # via legesher-language-server
-legesher-language-server==0.3.1 \
-    --hash=sha256:5df39f52a3b0875989bb1553cd9e0f0a990a3adf1477eff5e6d4d40950ca233a \
-    --hash=sha256:a7472046631b69c3c6061112ce4a2746e947c481a099bc511a60caae1203c4d8
+legesher-language-server==0.5.0 \
+    --hash=sha256:93f726f712a38ab10b2cf706413443f67d22238952a085fbecb59b88818a761f \
+    --hash=sha256:dda043b6be91e49b7623a528738517ebad594716672944fc58466b1fc1c03e35
     # via -r server/requirements.in
+legesher-packs==0.1.0 \
+    --hash=sha256:280bb95df308646742d03b286226961bd2770669582fb60ff1b27e9a3584756c \
+    --hash=sha256:d34158da8ffc6c9f20aacc1a03c5d324720bfe7f1b412e561242cda38557811c
+    # via legesher-i18n
 lru-dict==1.4.1 \
     --hash=sha256:000ba9a2ab4dd1ad2d91764a6d5cce75a59de51534cdda478d1ddaa3cd8d5c48 \
     --hash=sha256:0158db85dfb2cd2fd2ddaa47709bdb073f814e0a8a149051b70b07e59ac83231 \

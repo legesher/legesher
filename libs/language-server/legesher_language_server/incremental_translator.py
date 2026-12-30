@@ -12,11 +12,19 @@ step with the editor buffer without retranslating the whole document.
 import hashlib
 import io
 import tokenize
+from collections import OrderedDict
 from typing import NamedTuple
 
 from .name_positions import kept_names
 from .source_map import Position, SourceMap, SourceMapBuilder
 from .type_alias_generator import TypeAliasGenerator
+
+# The most translations one translator keeps. A document is a new text on every
+# keystroke, and each translation holds a whole copy of it and a source map, so
+# keeping them all would grow the server's memory for as long as it runs
+# (CORE-3288). Enough for the files an editor shows side by side, which are
+# asked about between the edits to one of them.
+MAX_CACHED_TRANSLATIONS = 8
 
 
 class TranslationResult(NamedTuple):
@@ -37,7 +45,7 @@ class IncrementalTranslator:
     """Performs incremental translation of Python code with caching.
 
     This translator minimizes redundant work by:
-    1. Caching full translations by content hash
+    1. Caching the latest full translations by content hash
     2. Tracking which parts of documents have changed
     3. Reusing translations for unchanged regions
 
@@ -77,8 +85,9 @@ class IncrementalTranslator:
         self.reverse_keyword_map = {v: k for k, v in keyword_map.items()}
         self.reverse_builtin_map = {v: k for k, v in self.builtin_map.items()}
 
-        # Translation cache: content_hash -> TranslationResult
-        self._cache: dict[str, TranslationResult] = {}
+        # Translation cache: content_hash -> TranslationResult, the least
+        # recently used first, at most MAX_CACHED_TRANSLATIONS of them
+        self._cache: OrderedDict[str, TranslationResult] = OrderedDict()
 
         # Type alias generator for localized types (uses source_lang for localized language)
         self.type_alias_generator = TypeAliasGenerator(target_lang=source_lang)
@@ -94,8 +103,9 @@ class IncrementalTranslator:
         """
         # Check cache first
         content_hash = self._hash_content(code)
-        if content_hash in self._cache:
-            return self._cache[content_hash]
+        cached = self._cached(content_hash)
+        if cached is not None:
+            return cached
 
         # Perform translation
         translated, source_map = self._translate_with_map(
@@ -113,7 +123,7 @@ class IncrementalTranslator:
             source_map=source_map,
             content_hash=content_hash,
         )
-        self._cache[content_hash] = result
+        self._keep(content_hash, result)
 
         return result
 
@@ -129,8 +139,9 @@ class IncrementalTranslator:
         # Check cache first
         content_hash = self._hash_content(code)
         cache_key = f"reverse_{content_hash}"
-        if cache_key in self._cache:
-            return self._cache[cache_key]
+        cached = self._cached(cache_key)
+        if cached is not None:
+            return cached
 
         # Perform translation
         translated, source_map = self._translate_with_map(
@@ -145,7 +156,7 @@ class IncrementalTranslator:
             source_map=source_map,
             content_hash=content_hash,
         )
-        self._cache[cache_key] = result
+        self._keep(cache_key, result)
 
         return result
 
@@ -236,6 +247,31 @@ class IncrementalTranslator:
             SHA256 hash of content
         """
         return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+    def _cached(self, key: str) -> TranslationResult | None:
+        """The translation kept under a key, now the most recently used one.
+
+        Args:
+            key: Cache key
+
+        Returns:
+            The translation, or None when it is not kept
+        """
+        result = self._cache.get(key)
+        if result is not None:
+            self._cache.move_to_end(key)
+        return result
+
+    def _keep(self, key: str, result: TranslationResult) -> None:
+        """Keep a translation, dropping the least recently used one over the limit.
+
+        Args:
+            key: Cache key
+            result: Translation to keep
+        """
+        self._cache[key] = result
+        if len(self._cache) > MAX_CACHED_TRANSLATIONS:
+            self._cache.popitem(last=False)
 
     def clear_cache(self) -> None:
         """Clear translation cache."""

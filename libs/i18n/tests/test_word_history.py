@@ -127,6 +127,18 @@ def test_a_releases_words_never_change() -> None:
         add_release(history, release, changed(words, "in", "inom"))
 
 
+def test_a_refusal_names_the_programming_language_of_a_pack_that_is_not_python() -> (
+    None
+):
+    """One language can have a pack for each, with the same release number."""
+    release, words = sv_words()
+    for target, named in (("python", "sv"), ("lambda-calculus", "lambda-calculus/sv")):
+        history = add_release(new_history("sv", target), release, words)
+        with pytest.raises(WordHistoryError) as refused:
+            add_release(history, release, changed(words, "in", "inom"))
+        assert str(refused.value).startswith(f"{named} {release} is already")
+
+
 def test_a_later_tier_holds_only_what_it_changes(tmp_path: Path) -> None:
     release, words = sv_words()
     history = add_release(new_history("sv"), release, words)

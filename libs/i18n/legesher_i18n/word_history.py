@@ -267,8 +267,11 @@ def add_release(
     digest = words_digest(words)
     known = history["releases"].get(release)
     if known is not None and known != digest:
+        pack = history["language"]
+        if history.get("target", "python") != "python":
+            pack = f"{history['target']}/{pack}"
         raise WordHistoryError(
-            f"{history['language']} {release} is already in the history with other "
+            f"{pack} {release} is already in the history with other "
             "words; a release's words never change"
         )
     updated = json.loads(json.dumps(history))
