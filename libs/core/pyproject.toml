@@ -18,11 +18,11 @@ dependencies = [
     # legesher-core and legesher-i18n share one version, and the release
     # commit sets the floor to it (scripts/write_foundation_sibling_floors.py,
     # CORE-3121).
-    "legesher-i18n>=0.33.0,<1.0.0",
+    "legesher-i18n>=0.33.1,<1.0.0",
     "pyyaml>=6.0",
 ]
 name = "legesher-core"
-version = "0.33.0"
+version = "0.33.1"
 description = "Translation engine for multilingual Python: keyword, builtin, and identifier rewriting"
 readme = "README.md"
 keywords = ["translation", "i18n", "programming", "multilingual", "code-translation"]
