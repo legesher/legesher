@@ -371,8 +371,8 @@ version already published from another commit.
 A release that moves only the package states the pairing in the package and the release
 note; the card keeps naming the package release it was pushed with. A release that moves
 only the dataset states it in the card and the release note; the package, already on PyPI,
-keeps naming the dataset revision it was released with. Both still carry the same pack
-files, and the run checks that.
+keeps naming the dataset revision it was released with. Both are still built from the
+same pack files, and the run checks that.
 
 ## Troubleshooting
 

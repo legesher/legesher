@@ -134,9 +134,15 @@ Audit every working-tree pack:
 
 ```bash
 # From libs/i18n/
-python -m legesher_i18n.scripts.audit_packs            # all packs
-python -m legesher_i18n.scripts.audit_packs --lang si  # one language
+python -m legesher_i18n.scripts.audit_packs                  # all packs
+python -m legesher_i18n.scripts.audit_packs --lang si        # one language
+python -m legesher_i18n.scripts.audit_packs --target python  # one programming language
 ```
+
+The audit reads every programming language that has a folder under
+`language-packs/`. A pack for one other than Python also needs a
+`packs/default.yml`: the loader reads it when no version is named. It holds the
+same words as the version it states.
 
 The `validate-packs` CI workflow runs this audit in **non-blocking** report mode
 while data-correction work is in flight; it flips to blocking before the 103

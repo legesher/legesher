@@ -661,6 +661,25 @@ def test_a_language_outside_the_registry_is_refused(release, tmp_path, monkeypat
     _refuses_the_registry(release, tmp_path, monkeypatch, why, now=kept)
 
 
+def test_a_pack_for_another_programming_language_is_left_out(
+    release, tmp_path, monkeypatch
+):
+    """in-your-language shows the Python packs. A pack for another programming
+    language is named ``<target>/<language>`` in the word report."""
+    work = tmp_path / "work"
+    shutil.copytree(release.work, work)
+    report = json.loads((work / "words.json").read_text(encoding="utf-8"))
+    for code, words in ((MARKED, "changed"), (TAGGED, "added"), (REMOVED, "removed")):
+        report["languages"][f"lambda-calculus/{code}"] = {
+            "release": None if words == "removed" else "0.0.2",
+            "before": None if words == "added" else "0.0.1",
+            "words": words,
+        }
+    (work / "words.json").write_text(json.dumps(report), encoding="utf-8")
+    _build_in(monkeypatch, release.checkout, release.tree)
+    assert bundle.build(work, tmp_path / "out") == release.record
+
+
 def test_a_removed_language_that_the_release_before_does_not_name_is_refused(
     release, tmp_path, monkeypatch
 ):

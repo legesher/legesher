@@ -160,18 +160,27 @@ def _language(code: str, registry: dict[str, dict[str, Any]]) -> dict[str, str]:
 
 
 def release_record(work: Path) -> dict[str, Any]:
-    """What this release changed, read from the run's work folder."""
+    """What this release changed, read from the run's work folder.
+
+    in-your-language shows the Python packs, so a pack for another programming
+    language is not in the record. The release note of the package names it.
+    """
     from legesher_i18n.word_history import WordHistory, WordHistoryError, history_path
 
     plan = rp.Plan.read(work)
     report = json.loads((work / "words.json").read_text(encoding="utf-8"))
-    removed = {c for c, e in report["languages"].items() if e["words"] == "removed"}
+    entries = {
+        code: entry
+        for code, entry in report["languages"].items()
+        if rp.label_target(code) == rp.TARGET
+    }
+    removed = {c for c, e in entries.items() if e["words"] == "removed"}
     now = _registry()
     # A language leaves the registry with its pack, so a removed one is named
     # as the release before named it.
     before = _registry(f"{rp.TAG_PREFIX}{plan.baseline['version']}") if removed else {}
     languages: dict[str, dict[str, Any]] = {}
-    for code, entry in sorted(report["languages"].items()):
+    for code, entry in sorted(entries.items()):
         state = entry["words"]
         registry = before if code in removed else now
         if code not in registry:
