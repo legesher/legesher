@@ -58,11 +58,11 @@ Notes on shape, straight from the design:
 
 ## Install
 
-The server needs the Legesher engine. Every language pack ships inside
-`legesher-i18n`, so nothing else is installed:
+The server needs the Legesher engine. The language packs come with it
+(`legesher-i18n` requires `legesher-packs`), so nothing else is installed:
 
 ```bash
-# The server (pulls legesher-core and legesher-i18n, packs included)
+# The server (pulls legesher-core, legesher-i18n and legesher-packs)
 uvx legesher-mcp
 ```
 

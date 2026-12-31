@@ -1,0 +1,86 @@
+---
+// The language list: one row per language in the installed `legesher-packs`,
+// in code order, with its own release number and stage. Each language links
+// to its tables.
+import { languageName, packIndex, packLabels, packPagePath, stageLabel } from '../pack-reference/data';
+
+const { locale } = Astro.locals.starlightRoute;
+const l = packLabels(locale);
+---
+
+<div class="pack-list">
+	<table class="pack-language-list">
+		<thead>
+			<tr>
+				<th scope="col">{l.code}</th>
+				<th scope="col">{l.language}</th>
+				<th scope="col">{l.native}</th>
+				<th scope="col">{l.release}</th>
+				<th scope="col">{l.status}</th>
+				<th scope="col">{l.rtl}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{
+				packIndex.languages.map((entry) => (
+					<tr data-language={entry.code}>
+						<td>
+							<code dir="ltr">{entry.code}</code>
+						</td>
+						<th scope="row">
+							<a href={packPagePath(locale, entry.code)}>{languageName(entry, locale)}</a>
+						</th>
+						<td>
+							<bdi lang={entry.bcp47} dir={entry.rtl ? 'rtl' : 'ltr'}>{entry.native}</bdi>
+						</td>
+						<td data-release>
+							<bdi dir="ltr">{entry.release}</bdi>
+						</td>
+						<td data-stage={entry.deprecated ? 'deprecated' : entry.stage}>{stageLabel(entry, l)}</td>
+						<td>{entry.rtl ? l.yes : l.no}</td>
+					</tr>
+				))
+			}
+		</tbody>
+	</table>
+</div>
+
+<style>
+	.pack-list {
+		container-type: inline-size;
+	}
+	.pack-language-list th[scope='row'] {
+		font-weight: 400;
+		text-align: start;
+	}
+	/* In a narrow column a language takes two lines, three facts on each, so that
+	   no column is out of view. Every row is laid out alike, the headings
+	   included, so each fact stands under its heading. */
+	@container (max-width: 38rem) {
+		.pack-language-list :is(thead, tbody) {
+			display: block;
+		}
+		.pack-language-list tr {
+			display: grid;
+			grid-template-columns: 4rem repeat(2, minmax(0, 1fr));
+			column-gap: 0.5rem;
+			align-items: baseline;
+			padding-block: 0.5rem;
+			border-bottom: 1px solid var(--sl-color-gray-5);
+		}
+		.pack-language-list :is(tbody, tr, th, td) {
+			margin: 0;
+		}
+		.pack-language-list :is(th, td) {
+			padding: 0;
+			border: 0;
+			overflow-wrap: anywhere;
+		}
+	}
+	/* Large text on a phone leaves room for two. */
+	@container (max-width: 17.5rem) {
+		.pack-language-list tr {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+</style>

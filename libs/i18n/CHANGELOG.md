@@ -26,8 +26,49 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The `pyproject.toml` the pack exporter writes for a new pack carries no
   `[tool.semantic_release]` section, like every pack now. [CORE-2414]
 
+## [0.33.1] - 2026-12-30
+
+### Changed
+
+- The language-packs dataset card, as `scripts/export_packs.py` writes it,
+  links the `legesher-packs` page on PyPI and the in-your-language repository
+  under a Related heading, and says the pack files ship in one package where
+  it said each language ships as its own distribution. [CORE-3105]
+- The warning that `AnthropicProvider`, `CohereAyaProvider` and `OpenAICompatProvider` log when the prompt builder
+  is unavailable gives the length of the text being translated, in characters, where it gave the text or its
+  first fifty characters. The line still names the two languages and says that style guides are not applied.
+  [CORE-3398]
+
 ### Fixed
 
+- `python -m legesher_i18n.scripts.audit_packs` and `enforce_data_contract`
+  read the packs of every programming language in the tree. They read Python
+  only, and passed without naming the others. In the audit, a pack for a
+  language other than Python must have a `default.yml`, the file served when
+  no version is named. [CORE-3373]
+
+## [0.33.0] - 2026-12-29
+
+### Changed
+
+- `legesher-i18n` requires `legesher-packs` (`>=0.1.0,<0.2.0`), so installing it installs every language pack
+  from that package, and the loader reads them from there. The packs inside this wheel stay in this release as a
+  fallback; a later release removes them. [CORE-3104]
+- The packaged default Claude model is `claude-haiku-5-5`. The previous
+  default, `claude-3-5-sonnet-20241022`, was retired on 28 October 2025, so a
+  call that named no model failed. `LEGESHER_ANTHROPIC_MODEL` or an explicit
+  model still wins. [CORE-2320]
+- `AnthropicProvider` allows 16,000 output tokens for one answer by default,
+  up from 1,024. The default model thinks before it answers, and the
+  thinking counts against the limit. [CORE-2320]
+
+### Fixed
+
+- `AnthropicProvider` reads the text of an answer that starts with a thinking
+  block. It read the first block only, so a model that thinks first failed
+  with `'ThinkingBlock' object has no attribute 'text'`. An answer the model
+  declined, one cut off at the output limit and one with no text now raise a
+  `TranslationError` that names the stop reason. [CORE-2320]
 - `scripts/export_canon.py` exports a canon rebuilt from today's pack
   database. Seven `decided_by` labels such a rebuild brings had no role, and
   the export refused at the first one: the first-words batches for Ukrainian,

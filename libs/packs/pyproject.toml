@@ -35,8 +35,8 @@ classifiers = [
     "Topic :: Software Development :: Localization",
     "Operating System :: OS Independent",
 ]
-# Data only. legesher-i18n reads these files and is to depend on this
-# package, so a dependency back would be a cycle.
+# Data only. legesher-i18n reads these files and depends on this package,
+# so a dependency back would be a cycle.
 dependencies = []
 
 [project.urls]
@@ -46,6 +46,7 @@ Repository = "https://github.com/legesher/legesher"
 Changelog = "https://github.com/legesher/legesher/blob/main/libs/packs/CHANGELOG.md"
 Issues = "https://github.com/legesher/legesher/issues"
 Dataset = "https://huggingface.co/datasets/legesher/language-packs"
+Contribute = "https://github.com/legesher/in-your-language"
 
 [tool.pdm.build]
 includes = ["legesher_packs/"]

@@ -200,8 +200,7 @@ for (const [widthName, viewport] of Object.entries(WIDTHS)) {
 }
 
 // The controls the site styles carry the shared corners: 8px for buttons,
-// link buttons, fields, chips and segmented controls, 4px for a segment
-// inside one, 5px for a checkbox.
+// link buttons and fields, 5px for a checkbox.
 const CORNERS: [string, string, number][] = [
   ['/', '.hero .sl-link-button', 8],
   ['/', 'header .lg-account:visible', 8],
@@ -213,11 +212,7 @@ const CORNERS: [string, string, number][] = [
   ['/playground/', '#pg-root .lg-btn', 8],
   ['/playground/', '#pg-root select.lg-field', 8],
   ['/onboarding/', '#onb-connect-btn', 8],
-  ['/onboarding/', '.onb-agent-list .lg-chip', 8],
-  ['/onboarding/', '#pg-root .lg-seg', 8],
-  ['/onboarding/', '#pg-root .lg-seg button:visible', 4],
   ['/onboarding/', '.onb-checklist .lg-check-box', 5],
-  ['/onboarding/', '#pg-root .pg-tabs [role=tab]', 4],
   ['/api/', '.expressive-code .copy button', 8],
 ];
 
@@ -225,7 +220,6 @@ for (const [path, selector, radius] of CORNERS) {
   test(`${selector} on ${path} has ${radius}px corners`, async ({ page }) => {
     await page.setViewportSize(WIDTHS.desktop);
     await page.goto(path);
-    if (path === '/onboarding/' && selector.includes('lg-chip')) await page.locator('#onb-connect-btn').click();
     const all = page.locator(selector);
     expect(await all.count(), `${selector} is on the page`).toBeGreaterThan(0);
     const radii = await all.evaluateAll((els) =>
@@ -276,16 +270,6 @@ for (const scheme of SCHEMES) {
     expect(look).toEqual({ size: '36x36', edge: true, face: true });
   });
 }
-
-// The playground's file tabs are pieces of the editor at the small height.
-test('the playground file tabs are 36px tall', async ({ page }) => {
-  await page.setViewportSize(WIDTHS.desktop);
-  await page.goto('/onboarding/');
-  const tabs = page.locator('#pg-root .pg-tabs [role=tab]');
-  expect(await tabs.count()).toBeGreaterThan(1);
-  const heights = await tabs.evaluateAll((els) => els.map((el) => el.offsetHeight));
-  for (const height of heights) expect(height).toBe(36);
-});
 
 test('the menu button on a phone is a rounded square, not a circle', async ({ page }) => {
   await page.setViewportSize(WIDTHS.phone);
@@ -422,28 +406,6 @@ const CONTRAST_JS = `
     return base;
   };
 `;
-
-// Forced colours drop backgrounds, so the chosen segment needs the system's
-// selection colours to stay marked.
-for (const scheme of SCHEMES) {
-  test(`the chosen segment stays marked in forced colours (${scheme})`, async ({ page }) => {
-    await page.setViewportSize(WIDTHS.desktop);
-    await page.emulateMedia({ colorScheme: scheme, forcedColors: 'active' });
-    await page.goto('/onboarding/');
-    await page.addScriptTag({ content: CONTRAST_JS });
-    const segs = await page.locator('#pg-root .lg-seg:visible').evaluateAll((els) =>
-      els.map((seg) => {
-        const w = window as unknown as Record<string, (...a: unknown[]) => number[] & number>;
-        const buttons = [...seg.querySelectorAll('button')].filter((b) => b.checkVisibility());
-        const on = buttons.find((b) => b.getAttribute('aria-pressed') === 'true')!;
-        const off = buttons.find((b) => b.getAttribute('aria-pressed') !== 'true')!;
-        return w.__lgContrast(w.__lgPainted(on), w.__lgPainted(off));
-      }),
-    );
-    expect(segs.length, 'segmented controls on the page').toBeGreaterThan(0);
-    for (const ratio of segs) expect(ratio, 'chosen segment against the others').toBeGreaterThanOrEqual(3);
-  });
-}
 
 // Printing uses Starlight's light colours, so every control token takes its
 // light value in print, whatever the page's theme. The token names come from

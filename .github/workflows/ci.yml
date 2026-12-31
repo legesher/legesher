@@ -117,11 +117,26 @@ jobs:
         run: uv run pytest scripts/tests -q
 
   test:
-    name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    name: Test (${{ matrix.suite }}, ${{ matrix.os }}, Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
-    # The Windows runner needs well over thirty minutes for the same suites,
-    # so it has a longer budget than the other legs.
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 75 || 30 }}
+    # Set from the slowest whole job measured, with room for a slower
+    # runner: the same job has taken about twice as long on one runner as
+    # on another. Slowest whole jobs on 30 December 2026, rounded up to the
+    # minute (the i18n figures are from runs made after its export tests
+    # began sharing one built database):
+    #   Linux    core 15 min, i18n 17 min, others 12 min  -> 30
+    #   macOS    core  8 min, i18n 10 min, others 12 min  -> 30
+    #   Windows  core 15 min                              -> 30
+    #   Windows  others 21 min                            -> 45
+    #   Windows  i18n 45 min (it runs serially there)     -> 75
+    # No job has less than thirty minutes. Each limit is at least twice the
+    # job's slowest run, except for i18n: Linux i18n has 1.8 times its
+    # slowest run, and Windows i18n, which keeps the limit it had, has 1.7
+    # times.
+    # The run's summary lists each suite's duration. When a job takes more
+    # than two thirds of its limit, look for what grew before raising the
+    # number.
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && matrix.suite == 'i18n' && 75 || matrix.os == 'windows-latest' && matrix.suite == 'others' && 45 || 30 }}
     # Same skip-gate as the `lint` job above — see its comment for why this
     # uses `startsWith` instead of `contains`.
     # Two independent gates:
@@ -146,6 +161,13 @@ jobs:
         # - push/workflow_dispatch: full matrix — pre-merge safety net
         os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest", "macos-latest", "windows-latest"]') }}
         python-version: ['3.10', '3.13']
+        # The suites are shared out over three jobs per platform, which run
+        # side by side: core, i18n, and `others` (legesher, language-server,
+        # MCP, runtime and legesher-packs together). One job running all
+        # seven in a row needed nearly its whole time limit. Each suite step
+        # below names the job it belongs to; scripts/tests/test_ci_suites.py
+        # checks that every package's tests are still run by one of them.
+        suite: [core, i18n, others]
         exclude:
           # Only test 3.13 on macOS/Windows to save credits
           - os: macos-latest
@@ -159,6 +181,13 @@ jobs:
     # "Install dependencies" step checks the result.
     env:
       UV_PYTHON: ${{ matrix.python-version }}
+      # pytest-xdist workers for the larger suites. The Linux runner has four
+      # CPUs on two cores; `auto` counts cores and starts two workers,
+      # `logical` starts four. Every suite was run on both settings, twice,
+      # in jobs started together: four workers finished sooner in 9 of 12
+      # pairs, by about 13% on average. Runners differ from each other by
+      # more than that. The other platforms were not measured and keep `auto`.
+      XDIST_WORKERS: ${{ matrix.os == 'ubuntu-latest' && 'logical' || 'auto' }}
 
     steps:
       - name: Checkout code
@@ -221,15 +250,22 @@ jobs:
       # true` a sibling leg's failure cancels this one, `cancelled()` flips
       # true, and every gated step would skip — losing exactly the
       # visibility this buys.
-      # The larger suites run on one worker per CPU (pytest-xdist); the
-      # runtime suite is small enough that starting workers costs more.
-      # i18n stays serial on Windows, where parallel workers made it slower.
+      # The larger suites run in parallel (pytest-xdist, XDIST_WORKERS
+      # above); the runtime suite is small enough that starting workers
+      # costs more. i18n stays serial on Windows, where parallel workers
+      # made it slower.
+      #
+      # Each suite runs through scripts/timed_suite.py, which adds one line
+      # to the job summary: the suite's duration, how many tests it
+      # collected, and pytest's result line. The command after `--` runs
+      # unchanged and its exit code is the step's.
       - name: Run core tests
-        run: uv run pytest libs/core/tests/ -v -n auto --cov=legesher_core --cov-report=xml:coverage-core.xml
+        if: ${{ matrix.suite == 'core' }}
+        run: uv run python scripts/timed_suite.py core -- pytest libs/core/tests/ -v -n ${{ env.XDIST_WORKERS }} --cov=legesher_core --cov-report=xml:coverage-core.xml
 
       - name: Run i18n tests
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: uv run pytest libs/i18n/tests/ -v -n ${{ matrix.os == 'windows-latest' && '0' || 'auto' }} --cov=legesher_i18n --cov-report=xml:coverage-i18n.xml
+        if: ${{ matrix.suite == 'i18n' }}
+        run: uv run python scripts/timed_suite.py i18n -- pytest libs/i18n/tests/ -v -n ${{ matrix.os == 'windows-latest' && '0' || env.XDIST_WORKERS }} --cov=legesher_i18n --cov-report=xml:coverage-i18n.xml
 
       # CORE-950 collision guardrail. Pre-commit's
       # validate-language-pack-yaml hook (configured at
@@ -243,31 +279,31 @@ jobs:
       # avoids YAML-block-scalar indentation pitfalls (Copilot review
       # on PR #237).
       - name: i18n collision audit (DB + all packs)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ matrix.suite == 'i18n' && !cancelled() && steps.deps.outcome == 'success' }}
         run: uv run python libs/i18n/scripts/audit_collisions.py
 
       - name: Run legesher tests
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: uv run pytest libs/legesher/tests/ -v -n auto --cov=legesher --cov-report=xml:coverage-legesher.xml
+        if: ${{ matrix.suite == 'others' }}
+        run: uv run python scripts/timed_suite.py legesher -- pytest libs/legesher/tests/ -v -n ${{ env.XDIST_WORKERS }} --cov=legesher --cov-report=xml:coverage-legesher.xml
 
       - name: Run language-server tests
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: uv run pytest libs/language-server/tests/ -v -n auto --cov=legesher_language_server --cov-report=xml:coverage-ls.xml
+        if: ${{ matrix.suite == 'others' && !cancelled() && steps.deps.outcome == 'success' }}
+        run: uv run python scripts/timed_suite.py language-server -- pytest libs/language-server/tests/ -v -n ${{ env.XDIST_WORKERS }} --cov=legesher_language_server --cov-report=xml:coverage-ls.xml
 
       # Per-commit tier only. The `scheduled` suites (all-packs round-trip
       # sweep, clean-environment wheel spawn) are deselected by libs/mcp's
       # own addopts and gate the release instead — see release-mcp.yml.
       - name: Run MCP server tests
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: uv run pytest libs/mcp/tests/ -v -n auto --cov=legesher_mcp --cov-report=xml:coverage-mcp.xml
+        if: ${{ matrix.suite == 'others' && !cancelled() && steps.deps.outcome == 'success' }}
+        run: uv run python scripts/timed_suite.py mcp -- pytest libs/mcp/tests/ -v -n ${{ env.XDIST_WORKERS }} --cov=legesher_mcp --cov-report=xml:coverage-mcp.xml
 
       # Never ran here before CORE-2129: `make test` had a test-runtime
       # target, this workflow did not. The suite builds its own message
       # catalog (libs/runtime/tests/conftest.py), so it does not depend on
       # the gitignored translations database a runner never has.
       - name: Run runtime tests
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: uv run pytest libs/runtime/tests/ -v --cov=legesher_runtime --cov-report=xml:coverage-runtime.xml
+        if: ${{ matrix.suite == 'others' && !cancelled() && steps.deps.outcome == 'success' }}
+        run: uv run python scripts/timed_suite.py runtime -- pytest libs/runtime/tests/ -v --cov=legesher_runtime --cov-report=xml:coverage-runtime.xml
 
       # legesher-packs (CORE-3101): builds its wheel and sdist, compares them
       # with the pack tree, and loads every language from the wheel in a
@@ -275,16 +311,69 @@ jobs:
       # upgrade harness (CORE-3103): a second build one word apart, installed
       # over the first beside the engine built from this tree.
       - name: Run legesher-packs tests
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: uv run pytest libs/packs/tests/ -v
+        if: ${{ matrix.suite == 'others' && !cancelled() && steps.deps.outcome == 'success' }}
+        run: uv run python scripts/timed_suite.py packs -- pytest libs/packs/tests/ -v
 
+      # Coverage is published from the Ubuntu, Python 3.13 jobs. Each hands
+      # its reports to the `coverage` job below, which uploads them together.
+      #
       # Deliberately NOT given `!cancelled()` (CORE-1921). Every suite above
-      # now runs regardless, so all six XMLs exist even on a red job — but
-      # coverage from a run whose assertions failed is lines executed, not
-      # behaviour verified, and publishing it as the project number would
-      # overstate what is actually covered. Fix the build, then measure.
+      # runs regardless, so the XMLs exist even on a red job. But coverage
+      # from a run whose assertions failed is lines executed, not behaviour
+      # verified, and publishing it as the project number would overstate
+      # what is actually covered. Fix the build, then measure.
+      - name: Keep the coverage reports
+        if: ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: coverage-${{ matrix.suite }}
+          path: coverage-*.xml
+          if-no-files-found: error
+          retention-days: 1
+
+  coverage:
+    name: Publish coverage
+    needs: test
+    # Runs whenever the test jobs ran, whatever the other platforms did. A
+    # job with a failed suite keeps no report, so the step below finds the
+    # set incomplete and publishes nothing. Every report it does publish
+    # comes from a job whose suites all passed, in this attempt of the run
+    # or an earlier one.
+    if: ${{ !cancelled() && needs.test.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Collect the coverage reports
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: coverage-*
+          merge-multiple: true
+
+      - name: Check that every report is here
+        id: reports
+        shell: bash
+        env:
+          REPORTS: coverage-core.xml coverage-i18n.xml coverage-legesher.xml coverage-ls.xml coverage-mcp.xml coverage-runtime.xml
+        run: |
+          missing=""
+          for report in $REPORTS; do
+            [ -f "$report" ] || missing="$missing $report"
+          done
+          if [ -z "$missing" ]; then
+            echo "complete=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "complete=false" >> "$GITHUB_OUTPUT"
+            echo "Coverage was not published. Missing:$missing" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Upload coverage reports to Codecov
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        if: ${{ steps.reports.outputs.complete == 'true' }}
         uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v6
         with:
           token: ${{ secrets.CODECOV_TOKEN }}

@@ -1,71 +1,65 @@
 ---
-// "Connect Your Agent": one button that opens, in place, a short list of the
-// AI agents Legesher's MCP server documents. Picking one shows that agent's
-// one step. Names are text; there are no logos. The steps come from the MCP
-// server's README (src/onboarding/steps.ts says how, and the onboarding spec
-// checks them against it).
-import { Code } from '@astrojs/starlight/components';
-import { AGENTS } from '../onboarding/steps';
+// "Onboard with an agent": one press copies a short prompt to paste into any coding
+// agent, and the button says so. The agent reads the page the prompt names
+// (public/agent-setup.md) and sets Legesher up with the person. Nothing opens;
+// only if the browser refuses the copy does the prompt appear, selected, to
+// copy by hand. The button carries Peggy. Below it, a link takes a person who
+// would rather do it themselves to the steps on this page.
+import peggy from '../assets/Peggy-HeadshotAlpha.svg';
+import { AGENT_PROMPT, AGENT_SETUP_URL } from '../onboarding/steps';
 
-const README_URL = 'https://github.com/legesher/legesher/tree/main/libs/mcp#client-configuration';
-
-// The README's location sentences use `code` and *emphasis*; render both.
-type Part = { text: string; code?: boolean; em?: boolean };
-const parts = (text: string): Part[] =>
-  text.split(/(`[^`]+`|\*[^*]+\*)/).filter(Boolean).map((chunk) => {
-    if (chunk.startsWith('`')) return { text: chunk.slice(1, -1), code: true };
-    if (chunk.startsWith('*')) return { text: chunk.slice(1, -1), em: true };
-    return { text: chunk };
-  });
+const setupPath = new URL(AGENT_SETUP_URL).pathname;
 ---
 
 <div class="onb-connect not-content">
-  <button type="button" id="onb-connect-btn" class="onb-connect-btn lg-btn lg-btn-main" aria-expanded="false" aria-controls="onb-agents">
-    Connect Your Agent
+  <button type="button" id="onb-connect-btn" class="onb-connect-btn lg-btn lg-btn-main" data-copied="Prompt copied" data-failed="Couldn't copy">
+    <img src={peggy.src} alt="" width="28" height="28" />
+    <span class="onb-connect-label">
+      <span>Onboard with an agent</span>
+      <span class="onb-connect-said">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+        <span data-said></span>
+      </span>
+    </span>
   </button>
-  <div id="onb-agents" class="onb-agents" hidden>
-    <p class="onb-agents-lead">Pick your agent to see how to connect it.</p>
-    <div class="onb-agent-list" role="group" aria-label="Your agent">
-      {AGENTS.map((agent) => (
-        <button type="button" class="lg-chip" aria-pressed="false" aria-controls={`onb-agent-${agent.id}`} data-agent={agent.id}>
-          {agent.name}
-        </button>
-      ))}
-    </div>
-    {AGENTS.map((agent) => (
-      <div class="onb-agent-step" id={`onb-agent-${agent.id}`} data-agent={agent.id} hidden>
-        {agent.where && (
-          <p class="onb-agent-where">
-            {parts(agent.where).map((p) => (p.code ? <code>{p.text}</code> : p.em ? <em>{p.text}</em> : p.text))}
-          </p>
-        )}
-        <Code code={agent.code} lang={agent.lang} frame="none" wrap />
-      </div>
-    ))}
-    <p class="onb-agents-more">
-      Every setting is in the <a href={README_URL}>MCP server's README</a>.
-    </p>
-  </div>
+  <span id="onb-connect-status" class="sr-only" role="status"></span>
+  <p class="onb-connect-note">
+    Copies a prompt to paste into your coding agent. It asks which languages you know, then sets up Legesher with you.
+    <a href={setupPath}>See what your agent will read</a>
+  </p>
+  <pre id="onb-prompt-text" class="onb-prompt-text" dir="ltr" tabindex="0" role="group" aria-label="Prompt for your coding agent" hidden><code>{AGENT_PROMPT}</code></pre>
+  <p class="onb-connect-self"><a href="#onb-checklist-title">Or walk through the steps yourself</a></p>
 </div>
 
 <script>
   const button = document.getElementById('onb-connect-btn');
-  const panel = document.getElementById('onb-agents');
-  if (button && panel) {
-    const choices = Array.from(panel.querySelectorAll<HTMLButtonElement>('.onb-agent-list button'));
-    const steps = Array.from(panel.querySelectorAll<HTMLElement>('.onb-agent-step'));
-    button.addEventListener('click', () => {
-      const open = button.getAttribute('aria-expanded') !== 'true';
-      button.setAttribute('aria-expanded', String(open));
-      panel.hidden = !open;
+  const said = button?.querySelector('[data-said]');
+  const prompt = document.getElementById('onb-prompt-text');
+  const status = document.getElementById('onb-connect-status');
+  if (button && said && prompt && status) {
+    let reset = 0;
+    const say = (text = '', copied = false) => {
+      said.textContent = text;
+      status.textContent = text;
+      button.dataset.done = copied ? 'copied' : 'failed';
+      clearTimeout(reset);
+      reset = window.setTimeout(() => {
+        button.removeAttribute('data-done');
+        status.textContent = '';
+      }, 2500);
+    };
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(prompt.textContent ?? '');
+        prompt.hidden = true;
+        say(button.dataset.copied, true);
+      } catch {
+        // The browser refused: show the prompt, selected, ready to copy by hand.
+        prompt.hidden = false;
+        getSelection()?.selectAllChildren(prompt);
+        say(button.dataset.failed);
+      }
     });
-    for (const choice of choices) {
-      choice.addEventListener('click', () => {
-        const id = choice.dataset.agent;
-        for (const other of choices) other.setAttribute('aria-pressed', String(other === choice));
-        for (const step of steps) step.hidden = step.dataset.agent !== id;
-      });
-    }
   }
 </script>
 
@@ -76,45 +70,71 @@ const parts = (text: string): Part[] =>
     align-items: center;
     gap: 1rem;
   }
-  /* The button is the main button and each agent a chip
-     (src/styles/controls.css). */
-  .onb-agents {
-    width: 100%;
-    max-width: 40rem;
-    padding: 1rem;
-    border: 1px solid var(--sl-color-gray-5);
-    border-radius: 0.5rem;
-    background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+  /* The button is the main button (src/styles/controls.css). */
+  .onb-connect-btn {
+    gap: 10px;
+    padding-inline: 12px 18px;
   }
-  .onb-agents[hidden] {
+  /* Peggy on white: her usual light blue runs into the blue button. */
+  .onb-connect-btn img {
+    flex: none;
+    border-radius: 50%;
+    background: #fff;
+  }
+  /* Both labels hold their place, so the button keeps its width when pressed. */
+  .onb-connect-label {
+    display: grid;
+    justify-items: start;
+  }
+  .onb-connect-label > span {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .onb-connect-btn[data-done='failed'] svg {
     display: none;
   }
-  .onb-agents > * + * {
-    margin-top: 0.75rem;
+  .onb-connect-said,
+  .onb-connect-btn[data-done] .onb-connect-label > span:first-child {
+    visibility: hidden;
   }
-  .onb-agents-lead,
-  .onb-agents-more,
-  .onb-agent-where {
+  .onb-connect-btn[data-done] .onb-connect-said {
+    visibility: visible;
+  }
+  .onb-connect-note {
+    max-width: 34rem;
+    text-align: center;
+  }
+  .onb-connect-note,
+  .onb-connect-self {
     margin: 0;
     font-size: var(--sl-text-sm);
     color: var(--sl-color-gray-2);
   }
-  .onb-agent-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+  .onb-connect-note a,
+  .onb-connect-self a {
+    color: var(--sl-color-text-accent);
   }
-  .onb-agent-step[hidden] {
+  .onb-prompt-text {
+    width: 100%;
+    max-width: 40rem;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-code);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+  .onb-prompt-text[hidden] {
     display: none;
   }
-  .onb-agent-step > * + * {
-    margin-top: 0.5rem;
-  }
-  .onb-agent-where code {
-    font-size: 0.85em;
-    overflow-wrap: anywhere;
-  }
-  .onb-agents-more a {
-    color: var(--sl-color-text-accent);
+  .onb-prompt-text:focus-visible {
+    outline: 2px solid var(--lg-focus);
+    outline-offset: 2px;
   }
 </style>

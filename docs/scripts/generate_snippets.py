@@ -366,7 +366,7 @@ ONBOARDING_DIR = "onboarding"
 # Shown wherever a Pro view is shown. Pro views are written by Legesher's model
 # (enhanced mode of the Legesher Bridge API) and saved under
 # docs/snippets/onboarding/pro/ by generate_onboarding_pro.py.
-PRO_NOTE = "Written by Legesher's model. Not reviewed by a native speaker."
+PRO_NOTE = "Written by an AI model. Not reviewed by a native speaker."
 
 # The playground runs the examples in the browser on the Python that the
 # vendored runtime ships (wheels-manifest.json `pythonTag`), and its engine

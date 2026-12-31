@@ -148,13 +148,17 @@ PyPI checks requirements at install time, not at upload. An upload out of order 
 then fails to install, and the version number is consumed. Dispatch in this order and
 confirm each upload before the next:
 
-1. `runtime`, only when `legesher-runtime` has a new version (see "Versioning" in
+1. `legesher-packs`, through its own workflow ("legesher-packs and the dataset" below),
+   only when `legesher-i18n`'s range on it names a minor the index does not hold yet. It
+   goes before `foundation` so that no published `legesher-i18n` requires a
+   `legesher-packs` the index lacks.
+2. `runtime`, only when `legesher-runtime` has a new version (see "Versioning" in
    `libs/runtime/README.md`). It goes before `foundation` so that a failed runtime upload
    leaves no published CLI requiring a runtime the index lacks. After the upload, tag
    `runtime-vX.Y.Z`, annotated, on the commit the run built from.
-2. `foundation`: `legesher-core`, `legesher-i18n` and `legesher` in one run.
-3. `mcp`: `legesher-mcp`.
-4. `language-server`: `legesher-language-server`.
+3. `foundation`: `legesher-core`, `legesher-i18n` and `legesher` in one run.
+4. `mcp`: `legesher-mcp`.
+5. `language-server`: `legesher-language-server`.
 
 On the first publish, check installs once the whole set is up: `legesher-runtime` requires
 `legesher-i18n>=0.23.0`, which is on the index only after `foundation` has uploaded. On
@@ -197,6 +201,16 @@ They publish as one package, `legesher-packs`, from their own workflow (see
    current: `0.23.0.dev1` sorts before `0.23.0`, so it does not satisfy an internal floor
    such as `legesher-i18n>=0.23.0`. The workflow has no version override.
 
+   In the same commit, after setting the foundation versions, run
+   `uv run python scripts/write_foundation_sibling_floors.py`. It sets the floors the
+   three packages place on each other to the rehearsal version, as a release does, so the
+   rehearsal installs the packages with the requirements a release would publish.
+
+   When `legesher-i18n`'s range on `legesher-packs` names a minor line PyPI does not hold
+   yet, release `legesher-packs` to PyPI before this rehearsal (see "Order of
+   dispatch"). The range refuses that package's development releases, so the TestPyPI
+   rehearsal of `legesher-packs` cannot satisfy it.
+
    Make that commit on a short-lived branch named `rehearsal/<name>`, which `testpypi`
    allows and `pypi` refuses, and never merge it. A branch is simpler than a commit on
    `main` that is later reverted: on `main`, the rehearsal's version changes would start
@@ -223,6 +237,11 @@ own version: the package's is `version` in `libs/packs/pyproject.toml`, the data
 number moves when a word is changed, removed or added, a language is added, or the file
 format changes; a patch release changes none of those. The run writes the tags
 `legesher-packs-v<version>` and, when the dataset moves, `language-packs-v<version>`.
+
+`legesher-i18n` requires `legesher-packs` on the package's current minor line, and the
+loader reads the words from the installed package before the copy bundled in
+`legesher-i18n`. So a changed word reaches users through a `legesher-packs` release and
+`legesher-i18n`'s range moving to its minor line.
 
 ### Before the first run
 
@@ -256,7 +275,10 @@ those entries, and adds no `legesher-i18n` published since (CORE-3201).
 
 1. In a pull request, set the package's new version and add its changelog entry. If any
    pack file changed since the dataset's last release, raise `DATASET_VERSION` in the same
-   pull request; the run refuses otherwise.
+   pull request; the run refuses otherwise. When the version starts a new minor line, move
+   `legesher-i18n`'s range on `legesher-packs` to that line in the same pull request
+   (`scripts/tests/test_i18n_requires_packs.py` fails otherwise), and release the package
+   before the foundation release that carries the moved range (see "Order of dispatch").
 2. Rehearse. On a branch `rehearsal/legesher-packs-<version>` from `main`, set the
    package's version to a development release (`0.1.0.dev1`), push the branch, and
    dispatch the workflow on it with index `testpypi`. The run passes every gate, uploads to
@@ -268,11 +290,54 @@ those entries, and adds no `legesher-i18n` published since (CORE-3201).
 4. The run installs the package from PyPI in a clean environment, checks it against the
    tree and the Hub, and writes the GitHub release, whose note states both versions and
    each language's own number. It is not marked as the repository's latest release.
+5. Show the release where language contributors take part: open
+   [the in-your-language pull request](#the-in-your-language-pull-request).
+6. Move the docs site to the release. In a pull request, change the `legesher-packs` pin in
+   `docs/scripts/requirements.txt`, run `make generate-pack-reference` and commit both.
+   Until then the site's language pages show the release before.
+
+### The in-your-language pull request
+
+`legesher/in-your-language` shows each release to language contributors through one pull
+request. The run that publishes the package saves what the pull request carries as the
+artifact `legesher-packs-in-your-language`: the release note, the reference pages, and the
+title and text. A later run of the same version, which moves the dataset or finishes the
+first run, saves none: use the artifact of the run that published.
+
+1. Download the artifact and check it:
+
+   ```bash
+   gh run download <run id> -n legesher-packs-in-your-language -D <bundle>
+   uv run --frozen python scripts/packs_release_bundle.py check --bundle <bundle>
+   ```
+
+2. When a word changed, add the reviewer credits from a working copy of the v2 database
+   (`libs/i18n/CLAUDE.md`, "Durable home & sync ritual"):
+
+   ```bash
+   uv run --frozen python scripts/packs_release_credits.py --bundle <bundle> \
+     --db libs/i18n/build/translations_v2.db --out <a folder outside any git checkout>/credits.json
+   uv run --frozen python scripts/packs_release_bundle.py credit --bundle <bundle> \
+     --credits <the same folder>/credits.json
+   ```
+
+   The note names a reviewer only by their own choice (`CONTRIBUTOR_PRIVACY.md`) and counts
+   the others. The first command prints how many of the changed languages have a reviewer on
+   record; when one you expect is missing, the working copy is behind the store or moderation
+   has not cleared the word. It also prints the contributor id of anyone whose name or handle
+   cannot be shown, who is counted. Read the names in the note before it goes out. To leave one
+   out, move it in the credit list from `credited` to the `anonymous` count, and run the second
+   command again. Never commit the credit list.
+3. In a checkout of `legesher/in-your-language`, on a new branch, copy the contents of
+   `<bundle>/in-your-language/` over the repository root, and delete the pages that
+   `<bundle>/PULL_REQUEST.md` lists as deleted. Commit with a sign-off, and open one pull
+   request with the title and text from that file.
 
 ### What the run refuses
 
 `scripts/release_packs.py` holds the run's refusals and `scripts/tests/test_release_packs.py`
-tests them; the dataset push's own are in `export_packs.py` and its tests.
+tests them; the dataset push's own are in `export_packs.py` and its tests, and the
+in-your-language bundle's in `scripts/packs_release_bundle.py` and its tests.
 
 | Refusal | When |
 | --- | --- |
@@ -284,6 +349,7 @@ tests them; the dataset push's own are in `export_packs.py` and its tests.
 | Word history | a pack's release number comes again with other words: from the tree, raise that pack's number; from two published `legesher-i18n` releases, which the refusal names, a maintainer decides. On the first release also: a `legesher-i18n` wheel the script names by checksum is not the file PyPI serves or is missing from PyPI's list, PyPI lists a `legesher-i18n` it does not serve, one carries no bundled packs, or a release one bundled is missing from the history the release ships |
 | Gates | the pack audit, the collision audit, the every-pack round trip, the package suite, and when the dataset moves, the corpus freshness check |
 | Build | the package is not the tree at the commit: a pack file, a release number, the word history, the dataset revision or the licence differs |
+| In-your-language bundle | a released language is not in the registry (`libs/i18n/legesher_i18n/languages.json`), has a tag that is not a language tag or is another language's, or has no `REFERENCE.md`; a removed one is not in the registry of the release before; or a changed pack's word history lacks the release before |
 | Pairing | the dataset does not move while its pack files changed since its tag, or the Hub's revision does not state this package's fingerprint |
 | Dataset push | the push's own refusals, in `libs/i18n/docs/packs-publish-runbook.md` |
 
@@ -307,8 +373,8 @@ version already published from another commit.
 A release that moves only the package states the pairing in the package and the release
 note; the card keeps naming the package release it was pushed with. A release that moves
 only the dataset states it in the card and the release note; the package, already on PyPI,
-keeps naming the dataset revision it was released with. Both still carry the same pack
-files, and the run checks that.
+keeps naming the dataset revision it was released with. Both are still built from the
+same pack files, and the run checks that.
 
 ## Troubleshooting
 
@@ -339,10 +405,28 @@ files, and the run checks that.
 
 ```bash
 ./scripts/sync-foundation-versions.py
+uv run python scripts/write_foundation_sibling_floors.py
 git add -A
 git commit -m "chore: sync foundation versions"
 git push origin main
 ```
+
+The second line sets the floors the three packages place on each other to that version,
+as a release does.
+
+### The foundation release stopped at "Build failed, aborting release"
+
+**Cause:** semantic-release's build command is `scripts/write_foundation_sibling_floors.py`,
+which writes the floors the three packages place on each other into the release commit.
+It refused to write one. Its `error:` line in the log names the requirement and the
+reason, for example an upper bound the new version does not satisfy. Nothing was
+committed, tagged or pushed.
+
+**Fix:** Correct that requirement in a pull request, then run the workflow again.
+`uv run python scripts/write_foundation_sibling_floors.py --check` reports a requirement
+the script cannot rewrite, and `scripts/tests/test_foundation_sibling_floors.py` runs
+that check. A release therefore normally stops here only when the new version itself is
+what a requirement rules out, such as an upper bound.
 
 ### Release commit triggered another release
 

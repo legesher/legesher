@@ -154,6 +154,14 @@ REGISTRY = _I18N_ROOT / "legesher_i18n" / "languages.json"
 #: Where a push goes unless a second key says otherwise.
 DEFAULT_TARGET_REPO = "legesher/language-packs"
 
+#: The two other places a reader meets these pack files, and the card links
+#: both: the package they ship in, and the repository where each language's
+#: words are reviewed (CORE-3105).
+PACKS_PACKAGE = "legesher-packs"
+PACKS_PACKAGE_URL = f"https://pypi.org/project/{PACKS_PACKAGE}/"
+CONTRIBUTION_REPO = "legesher/in-your-language"
+CONTRIBUTION_REPO_URL = f"https://github.com/{CONTRIBUTION_REPO}"
+
 #: The ``legesher-packs`` build hook. Its checksum and fingerprint functions
 #: are the ones the package's manifest was written with, so the pairing check
 #: loads them rather than restating them.
@@ -1011,7 +1019,7 @@ def read_package_version(locale: str) -> str:
     if not pyproject.exists():
         raise SystemExit(
             f"{locale}: no pyproject.toml at {pyproject}. Every shipped pack "
-            f"is a distributable and must declare the version it ships as."
+            f"must state its own release number there."
         )
     try:
         import tomllib
@@ -1658,6 +1666,13 @@ languages. The same pack files ship in one package, `legesher-packs`, which
 keeps each language's release number, and `legesher-i18n` loads them, resolving
 a pack against the interpreter you are running.
 {license_note}
+## Related
+
+- [`{PACKS_PACKAGE}` on PyPI]({PACKS_PACKAGE_URL}): the package these pack
+  files ship in.
+- [`{CONTRIBUTION_REPO}` on GitHub]({CONTRIBUTION_REPO_URL}): where each
+  language's words are reviewed, by pull request.
+
 ## Citation
 
 ```bibtex
