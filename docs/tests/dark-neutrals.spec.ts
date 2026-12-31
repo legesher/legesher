@@ -20,7 +20,7 @@ const DARK = {
   '--sl-color-bg-nav': 'rgb(30, 30, 30)',
   '--sl-color-bg-sidebar': 'rgb(30, 30, 30)',
   '--sl-color-bg-inline-code': 'rgb(46, 46, 46)',
-  '--sl-color-blue-low': 'rgb(30, 30, 30)',
+  '--sl-color-blue-low': 'rgb(46, 46, 46)',
   '--sl-color-blue': 'rgb(108, 197, 224)',
   '--sl-color-blue-high': 'rgb(144, 215, 235)',
   '--sl-color-backdrop-overlay': 'rgba(20, 20, 20, 0.66)',
@@ -266,11 +266,11 @@ test('a note in dark is the plain grey with the cyan edge and title', async ({ p
   await page.goto('/why-legesher/');
   await addNote(page);
   const note = page.locator('.starlight-aside--note');
-  await expect(note).toHaveCSS('background-color', DARK['--sl-color-gray-6']);
+  await expect(note).toHaveCSS('background-color', DARK['--sl-color-blue-low']);
   await expect(note).toHaveCSS('border-inline-start-color', DARK['--sl-color-blue']);
   await expect(note.locator('.starlight-aside__title')).toHaveCSS('color', DARK['--sl-color-blue-high']);
   await expect(note.locator('a')).toHaveCSS('color', DARK['--sl-color-blue-high']);
-  expect(contrast(DARK['--sl-color-blue-high'], DARK['--sl-color-gray-6'])).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(DARK['--sl-color-blue-high'], DARK['--sl-color-blue-low'])).toBeGreaterThanOrEqual(4.5);
   expect(contrast(DARK['--sl-color-blue'], DARK['--sl-color-bg'])).toBeGreaterThanOrEqual(3);
   expect(await blueSurfaces(page)).toEqual([]);
 });
