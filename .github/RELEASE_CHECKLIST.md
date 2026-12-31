@@ -238,10 +238,11 @@ number moves when a word is changed, removed or added, a language is added, or t
 format changes; a patch release changes none of those. The run writes the tags
 `legesher-packs-v<version>` and, when the dataset moves, `language-packs-v<version>`.
 
-`legesher-i18n` requires `legesher-packs` on the package's current minor line, and the
-loader reads the words from the installed package before the copy bundled in
-`legesher-i18n`. So a changed word reaches users through a `legesher-packs` release and
-`legesher-i18n`'s range moving to its minor line.
+`legesher-i18n` requires `legesher-packs` on the package's current minor line and carries
+no pack file itself: the loader reads the words from the installed package. So a changed
+word reaches users through a `legesher-packs` release and `legesher-i18n`'s range moving
+to its minor line. A commit that changes only pack files counts for nothing on the
+foundation train and starts no foundation run.
 
 ### Before the first run
 
@@ -262,9 +263,10 @@ nothing else, and the push's approval key as an environment variable. Without ei
 the push refuses.
 
 Since 0.30.0 the `legesher` CLI records each pack's release in a project's
-`pack_versions`; without `legesher-packs` installed, that is the release `legesher-i18n`
-bundles. So the first release's word history starts from the packs inside every
-`legesher-i18n` from 0.30.0 on: final releases and post-releases, yanked ones included (a
+`pack_versions`. The `legesher-i18n` releases from 0.30.0 up to the last one that carried
+a copy of the packs served that copy when `legesher-packs` was not installed. So the
+first release's word history starts from the packs inside every one of those
+`legesher-i18n` releases: final releases and post-releases, yanked ones included (a
 yanked release may have been installed before the yank), and no pre-release or development
 release. A project set up under one of them names a release the history holds, so
 `legesher migrate` can move it. The plan job's summary lists the releases it starts from,

@@ -33,7 +33,6 @@ let pyodide = null;
 let micropip = null;
 let manifest = null;
 let bootPromise = null;
-const installedPacks = new Set();
 let currentId = null; // tags streamed stdout/stderr with the active run
 
 // One-time Python helpers. `_run_user` strips its own frame from tracebacks so
@@ -91,9 +90,13 @@ async function boot() {
   await micropip.install.callKwargs(manifest.indexDeps, { keep_going: true });
   // Our pure wheels — deps:false keeps i18n's server-only deps (anthropic,
   // jinja2, click, rich…) out of the browser. MUST go through callKwargs.
-  await micropip.install.callKwargs([`${WHEELS}${manifest.i18n}`, `${WHEELS}${manifest.core}`], {
-    deps: false,
-  });
+  // deps:false also skips i18n's requirement on legesher-packs, and the i18n
+  // wheel carries no pack file, so the packs wheel is installed by name here:
+  // without it no language loads.
+  await micropip.install.callKwargs(
+    [`${WHEELS}${manifest.i18n}`, `${WHEELS}${manifest.core}`, `${WHEELS}${manifest.packsWheel}`],
+    { deps: false },
+  );
 
   pyodide.runPython(PY_SETUP);
 
@@ -112,12 +115,13 @@ function ensureBooted() {
   return bootPromise;
 }
 
-async function ensurePack(lang) {
-  if (lang === "en" || installedPacks.has(lang)) return;
-  const file = manifest.packs[lang];
-  if (!file) throw new Error(`No language pack is vendored for '${lang}'.`);
-  await micropip.install.callKwargs([`${WHEELS}${file}`], { deps: false });
-  installedPacks.add(lang);
+// Every language's pack is in the one packs wheel installed at boot;
+// manifest.packs lists the languages it holds.
+function requirePack(lang) {
+  if (lang === "en") return;
+  if (!Object.hasOwn(manifest.packs, lang)) {
+    throw new Error(`No language pack is vendored for '${lang}'.`);
+  }
 }
 
 async function handleRun(id, source, lang) {
@@ -134,7 +138,7 @@ async function handleRun(id, source, lang) {
     let english = source;
     if (lang !== "en") {
       try {
-        await ensurePack(lang);
+        requirePack(lang);
         pyodide.globals.set("_pg_src", source);
         pyodide.globals.set("_pg_lang", lang);
         english = pyodide.runPython("_pg_translate(_pg_src, _pg_lang)");
@@ -179,7 +183,7 @@ async function handleTranslate(id, source, lang, direction) {
     return;
   }
   try {
-    await ensurePack(lang);
+    requirePack(lang);
     pyodide.globals.set("_pg_src", source);
     pyodide.globals.set("_pg_lang", lang);
     const fn = direction === "from-en" ? "_pg_translate_forward" : "_pg_translate";

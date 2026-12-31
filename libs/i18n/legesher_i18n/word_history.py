@@ -60,9 +60,9 @@ from .pack_loader import (
     PACK_VERSION_PATTERN,
     LanguagePack,
     LanguagePackLoader,
-    _packs_package_root,
     _parse_xy,
     _tier_versions,
+    packs_root,
     read_pack_version,
 )
 from .schema_validator import LanguagePackMetadata, SchemaValidator
@@ -490,8 +490,10 @@ def installed_history_root() -> Path | None:
     """The history directory of the installed ``legesher-packs``, or None
     when that package is not installed or carries none. Found the way the
     loader finds the package, so the history and the tables it serves come
-    from one installation."""
-    package = _packs_package_root()
+    from one installation. When ``LEGESHER_PACKS_DIR`` names a pack tree,
+    the history is that tree's ``history/`` or none, never the installed
+    package's: it would describe other tables."""
+    package = packs_root()
     if package is None:
         return None
     root = package / HISTORY_DIRNAME

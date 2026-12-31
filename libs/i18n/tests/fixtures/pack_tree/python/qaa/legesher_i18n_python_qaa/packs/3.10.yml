@@ -1,0 +1,12 @@
+# Test data, not a translation: see ../../../../README.md.
+language: qaa
+target: python
+version: "3.10"
+keywords:
+  def: परिभाषित
+  in: בְּתוֹךְ
+  return: أَعِدْ
+builtins:
+  print: พิมพ์
+exceptions:
+  valueerror: मानत्रुटि

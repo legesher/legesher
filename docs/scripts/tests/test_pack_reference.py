@@ -812,6 +812,23 @@ def test_a_source_checkout_is_not_an_installed_package(tmp_path):
         gpr.load_manifest(tmp_path)
 
 
+def test_a_build_from_a_checkout_is_not_a_release(tmp_path):
+    """The repository's own environment holds ``legesher-packs`` built from
+    the tree, with a manifest, the pinned version and every file. Only a
+    release names the dataset revision it was published with."""
+    assert MANIFEST["dataset_revision"], "the pinned release names its revision"
+    for unreleased in (None, ""):
+        (tmp_path / "manifest.json").write_text(
+            json.dumps({**MANIFEST, "dataset_revision": unreleased}), encoding="utf-8"
+        )
+        with pytest.raises(gpr.PackReferenceError, match="built from a checkout"):
+            gpr.load_manifest(tmp_path)
+    without = {k: v for k, v in MANIFEST.items() if k != "dataset_revision"}
+    (tmp_path / "manifest.json").write_text(json.dumps(without), encoding="utf-8")
+    with pytest.raises(gpr.PackReferenceError, match="built from a checkout"):
+        gpr.load_manifest(tmp_path)
+
+
 @pytest.mark.parametrize(
     ("changed", "named"),
     [

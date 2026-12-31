@@ -77,7 +77,7 @@ def built(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
         I18N_ROOT,
         source,
         ignore=shutil.ignore_patterns(
-            "tests", "__pycache__", "*.pyc", "*.db", "dist", "build", "bundled_packs"
+            "tests", "__pycache__", "*.pyc", "*.db", "dist", "build"
         ),
     )
     out = work / "dist"

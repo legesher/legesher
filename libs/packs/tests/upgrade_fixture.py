@@ -467,16 +467,18 @@ def copy_of_i18n(dest: Path, packs_version: str) -> Path:
     """What a legesher-i18n wheel to sit beside legesher-packs ``packs_version``
     is built from, outside the source tree.
 
-    Its build hook copies the packs into ``legesher_i18n/bundled_packs/`` and
-    skips the copy when that folder exists. A build in a working tree that is
-    interrupted can leave a partial copy there; the copy made here leaves it
-    out, so the wheel holds what the hook copies from a fresh checkout. The
+    Every file at the top of the package directory is copied, a build hook
+    included if one is ever added again, and the pack tree is copied beside
+    the package, where a checkout has it. So a build that picked the packs up
+    again, through a hook or through the build settings, would put them in
+    the wheel built here, and ``test_clean_environment`` would see them. The
     requirement on legesher-packs is ``packs_requirement_for(packs_version)``.
     """
     source = I18N_SOURCE
     dest.mkdir()
-    for name in ("pyproject.toml", "README.md", "LICENSE", "pdm_build.py"):
-        shutil.copy2(source / name, dest / name)
+    for path in sorted(source.iterdir()):
+        if path.is_file():
+            shutil.copy2(path, dest / path.name)
     ignore = shutil.ignore_patterns(
         "__pycache__", "*.pyc", "translations.db*", "bundled_packs"
     )
@@ -513,9 +515,9 @@ def build_engine_wheels(
     built from this tree against the published names, not the workspace,
     into ``out``, which must not exist yet.
 
-    The legesher-i18n wheel admits the legesher-packs version in the tree,
-    and still bundles the packs, so a loader beside an installed
-    legesher-packs has the bundled copy to choose instead.
+    The legesher-i18n wheel admits the legesher-packs version in the tree
+    and carries no pack file, so the words can only come from an installed
+    legesher-packs.
     """
     out.mkdir(parents=True)
     packs_version = package_version(PACKAGE_ROOT / "pyproject.toml")

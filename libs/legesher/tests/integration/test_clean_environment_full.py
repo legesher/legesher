@@ -295,8 +295,8 @@ def test_every_registered_language_loads_from_the_installed_packs_package(
 ) -> None:
     """What `pip install legesher` loads: every language, from legesher-packs.
 
-    legesher-i18n requires legesher-packs (CORE-3104), and the loader reads an
-    installed legesher-packs before the copy inside the legesher-i18n wheel.
+    legesher-i18n requires legesher-packs (CORE-3104) and carries no pack
+    file, so the installed legesher-packs is the only place a pack can be.
     A pack this interpreter is too old for may refuse to load; it must still
     be found in the package.
     """

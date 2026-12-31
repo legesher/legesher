@@ -108,7 +108,8 @@ cd legesher
 uv sync --all-extras
 
 # Or with pip
-pip install -e libs/core -e libs/i18n -e libs/legesher
+# libs/packs is built, not editable: install it again after a pack file changes
+pip install libs/packs -e libs/i18n -e libs/core -e libs/legesher
 ```
 
 ### Try Your First Translation

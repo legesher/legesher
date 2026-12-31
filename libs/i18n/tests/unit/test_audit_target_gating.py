@@ -22,7 +22,6 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from legesher_i18n import pack_loader
 from legesher_i18n.schema_validator import LanguagePackSchema, SchemaValidator
 from legesher_i18n.scripts import audit_packs, enforce_data_contract
 from legesher_i18n.word_history import WORD_SECTIONS
@@ -203,7 +202,6 @@ def _write_pack(
 def tree(tmp_path, monkeypatch) -> Path:
     """A pack tree with Python and one other programming language."""
     monkeypatch.setattr(audit_packs, "_PACKS_ROOT", tmp_path)
-    monkeypatch.setattr(pack_loader, "_MONOREPO_PACKS_ROOT", tmp_path)
     _write_pack(tmp_path, "python", "hi", {"3.10": {"if": "अगर"}})
     _write_pack(tmp_path, "lambda-calculus", "hi", {"1.0": HINDI, "default": HINDI})
     _write_pack(tmp_path, "lambda-calculus", "ar", {"1.0": ARABIC, "default": ARABIC})

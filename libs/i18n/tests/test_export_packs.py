@@ -95,6 +95,34 @@ def rows() -> list[dict]:
     return export_packs.build_rows(export_packs.pack_locales(), registry)
 
 
+def test_the_rows_come_from_the_tree_this_script_walks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A row's ``translation`` and its ``defined_at`` are read from the same
+    files. The loader is given the tree the script walks, so a pack tree named
+    by the environment (here one that holds no registered language) is not
+    where the words come from."""
+    fixture_tree = Path(__file__).parent / "fixtures" / "pack_tree"
+    monkeypatch.setenv("LEGESHER_PACKS_DIR", str(fixture_tree))
+    locale = export_packs.pack_locales()[0]
+    built = export_packs.build_rows([locale], export_packs.load_registry())
+    assert built and {r["locale"] for r in built} == {locale}
+    tree_file = (
+        export_packs.PACKS_DIR
+        / locale
+        / f"legesher_i18n_python_{locale}"
+        / "packs"
+        / f"{export_packs.VERSIONS[0]}.yml"
+    )
+    keywords = export_packs._read_yaml(tree_file)["keywords"]
+    served = {
+        r["source_term"]: r["translation"]
+        for r in built
+        if r["pl_version"] == export_packs.VERSIONS[0] and r["category"] == "keywords"
+    }
+    assert served == {str(term): word for term, word in keywords.items()}
+
+
 def test_every_row_is_python(rows: list[dict]) -> None:
     assert {r["target"] for r in rows} == {"python"}
 

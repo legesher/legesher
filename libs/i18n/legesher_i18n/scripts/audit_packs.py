@@ -345,7 +345,9 @@ def main(argv: list[str] | None = None) -> int:
         print(exc, file=sys.stderr)
         return 2
 
-    loader = LanguagePackLoader()
+    # The tree being walked, not the installed legesher-packs: a finding
+    # names a file, so the pack audited must be loaded from that file.
+    loader = LanguagePackLoader(packs_dir=_PACKS_ROOT.resolve())
     results: list[tuple[str, str, list[Finding]]] = []
     for target, pack_files in files.items():
         for lang, version, findings in [

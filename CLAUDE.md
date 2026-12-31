@@ -30,6 +30,15 @@ runtime, language-server and the per-language packs build on `legesher-i18n`; th
 core. Run the `legesher-packs` tests from the root (`make test-packs`). Each package's
 `pyproject.toml` (`package.json` for the extension) holds its version; do not copy version numbers into docs.
 
+`legesher-i18n` carries no pack file. The loader reads the installed `legesher-packs`, or the one pack tree that
+`LEGESHER_PACKS_DIR` names (an absolute path, read in place of the installed package and never beside it). It does
+not read `libs/i18n/language-packs/` by itself. `uv sync` installs `legesher-packs` here as a built package, not an
+editable one, and `uv sync` and `uv run` build it again when a pack file is added or changed, and on a new commit
+(`libs/packs/pyproject.toml`, `cache-keys`). A command run straight from `.venv/bin` or with `--no-sync` after a pack
+file changed reads the earlier build, and so does any command after a pack file is removed and not yet committed;
+`libs/i18n/tests/test_installed_packs_are_this_checkouts.py` fails on both, and
+`uv sync --all-extras --reinstall-package legesher-packs` always builds again.
+
 The pack count is the number of directories under `libs/i18n/language-packs/python/` (56 today;
 `version-index.yml` there is not a pack). In code, get the set from `get_active_language_codes()`
 (`legesher_i18n.language_registry`), never a hard-coded list.
@@ -243,6 +252,9 @@ Facts that change what you write:
   coordinated decision, never a side effect.
 - Bumps count only the commits since the package's last tag that change a file under the config's
   `path_filters`: the three foundation packages for the root config, the package's own directory for the others.
+  The root config leaves out the pack tree (`!libs/i18n/language-packs`), and `release-foundation.yml` leaves it
+  out of its `paths:`, so a commit that changes only pack files counts for nothing and starts no foundation run:
+  the words ship in `legesher-packs`.
   A workflow's `paths:` filter decides when a train runs; `path_filters` decides what it counts. Unlike every
   other configured path, `path_filters` resolves against the working directory, so run semantic-release from the
   root.

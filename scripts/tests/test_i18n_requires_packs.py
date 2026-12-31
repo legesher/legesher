@@ -14,7 +14,9 @@ line, ``>=X.Y.0,<X.(Y+1).0``, where ``X.Y`` is the version in
 this range is the only place the pairing is written down.
 
 In the workspace the requirement resolves to ``libs/packs`` itself, so a minor
-raised in the tree locks before that release is on the index.
+raised in the tree locks before that release is on the index. It is installed
+as a built package, never editable, and rebuilt when a pack file changes: the
+loader reads the packs from the installed package alone.
 
 On a TestPyPI rehearsal branch the package is a development release of the
 release it rehearses (``X.Y.Z.devN``, ``.github/RELEASE_CHECKLIST.md``), and
@@ -112,14 +114,45 @@ def test_the_workspace_resolves_legesher_packs_to_the_tree():
         "would resolve from the index and a minor raised in the tree could "
         "not lock"
     )
-    assert uv["sources"].get(PACKS_NAME) == {"workspace": True}, uv["sources"].get(
-        PACKS_NAME
+    source = uv["sources"].get(PACKS_NAME)
+    assert source == {"workspace": True, "editable": False}, (
+        f"[tool.uv.sources] {PACKS_NAME} is {source}. It must be the workspace "
+        "member, installed as a built package: an editable install holds no "
+        "pack file, and the loader reads the packs from the installed package"
     )
     lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
     (locked,) = [p for p in lock["package"] if p["name"] == PACKS_NAME]
-    assert locked["source"] == {"editable": "libs/packs"}, (
-        f"uv.lock takes {PACKS_NAME} from {locked['source']}, not the tree"
+    assert locked["source"] == {"directory": "libs/packs"}, (
+        f"uv.lock takes {PACKS_NAME} from {locked['source']}, not a build of the tree"
     )
     assert locked["version"] == _project(PACKS)["version"], (
         "uv.lock is stale: run `uv lock`"
+    )
+
+
+def test_a_changed_pack_file_rebuilds_the_installed_package():
+    """The installed copy is a build, so uv must be told what it was built from.
+
+    The pack files sit outside ``libs/packs``. Without a cache key that names
+    them, ``uv sync`` keeps the first build and every test reads words the
+    tree no longer has. A file key sees a file that was added or changed and
+    not one that was removed, so the commit is a key as well: a pack removed
+    by a commit, a merge or a change of branch rebuilds the package.
+    """
+    document = tomllib.loads(PACKS.read_text(encoding="utf-8"))
+    keys = document.get("tool", {}).get("uv", {}).get("cache-keys", [])
+    files = {key.get("file") for key in keys if isinstance(key, dict)}
+    tree = (PACKS.parent / "../i18n/language-packs").resolve()
+    assert tree == (ROOT / "libs" / "i18n" / "language-packs").resolve()
+    assert tree.is_dir(), f"the pack tree is not at {tree}"
+    for needed in ("../i18n/language-packs/**", "pyproject.toml", "pdm_build.py"):
+        assert needed in files, (
+            f"libs/packs/pyproject.toml [tool.uv] cache-keys {sorted(map(str, files))} "
+            f"lack {needed!r}, so a change there does not rebuild the installed "
+            f"{PACKS_NAME}"
+        )
+    assert {"git": {"commit": True}} in keys, (
+        f"libs/packs/pyproject.toml [tool.uv] cache-keys {keys} lack "
+        "{ git = { commit = true } }, so a pack file removed by a commit or a "
+        f"change of branch stays in the installed {PACKS_NAME}"
     )

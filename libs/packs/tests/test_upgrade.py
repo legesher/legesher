@@ -42,7 +42,6 @@ from __future__ import annotations
 
 import io
 import json
-import shutil
 import subprocess
 import sys
 import tokenize
@@ -348,9 +347,9 @@ except Exception as error:
 report = {
     "package_version": version("legesher-packs"),
     "packs_root": str(legesher_packs.ROOT),
-    "bundled": (
-        Path(legesher_i18n.__file__).parent / "bundled_packs" / "python" / code
-    ).is_dir(),
+    "i18n_pack_tables": sorted(
+        str(p) for p in Path(legesher_i18n.__file__).parent.rglob("packs/*.yml")
+    ),
     "module_dir": str(module_dir) if module_dir else None,
     "init_release": found.group(1) if found else None,
     "manifest_release": manifest["languages"]["python"].get(code),
@@ -388,7 +387,7 @@ def _run(command: list[str], **kwargs) -> subprocess.CompletedProcess:
 @pytest.fixture(scope="session")
 def engine_wheels(tmp_path_factory) -> list[Path]:
     """legesher-i18n, legesher-core, legesher-runtime and the CLI, built from
-    this tree. The legesher-i18n wheel still bundles the packs."""
+    this tree. The legesher-i18n wheel carries no pack file."""
     return build_engine_wheels(tmp_path_factory.mktemp("engine") / "wheels")
 
 
@@ -529,14 +528,13 @@ def upgrade(
     )
     upgrade.after = upgrade.probe({"read_back": upgrade.stored})
 
-    # The migration reads old words from the word history alone: the bundled
-    # copy, which holds the first build's words, goes, as it will from the
-    # second legesher-i18n release.
+    # The migration reads old words from the word history alone: nothing else
+    # in the environment holds the first build's words once the second build
+    # is installed over it.
     bundled = [
         p for p in venv.rglob("bundled_packs") if p.parent.name == "legesher_i18n"
     ]
-    assert len(bundled) == 1, f"expected one bundled copy, found {bundled}"
-    shutil.rmtree(bundled[0])
+    assert not bundled, f"legesher-i18n carries a copy of the packs: {bundled}"
     return upgrade
 
 
@@ -623,8 +621,8 @@ def test_every_requirement_holds_after_the_upgrade(upgrade):
 def test_the_loader_reads_the_second_builds_words(upgrade):
     change = upgrade.change
     for report in (upgrade.before, upgrade.after):
-        assert report["bundled"], (
-            "the bundled copy was missing, so the loader had no choice"
+        assert not report["i18n_pack_tables"], (
+            f"legesher-i18n carries pack tables: {report['i18n_pack_tables'][:3]}"
         )
         assert _under(report["module_dir"], report["packs_root"]), report["module_dir"]
     assert change.old_word != change.new_word, "the second build changes nothing"

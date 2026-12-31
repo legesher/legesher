@@ -1,0 +1,9 @@
+# Test data, not a translation: see ../../../../README.md.
+language: qaa
+target: python
+version: "3.11"
+extends: "3.10.yml"
+keywords: {}
+builtins: {}
+exceptions:
+  exceptiongroup: अपवादसमूह

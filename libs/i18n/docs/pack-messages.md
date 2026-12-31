@@ -207,8 +207,8 @@ until message endorsements have content-addressed keys.
 - A pack **without** the section loads identically on every release.
 
 `legesher-i18n` requires `legesher-packs` (`libs/packs/`) on that package's
-current minor line, and an installed `legesher-packs` takes precedence over the
-copy still bundled in `legesher-i18n`. A format change is a new `legesher-packs`
+current minor line and carries no pack file itself: the loader reads the
+installed `legesher-packs`. A format change is a new `legesher-packs`
 minor, so the range that pairs the two moves in the same pull request as the
 loader that reads the new section. Only
 a `legesher-i18n` release that knows the section finds that package, because

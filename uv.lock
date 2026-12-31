@@ -2230,7 +2230,7 @@ requires-dist = [
     { name = "httpx", marker = "extra == 'api'", specifier = ">=0.25.0" },
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "jsonschema", specifier = ">=4.21.0" },
-    { name = "legesher-packs", editable = "libs/packs" },
+    { name = "legesher-packs", directory = "libs/packs" },
     { name = "ollama", specifier = ">=0.6.0" },
     { name = "packaging", specifier = ">=23.0" },
     { name = "pydantic", specifier = ">=2.0" },
@@ -3016,7 +3016,7 @@ dev = [
 [[package]]
 name = "legesher-packs"
 version = "0.1.0"
-source = { editable = "libs/packs" }
+source = { directory = "libs/packs" }
 
 [[package]]
 name = "legesher-runtime"

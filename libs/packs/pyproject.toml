@@ -55,6 +55,24 @@ includes = ["legesher_packs/"]
 source-includes = ["CHANGELOG.md"]
 custom-hook = "pdm_build.py"
 
+[tool.uv]
+# The monorepo's environment installs this package as a built wheel, never
+# editable (the root pyproject.toml's `editable = false`), so the engine and
+# its tests read the pack files the way an installed legesher-packs holds
+# them. The files come from outside this directory, so uv is told what to
+# rebuild on: a pack file that is added or changed, and a new commit or another
+# branch (a file key does not see a file that was removed; the commit key does
+# once the removal is committed or checked out). A pack file removed and not
+# yet committed is the one case left:
+# `uv sync --all-extras --reinstall-package legesher-packs` builds again.
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "pdm_build.py" },
+    { file = "legesher_packs/**/*.py" },
+    { file = "../i18n/language-packs/**" },
+    { git = { commit = true } },
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["--strict-markers", "--strict-config"]

@@ -9,6 +9,21 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **legesher-i18n**: `LEGESHER_PACKS_DIR` names a pack tree to read in place of the installed `legesher-packs`.
+  Give an absolute path. The tree is the only source while the variable is set, and a path that is not a pack
+  tree is an error, never a silent return to the installed packs. `LanguagePackLoader(packs_dir=...)` does the
+  same for one loader. [CORE-3104]
+
+### Changed
+
+- **legesher-i18n**: the wheel carries no language pack. Every pack is read from `legesher-packs`, which
+  `legesher-i18n` requires, so an install with its dependencies behaves as before. An install made without
+  dependencies (`pip install --no-deps`) needs `legesher-packs` beside it. [CORE-3104]
+- **Docs playground**: it installs the `legesher-packs` wheel beside `legesher-core` and `legesher-i18n`, in place
+  of one wheel per language. All three wheels are built from this repository. [CORE-3104]
+
 ### Removed
 
 - **Release**: the per-language language-pack release train
