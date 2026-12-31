@@ -188,10 +188,9 @@ def test_a_copy_inside_or_beside_legesher_i18n_is_not_a_source(
         else f"sys.modules[{pack_loader.PACKS_PACKAGE!r}] = None\n"
     )
     program = (
-        "import importlib.metadata, json, sys\n"
+        "import json, sys\n"
         f"{hide}"
         "import legesher_i18n.pack_loader as loader\n"
-        "importlib.metadata.distributions = lambda: iter(())\n"
         "found = loader.LanguagePackLoader()._discover_packs()\n"
         "print(json.dumps({'module': loader.__file__,"
         " 'found': {key: str(path) for key, path in found.items()}}))\n"
