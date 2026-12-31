@@ -9,14 +9,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
-### Changed
-
-- The dataset card that `export_packs.py` writes names `legesher-packs` as the
-  package the packs ship in, and reads each `package_version` as the language's
-  own release number in it, and no longer calls each (locale, target) pairing
-  the shipping unit. It named per-language distributions that were never
-  published. [CORE-2414]
-
 ### Removed
 
 - The pack loader no longer looks for installed distributions named

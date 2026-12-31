@@ -313,7 +313,7 @@ own release number, the same in the package and in the dataset:
 - Supported: am, ar, bn, bs, ca, cs, cy, da, de, el, en, es, fa, fi, fr, ga, gd, gl, gu, he, hi, hr, hu, id, it, ja, kn,
   ko, lv, mk, ml, mn, ms, my, ne, nl, no, pl, pt, ro, ru, si, sr, su, sv, sw, te, th, tl, tr, uk, ur, uz, vi, xh, zh
 
-Installing `legesher` or `legesher-i18n` also brings every pack, in a copy bundled inside `legesher-i18n`.
+Installing `legesher` or `legesher-i18n` installs `legesher-packs` with it.
 
 Each pack supports Python 3.10-3.15 with version-aware inheritance. All packs currently have **experimental** status,
 awaiting community review before moving up to **reviewed** and **official**.
