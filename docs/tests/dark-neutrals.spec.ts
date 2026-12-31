@@ -2,9 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 // Dark mode on the docs uses the brand's neutral greys (src/styles/custom.css),
 // the same steps legesher.io and the app use. Starlight's own dark greys are
-// tinted blue (hue 224), its "blue" is a navy, and a lost or reordered
-// stylesheet brings them back silently. Light and print keep Starlight's
-// colours: the override must never reach them.
+// tinted blue (hue 224), its "blue" is a navy, Expressive Code's focus edge and
+// selection colours are navies from its Night Owl theme, and a lost or
+// reordered stylesheet brings them back silently. Light and print keep the
+// frameworks' colours: the override must never reach them.
 
 // Each variable the dark block sets, with the colour it must resolve to.
 const DARK = {
@@ -19,10 +20,13 @@ const DARK = {
   '--sl-color-bg-nav': 'rgb(30, 30, 30)',
   '--sl-color-bg-sidebar': 'rgb(30, 30, 30)',
   '--sl-color-bg-inline-code': 'rgb(46, 46, 46)',
-  '--sl-color-blue-low': 'rgb(28, 57, 67)',
+  '--sl-color-blue-low': 'rgb(30, 30, 30)',
   '--sl-color-blue': 'rgb(108, 197, 224)',
   '--sl-color-blue-high': 'rgb(144, 215, 235)',
   '--sl-color-backdrop-overlay': 'rgba(20, 20, 20, 0.66)',
+  '--ec-focusBrd': 'rgb(108, 197, 224)',
+  '--ec-codeSelBg': 'rgb(46, 46, 46)',
+  '--ec-uiSelBg': 'rgb(46, 46, 46)',
   '--lg-code-bg': 'rgb(30, 30, 30)',
   '--lg-code-selection': 'rgb(46, 46, 46)',
   '--lg-code-bracket': 'rgb(46, 46, 46)',
@@ -49,6 +53,10 @@ const STARLIGHT_LIGHT = {
   '--sl-color-blue-high': 'hsl(234, 80%, 30%)',
   '--sl-color-backdrop-overlay': 'hsla(225, 9%, 36%, 0.66)',
 } as const;
+
+// The three the dark block sets that are Expressive Code's own. Its names are
+// generated, so the tests below also read what its stylesheet declares.
+const EXPRESSIVE_CODE = ['--ec-focusBrd', '--ec-codeSelBg', '--ec-uiSelBg'] as const;
 
 const PAGES = [
   '/',
@@ -83,6 +91,72 @@ const resolved = (page: Page, expected: Record<string, string>) =>
     probe.remove();
     return { now, want };
   }, expected);
+
+/**
+ * What the frameworks' own stylesheets give the page for each variable, as a
+ * colour, or null when none of them declares it. Starlight and Expressive Code
+ * ship every rule in a cascade layer and the docs' stylesheets are unlayered,
+ * so the layered rules are the frameworks' alone: of those that match the
+ * page, the last one read is the value the page would have without the docs.
+ */
+const fromTheFrameworks = (page: Page, names: readonly string[]) =>
+  page.evaluate((names) => {
+    const found: Record<string, string | null> = Object.fromEntries(names.map((name) => [name, null]));
+    const walk = (rules: CSSRuleList, layered: boolean) => {
+      for (const rule of rules) {
+        if (rule instanceof CSSMediaRule && !matchMedia(rule.conditionText).matches) continue;
+        if (layered && rule instanceof CSSStyleRule && rule.selectorText.includes(':root') && document.documentElement.matches(rule.selectorText))
+          for (const name of names) found[name] = rule.style.getPropertyValue(name).trim() || found[name];
+        if ('cssRules' in rule) walk(rule.cssRules as CSSRuleList, layered || rule instanceof CSSLayerBlockRule);
+      }
+    };
+    for (const sheet of document.styleSheets) walk(sheet.cssRules, false);
+    const probe = document.createElement('i');
+    document.body.append(probe);
+    for (const name of names) {
+      if (found[name] === null) continue;
+      probe.style.color = found[name];
+      found[name] = getComputedStyle(probe).color;
+    }
+    probe.remove();
+    return found;
+  }, names);
+
+/** A code block that scrolls sideways, which Expressive Code makes a Tab stop, with keyboard focus on it. */
+const focusedCodeBlock = async (page: Page) => {
+  await page.setViewportSize(WIDTHS.phone);
+  await page.goto('/getting-started/');
+  const block = page.locator('.expressive-code pre[tabindex="0"]').first();
+  await expect(block).toBeVisible();
+  expect(await block.evaluate((el: HTMLElement) => (el.focus(), el.matches(':focus-visible')))).toBe(true);
+  await expect(block).not.toHaveCSS('outline-style', 'none');
+  return block;
+};
+
+/** Starlight's note aside, as its Markdown renders one. No page has one yet, so the test adds it. */
+const addNote = (page: Page) =>
+  page.locator('.sl-markdown-content > p').first().evaluate((first) => {
+    first.insertAdjacentHTML(
+      'afterend',
+      `<aside aria-label="Note" class="starlight-aside starlight-aside--note">
+        <p class="starlight-aside__title" aria-hidden="true">Note</p>
+        <div class="starlight-aside__content"><p>Text with <a href="/getting-started/">a link</a>.</p></div>
+      </aside>`,
+    );
+  });
+
+/** Contrast of two colours the browser wrote as rgb(), per WCAG. */
+const contrast = (a: string, b: string) => {
+  const luminance = (colour: string) => {
+    const [r, g, b] = (colour.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => {
+      const c = Number(v) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+};
 
 /**
  * Every surface painted in a blue or navy: a background, a drawn border or
@@ -147,6 +221,8 @@ test('light keeps the greys Starlight gives it', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   const { now, want } = await resolved(page, STARLIGHT_LIGHT);
   expect(now).toEqual(want);
+  const code = Object.fromEntries(EXPRESSIVE_CODE.map((name) => [name, `var(${name})`]));
+  expect((await resolved(page, code)).now).toEqual(await fromTheFrameworks(page, EXPRESSIVE_CODE));
 });
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -155,8 +231,49 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.goto('/getting-started/');
     const { now, want } = await resolved(page, STARLIGHT_LIGHT);
     expect(now).toEqual(want);
+    const code = Object.fromEntries(EXPRESSIVE_CODE.map((name) => [name, `var(${name})`]));
+    expect((await resolved(page, code)).now).toEqual(await fromTheFrameworks(page, EXPRESSIVE_CODE));
   });
 }
+
+test('the code block colours set in dark are ones Expressive Code declares', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/getting-started/');
+  const theirs = await fromTheFrameworks(page, EXPRESSIVE_CODE);
+  for (const name of EXPRESSIVE_CODE) expect(theirs[name], name).not.toBeNull();
+});
+
+test('a code block reached with the keyboard has the cyan focus edge in dark', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const block = await focusedCodeBlock(page);
+  await expect(block).toHaveCSS('outline-color', DARK['--ec-focusBrd']);
+  const ground = await block.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(ground).toBe(DARK['--sl-color-gray-6']);
+  expect(contrast(DARK['--ec-focusBrd'], ground)).toBeGreaterThanOrEqual(3);
+  expect(contrast(DARK['--ec-focusBrd'], DARK['--sl-color-bg'])).toBeGreaterThanOrEqual(3);
+});
+
+test('a code block reached with the keyboard keeps its own focus edge in light', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  const block = await focusedCodeBlock(page);
+  const theirs = await fromTheFrameworks(page, EXPRESSIVE_CODE);
+  await expect(block).toHaveCSS('outline-color', theirs['--ec-focusBrd'] as string);
+  expect(theirs['--ec-focusBrd']).not.toBe(DARK['--ec-focusBrd']);
+});
+
+test('a note in dark is the plain grey with the cyan edge and title', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/why-legesher/');
+  await addNote(page);
+  const note = page.locator('.starlight-aside--note');
+  await expect(note).toHaveCSS('background-color', DARK['--sl-color-gray-6']);
+  await expect(note).toHaveCSS('border-inline-start-color', DARK['--sl-color-blue']);
+  await expect(note.locator('.starlight-aside__title')).toHaveCSS('color', DARK['--sl-color-blue-high']);
+  await expect(note.locator('a')).toHaveCSS('color', DARK['--sl-color-blue-high']);
+  expect(contrast(DARK['--sl-color-blue-high'], DARK['--sl-color-gray-6'])).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(DARK['--sl-color-blue'], DARK['--sl-color-bg'])).toBeGreaterThanOrEqual(3);
+  expect(await blueSurfaces(page)).toEqual([]);
+});
 
 for (const [widthName, viewport] of Object.entries(WIDTHS)) {
   for (const path of PAGES) {

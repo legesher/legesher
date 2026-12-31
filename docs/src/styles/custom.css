@@ -9,8 +9,16 @@
  * Dark greys: the neutral steps legesher.io and the account app use in dark,
  * in place of Starlight's blue-tinted defaults (hue 224). The page is
  * #141414; the header, sidebar and code blocks are #1e1e1e; inline code and
- * hairlines are #2e2e2e. Starlight's "blue" (note badges, every fourth card)
- * becomes the brand cyan, and the search backdrop is the page colour.
+ * hairlines are #2e2e2e. Starlight's "blue" (notes, note badges, every fifth
+ * card) becomes the brand cyan on the plain grey #1e1e1e: the cyan edge and
+ * title mark a note, not a tinted ground. The search backdrop is the page
+ * colour.
+ *
+ * The last three lines are Expressive Code's, which come from its Night Owl
+ * theme as navies: the edge of a code block reached with Tab becomes the cyan
+ * the docs' other focus edges use, and its two selection colours the grey of
+ * the editor's selection. The names are the ones Expressive Code generates;
+ * tests/dark-neutrals.spec.ts fails if it stops declaring them.
  *
  * Dark is every screen that is not pinned to light, so the selector leaves
  * light alone. Print is left out too: Starlight prints with its light colours,
@@ -26,7 +34,7 @@
 		--sl-color-gray-5: #2e2e2e;
 		--sl-color-gray-6: #1e1e1e;
 		--sl-color-black: #141414;
-		--sl-color-blue-low: #1c3943;
+		--sl-color-blue-low: #1e1e1e;
 		--sl-color-blue: #6cc5e0;
 		--sl-color-blue-high: #90d7eb;
 		--sl-color-backdrop-overlay: rgb(20 20 20 / 0.66);
@@ -34,6 +42,9 @@
 		--sl-shadow-lg:
 			0px 25px 7px rgb(0 0 0 / 0.03), 0px 16px 6px rgb(0 0 0 / 0.1), 0px 9px 5px rgb(20 20 20 / 0.33),
 			0px 4px 4px rgb(0 0 0 / 0.75), 0px 4px 2px rgb(0 0 0 / 0.25);
+		--ec-focusBrd: #6cc5e0;
+		--ec-codeSelBg: #2e2e2e;
+		--ec-uiSelBg: #2e2e2e;
 	}
 }
 
