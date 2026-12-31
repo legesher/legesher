@@ -7,8 +7,8 @@
     "pydantic",
     "packaging"
   ],
-  "core": "legesher_core-0.33.0-py3-none-any.whl",
-  "i18n": "legesher_i18n-0.33.0-py3-none-any.whl",
+  "core": "legesher_core-0.33.1-py3-none-any.whl",
+  "i18n": "legesher_i18n-0.33.1-py3-none-any.whl",
   "packsWheel": "legesher_packs-0.1.0-py3-none-any.whl",
   "packs": {
     "am": "0.0.5",
