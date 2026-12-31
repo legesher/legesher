@@ -32,8 +32,10 @@ sys.path.insert(0, str(REPO_ROOT / "libs" / "i18n"))
 
 # The docs artifacts are generated from this checkout's packs. The engine
 # imported from the path above reads packs from an installed legesher-packs
-# or from the directory this variable names, and the docs build installs no
-# legesher-packs, so name the tree. A value already set is kept.
+# or from the directory this variable names. The docs build installs the
+# released legesher-packs that docs/scripts/requirements.txt pins, for the
+# pack reference pages; without this variable the snippets would be built
+# from that release and not from this tree. A value already set is kept.
 os.environ.setdefault(
     "LEGESHER_PACKS_DIR", str(REPO_ROOT / "libs" / "i18n" / "language-packs")
 )

@@ -11,8 +11,8 @@ tables that were not loaded.
 The sweeps below load through the loader, so they read the installed
 ``legesher-packs``, which this workspace builds from the pack tree, and
 compare it with each pack's ``pyproject.toml`` in the tree. The same sweep
-over a wheel built and installed into a clean environment is
-``libs/packs/tests/test_clean_environment.py``.
+of the Python packs, over a wheel built and installed into a clean
+environment, is ``libs/packs/tests/test_clean_environment.py``.
 """
 
 from __future__ import annotations

@@ -263,16 +263,21 @@ def test_an_unusable_package_spec_is_treated_as_not_installed(
     assert "is not installed" in caplog.text, caplog.text
 
 
-def test_an_installed_per_language_distribution_is_not_a_source(fake_site):
-    """A per-language distribution is not a source, beside ``legesher-packs`` or alone.
+@pytest.mark.parametrize("packs_hold_it", [False, True])
+def test_an_installed_per_language_distribution_is_not_a_source(
+    packs_hold_it, fake_site
+):
+    """A per-language distribution neither adds a pack nor replaces one.
 
     A step once read installed ``legesher-i18n-{target}-{lang}`` distributions
     and let them replace what the other sources found. No pack is published
     that way, so the step went with the per-language release train (CORE-2414).
     This one is installed first on the path, with every file of the fixture
-    pack, beside a ``legesher-packs`` that holds no pack: nothing loads.
+    pack: beside a ``legesher-packs`` that holds no pack nothing loads, and
+    beside one that holds the same language the package's copy is served.
     """
-    site = fake_site(with_packs=False).parent
+    package = fake_site(with_packs=packs_hold_it)
+    site = package.parent
     module = f"legesher_i18n_{TARGET}_{FIXTURE}"
     distribution = f"legesher-i18n-{TARGET}-{FIXTURE}"
     shutil.copytree(_module_dir(FIXTURE_TREE, FIXTURE), site / module)
@@ -292,6 +297,12 @@ def test_an_installed_per_language_distribution_is_not_a_source(fake_site):
         f"the test's {module} cannot be imported, so a step that read it would find nothing"
     )
     loader = LanguagePackLoader()
+    if packs_hold_it:
+        assert loader._discover_packs() == {
+            f"{TARGET}-{FIXTURE}": _module_dir(package, FIXTURE)
+        }
+        _served_from(package, FIXTURE)
+        return
     assert loader._discover_packs() == {}
     with pytest.raises(PackNotFoundError):
         loader.load(FIXTURE, TARGET, "3.10")

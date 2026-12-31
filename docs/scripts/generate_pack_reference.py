@@ -27,7 +27,9 @@ Where each fact comes from:
   built from, pointed at the installed package.
 
 The generator refuses, naming the offender, when the installed package is not
-what its manifest lists (its version, its languages and every file), when a
+what its manifest lists (its version, its languages and every file), when the
+manifest names no dataset revision (a build from a checkout, such as the one in
+this repository's own environment, and not a release), when a
 pack's version files disagree on its stage, when the package carries a language
 the registry does not know or a built-in name with no known spelling, or when
 it carries no version index.
@@ -133,6 +135,14 @@ def load_manifest(root: Path) -> dict:
         )
     if TARGET not in manifest.get("languages", {}):
         raise PackReferenceError(f"{path} lists no {TARGET!r} languages.")
+    if not manifest.get("dataset_revision"):
+        raise PackReferenceError(
+            f"{path} names no dataset revision: {root} was built from a checkout, "
+            f"not released. The repository's own environment holds such a build of "
+            f"{DISTRIBUTION}. Run the generator with `make generate-pack-reference`, "
+            "or with an interpreter that has the release docs/scripts/requirements.txt "
+            "pins."
+        )
     return manifest
 
 
