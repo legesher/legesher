@@ -12,7 +12,7 @@ const SCHEMES = ['light', 'dark'] as const;
 // update it together with custom.css if the code blocks' theme changes.
 const PALETTE = {
   dark: {
-    bg: '#23262f', fg: '#d6deeb', keyword: '#c792ea', builtin: '#c5e478', function: '#82aaff',
+    bg: '#1e1e1e', fg: '#d6deeb', keyword: '#c792ea', builtin: '#c5e478', function: '#82aaff',
     class: '#ffcb8b', self: '#7fdbca', atom: '#ff6a83', string: '#ecc48d', number: '#f78c6c', comment: '#919f9f',
   },
   light: {

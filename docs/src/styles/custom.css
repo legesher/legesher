@@ -6,14 +6,50 @@
 }
 
 /*
+ * Dark greys: the neutral steps legesher.io and the account app use in dark,
+ * in place of Starlight's blue-tinted defaults (hue 224). The page is
+ * #141414; the header, sidebar and code blocks are #1e1e1e; inline code and
+ * hairlines are #2e2e2e. Starlight's "blue" (note badges, every fourth card)
+ * becomes the brand cyan, and the search backdrop is the page colour.
+ *
+ * Dark is every screen that is not pinned to light, so the selector leaves
+ * light alone. Print is left out too: Starlight prints with its light colours,
+ * and this file is unlayered, so a plain rule here would win over them.
+ */
+@media not print {
+	:root:not([data-theme='light']),
+	:root:not([data-theme='light']) ::backdrop {
+		--sl-color-gray-1: #f6f6f6;
+		--sl-color-gray-2: #d0d0d0;
+		--sl-color-gray-3: #a3a3a3;
+		--sl-color-gray-4: #4a4a4a;
+		--sl-color-gray-5: #2e2e2e;
+		--sl-color-gray-6: #1e1e1e;
+		--sl-color-black: #141414;
+		--sl-color-blue-low: #1c3943;
+		--sl-color-blue: #6cc5e0;
+		--sl-color-blue-high: #90d7eb;
+		--sl-color-backdrop-overlay: rgb(20 20 20 / 0.66);
+		/* Starlight's large shadow, with its one blue-tinted layer made neutral. */
+		--sl-shadow-lg:
+			0px 25px 7px rgb(0 0 0 / 0.03), 0px 16px 6px rgb(0 0 0 / 0.1), 0px 9px 5px rgb(20 20 20 / 0.33),
+			0px 4px 4px rgb(0 0 0 / 0.75), 0px 4px 2px rgb(0 0 0 / 0.25);
+	}
+}
+
+/*
  * One palette for code on the site: the colours the ordinary code blocks get
  * from Expressive Code's Night Owl themes, as rendered (after its contrast
  * adjustment). The localized sample (LocalizedCode.astro) and the playground
  * editor (src/playground/editor.ts) read these, so all code looks the same.
  * Dark is Starlight's default theme; light is [data-theme='light'].
+ *
+ * The dark ground is the neutral #1e1e1e the code blocks take from
+ * --sl-color-gray-6 above, and the selection, matching bracket and active
+ * line are neutral steps of the same grey.
  */
 :root {
-	--lg-code-bg: #23262f;
+	--lg-code-bg: #1e1e1e;
 	--lg-code-fg: #d6deeb;
 	--lg-code-keyword: #c792ea;
 	--lg-code-builtin: #c5e478;
@@ -25,15 +61,15 @@
 	--lg-code-number: #f78c6c;
 	--lg-code-comment: #919f9f;
 	/* Editor overlays: tinted only as far as every token stays at 4.5:1 or more. */
-	--lg-code-selection: #28324a;
+	--lg-code-selection: #2e2e2e;
 	--lg-code-word-match: #253630;
 	--lg-code-word-match-edge: #5fa86b;
 	--lg-code-search-match: #34322e;
 	--lg-code-search-current: #34322b;
 	--lg-code-search-edge: #c9a227;
-	--lg-code-bracket: #2e323e;
-	--lg-code-bracket-edge: #7f8ea8;
-	--lg-code-active-line: #2a2d36;
+	--lg-code-bracket: #2e2e2e;
+	--lg-code-bracket-edge: #737373;
+	--lg-code-active-line: #262626;
 }
 :root[data-theme='light'] {
 	--lg-code-bg: #f6f7f9;
