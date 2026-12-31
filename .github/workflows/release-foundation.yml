@@ -21,8 +21,8 @@ on:
 # Nothing here calls the Issues or Pulls APIs: `semantic_release version`
 # commits and tags, `semantic_release changelog` creates the release, and
 # `gh release upload` attaches assets. Single-job workflow, so zizmor's
-# excessive-permissions audit never fires on it; narrowed by hand for the
-# same reason release-language-packs was (CORE-1920).
+# excessive-permissions audit never fires on it; narrowed by hand
+# (CORE-1920).
 permissions:
   contents: write
 

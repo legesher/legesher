@@ -708,7 +708,6 @@ what gets bumped and which tag is cut:
 | --- | --- | --- | --- |
 | Foundation | `legesher-core`, `legesher-i18n`, `legesher` (CLI) | `v{version}` | `release-foundation.yml` |
 | MCP server | `legesher-mcp` | `mcp-v{version}` | `release-mcp.yml` |
-| Language packs | `legesher-i18n-python-{lang}` | `i18n-python-{lang}-v{version}` | `release-language-packs.yml` |
 | VS Code | `legesher-vscode` | `vscode-v{version}` | `release-apps.yml` |
 
 The foundation packages share a single version and move together. The others
@@ -721,6 +720,11 @@ and so on), so a pull request never edits them, even when it starts using a
 sibling's new API. A requirement on a package with its own version is
 different: raise that floor by hand, in a pull request, once the release that
 carries what you need is on PyPI.
+
+The language packs are not a train. Every pack ships in one package,
+`legesher-packs`, which a maintainer releases with the dataset revision from
+`release-packs.yml`, a dispatched run (see `.github/RELEASE_CHECKLIST.md`). Each
+language keeps its own release number inside it.
 
 Two things worth knowing before touching a per-package release config:
 
@@ -886,7 +890,7 @@ The interactive helper will:
 
 - **Foundation Suite** (`core`, `i18n`, `legesher`): Synchronized versions
 - **App Packages** (`vs-code`): Independent versions
-- **Language Packs** (`i18n-python-*`): Independent versions
+- **Language Packs** (`legesher-packs`): its own version line, and each language its own release number
 
 See [README.md](README.md#versioning-strategy) for complete versioning strategy.
 

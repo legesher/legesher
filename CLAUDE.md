@@ -14,7 +14,7 @@ Python `>=3.10,<4.0`; development uses 3.13 (`.python-version`).
 | Path                                     | Distribution                  | What it is                                                                     |
 | ---------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------ |
 | `libs/i18n/`                             | `legesher-i18n`               | Pack loading and validation, language registry, translations DB tooling        |
-| `libs/i18n/language-packs/python/{lang}` | `legesher-i18n-python-{lang}` | One package per natural language, versioned and released on its own            |
+| `libs/i18n/language-packs/python/{lang}` | (in `legesher-packs`)         | One pack per natural language, its own release number, never published alone   |
 | `libs/packs/`                            | `legesher-packs`              | Every pack file in one data package, built from the tree above                 |
 | `libs/core/`                             | `legesher-core`               | Translation engine (token and tree-sitter backends), git filter, Unicode guard |
 | `libs/legesher/`                         | `legesher`                    | The `legesher` CLI and runtime import hooks                                    |
@@ -232,7 +232,6 @@ explains the model.
 | Foundation      | `legesher-core`, `legesher-i18n`, `legesher`        | `v{version}`                    | `release-foundation.yml`      |
 | MCP server      | `legesher-mcp`                                      | `mcp-v{version}`                | `release-mcp.yml`             |
 | Language server | `legesher-language-server`                          | `language-server-v{version}`    | `release-language-server.yml` |
-| Language packs  | `legesher-i18n-python-{lang}` (switched off)        | `i18n-python-{lang}-v{version}` | `release-language-packs.yml`  |
 | Packs release   | `legesher-packs` and the HF dataset                 | `legesher-packs-v{version}`     | `release-packs.yml`           |
 | VS Code         | `legesher-vscode`                                   | `vscode-v{version}`             | `release-apps.yml`            |
 
@@ -257,10 +256,11 @@ Facts that change what you write:
   from the CLI, a foundation package from `legesher-mcp`) is still raised by hand, and
   `scripts/tests/test_internal_dependency_floors.py` checks it. `legesher-i18n`'s range on `legesher-packs`
   follows that package's minor line, and `scripts/tests/test_i18n_requires_packs.py` checks it.
-- The MCP, language-server and pack trains refuse to run unless the last reachable tag equals
+- The MCP and language-server trains refuse to run unless the last reachable tag equals
   `project.version`; a package with no baseline tag cannot release until one is pushed. Do not hand-edit the
-  version of the foundation, `legesher-mcp` or `legesher-language-server`; their trains write it. Language packs
-  differ today: `require-pack-version-bump` requires a hand bump with every content change.
+  version of the foundation, `legesher-mcp` or `legesher-language-server`; their trains write it. A language's
+  own release number is the opposite: no train writes it, and `require-pack-version-bump` requires a hand bump
+  with every content change. The packs have no train of their own; they ship in `legesher-packs` (CORE-2414).
 - Per-package configs give paths relative to the git root (`libs/<pkg>/pyproject.toml:...`) and run as
   `semantic-release -c libs/<pkg>/pyproject.toml`. A cwd-relative path silently rewrites the root files.
   `scripts/tests/test_semantic_release_configs.py` checks this.
@@ -274,9 +274,9 @@ Facts that change what you write:
   that shows the release in `legesher/in-your-language`. That pull request is opened by hand. The output of
   `scripts/packs_release_credits.py` names people and is never committed.
 - No train uploads to PyPI. `publish-pypi.yml` is a manual dispatch per target (`foundation`, `language-server`,
-  `mcp`, `runtime`, packs). `legesher-runtime` has no train: its version moves by hand, and a new runtime version
-  is published before `foundation`. The `i18n`, `core` and `cli` targets exist only for the first publish to an
-  index, which goes one package per run (a pending publisher creates one project); see
+  `mcp`, `runtime`); the packs are not one of them. `legesher-runtime` has no train: its version moves by hand,
+  and a new runtime version is published before `foundation`. The `i18n`, `core` and `cli` targets exist only for
+  the first publish to an index, which goes one package per run (a pending publisher creates one project); see
   `.github/RELEASE_CHECKLIST.md`, "First publish to an index".
 
 ## CI

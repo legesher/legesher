@@ -212,6 +212,5 @@ copy still bundled in `legesher-i18n`. A format change is a new `legesher-packs`
 minor, so the range that pairs the two moves in the same pull request as the
 loader that reads the new section. Only
 a `legesher-i18n` release that knows the section finds that package, because
-the step that finds it came later. A language pack installed as its own
-distribution takes precedence over both; one that carries `messages` must
-require a `legesher-i18n` release that knows the section.
+the step that finds it came later. A pack installed as a distribution of its
+own is not a source: no pack is published that way (CORE-2414).

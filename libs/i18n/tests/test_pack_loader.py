@@ -843,8 +843,9 @@ def _expected_tier_files() -> list[tuple[str, Path]]:
     """Every tier file this checkout must ship, as ``(language, path)``.
 
     Anchored to the registry and the version index, not to discovery: discovery
-    prefers installed packs over this checkout, and a walk that found nothing
-    would let the floor test pass over zero files.
+    falls back to an installed ``legesher-packs`` or the bundled copy for a pack
+    missing here, and a walk that found nothing would let the floor test pass
+    over zero files.
     """
     index = yaml.safe_load(
         (language_packs_root() / "version-index.yml").read_text(encoding="utf-8")

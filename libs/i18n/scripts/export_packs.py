@@ -86,8 +86,8 @@ mistaken for push-ready:
 * the ``language-packs-v<DATASET_VERSION>`` tag on that commit -- the one
   version string the Hub revision, the release ticket and the card share.
   Checked against the exact tag, not merely "is there a tag" or "does one start
-  with the prefix": this repo tags releases ``v0.24.0`` and packs
-  ``i18n-python-ar-v0.0.4``, neither of which names a revision of this dataset,
+  with the prefix": this repo tags releases ``v0.24.0`` and the packs
+  package ``legesher-packs-v0.1.0``, neither of which names a revision of this dataset,
   and a stale ``language-packs-v*`` tag would let a build publish under a
   version it does not declare
 * agreement between the declared compilation license and the packs' own
@@ -188,8 +188,8 @@ UNTAGGED = "(untagged)"
 #: records all read it from here.
 #:
 #: Semantic, not date-based (2026-08-28). Every other tag family in this repo
-#: is semver -- the monorepo ``v0.24.0``, ``vscode-v0.1.5``, the per-pack
-#: ``i18n-python-ar-v0.0.4`` -- and this artifact was the lone exception.
+#: is semver -- the monorepo ``v0.24.0``, ``vscode-v0.1.5``, ``mcp-v0.1.0``
+#: -- and this artifact was the lone exception.
 #:
 #: What each part means HERE, since a dataset is not a library:
 #:
@@ -508,7 +508,7 @@ def git_describe(repo: Path) -> dict[str, str]:
     # `git describe --tags --exact-match` picks ONE tag arbitrarily when the
     # commit carries several, and this repo tags a lot: 49 tags, of which one
     # is a packs release and the rest are `v0.24.0`, `mcp-v0.1.0`,
-    # `i18n-python-ar-v0.0.4` and so on. A release commit routinely carries
+    # `legesher-packs-v0.1.0` and so on. A release commit routinely carries
     # more than one, so asking for "the tag" would stamp whichever git
     # happened to return. Ask for the packs tag by name instead.
     _, points_at = run("tag", "--points-at", "HEAD")
@@ -1780,8 +1780,8 @@ def require_reproducible_source(source: dict[str, str]) -> None:
         )
     tag = source.get("tag", UNTAGGED)
     # Checked against the EXACT release tag, not merely the prefix. A release
-    # commit here routinely carries `v0.24.0` and a per-pack
-    # `i18n-python-ar-v0.0.4` as well; accepting any of them would stamp a
+    # commit here routinely carries `v0.24.0` or
+    # `legesher-packs-v0.1.0` as well; accepting any of them would stamp a
     # version string this dataset does not have, which is the failure this
     # gate exists to prevent rather than a near-miss of it.
     #

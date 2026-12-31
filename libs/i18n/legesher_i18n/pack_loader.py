@@ -4,7 +4,6 @@ This module implements the core functionality for loading language packs,
 resolving inheritance chains, merging keyword translations, and caching results.
 """
 
-import importlib.metadata
 import importlib.util
 import logging
 import re
@@ -353,10 +352,10 @@ class LanguagePackLoader:
     """Load language packs with inheritance resolution and caching.
 
     Discovers packs (see :meth:`_discover_packs`) from the monorepo tree, the
-    installed ``legesher-packs``, the copy bundled in ``legesher-i18n``, and
-    installed distributions named ``legesher-i18n-{target}-{lang}``. Resolves ``extends:`` chains at load
-    time, merges parent keyword, builtin, and exception translations, and
-    caches results via LRU for repeated lookups. Thread-safe.
+    installed ``legesher-packs`` and the copy bundled in ``legesher-i18n``.
+    Resolves ``extends:`` chains at load time, merges parent keyword, builtin,
+    and exception translations, and caches results via LRU for repeated
+    lookups. Thread-safe.
 
     Example:
         >>> loader = LanguagePackLoader()
@@ -400,13 +399,14 @@ class LanguagePackLoader:
         """Discover all available language packs.
 
         Sources, in order. A pack found in an earlier source is not replaced
-        by a later one, except by step 4:
+        by a later one:
 
         1. The monorepo tree, ``libs/i18n/language-packs/`` (development).
         2. The installed ``legesher-packs`` (import name ``legesher_packs``).
         3. The copy bundled in the ``legesher-i18n`` wheel, ``bundled_packs/``.
-        4. Installed distributions named ``legesher-i18n-{target}-{lang}``,
-           which replace what steps 1 to 3 found.
+
+        No pack is published as a distribution of its own, so an installed
+        ``legesher-i18n-{target}-{lang}`` is not a source (CORE-2414).
 
         Each source has the layout ``{root}/{target}/{lang}/
         legesher_i18n_{target}_{lang}/``, so a pack's tables and its
@@ -443,37 +443,6 @@ class LanguagePackLoader:
         bundled_root = _BUNDLED_PACKS_ROOT
         if bundled_root.exists() and bundled_root.resolve() != monorepo_root.resolve():
             self._scan_pack_root(bundled_root, discovered, "bundled")
-
-        # 4. Installed per-language distributions (CORE-2414 retires this step).
-        # Package naming: legesher-i18n-{target}-{lang} -> legesher_i18n_{target}_{lang}
-        try:
-            for dist in importlib.metadata.distributions():
-                package_name = dist.name
-                if package_name.startswith("legesher-i18n-"):
-                    # Extract target and language from package name
-                    # e.g., "legesher-i18n-python-ar" -> ["python", "ar"]
-                    parts = package_name[len("legesher-i18n-") :].split("-")
-                    if len(parts) >= 2:
-                        target = parts[0]
-                        lang = "-".join(parts[1:])  # Support multi-part language codes
-                        pack_key = f"{target}-{lang}"
-
-                        # Convert package name to module name
-                        # "legesher-i18n-python-ar" -> "legesher_i18n_python_ar"
-                        module_name = package_name.replace("-", "_")
-
-                        # Try to find the package location using importlib
-                        spec = importlib.util.find_spec(module_name)
-                        if spec and spec.origin:
-                            # Get the package directory (parent of __init__.py)
-                            package_path = Path(spec.origin).parent
-                            if (package_path / "packs").exists():
-                                discovered[pack_key] = package_path
-                                logger.debug(
-                                    f"Discovered installed pack: {pack_key} at {package_path}"
-                                )
-        except Exception as e:
-            logger.warning(f"Error discovering installed packages: {e}")
 
         self._discovered_packs = discovered
         return discovered

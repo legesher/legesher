@@ -1261,12 +1261,19 @@ def test_the_release_tag_is_built_from_the_declared_version() -> None:
 def test_the_gate_refuses_every_tag_that_is_not_a_packs_tag() -> None:
     """The repo tags a lot, and only one shape names a revision of THIS dataset.
 
-    `v0.24.0`, `mcp-v0.1.0` and the per-pack `i18n-python-ar-v0.0.4` all sit on
-    release commits. Accepting any of them would stamp a version string this
+    `v0.24.0`, `mcp-v0.1.0` and `legesher-packs-v0.1.0` all sit on release
+    commits, and the retired per-pack shape `i18n-python-ar-v0.0.4` stays
+    refused. Accepting any of them would stamp a version string this
     dataset does not have -- which is the failure the gate exists to prevent,
     not a near-miss of it.
     """
-    for tag in ("v0.24.0", "mcp-v0.1.0", "i18n-python-ar-v0.0.4", "scratch"):
+    for tag in (
+        "v0.24.0",
+        "mcp-v0.1.0",
+        "legesher-packs-v0.1.0",
+        "i18n-python-ar-v0.0.4",
+        "scratch",
+    ):
         with pytest.raises(export_packs.ExportRefused, match="not 'language-packs-v"):
             export_packs.require_reproducible_source(_source(tag=tag))
 

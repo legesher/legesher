@@ -729,7 +729,7 @@ Apache License 2.0 - see [LICENSE](./LICENSE) for details.
 
 - **Monorepo**: [legesher/legesher](https://github.com/legesher/legesher)
 - **Documentation**: [docs.legesher.io](https://docs.legesher.io)
-- **Language Packs**: [legesher-i18n packages](https://pypi.org/search/?q=legesher-i18n)
+- **Language Packs**: [legesher-packs](https://pypi.org/project/legesher-packs/)
 - **Changelog**: [CHANGELOG.md](./CHANGELOG.md)
 - **Issues**: [GitHub Issues](https://github.com/legesher/legesher/issues)
 - **Discussions**: [GitHub Discussions](https://github.com/legesher/legesher/discussions)
@@ -738,7 +738,7 @@ Apache License 2.0 - see [LICENSE](./LICENSE) for details.
 
 - **[legesher-core](../core/README.md)**: Core translation engine and AST utilities
 - **[legesher-i18n](../i18n/README.md)**: Language pack registry and translation API
-- **[legesher-i18n-python-es](../i18n/language-packs/python/es/README.md)**: Spanish language pack for Python
+- **[legesher-packs](../packs/README.md)**: Every language pack for Python, each with its own release number
 - **[legesher-language-server](../language-server/README.md)**: LSP implementation for IDE integration
 - **[legesher-runtime](../runtime/README.md)**: Localized tracebacks, used by `legesher run`
 

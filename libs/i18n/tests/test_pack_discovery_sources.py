@@ -10,9 +10,11 @@ no word is changed anywhere. The language is chosen from the registry: the
 first one whose words carry a combining mark, so the words compared after the
 copy are ones a lossy read would damage.
 
-The installed per-language distributions (``legesher-i18n-{target}-{lang}``)
-are switched off in every test, so one installed in the environment cannot
-replace the temporary sources. That step is retired by CORE-2414.
+An installed distribution named ``legesher-i18n-{target}-{lang}`` is not a
+source. No pack is published on its own; every pack ships in ``legesher-packs``
+(CORE-2414). The tests leave the environment's installed distributions as they
+are, and one installs such a distribution first on the path, so a step that read
+them would show here.
 """
 
 from __future__ import annotations
@@ -70,7 +72,6 @@ def sources(tmp_path, monkeypatch):
     site = tmp_path / "site"
     monkeypatch.setattr(pack_loader, "_MONOREPO_PACKS_ROOT", tree)
     monkeypatch.setattr(pack_loader, "_BUNDLED_PACKS_ROOT", bundled)
-    monkeypatch.setattr(importlib.metadata, "distributions", lambda: iter(()))
     monkeypatch.syspath_prepend(str(site))
     monkeypatch.delitem(sys.modules, pack_loader.PACKS_PACKAGE, raising=False)
 
@@ -87,6 +88,7 @@ def sources(tmp_path, monkeypatch):
         "tree": lambda: _copy_pack(tree) and tree,
         "package": make_package,
         "bundled": lambda: _copy_pack(bundled) and bundled,
+        "site": site,
     }
 
 
@@ -141,6 +143,34 @@ def test_an_unusable_package_spec_is_treated_as_not_installed(sources, monkeypat
         return real_find_spec(name, *args, **kwargs)
 
     monkeypatch.setattr(importlib.util, "find_spec", find_spec)
+    _served_from(bundled)
+
+
+def test_an_installed_per_language_distribution_is_not_a_source(sources):
+    """The loader reads three sources; a per-language distribution is none of them.
+
+    A fourth step once read installed ``legesher-i18n-{target}-{lang}``
+    distributions and let them replace what the other three found. No pack is
+    published that way, so the step went with the per-language release train
+    (CORE-2414). This one is installed first on the path, with every file of
+    the real pack, and the bundled copy still serves.
+    """
+    bundled = sources["bundled"]()
+    site = sources["site"]
+    module = f"legesher_i18n_{TARGET}_{LANGUAGE}"
+    distribution = f"legesher-i18n-{TARGET}-{LANGUAGE}"
+    shutil.copytree(_module_dir(TREE, LANGUAGE), site / module)
+    dist_info = site / f"{module}-0.0.1.dist-info"
+    dist_info.mkdir(parents=True)
+    (dist_info / "METADATA").write_text(
+        f"Metadata-Version: 2.1\nName: {distribution}\nVersion: 0.0.1\n",
+        encoding="utf-8",
+    )
+    importlib.invalidate_caches()
+    installed = importlib.metadata.distribution(distribution)
+    assert Path(installed.locate_file("")).resolve() == site.resolve(), (
+        f"the test's {distribution} is not the one installed first on the path"
+    )
     _served_from(bundled)
 
 

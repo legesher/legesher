@@ -1398,12 +1398,11 @@ __all__ = ["__version__", "LANGUAGE", "TARGET", "PACK_DIR"]
     def _generate_pyproject_toml(self, language_code: str, lang_dir: Path):
         """Generate a uv-workspace-safe pyproject.toml for a NEW pack.
 
-        The template is the shape the shipped packs share, CORE-1852's
-        release fixes included: semantic-release resolves every path against
-        the git root, so the pre-fix bare ``pyproject.toml`` would rewrite the
-        ROOT pyproject on a new pack's first release.
+        The template is the shape the shipped packs share.
         ``tests/translate/test_yaml_exporter.py`` pins the template to the
-        shipped shape so the two cannot drift apart again.
+        shipped shape so the two cannot drift apart again. It carries no
+        ``[tool.semantic_release]`` section: no pack is released on its own,
+        every pack ships in ``legesher-packs`` (CORE-2414).
 
         The root workspace declares ``legesher-i18n = {{ workspace = true }}``
         for every member, so the pack must NOT carry its own
@@ -1411,8 +1410,6 @@ __all__ = ["__version__", "LANGUAGE", "TARGET", "PACK_DIR"]
         editable-path source broke workspace resolution).
         """
         lang_name, native_name = _language_names(language_code)
-        # semantic-release paths are git-root relative (CORE-1852).
-        pack_root = f"libs/i18n/language-packs/python/{language_code}"
 
         toml_content = f"""[build-system]
 requires = ["pdm-backend"]
@@ -1451,65 +1448,6 @@ classifiers = [
     "Natural Language :: {lang_name}",
     "Operating System :: OS Independent",
 ]
-
-[tool.semantic_release]
-# Every path here is relative to the GIT ROOT, not to this file. semantic-release
-# resolves repo_dir by walking up to .git/ and resolves each configured path
-# against that, so a bare "pyproject.toml" read and rewrote the ROOT pyproject
-# (CORE-1852). List form: PSR 10 rejects a bare string, and ignores the old
-# singular `version_variable` key, so the package __version__ never moved.
-version_toml = ["{pack_root}/pyproject.toml:project.version"]
-version_variables = ["{pack_root}/legesher_i18n_python_{language_code}/__init__.py:__version__"]
-# `conventional-monorepo` is the conventional parser plus `path_filters`
-# (below): a commit counts toward this package's next version only when it
-# changes a file in the package's directory. The plain parser counted every
-# feat/fix in the repository (CORE-2627).
-commit_parser = "conventional-monorepo"
-# PSR's default release-commit subject is the bare version, which the skip in
-# release-language-packs.yml and ci.yml (`chore(release)`) never matched, so
-# every release retriggered its own train once (CORE-1852).
-commit_message = "chore(release): legesher-i18n-python-{language_code} {{version}}"
-major_on_zero = true
-allow_zero_version = true
-tag_format = "i18n-python-{language_code}-v{{version}}"
-# PSR's default author is a bare word with no `@`, which author-validating
-# tooling rejects. Same override as the root config.
-commit_author = "github-actions[bot] <github-actions[bot]@users.noreply.github.com>"
-
-[tool.semantic_release.commit_parser_options]
-# Relative to the working directory, which is the repository root in every train.
-path_filters = ["{pack_root}"]
-allowed_tags = [
-    "feat", "fix", "docs", "style", "refactor",
-    "perf", "test", "build", "ci", "chore", "revert"
-]
-minor_tags = ["feat"]
-patch_tags = ["fix", "perf"]
-# The `conventional` parser is the renamed `angular` one (removed in PSR 11),
-# with two defaults flipped. Pinned so the sweep changes no bump: a squash
-# body that lists feat/fix lines still counts as the one commit it is.
-parse_squash_commits = false
-ignore_merge_commits = false
-
-# PSR 10 reads these from this table and ignores the top-level spellings. It
-# never uploads to PyPI. The glob is where release-language-packs.yml builds
-# the wheel; the default "dist/*" would attach nothing to the GitHub release.
-[tool.semantic_release.publish]
-upload_to_vcs_release = true
-dist_glob_patterns = ["{pack_root}/dist/*"]
-
-[tool.semantic_release.changelog]
-exclude_commit_patterns = [
-    "^chore\\\\(release\\\\):",
-    "^Merge",
-]
-
-# The workflow passes --no-changelog: changelogs here are hand-written and
-# stamped by scripts/stamp-changelog-release.py. This is the guard for a manual
-# run that forgets the flag, which would otherwise rewrite the repo-root
-# CHANGELOG.md during a pack release.
-[tool.semantic_release.changelog.default_templates]
-changelog_file = "{pack_root}/CHANGELOG.md"
 """
         toml_file = lang_dir / "pyproject.toml"
         toml_file.write_text(toml_content, encoding="utf-8")
