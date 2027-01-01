@@ -66,8 +66,8 @@
 
 :root[data-theme='light'] {
 	--sl-color-accent-low: #e8f6fd;
-	--sl-color-accent: #0b7396;
-	--sl-color-accent-high: #0b7396;
+	--sl-color-accent: #1a1a1a;
+	--sl-color-accent-high: #1a1a1a;
 	--sl-color-text-accent: var(--sl-color-accent);
 	--sl-color-text-invert: #ffffff;
 
@@ -77,14 +77,14 @@
 	--lg-soft: #4b4b4b;
 	--lg-edge: #8a8a8a;
 	--lg-chip-edge: #c9c9c9;
-	--lg-focus: #0b7396;
-	--lg-focus-edge: #0b7396;
+	--lg-focus: #1a1a1a;
+	--lg-focus-edge: #1a1a1a;
 	--lg-halo: rgb(108 197 224 / 0.5);
 	--lg-main: #6cc5e0;
 	--lg-main-over: #6cc5e0;
 	--lg-main-press: #4aaed0;
 	--lg-on-main: #1a1a1a;
-	--lg-main-edge: #0b7396;
+	--lg-main-edge: #1a1a1a;
 	--lg-wash: #e8f6fd;
 	--lg-chip-ink: #1a1a1a;
 	--lg-sec: #ffffff;
@@ -93,7 +93,7 @@
 	--lg-sec-edge: #1a1a1a;
 	--lg-top-light: linear-gradient(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 45%);
 	--lg-rim: 0 1px 2px rgb(26 26 26 / 0.16);
-	--lg-lift-main: 0 6px 14px -5px rgb(11 115 150 / 0.55), 0 1px 3px rgb(26 26 26 / 0.1);
+	--lg-lift-main: 0 6px 14px -5px rgb(26 26 26 / 0.3), 0 1px 3px rgb(26 26 26 / 0.1);
 	--lg-lift: 0 6px 14px -6px rgb(26 26 26 / 0.3);
 	--lg-glass: rgb(255 255 255 / 0.42);
 	--lg-glass-edge: rgb(255 255 255 / 0.78);
@@ -108,8 +108,8 @@
 	:root,
 	:root[data-theme='light'] {
 		--sl-color-accent-low: #e8f6fd;
-		--sl-color-accent: #0b7396;
-		--sl-color-accent-high: #0b7396;
+		--sl-color-accent: #1a1a1a;
+		--sl-color-accent-high: #1a1a1a;
 		--sl-color-text-accent: var(--sl-color-accent);
 		--sl-color-text-invert: #ffffff;
 
@@ -119,14 +119,14 @@
 		--lg-soft: #4b4b4b;
 		--lg-edge: #8a8a8a;
 		--lg-chip-edge: #c9c9c9;
-		--lg-focus: #0b7396;
-		--lg-focus-edge: #0b7396;
+		--lg-focus: #1a1a1a;
+		--lg-focus-edge: #1a1a1a;
 		--lg-halo: rgb(108 197 224 / 0.5);
 		--lg-main: #6cc5e0;
 		--lg-main-over: #6cc5e0;
 		--lg-main-press: #4aaed0;
 		--lg-on-main: #1a1a1a;
-		--lg-main-edge: #0b7396;
+		--lg-main-edge: #1a1a1a;
 		--lg-wash: #e8f6fd;
 		--lg-chip-ink: #1a1a1a;
 		--lg-sec: #ffffff;
@@ -135,7 +135,7 @@
 		--lg-sec-edge: #1a1a1a;
 		--lg-top-light: linear-gradient(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 45%);
 		--lg-rim: 0 1px 2px rgb(26 26 26 / 0.16);
-		--lg-lift-main: 0 6px 14px -5px rgb(11 115 150 / 0.55), 0 1px 3px rgb(26 26 26 / 0.1);
+		--lg-lift-main: 0 6px 14px -5px rgb(26 26 26 / 0.3), 0 1px 3px rgb(26 26 26 / 0.1);
 		--lg-lift: 0 6px 14px -6px rgb(26 26 26 / 0.3);
 		--lg-glass: rgb(255 255 255 / 0.42);
 		--lg-glass-edge: rgb(255 255 255 / 0.78);
@@ -170,6 +170,54 @@
 		--lg-top-light: none;
 		--lg-field-line: var(--lg-edge);
 		--lg-chip-line: var(--lg-edge);
+	}
+}
+
+/* ---------- Light pages: the sidebar's current page and prose links ---------- */
+
+/* The accent is near-black on light pages, so the brand cyan marks the two
+   places that need a colour: a bar behind the current page, and the underline
+   of a link in the text. */
+:root[data-theme='light'] .sidebar-content a[aria-current='page'] {
+	background-color: var(--lg-main);
+	color: var(--lg-on-main);
+}
+:root[data-theme='light'] starlight-toc a[aria-current='true'] {
+	/* Heavier without being wider: a bold weight would rewrap long entries and
+	   move the list while the page scrolls. */
+	-webkit-text-stroke: 0.4px currentColor;
+}
+/* Links in the text, and the ones the onboarding page's own blocks write. Link
+   buttons and link cards keep their own look. */
+:root[data-theme='light']
+	.sl-markdown-content
+	:is(
+		a:not(:where(.not-content *, .sl-link-button, .sl-link-card a)),
+		:where(.onb-step-action, .onb-connect-note, .onb-connect-self) a
+	) {
+	font-weight: 600;
+	text-decoration: underline 2px var(--lg-main);
+	text-underline-offset: 3px;
+}
+:root[data-theme='light']
+	.sl-markdown-content
+	:is(
+		a:not(:where(.not-content *, .sl-link-button, .sl-link-card a)),
+		:where(.onb-step-action, .onb-connect-note, .onb-connect-self) a
+	):hover {
+	text-decoration-color: currentColor;
+}
+/* A page printed from the dark theme takes the light link too. */
+@media print {
+	:root
+		.sl-markdown-content
+		:is(
+			a:not(:where(.not-content *, .sl-link-button, .sl-link-card a)),
+			:where(.onb-step-action, .onb-connect-note, .onb-connect-self) a
+		) {
+		font-weight: 600;
+		text-decoration: underline 2px var(--lg-main);
+		text-underline-offset: 3px;
 	}
 }
 
@@ -271,7 +319,7 @@
 	transform: translateY(1px);
 }
 
-/* Keyboard focus: a filled main button shows its own deep cyan edge; the
+/* Keyboard focus: a filled main button shows its own focus edge; the
    others get the ring. The transparent outline still shows in forced colours. */
 :is(.lg-btn-main, .sl-link-button.primary):focus-visible {
 	border-color: var(--lg-focus-edge);
