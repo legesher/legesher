@@ -233,13 +233,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and no faster. A file with a line longer than 5,000 characters is not
   read: the check names the lines and says to shorten them (no template line
   comes near that length), and a first line that long is not a template's
-  first line. A term table whose header row was removed or reworded is a
-  problem that names the table's first line and says to copy the header row
-  back; before, it went unnoticed. A format 2 `Suggested` cell that shows
-  nothing but is not empty reads as empty, with a note, so a `prefer
-  another` row still needs its word. The check's report and the import's
-  messages print each value taken from the file or the pull request inside a
-  code span, and a control or direction character as its code point
+  first line. A line ends at a line feed, a carriage return or the pair,
+  as it does on GitHub's page, and `check-review-files` and
+  `import-review-file` split a file the same way, so one file is one review
+  to both. A term table must start with the template's header row, with its
+  separator row (`| --- | --- |`) on the next line: a table whose header row
+  was removed or reworded, or whose header is not directly above its
+  separator, is a problem that names the line and says what to copy back;
+  before, it went unnoticed. A format 2 `Suggested` cell that shows nothing
+  but is not empty (a code span of spaces and a mark that draws nothing
+  included) reads as empty, with a note, so a `prefer another` row still
+  needs its word. The check's report and the import's messages print each
+  value taken from the file, its path, the pull request or its description
+  inside a code span, and a control or direction character as its code point
   (`U+202E`), so a report reads the same in a terminal, a log and a posted
   comment. A field repeated on a template's first line is named once.
   [CORE-3137]

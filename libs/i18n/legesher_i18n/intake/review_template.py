@@ -77,9 +77,28 @@ _LINE_RE = re.compile(rf"^<!--\s*{re.escape(METADATA_PREFIX)}\s(?P<body>.*)-->\s
 # Never started inside a name, so a long run with no ``=`` is read once.
 _PAIR_RE = re.compile(r"(?<![a-z_0-9])(?P<key>[a-z_0-9]+)=(?P<value>\S+)")
 _CHANGELOG_VERSION_RE = re.compile(r"^## \[(?P<version>\d+\.\d+\.\d+)\]", re.MULTILINE)
+#: What ends a line on GitHub's page: ``\r\n``, a lone ``\r``, or ``\n``.
+_LINE_END_RE = re.compile(r"\r\n|\r|\n")
 #: How much of a first line that is not a metadata line a message repeats. A
 #: metadata line is about half of this.
 _LINE_ECHO = 300
+
+
+def split_lines(text: str) -> list[str]:
+    """The lines of *text* as GitHub draws them, without a byte order mark.
+
+    The one place that says what a line is. A review file is read from the
+    working tree by the check and from a commit by the import, and both must
+    read the same rows: a file whose lines end another way (``\r\n``, or a
+    lone ``\r``) is the same file to both, and to the page a maintainer
+    reads before the merge.
+    """
+    return _LINE_END_RE.split(text.lstrip("\ufeff"))
+
+
+def first_line(text: str) -> str:
+    """The first line of *text* (:func:`split_lines`), without reading the rest."""
+    return _LINE_END_RE.split(text.lstrip("\ufeff"), maxsplit=1)[0]
 
 
 def _acts(char: str) -> bool:
@@ -163,16 +182,14 @@ def parse_metadata_line(text: str) -> TemplateMetadata:
             field is missing, or the format version is one this code does not
             read. The message names the offender.
     """
-    first_line = text.lstrip("\ufeff").split("\n", 1)[0]
-    if len(first_line) > MAX_LINE:
+    line = first_line(text)
+    if len(line) > MAX_LINE:
         raise ReviewTemplateError(
             f"the first line is longer than {MAX_LINE} characters, so it is not a "
             f"{METADATA_PREFIX} metadata line"
         )
-    match = _LINE_RE.match(first_line)
-    shown = code_span(
-        first_line if len(first_line) <= _LINE_ECHO else first_line[:_LINE_ECHO] + "..."
-    )
+    match = _LINE_RE.match(line)
+    shown = code_span(line if len(line) <= _LINE_ECHO else line[:_LINE_ECHO] + "...")
     if match is None:
         raise ReviewTemplateError(
             f"the first line is not a {METADATA_PREFIX} metadata line: {shown}"
@@ -308,7 +325,7 @@ def known_pins_from_template(
     """
     versions: set[str] = set()
     pythons: set[str] = set()
-    lines = [template.read_text(encoding="utf-8").split("\n", 1)[0]]
+    lines = [first_line(template.read_text(encoding="utf-8"))]
     if use_git:
         try:
             result = subprocess.run(
@@ -395,7 +412,7 @@ def templates_at(repo: Path, ref: str, path: str) -> list[str]:
             texts.append(git("show", f"{commit}:{path}").decode("utf-8"))
         except UnicodeDecodeError as error:
             raise ReviewTemplateError(
-                f"{path} at {commit} is not UTF-8: {error}"
+                f"{code_span(path)} at {commit} is not UTF-8: {error}"
             ) from error
     return texts
 

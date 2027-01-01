@@ -25,6 +25,7 @@ from legesher_i18n.intake.review_template import (
     TemplateMetadata,
     check_review_pin,
     code_span,
+    first_line,
     known_pack_versions,
     known_pins_from_template,
     parse_metadata_line,
@@ -32,6 +33,7 @@ from legesher_i18n.intake.review_template import (
     render_metadata_line,
     review_file_name,
     review_folder,
+    split_lines,
 )
 from legesher_i18n.script_policy import BIDI_CONTROLS
 from tests.timing import assert_within
@@ -303,6 +305,23 @@ def test_templates_at_takes_the_path_literally_never_as_a_glob(tmp_path: Path) -
             templates_at(tmp_path, "HEAD", pattern)
 
 
+def test_a_template_that_is_not_utf_8_is_named_inside_a_code_span(
+    tmp_path: Path,
+) -> None:
+    from legesher_i18n.intake.review_template import ReviewTemplateError, templates_at
+
+    name = "reference/x`y @legesher-probe.md"
+    _git(tmp_path, "init", "-q")
+    (tmp_path / "reference").mkdir()
+    (tmp_path / name).write_bytes(b"\xff\xfe")
+    _git(tmp_path, "add", name)
+    _git(tmp_path, "commit", "-q", "-m", "template")
+    with pytest.raises(ReviewTemplateError) as caught:
+        templates_at(tmp_path, "HEAD", name)
+    assert str(caught.value).startswith(f"``{name}`` at ")
+    assert " is not UTF-8: " in str(caught.value)
+
+
 # --- the first line is a contributor's -------------------------------------------
 #
 # The line is read in a pull-request check before anyone has looked at the
@@ -494,3 +513,67 @@ def test_line_feeds_and_tabs_stay_and_text_without_controls_is_returned_as_it_is
     text = "| a |\tb\n| c |\n"
     assert printable(text) is text
     assert printable("a\x1b[2Jb\n\u202ec") == "aU+001B[2Jb\nU+202Ec"
+
+
+# --- what a line is (CORE-3137) -------------------------------------------------------------
+#
+# The check reads a review from the working tree and the import reads it from a
+# commit. Both split it here, as GitHub's page does.
+
+LINE_ENDS = {
+    "line-feed": "\n",
+    "carriage-return-line-feed": "\r\n",
+    "carriage-return": "\r",
+}
+#: Three lines a word of each script stands on, joiners and marks included.
+THREE_LINES = ["ශ්\u200dරී", "שָׁלוֹם", "พิมพ์ 打印"]
+
+
+@pytest.mark.parametrize("end", LINE_ENDS.values(), ids=LINE_ENDS)
+def test_every_line_ending_github_draws_ends_a_line(end: str) -> None:
+    text = end.join(THREE_LINES)
+    assert split_lines(text) == THREE_LINES
+    assert split_lines(text + end) == [*THREE_LINES, ""]
+    assert first_line(text) == THREE_LINES[0]
+
+
+def test_line_endings_may_be_mixed_and_a_pair_is_one_ending() -> None:
+    assert split_lines("a\r\nb\rc\nd\n\re") == ["a", "b", "c", "d", "", "e"]
+
+
+@pytest.mark.parametrize(
+    "char",
+    ["\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"],
+    ids=lambda char: f"U+{ord(char):04X}",
+)
+def test_a_character_github_does_not_end_a_line_at_ends_none(char: str) -> None:
+    # ``str.splitlines`` would break at each of these; the page does not.
+    text = f"ක{char}ඛ"
+    assert len(text.splitlines()) == 2
+    assert split_lines(text) == [text] and first_line(text) == text
+
+
+def test_the_lines_and_the_first_line_leave_out_a_byte_order_mark() -> None:
+    assert split_lines("\ufeffa\nb") == ["a", "b"] and first_line("\ufeffa\nb") == "a"
+    assert split_lines("") == [""] and first_line("") == ""
+
+
+@pytest.mark.parametrize("end", LINE_ENDS.values(), ids=LINE_ENDS)
+def test_the_metadata_line_is_read_whatever_ends_it(end: str) -> None:
+    line = render_metadata_line(SI)
+    assert parse_metadata_line(f"{line}{end}# a heading{end}") == SI
+    # A second line is never read as part of the first.
+    with pytest.raises(ReviewTemplateError, match="is not a .* metadata line"):
+        parse_metadata_line(f"not the line{end}{line}{end}")
+
+
+@pytest.mark.parametrize("end", LINE_ENDS.values(), ids=LINE_ENDS)
+def test_pins_from_a_template_are_read_whatever_ends_its_first_line(
+    end: str, tmp_path: Path
+) -> None:
+    template = tmp_path / "si.md"
+    template.write_bytes(f"{render_metadata_line(SI)}{end}# x{end}".encode())
+    assert known_pins_from_template(template, use_git=False) == (
+        {SI.pack_version},
+        {SI.python},
+    )

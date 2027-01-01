@@ -30,6 +30,7 @@ from click.testing import CliRunner
 
 from legesher_i18n.cli import cli
 from legesher_i18n.db.schema_v2 import option_uid
+from legesher_i18n.intake import review_gate
 from legesher_i18n.intake.pipeline import BundleImporter
 from legesher_i18n.intake.review_gate import gate_review_file
 from legesher_i18n.intake.review_parser import (
@@ -40,9 +41,19 @@ from legesher_i18n.intake.review_parser import (
     UNANSWERED,
     PullRequest,
     ReviewFileRefused,
+    _BLANK_RANGES,
+    _FILLERS,
+    _HASHTAG_RE,
+    _checkboxes,
     _LINK_RE,
+    _RETIRED_HASHTAGS,
+    FLAG_HASHTAGS,
     _follows,
+    _hashtags,
+    _hashtags_in_links,
+    _headings,
     _link_text,
+    _runs_on,
     _without_comments,
     check_submitter,
     parse_review_file,
@@ -50,6 +61,7 @@ from legesher_i18n.intake.review_parser import (
     read_review_file,
 )
 from legesher_i18n.intake.review_template import (
+    _FIELDS,
     MAX_LINE,
     known_pack_versions,
     known_python_versions,
@@ -59,6 +71,7 @@ from legesher_i18n.intake.review_template import (
 from legesher_i18n.surface_validation import allowed_scripts_for
 from tests.review_fixtures import (
     CODES,
+    FORMAT_1_CODES,
     PACKS_DIR,
     PR_AUTHOR,
     PR_URL,
@@ -2202,7 +2215,7 @@ def test_a_suggestion_on_any_response_gets_the_mechanical_checks() -> None:
 # --- format 1 is read as it always was ---------------------------------------------------
 
 
-@pytest.mark.parametrize("code", ["ml", "si"])
+@pytest.mark.parametrize("code", FORMAT_1_CODES)
 def test_a_review_of_a_real_format_1_template_imports_as_before(
     code: str, db: Path, conn: sqlite3.Connection
 ) -> None:
@@ -2251,7 +2264,7 @@ def test_a_review_of_a_real_format_1_template_imports_as_before(
     assert "Read: 2 endorsements, 1 suggestion, 1 comment over" in report.to_markdown()
 
 
-@pytest.mark.parametrize("code", ["ml", "si"])
+@pytest.mark.parametrize("code", FORMAT_1_CODES)
 def test_a_format_1_file_with_a_deleted_row_is_still_no_opinion(
     code: str, conn: sqlite3.Connection
 ) -> None:
@@ -2637,6 +2650,29 @@ def test_an_emoji_with_its_name_in_brackets_reads(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", list(RESPONSES))
+@pytest.mark.parametrize(
+    "spelling", ["{sign} ( {name} )", "{sign}(  {name})", "{sign} ({name}\u3000)"]
+)
+def test_spaces_inside_the_brackets_are_not_part_of_the_name(
+    name: str, spelling: str
+) -> None:
+    row, problems = response_cell(spelling.format(sign=RESPONSES[name], name=name))
+    assert row.response == name
+    assert not any("`keywords.if` (line" in p and "Response" in p for p in problems)
+
+
+@pytest.mark.parametrize("name", list(RESPONSES))
+def test_a_name_in_brackets_without_its_emoji_is_not_a_response_tag(name: str) -> None:
+    """Brackets are read around a name only after its emoji."""
+    row, problems = response_cell(f"({name})")
+    assert row is None
+    assert any(
+        "`keywords.if` (line" in p and "not a Response tag" in p for p in problems
+    )
+    assert not any("write the emoji, not the name" in p for p in problems)
+
+
+@pytest.mark.parametrize("name", list(RESPONSES))
 @pytest.mark.parametrize("spelling", ["{code}", "{code} {name}", "{code} ({name})"])
 def test_a_github_shortcode_reads_as_its_emoji(name: str, spelling: str) -> None:
     row, problems = response_cell(spelling.format(code=SHORTCODES[name], name=name))
@@ -2763,6 +2799,10 @@ HOSTILE_CELLS = {
     "dots": "a." * 2350,
     "scheme-characters": "a1+" * 1560,
     "a-link-title": '](a "' + "a" * 4690,
+    "spaces-after-a-link-opener": "](" + " " * 4690 + "x",
+    "tabs-after-a-link-opener": "](" + "\t" * 4690 + "x",
+    "spaces-after-a-link-address": "](a" + " " * 4690 + "x",
+    "link-openers-with-a-space": "]( " * 1560,
     "hashtags-that-run-on-in-a-link": "http://é" + "＃ｆｏｒｍａｌ１" * 580,
 }
 
@@ -2799,6 +2839,16 @@ def test_a_section_heading_reads_whatever_space_trails_it(tail: str) -> None:
     text = answer(ML, notes="a note").replace(heading, f"{heading[:-1]}{tail}\n", 1)
     review, found = read_review(text, ML)
     assert found == [] and review.locale_notes == "a note"
+
+
+@pytest.mark.parametrize("line", ["## ", "##  ", "## \t ", "## \u00a0", "##"])
+def test_two_hashes_with_no_title_are_no_heading(line: str) -> None:
+    assert _headings([line, "## a title ", "##b"]) == ["a title"]
+    heading = "## Notes for Future Updates\n"
+    text = answer(ML, notes="a note").replace(heading, f"{line}\n\n{heading}", 1)
+    review, found = read_review(text, ML)
+    assert found == [] and review.locale_notes == "a note"
+    assert not [note for note in review.notes if "heading" in note]
 
 
 def test_a_heading_with_a_word_after_its_title_is_another_heading() -> None:
@@ -2879,6 +2929,33 @@ LINK_TEXTS = [
     "a+b.c-d://e f://g",
     "1-2.3://a",
     "](a)http://b",
+    # A Markdown target: spaces before the address, a title alone, nothing.
+    "[x]( a)",
+    "[x]( a )",
+    '[x]( "t#formal")',
+    '[x]("t#formal")',
+    "[x]()",
+    "[x]( )",
+    "[x](  \t )y",
+    "[x](a  'b#formal' )",
+    "[x]( (t) )",
+    "[x]((t))",
+    "[x](a (b c) )",
+    "[x]( a b )",
+    "[x](a 'b' c)",
+    '[x](\u00a0"a")',
+    "[x](a\u3000(b))",
+    "[x](a(b)c 'd')",
+    "](  ",
+    '](a "b',
+    # A title holds spaces. Alone, it is a target only after a space.
+    '[x]( "a b")',
+    "[x](  'a b' )",
+    "[x]( (a b) )",
+    '[x]("a b")',
+    "[x]('a b')",
+    "[x]((a b))",
+    '[x](\t"a #formal b"\t)',
 ]
 
 
@@ -2909,6 +2986,102 @@ def test_generated_text_gives_the_links_the_one_pattern_finds() -> None:
         assert links(text) == expected, text
         with_a_link += bool(expected)
     assert with_a_link > 2000
+
+
+def test_generated_link_targets_are_the_ones_the_one_pattern_finds() -> None:
+    """Targets and titles only: every way a space, a quote and a bracket can meet."""
+    parts = ["](", " ", '"', "'", "(", ")", "a", "#", "\t", " b"]
+    rng = random.Random(3167)
+    with_a_link = 0
+    for _ in range(12000):
+        text = "](" + "".join(rng.choice(parts) for _ in range(rng.randint(0, 9)))
+        expected = one_pattern_links(text)
+        assert links(text) == expected, text
+        with_a_link += bool(expected)
+    assert with_a_link > 3000
+
+
+def one_pattern_hashtags(comments: str) -> tuple[tuple[str, ...], list[str], list[str]]:
+    """What :func:`_hashtags` gave when a link left behind what stood before its scheme."""
+    kinds: list[str] = []
+    retired: list[str] = []
+    flag_only: list[str] = []
+    text = unicodedata.normalize("NFKC", _without_comments(comments))
+    text = ONE_LINK_PATTERN.sub(" ", text)
+    for match in _HASHTAG_RE.finditer(text):
+        if _runs_on(text, match.end()):
+            continue
+        name = match.group(1).casefold()
+        if name in DESCRIPTORS and DESCRIPTORS[name] not in kinds:
+            kinds.append(DESCRIPTORS[name])
+        elif name in _RETIRED_HASHTAGS and name not in retired:
+            retired.append(name)
+        elif name in FLAG_HASHTAGS and name not in flag_only:
+            flag_only.append(name)
+    return tuple(kinds), retired, flag_only
+
+
+def test_generated_text_gives_the_hashtags_it_gave_with_the_one_pattern() -> None:
+    """A link is taken out with the digits before its scheme; no hashtag is gained or lost."""
+    parts = ["#formal", "#loanword", "#harmful", "#register", "\uff03ｆｏｒｍａｌ", "#"]
+    parts += [
+        "2",
+        "1.",
+        "+",
+        "-",
+        ".",
+        "http://",
+        "www.",
+        "a",
+        "A",
+        " ",
+        "ക",
+        "é",
+        "://",
+    ]
+    parts += ["](", "( ", ")", '"', "_", "x", "\u0301", "<!--", "-->"]
+    rng = random.Random(3137)
+    read = 0
+    for _ in range(12000):
+        text = "".join(rng.choice(parts) for _ in range(rng.randint(0, 12)))
+        expected = one_pattern_hashtags(text)
+        assert _hashtags(text) == expected, text
+        read += bool(expected[0] or expected[1] or expected[2])
+    assert read > 2500
+
+
+@pytest.mark.parametrize(
+    "comments, names",
+    [
+        # The link is what follows the digit; the digit is not part of it.
+        ("2http://example.org/ക#formal", ["formal"]),
+        ("1.2-www.example.org/ക\uff03ｆｏｒｍａｌ", ["formal"]),
+        ("2http://example.org/a#formal", []),
+        ("see 2http://example.org/ക#formal2", []),
+    ],
+)
+def test_a_hashtag_a_link_swallowed_is_found_in_the_link_not_in_what_stands_before_it(
+    comments: str, names: list[str]
+) -> None:
+    assert _hashtags_in_links(comments) == names
+
+
+@pytest.mark.parametrize(
+    "comments",
+    [
+        '[style]( "#formal") #loanword',
+        "[style](   https://example.org/a#formal ) #loanword",
+        "[style](https://example.org/a   '#formal'   ) #loanword",
+        "[style]( (#formal) ) #loanword",
+        "[style](a(#formal)b (c #formal)) #loanword",
+        "[style]() #loanword",
+    ],
+)
+def test_a_hashtag_in_a_markdown_link_target_or_title_is_never_read(
+    comments: str,
+) -> None:
+    text = answer(ML, {"keywords.if": (tag("endorse + note"), "", comments)})
+    assert row(text, "keywords.if").descriptors == ("cognate_loanword",)
 
 
 @pytest.mark.parametrize(
@@ -3029,7 +3202,7 @@ def test_a_table_without_its_header_row_is_refused(how: str) -> None:
 
 
 @pytest.mark.parametrize("how", HEADERLESS)
-@pytest.mark.parametrize("code", ["ml", "si"])
+@pytest.mark.parametrize("code", FORMAT_1_CODES)
 def test_a_format_1_table_without_its_header_row_is_refused(
     code: str, how: str
 ) -> None:
@@ -3038,6 +3211,140 @@ def test_a_format_1_table_without_its_header_row_is_refused(
         fill(template, {"keywords.and": ("", "✓")}), how, "keywords.and"
     )
     assert read_review(text, template)[1] == [headless(number)]
+
+
+#: How a table keeps the template's header as its first line and still is not
+#: drawn as it is read: ``(lines, header index) -> lines``. The line under the
+#: header is then not the separator GitHub needs there.
+UNSEPARATED = {
+    # GitHub draws the line above the separator as the header: the reworded one.
+    "a-reworded-header-under-a-copy-of-the-right-one-with-no-line-between": (
+        lambda lines, at: lines[: at + 1] + [reworded(lines[at])] + lines[at + 1 :]
+    ),
+    "the-header-twice": lambda lines, at: lines[: at + 1] + lines[at:],
+    # With no separator GitHub draws no table at all.
+    "the-separator-removed": lambda lines, at: lines[: at + 1] + lines[at + 2 :],
+    "a-separator-one-cell-short": lambda lines, at: (
+        lines[: at + 1] + ["| " + lines[at + 1].split(" | ", 1)[1]] + lines[at + 2 :]
+    ),
+    "a-separator-one-cell-long": lambda lines, at: (
+        lines[: at + 1] + [lines[at + 1] + " --- |"] + lines[at + 2 :]
+    ),
+    "a-separator-cell-that-is-not-dashes": lambda lines, at: (
+        lines[: at + 1]
+        + [lines[at + 1].replace("| --- |", "| -x- |", 1)]
+        + lines[at + 2 :]
+    ),
+    "a-separator-cell-left-empty": lambda lines, at: (
+        lines[: at + 1] + [lines[at + 1].replace("| --- |", "| |", 1)] + lines[at + 2 :]
+    ),
+    "a-row-where-the-separator-was": lambda lines, at: (
+        lines[: at + 1] + [lines[at + 2], lines[at + 1]] + lines[at + 3 :]
+    ),
+    # A space GitHub reads as a cell's text, so it finds no separator.
+    "a-no-break-space-in-a-separator-cell": lambda lines, at: (
+        lines[: at + 1]
+        + [lines[at + 1].replace("| --- |", "|\u00a0---\u00a0|", 1)]
+        + lines[at + 2 :]
+    ),
+    "an-ideographic-space-before-the-separator": lambda lines, at: (
+        lines[: at + 1] + ["\u3000" + lines[at + 1]] + lines[at + 2 :]
+    ),
+    "a-line-separator-after-the-separator": lambda lines, at: (
+        lines[: at + 1] + [lines[at + 1] + "\u2028"] + lines[at + 2 :]
+    ),
+    "an-escaped-pipe-in-the-separator": lambda lines, at: (
+        lines[: at + 1] + [lines[at + 1].replace(" | ", " \\| ", 1)] + lines[at + 2 :]
+    ),
+}
+
+
+def unseparated(number: int) -> str:
+    return (
+        f"line {number}: the line under a table's header row must be its separator "
+        "row (`| --- | --- |`, one `---` per column), and this one is not, so the "
+        "page shows the table another way than it is read. Copy the header row and "
+        "the line under it back from the template"
+    )
+
+
+@pytest.mark.parametrize("how", UNSEPARATED)
+def test_a_table_whose_header_is_not_above_its_separator_is_refused(how: str) -> None:
+    lines, at = table_of(answer(ML), "keywords.if")
+    changed = "\n".join(UNSEPARATED[how](lines, at))
+    review, found = read_review(changed, ML)
+    assert found == [unseparated(at + 2)]
+    report = gate(changed)
+    assert [f.detail for f in report.findings if f.severity == "fail"] == found
+    with pytest.raises(ReviewFileRefused):
+        read_review_file(changed, ML)
+
+
+@pytest.mark.parametrize("how", UNSEPARATED)
+@pytest.mark.parametrize("code", FORMAT_1_CODES)
+def test_a_format_1_table_whose_header_is_not_above_its_separator_is_refused(
+    code: str, how: str
+) -> None:
+    template = format_1_snapshot(code)
+    lines, at = table_of(fill(template, {"keywords.and": ("", "✓")}), "keywords.and")
+    changed = "\n".join(UNSEPARATED[how](lines, at))
+    assert read_review(changed, template)[1] == [unseparated(at + 2)]
+
+
+#: Separator rows GitHub reads as the template's: the dashes and the colons of
+#: a cell say how it is aligned, never which column it is.
+SEPARATORS = {
+    "short": lambda cells: "|" + "|".join("-" for _ in cells) + "|",
+    "long": lambda cells: "| " + " | ".join("-" * 40 for _ in cells) + " |",
+    "aligned": lambda cells: (
+        "| "
+        + " | ".join([":--", ":-:", "--:"][i % 3] for i in range(len(cells)))
+        + " |"
+    ),
+    "no-closing-pipe": lambda cells: "| " + " | ".join("---" for _ in cells),
+    "indented": lambda cells: "  | " + " | ".join("---" for _ in cells) + " |",
+    "tabs": lambda cells: "|\t" + "\t|\t".join("---" for _ in cells) + "\t|\t",
+}
+
+
+@pytest.mark.parametrize("separator", SEPARATORS.values(), ids=SEPARATORS)
+def test_a_separator_row_may_be_written_any_way_github_reads_it(separator) -> None:
+    lines, at = table_of(answer(ML), "keywords.if")
+    cells = lines[at + 1].strip().strip("|").split("|")
+    lines[at + 1] = separator(cells)
+    review, found = read_review("\n".join(lines), ML)
+    assert found == [] and len(review.rows) == len(row_cells(ML))
+
+
+@pytest.mark.parametrize(
+    "drop", [1, 2], ids=["the-header-s-pipe", "the-separator-s-pipe-too"]
+)
+def test_a_header_written_without_its_first_pipe_leaves_the_table_without_one(
+    drop: int,
+) -> None:
+    """GitHub reads a row without its first pipe; the reader takes a table from its first ``|`` line."""
+    lines, at = table_of(answer(ML), "keywords.if")
+    for index in range(at, at + drop):
+        lines[index] = lines[index][2:]
+    found = read_review("\n".join(lines), ML)[1]
+    assert found == [headless(at + drop + 1)]
+
+
+def test_each_table_not_above_its_separator_is_named_once() -> None:
+    text = answer(ML)
+    lines, first = table_of(text, "keywords.if")
+    _, second = table_of(text, "builtins.print")
+    assert first < second
+    del lines[second + 1]
+    del lines[first + 1]
+    found = read_review("\n".join(lines), ML)[1]
+    assert found == [unseparated(first + 2), unseparated(second + 1)]
+
+
+def test_a_table_that_holds_no_term_row_needs_no_separator() -> None:
+    # The template's own tables of tags and hashtags, and a table in a note.
+    text = answer(ML, notes="| a | b |\n| c | d |")
+    assert read_review(text, ML)[1] == []
 
 
 def test_each_table_without_a_header_is_named_once() -> None:
@@ -3072,10 +3379,27 @@ NOTHING_SHOWN = {
     "a-right-to-left-mark": ("\u200f", ["U+200F RIGHT-TO-LEFT MARK"]),
     "a-zero-width-joiner": ("\u200d", ["U+200D ZERO WIDTH JOINER"]),
     "a-variation-selector": ("\ufe0f", ["U+FE0F VARIATION SELECTOR-16"]),
-    "a-blank-braille-cell": ("\u2800", ["U+2800 BRAILLE PATTERN BLANK"]),
-    "a-hangul-filler": ("\u3164", ["U+3164 HANGUL FILLER"]),
-    "a-hangul-jungseong-filler": ("\u1160", ["U+1160 HANGUL JUNGSEONG FILLER"]),
-    "a-halfwidth-hangul-filler": ("\uffa0", ["U+FFA0 HALFWIDTH HANGUL FILLER"]),
+    # Every filler the reader lists, and the first and last of every range of
+    # marks it lists, each named in the note by the interpreter's own name.
+    **{
+        f"U+{ord(char):04X}": (
+            char,
+            [f"U+{ord(char):04X} {unicodedata.name(char, 'an unnamed character')}"],
+        )
+        for char in sorted(
+            _FILLERS | {chr(point) for ends in _BLANK_RANGES for point in ends}
+        )
+    },
+    "a-grapheme-joiner-as-an-entity": ("&#x34F;", ["`&#x34F;`"]),
+    "a-filler-and-a-mark": (
+        "\u1160\u034f",
+        ["U+034F COMBINING GRAPHEME JOINER", "U+1160 HANGUL JUNGSEONG FILLER"],
+    ),
+    "a-code-span-of-a-space": ("` `", ["`` ` ` ``"]),
+    "a-code-span-of-spaces-github-does-not-trim": (
+        "`\u00a0\u3000`",
+        ["`` `\u00a0\u3000` ``"],
+    ),
     "in-a-code-span": ("`\u200b`", ["U+200B ZERO WIDTH SPACE"]),
     "several": (
         "\u200b \u200f\u3164",
@@ -3133,6 +3457,21 @@ def test_a_suggested_cell_of_spaces_is_empty_and_needs_no_note(cell: str) -> Non
     assert found == [] and not [n for n in review.notes if "`Suggested`" in n]
 
 
+def test_the_ranges_of_marks_that_draw_nothing_hold_what_unicode_ignores_by_default() -> (
+    None
+):
+    """Each range is a mark or a reserved code point, in order, and none is a letter of a word."""
+    assert list(_BLANK_RANGES) == sorted(_BLANK_RANGES)
+    assert all(first <= last for first, last in _BLANK_RANGES)
+    held = [chr(p) for first, last in _BLANK_RANGES for p in range(first, last + 1)]
+    assert {unicodedata.category(char) for char in held} <= {"Mn", "Cf", "Cn", "So"}
+    # The null notehead is the one symbol; every other is a mark, a format
+    # character or unassigned.
+    assert [char for char in held if unicodedata.category(char) == "So"] == [
+        "\U0001d159"
+    ]
+
+
 @pytest.mark.parametrize(
     "word",
     [
@@ -3176,7 +3515,8 @@ PLANTED = [
     "[x](https://example.org)",
     "<img/src=x>",
 ]
-PLANTED_FIELDS = ("pack", "pack_version", "python", "code", "bcp47", "digest")
+#: Every field of the first line but the format, which is a number or refused.
+PLANTED_FIELDS = tuple(field for field in _FIELDS if field != "format")
 
 
 def planted_review(form: int, field: str, value: str) -> tuple[str, str]:
@@ -3276,3 +3616,124 @@ def test_a_refused_cell_is_printed_without_its_control_or_direction_characters(
     report = gate(text)
     assert char not in report.to_markdown() and char not in report.to_json()
     assert f"`yes{name}[31m`" in report.to_markdown()
+
+
+# --- what ends a line (CORE-3137) -----------------------------------------------------------
+#
+# GitHub ends a line at a line feed, a carriage return, or the pair. The reader
+# does too, so a file is the same review however its lines end.
+
+LINE_ENDS = {"carriage-return-line-feed": "\r\n", "carriage-return": "\r"}
+LINE_END_ROWS = {
+    "keywords.if": (tag("prefer another"), "`ആണെങ്കിൽ`", "a reason #formal"),
+    "keywords.and": (tag("flag"), "", "reads as an insult #harmful"),
+}
+
+
+@pytest.mark.parametrize("end", LINE_ENDS.values(), ids=LINE_ENDS)
+def test_a_review_reads_the_same_whatever_ends_its_lines(end: str) -> None:
+    text = answer(ML, LINE_END_ROWS, notes="a note\nof two lines")
+    expected, none = read_review(text, ML)
+    assert none == []
+    review, found = read_review(text.replace("\n", end), ML)
+    assert found == [] and review == expected
+    # The template's line endings do not matter either.
+    assert read_review(text, ML.replace("\n", end)) == (expected, [])
+    report = gate(text.replace("\n", end))
+    assert report.passed and report.to_dict() == gate(text).to_dict()
+
+
+@pytest.mark.parametrize("end", LINE_ENDS.values(), ids=LINE_ENDS)
+@pytest.mark.parametrize("code", FORMAT_1_CODES)
+def test_a_format_1_review_reads_the_same_whatever_ends_its_lines(
+    code: str, end: str
+) -> None:
+    template = format_1_snapshot(code)
+    text = fill(template, {"keywords.and": ("", "✓")})
+    expected, none = read_review(text, template)
+    assert none == []
+    assert read_review(text.replace("\n", end), template) == (expected, [])
+
+
+def test_a_lone_carriage_return_ends_a_row_as_it_does_on_the_page() -> None:
+    """What follows it is another line: here a fence, which takes the next row out."""
+    text = answer(ML)
+    lines = text.split("\n")
+    at = next(i for i, line in enumerate(lines) if line.startswith("| `keywords.if` |"))
+    lines[at - 1] += "\r```"
+    lines[at] += "\r```"
+    cut, missing = read_review("\n".join(lines), ML)[1]
+    # The fence ends the table too: the rows under it have no header.
+    assert cut == headless(at + 4)
+    assert missing.startswith("1 row(s) are missing from the file")
+    assert "`keywords.if`" in missing
+
+
+def test_a_line_is_measured_between_carriage_returns_too() -> None:
+    text = answer(ML, notes="x" * MAX_LINE + "\r" + "y" * MAX_LINE)
+    assert read_review(text, ML)[1] == []
+    longer = answer(ML, notes="x" * MAX_LINE + "\r" + "y" * (MAX_LINE + 1))
+    (problem,) = read_review(longer, ML)[1]
+    assert f"is longer than {MAX_LINE} characters" in problem
+
+
+# --- work that grows with the file and no faster (CORE-3137) --------------------------------
+
+
+def test_a_box_s_label_is_its_lines_joined_by_one_space() -> None:
+    lines = [
+        "- [x] one",
+        "      two  ",
+        "  three",
+        "",
+        "- [ ] four",
+        "not indented",
+        "  five",
+    ]
+    assert _checkboxes(lines) == [(True, "one two three"), (False, "four five")]
+
+
+@pytest.mark.timing
+def test_a_box_of_many_lines_is_read_in_one_pass() -> None:
+    lines = ["- [x] a box", *["  one more line of its label"] * 200_000]
+    start = time.perf_counter()
+    ((ticked, label),) = _checkboxes(lines)
+    elapsed = (time.perf_counter() - start) * 1000
+    assert ticked and label.count("one more line") == 200_000
+    assert_within(elapsed, 250, "a box whose label runs over 200,000 lines")
+
+
+def test_each_suggested_word_is_folded_once_however_many_rows_suggest_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Every word is compared with every other; none is folded again for each comparison."""
+    calls: list[str] = []
+
+    class Counting:
+        def __getattr__(self, name: str):
+            return getattr(unicodedata, name)
+
+        def normalize(self, form: str, text: str) -> str:
+            calls.append(form)
+            return unicodedata.normalize(form, text)
+
+    keys = [key for key, cells in row_cells(ML).items() if cells[2] != NO_WORD]
+    word = "\uff41" * 40
+    few = {
+        key: (tag("prefer another"), f"`{word}{n}`", "why")
+        for n, key in enumerate(keys[:20])
+    }
+    many = {
+        key: (tag("prefer another"), f"`{word}{n}`", "why")
+        for n, key in enumerate(keys)
+    }
+    assert len(many) >= 4 * len(few)
+    monkeypatch.setattr(review_gate, "unicodedata", Counting())
+    counts = []
+    for rows in (few, many):
+        calls.clear()
+        report = gate(answer(ML, rows))
+        assert report.counts["suggestion"] == len(rows)
+        counts.append(calls.count("NFKC"))
+    per_row = counts[0] / len(few)
+    assert counts[1] <= per_row * len(many) + len(row_cells(ML))

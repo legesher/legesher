@@ -180,6 +180,7 @@ from legesher_i18n.intake.review_template import (
     REVIEW_FILE_VERSION_PREFIX,
     review_file_name,
     review_folder,
+    split_lines,
 )
 
 __all__ = [
@@ -234,7 +235,8 @@ _CHECKBOX_RE = re.compile(r"^- \[(?P<mark>[ xX])\] (?P<label>.*)$")
 _PRIVACY_VERSION_RE = re.compile(r"version (?P<version>\d+(?:\.\d+)*)")
 # The title ends at the last character that shows (``.*\S``, never a lazy
 # ``.+?`` before ``\s*``), so a heading is read in one pass however many spaces
-# it holds.
+# it holds. A ``##`` with only spaces after it has no title and is no heading;
+# no template has one, so no section is found or lost by it.
 _HEADING_RE = re.compile(r"^## (?P<title>.*\S)\s*$")
 
 #: Format 2's Response tags, ``tag -> sign``, in template order (CORE-3137).
@@ -331,10 +333,17 @@ _HASHTAG_RE = re.compile(r"#([A-Za-z]+)")
 #: with no ``://`` after it is read once. Its scheme starts at the run's first
 #: letter; what the run holds before that letter is ``before``, which is not
 #: part of the link (:func:`_link_text`).
+#:
+#: A Markdown target is read one way only as well: the spaces after ``](`` are
+#: taken whole, then the address with an optional title, or a title alone
+#: (which needs a space before it), or nothing. No two parts of the pattern
+#: can share one run of spaces, so a long run is read once.
+_LINK_TITLE = r"""(?:"[^"]*"|'[^']*'|\([^()]*\))"""
 _LINK_RE = re.compile(
     r"(?<![A-Za-z0-9+.-])(?P<before>[0-9+.-]*)[A-Za-z][A-Za-z0-9+.-]*://\S+|www\.\S+"
-    r"|\]\(\s*(?:[^()\s]|\([^()\s]*\))*"
-    r"""(?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\)"""
+    r"|\]\(\s*(?!\s)"
+    rf"(?:(?:[^()\s]|\([^()\s]*\))+(?:\s+{_LINK_TITLE})?|(?<=\s){_LINK_TITLE})?"
+    r"\s*\)"
 )
 #: Where a bare link's own text starts: after its scheme's ``://``, or after ``www.``.
 _LINK_START_RE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://|www\.")
@@ -499,7 +508,7 @@ class ParsedReview:
 
 
 def _lines(text: str) -> list[str]:
-    return text.lstrip("\ufeff").replace("\r\n", "\n").split("\n")
+    return split_lines(text)
 
 
 def _sections(
@@ -575,43 +584,74 @@ def _header_rows(lines: list[str]) -> list[tuple[int, str]]:
     ]
 
 
-def _headless_tables(lines: list[str], rows: list[tuple[int, list[str]]]) -> list[int]:
-    """Line indexes where a table that holds term rows starts without a header row.
+#: One cell of a table's separator row, as GitHub reads it: dashes, with a
+#: colon at either end for the alignment.
+_SEPARATOR_CELL_RE = re.compile(r":?-+:?")
 
-    A table is a run of lines that start with ``|``, and its first line is the
-    header GitHub draws. The cells are read by position, so a table whose
-    header was removed or reworded would be read one way and shown another.
-    One pass over the file.
+
+def _is_separator(line: str, columns: int) -> bool:
+    """Whether *line* is the separator row of a table of *columns* columns.
+
+    Only spaces and tabs may stand around a cell's dashes. GitHub takes any
+    other space (a no-break space, an ideographic space) as the cell's text,
+    and then draws no table.
+    """
+    body = line.strip(" \t")
+    body = body[1:] if body.startswith("|") else body
+    body = body[:-1] if body.endswith("|") else body
+    cells = body.split("|")
+    return len(cells) == columns and all(
+        _SEPARATOR_CELL_RE.fullmatch(cell.strip(" \t")) for cell in cells
+    )
+
+
+def _undrawn_tables(
+    lines: list[str], rows: list[tuple[int, list[str]]]
+) -> list[tuple[int, str]]:
+    """``(line index, fault)`` for each table that holds term rows and is not drawn as it is read.
+
+    A table is a run of lines that start with ``|``. GitHub draws the line
+    directly above the separator row as the header, and draws a table only
+    when the two have as many cells. The cells are read by position under the
+    run's first line, so that line must be the header (fault ``header`` at
+    the run's first line: the header was removed or reworded) and the next must
+    be its separator (fault ``separator`` at the run's second line: a second
+    header stands under a copy of the first, or the separator was removed).
+    Otherwise the table would be read one way and shown another. One pass.
     """
     holds_row = {index for index, _ in rows}
-    headless: list[int] = []
+    faults: list[tuple[int, str]] = []
     start: int | None = None
+    checked = False
     for index, line in enumerate(lines):
         if not line.lstrip().startswith("|"):
             start = None
             continue
         if start is None:
-            start = index
-        if (
-            index in holds_row
-            and not lines[start].lstrip().startswith("| Key |")
-            and start not in headless[-1:]
+            start, checked = index, False
+        if index not in holds_row or checked:
+            continue
+        checked = True
+        if not lines[start].lstrip().startswith("| Key |"):
+            faults.append((start, "header"))
+        elif start + 1 >= len(lines) or not _is_separator(
+            lines[start + 1], len(_cells(lines[start]))
         ):
-            headless.append(start)
-    return headless
+            faults.append((start + 1, "separator"))
+    return faults
 
 
 def _checkboxes(lines: list[str]) -> list[tuple[bool, str]]:
     """``(ticked, label)`` per checkbox item, continuation lines joined."""
-    boxes: list[tuple[bool, str]] = []
+    boxes: list[tuple[bool, list[str]]] = []
     for line in lines:
         match = _CHECKBOX_RE.match(line)
         if match:
-            boxes.append((match.group("mark") in "xX", match.group("label").strip()))
+            boxes.append((match.group("mark") in "xX", [match.group("label").strip()]))
         elif boxes and line.startswith("  ") and line.strip():
-            ticked, label = boxes[-1]
-            boxes[-1] = (ticked, f"{label} {line.strip()}")
-    return boxes
+            boxes[-1][1].append(line.strip())
+    # Joined once per box, so a label of many lines is built in one pass.
+    return [(ticked, " ".join(parts)) for ticked, parts in boxes]
 
 
 def _answer(line: str) -> str:
@@ -776,7 +816,10 @@ def _hashtags(comments: str) -> tuple[tuple[str, ...], list[str], list[str]]:
     retired: list[str] = []
     flag_only: list[str] = []
     text = unicodedata.normalize("NFKC", _without_comments(comments))
-    text = _LINK_RE.sub(lambda link: f"{link.group('before') or ''} ", text)
+    # A link leaves a space. What a run holds before its scheme (digits and
+    # ``+.-``) goes with it: it holds no ``#``, and a hashtag's name cannot end
+    # where it starts, since the name's letters would then open the run.
+    text = _LINK_RE.sub(" ", text)
     for match in _HASHTAG_RE.finditer(text):
         if _runs_on(text, match.end()):
             continue
@@ -899,13 +942,28 @@ def _same_word(suggested: str, current: str) -> bool:
 _INVISIBLE_CATEGORIES = frozenset({"Cc", "Cf", "Zs", "Zl", "Zp"})
 #: Letters that draw nothing: the Hangul fillers and the blank Braille cell.
 _FILLERS = frozenset("\u115f\u1160\u3164\uffa0\u2800")
+#: Marks and reserved code points that draw nothing, as ``(first, last)``
+#: ranges: what Unicode lists as ignorable by default and the categories above
+#: do not cover (the grapheme joiner, the Khmer inherent vowels, the Mongolian
+#: and the other variation selectors, and the reserved ranges beside them), and
+#: two blanks it does not list (the Khitan filler, the null notehead).
+_BLANK_RANGES: tuple[tuple[int, int], ...] = (
+    (0x034F, 0x034F), (0x17B4, 0x17B5), (0x180B, 0x180F), (0x2065, 0x2065),
+    (0xFE00, 0xFE0F), (0xFFF0, 0xFFF8), (0x16FE4, 0x16FE4), (0x1D159, 0x1D159),
+    (0xE0000, 0xE0FFF),
+)  # fmt: skip
 
 
 def _hidden(char: str) -> bool:
-    """Whether *char* draws nothing a reader can see (spaces aside)."""
+    """Whether *char* draws nothing a reader can see (spaces aside).
+
+    Not every such character can be listed: a word of one this misses is
+    still a word here, and the gate's script check stops it.
+    """
+    point = ord(char)
     return (
         unicodedata.category(char) in _INVISIBLE_CATEGORIES - {"Zs"}
-        or 0xFE00 <= ord(char) <= 0xFE0F
+        or any(first <= point <= last for first, last in _BLANK_RANGES)
         or char in _FILLERS
     )
 
@@ -1042,10 +1100,10 @@ def _response(cell: str) -> tuple[str | None, str | None]:
         sign, text = _SHORTCODES[shortcode.group(1).casefold()], text[shortcode.end() :]
     elif text[0] in _SIGNS:
         sign, text = text[0], text[1:].lstrip("\ufe0e\ufe0f")
-    words = re.sub(r"\s*\+\s*", "+", " ".join(text.split())).casefold()
-    bracketed = re.fullmatch(r"\(\s*(.*?)\s*\)", words)
-    if sign is not None and bracketed:
-        words = bracketed.group(1)
+    words = "+".join(part.strip() for part in " ".join(text.split()).split("+"))
+    words = words.casefold()
+    if sign is not None and words.startswith("(") and words.endswith(")"):
+        words = words[1:-1].strip()
     if not words or (sign == UNANSWERED and words == _UNANSWERED_NAME):
         return _SIGNS[sign] if sign is not None else None, None
     tag = _WORDS.get(words)
@@ -1320,12 +1378,20 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
                 f"it has {len(_cells(line))} columns where the template has {columns}"
             )
     term_rows = _term_rows(tables)
-    for index in _headless_tables(tables, term_rows):
-        problems.append(
-            f"line {index + 1}: the table that starts here has no header row, so its "
-            "cells cannot be told apart: the header was removed or reworded. Copy the "
-            "header row (it starts `| Key |`) back from the template"
-        )
+    for index, fault in _undrawn_tables(tables, term_rows):
+        if fault == "header":
+            problems.append(
+                f"line {index + 1}: the table that starts here has no header row, so "
+                "its cells cannot be told apart: the header was removed or reworded. "
+                "Copy the header row (it starts `| Key |`) back from the template"
+            )
+        else:
+            problems.append(
+                f"line {index + 1}: the line under a table's header row must be its "
+                "separator row (`| --- | --- |`, one `---` per column), and this one "
+                "is not, so the page shows the table another way than it is read. "
+                "Copy the header row and the line under it back from the template"
+            )
     rows: list[ReviewRow] = []
     unanswered: list[str] = []
     seen: dict[str, int] = {}
@@ -1401,7 +1467,9 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
                 )
         else:
             suggested = _unwrap(cells[5]).strip()
-            if suggested and not _visible(suggested):
+            # A cell that holds something and shows nothing, a code span of
+            # spaces included, is said, never read as empty in silence.
+            if cells[5] and not _visible(suggested):
                 notes.append(
                     f"`{key}`: `Suggested` shows nothing but is not empty (it holds "
                     f"{_echo(cells[5])}); read as empty"
@@ -1551,7 +1619,7 @@ def check_submitter(
     if username is not None and username.casefold() != author.casefold():
         problems.append(
             f"About you: the GitHub username reads {code_span(username)}, but the pull request "
-            f"was opened by {author}"
+            f"was opened by {code_span(author)}"
         )
     return problems
 
@@ -1592,7 +1660,8 @@ def _format_2_name_problems(
     if named.casefold() != author.casefold():
         problems.append(
             f"{code_span(path)}: the file name names {code_span(named)}, but the pull request "
-            f"was opened by {author}. The username in the name must be the account that opens "
+            f"was opened by {code_span(author)}. The username in the name must be the "
+            "account that opens "
             f"it: expected {expected}"
         )
     return problems
@@ -1620,7 +1689,8 @@ def _format_1_name_problems(
     if named.casefold() != author.casefold():
         return [
             f"{code_span(path)}: the file name names {code_span(named)}, but the pull request was "
-            f"opened by {author}. The username in the name must be the account that opens it."
+            f"opened by {code_span(author)}. The username in the name must be the account "
+            "that opens it."
         ]
     return []
 

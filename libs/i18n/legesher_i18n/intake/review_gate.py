@@ -81,6 +81,8 @@ _LIVE_NAMES = (
     | frozenset(dir(_builtins))
 ) - {"_"}
 _RUNNING_UNICODE = tuple(int(part) for part in unicodedata.unidata_version.split("."))
+#: Read in a template's Applies-to cell only, as :data:`_TIER_WORD_RE` is: the
+#: template comes from the base ref, never from the review.
 _VERSION_RE = re.compile(r"\d+\.\d+")
 # Bounded and ASCII-only: ``int`` raises on a digit run past its length limit,
 # and the pin comes from the review file.
@@ -373,6 +375,11 @@ def gate_review_file(
         if row.suggested
     }
 
+    # Folded once: each word is compared with every other below.
+    folded_suggestions = {
+        key: unicodedata.normalize("NFKC", word) for key, word in suggestions.items()
+    }
+
     def add(key: str | None, check: str, severity: str, detail: str) -> None:
         report.findings.append(Finding(key, check, severity, detail))
 
@@ -439,7 +446,7 @@ def gate_review_file(
                 f"{shown} carries a format or invisible character this language's "
                 "policy does not allow",
             )
-        folded = unicodedata.normalize("NFKC", surface)
+        folded = folded_suggestions[key]
         for other in sorted({o for o, word in folded_current if word == folded}):
             shared = term in _SHARED_TERMS and other.split(".", 1)[1] == term
             if other != key and not shared:
@@ -449,13 +456,9 @@ def gate_review_file(
                     "fail",
                     f"{shown} is already a word for `{other}` in this pack",
                 )
-        for other, word in suggestions.items():
+        for other, word in folded_suggestions.items():
             shared = term in _SHARED_TERMS and other.split(".", 1)[1] == term
-            if (
-                other != key
-                and unicodedata.normalize("NFKC", word) == folded
-                and not shared
-            ):
+            if other != key and word == folded and not shared:
                 add(
                     key,
                     "collision",

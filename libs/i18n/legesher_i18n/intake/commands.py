@@ -29,11 +29,13 @@ pushed to ``$LEGESHER_DATA_REPO``.
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 import sqlite3
 import subprocess
 import sys
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
@@ -61,6 +63,7 @@ from legesher_i18n.intake.review_template import (
     TemplateMetadata,
     code_span,
     check_review_pin,
+    first_line,
     known_pack_versions,
     known_pins_from_template,
     known_python_versions,
@@ -125,7 +128,8 @@ def _finish(
     for stage in result.report.get("stages", []):
         click.echo(f"  [{stage['status']:4}] {stage['stage']}")
         for detail in stage["details"]:
-            click.echo(f"         - {detail}")
+            # A detail can quote what a contributor wrote; the terminal shows it.
+            click.echo(printable(f"         - {detail}"))
     if result.withdrawn_replay:
         click.echo(
             "  [note] withdrawn-contributor replay: evidence written, no "
@@ -157,7 +161,7 @@ def _finish(
         click.echo(f"ledger written to {json_report}")
 
     click.echo("\n--- reply (ready to post) ---")
-    click.echo(result.reply_text())
+    click.echo(printable(result.reply_text()))
     click.echo("--- end reply ---\n")
 
     if reply and result.status == "halted":
@@ -579,10 +583,10 @@ def _base_template(
         history = templates_at(root, ref, f"reference/{tag}.md")
     except ReviewTemplateError as error:
         raise click.ClickException(str(error))
-    first = review_text.lstrip("\ufeff").replace("\r\n", "\n").split("\n", 1)[0]
+    first = first_line(review_text)
     # The digest covers the pack's words, not the template's prose, so several
     # versions can share a metadata line: take the first the review reads cleanly.
-    candidates = [t for t in history if t.split("\n", 1)[0] == first] or history[:1]
+    candidates = [t for t in history if first_line(t) == first] or history[:1]
     template = next(
         (t for t in candidates if _reads_cleanly(review_text, t)), candidates[0]
     )
@@ -640,7 +644,9 @@ def _check_review_markdown(
     description_editor: str | None = None,
 ) -> GateReport:
     root, relative = _checkout(path)
-    text = path.read_text(encoding="utf-8")
+    # Decoded as the import decodes it, with no line ending rewritten on the
+    # way in: both commands then split the same text the same way.
+    text = path.read_bytes().decode("utf-8")
     try:
         meta = parse_metadata_line(text)
     except ReviewTemplateError as error:
@@ -771,7 +777,13 @@ def check_review_files(
                             None,
                             "unchecked",
                             "fail",
-                            f"no checker for {path.suffix or 'this kind of'} file in this runner",
+                            "no checker for "
+                            + (
+                                f"a {code_span(path.suffix)}"
+                                if path.suffix
+                                else "this kind of"
+                            )
+                            + " file in this runner",
                         )
                     ],
                 )
@@ -840,6 +852,25 @@ _PR_FIELDS = (
 )
 
 
+def _inert_errors(command: Callable[..., None]) -> Callable[..., None]:
+    """Run *command*, printing what a refusal holds inert (:func:`printable`).
+
+    A refusal names a path the pull request chose and quotes its file, and is
+    printed to a maintainer's terminal. Each message writes those values as
+    code spans; this does not count on every one of them to.
+    """
+
+    @functools.wraps(command)
+    def run(*args: object, **kwargs: object) -> None:
+        try:
+            command(*args, **kwargs)
+        except click.ClickException as error:
+            error.message = printable(error.message)
+            raise
+
+    return run
+
+
 def _review_language(path: Path | str) -> str | None:
     """The language folder of a review file (``reviews/<tag>/<file>``), or ``None``."""
     parts = PurePosixPath(Path(path).as_posix()).parts
@@ -849,8 +880,7 @@ def _review_language(path: Path | str) -> str | None:
 def _review_format(path: Path) -> int:
     """The format a review file's first line declares; 0 when it cannot be read."""
     try:
-        first = path.read_text(encoding="utf-8").split("\n", 1)[0]
-        return parse_metadata_line(first).format
+        return parse_metadata_line(path.read_bytes().decode("utf-8")).format
     except (OSError, ValueError):
         return 0
 
@@ -1033,6 +1063,7 @@ def _pull_request_payload(value: str) -> tuple[dict, str | None]:
     "the merge, once you have read the description and its declarations still "
     "stand. The session's report records it.",
 )
+@_inert_errors
 def import_review_file(
     review_file: Path,
     pull_request: str,
@@ -1085,7 +1116,8 @@ def import_review_file(
     listed = [entry.get("path") for entry in payload.get("files") or []]
     if relative not in listed:
         raise click.ClickException(
-            f"{relative} is not one of the files pull request {payload.get('url')} "
+            f"{code_span(relative)} is not one of the files pull request "
+            f"{payload.get('url')} "
             f"changed ({len(listed)} listed)"
         )
     # The template history is read at the pull request's base commit in both
@@ -1106,14 +1138,16 @@ def import_review_file(
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError as error:
-        raise click.ClickException(f"{relative} at {commit} is not UTF-8: {error}")
+        raise click.ClickException(
+            f"{code_span(relative)} at {commit} is not UTF-8: {error}"
+        )
     try:
         meta = parse_metadata_line(text)
     except ReviewTemplateError as error:
-        raise click.ClickException(f"{relative} line 1: {error}")
+        raise click.ClickException(f"{code_span(relative)} line 1: {error}")
     registry = _registry_problems(meta)
     if registry:
-        raise click.ClickException(f"{relative}: " + "; ".join(registry))
+        raise click.ClickException(f"{code_span(relative)}: " + "; ".join(registry))
     # A review file the pull request deletes declares nothing, and the check
     # (which reads the files it adds, changes or renames) leaves it out too.
     languages = sorted(
@@ -1149,7 +1183,7 @@ def import_review_file(
     )
     if pin_problems:
         raise click.ClickException(
-            f"{relative}: the pin is not one this importer knows:\n- "
+            f"{code_span(relative)}: the pin is not one this importer knows:\n- "
             + "\n- ".join(pin_problems)
         )
     author = payload["author"]["login"]
@@ -1175,7 +1209,8 @@ def import_review_file(
                 )
                 if not accept_edited:
                     raise click.ClickException(
-                        f"{relative}: {change}, so its declarations may not be the ones "
+                        f"{code_span(relative)}: {change}, so its declarations may not "
+                        "be the ones "
                         "the merge accepted. Read the description on the pull request; "
                         "if its declarations still stand, import again with "
                         "--accept-description-edited-after-merge. Nothing was imported."
@@ -1210,10 +1245,8 @@ def import_review_file(
         )
     except ReviewFileRefused as error:
         raise click.ClickException(
-            printable(
-                f"{relative} refused, nothing imported:\n- "
-                + "\n- ".join(error.problems)
-            )
+            f"{code_span(relative)} refused, nothing imported:\n- "
+            + "\n- ".join(error.problems)
         )
     finally:
         conn.close()

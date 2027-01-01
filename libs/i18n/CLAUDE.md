@@ -221,8 +221,11 @@ the description and its last editor (`--description-file`, `--description-editor
 keeps its own copy in `session_declarations`, which nothing exports. A description that holds `<` or `[^` is
 refused before it is read, so the generated block may hold neither. A review file and a description are a
 contributor's text: every pattern that reads one takes time that grows with its length and no faster, a file with
-a line over `review_template.MAX_LINE` is not read, and a value from either is printed only through
-`review_template.code_span` (a control or direction character as `U+XXXX`). Contributor guidance: `REVIEWING.md`
+a line over `review_template.MAX_LINE` is not read, `review_template.split_lines` alone says what a line is (the
+check and the import must read the same rows), and a value from either, a path included, is printed only through
+`review_template.code_span` (a control or direction character as `U+XXXX`);
+`tests/test_intake_review_printing.py` plants a value in every place a contributor writes and reads the whole
+report, so add a new place there. Contributor guidance: `REVIEWING.md`
 here; the markdown lane's rules: `REVIEWING.md` in the in-your-language repository.
 
 Merging a review pull request only accepts the file. An import records it. Run from `libs/i18n`; every command

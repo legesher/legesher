@@ -55,6 +55,7 @@ from tests.review_fixtures import (
     reference_text,
     review_db,
     review_path_for,
+    shown_as_markdown,
 )
 
 SALT = "review-declarations-salt"
@@ -502,7 +503,7 @@ def git(repo: Path, *args: str) -> str:
     ).stdout.strip()
 
 
-def merged_review(tmp_path: Path) -> tuple[Path, dict]:
+def merged_review(tmp_path: Path, relative: str | None = None) -> tuple[Path, dict]:
     root = tmp_path / "in-your-language"
     (root / "reference").mkdir(parents=True)
     git(root, "init", "-q", "-b", "main")
@@ -510,7 +511,7 @@ def merged_review(tmp_path: Path) -> tuple[Path, dict]:
     git(root, "add", "reference")
     git(root, "commit", "-q", "-m", "templates")
     base = git(root, "rev-parse", "HEAD")
-    relative = review_path_for(ML, "ml")
+    relative = relative or review_path_for(ML, "ml")
     review = root / relative
     review.parent.mkdir(parents=True)
     review.write_text(answer(ML), encoding="utf-8")
@@ -653,6 +654,25 @@ def test_a_description_edited_after_the_merge_is_refused_until_read(
     finally:
         connection.close()
     assert "edited after the merge" in report and "read it" in report
+
+
+def test_the_refusal_of_an_edit_after_the_merge_names_the_path_inside_a_code_span(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The path is the pull request's; a folder name can hold what GitHub would render."""
+    monkeypatch.setenv("LEGESHER_CONTRIBUTOR_SALT", SALT)
+    relative = "reviews/ml/x`y @legesher-probe ![p](https:/ml-native-reviewer.md"
+    review, payload = merged_review(tmp_path, relative)
+    payload["lastEditedAt"] = "2026-10-30T09:00:00Z"
+    payload["editor"] = {"login": PR_AUTHOR}
+    refused = run_import(
+        tmp_path, review, payload, review_db(tmp_path / "review.db", CODES)
+    )
+    assert refused.exit_code == 1, refused.output
+    assert f"``{relative}``: the pull request description was edited after" in (
+        refused.output
+    )
+    assert "legesher-probe" not in shown_as_markdown(refused.output)
 
 
 def test_a_description_edited_before_the_merge_needs_no_flag(
