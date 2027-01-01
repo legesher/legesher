@@ -47,6 +47,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- **docs**: light mode on the documentation site no longer uses deep blue-teal. The current page in the sidebar
+  sits on a brand cyan bar, links in the text are near-black with a cyan underline, and the title, focus edges and
+  control edges are near-black. Printed pages follow; dark mode is unchanged. [CORE-3456]
 - **legesher-i18n**: the wheel carries no language pack. Every pack is read from `legesher-packs`, which
   `legesher-i18n` requires, so an install with its dependencies behaves as before. An install made without
   dependencies (`pip install --no-deps`) needs `legesher-packs` beside it. [CORE-3104]
