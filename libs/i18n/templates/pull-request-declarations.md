@@ -9,7 +9,7 @@ Credit me as (tick one):
 
 - [ ] anonymous
 - [ ] my GitHub handle
-- [ ] this name: `<name>`
+- [ ] this name: `your name`
 
 Required:
 

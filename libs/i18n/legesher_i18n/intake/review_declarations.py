@@ -15,8 +15,19 @@ in-your-language pull request template carries; the reference generator
 writes it to :data:`TEMPLATE_FILE`, and the generated-files check keeps that
 file current.
 
-:func:`read_declarations` reads a description as GitHub renders it, building
-its blocks as cmark-gfm, GitHub's Markdown engine, does:
+:func:`read_declarations` refuses a description before reading it when it
+holds a less-than sign (``<``) or a footnote marker (``[^``), anywhere, code
+included. Without ``<`` a description holds no HTML, and without ``[^`` no
+footnote, so GitHub's Markdown engine, its HTML filter and a browser have
+nothing there to read differently from one another. The refusal names the
+character, the lines it is on and what to remove, and prints nothing from the
+description. The block :func:`pull_request_block` renders holds neither
+character, so a description kept as the template gives it is never refused.
+
+Any other description is read by :func:`_read`, as GitHub renders it. It
+builds the blocks as cmark-gfm, GitHub's Markdown engine, does, and it keeps
+its own rules for HTML and footnotes: a second layer behind the refusal,
+which no description reaches through :func:`read_declarations`:
 
 * line endings ``\\r\\n``, ``\\r`` or ``\\n``; a tab reaches the next stop of
   four columns;
@@ -162,11 +173,18 @@ RELATIONSHIPS: tuple[str, ...] = (
     "professional",
     "learning",
 )
+#: What the name choice's code span holds until the reviewer types a name. It
+#: has no angle brackets (format 1 wrote ``<name>``): the block may hold no
+#: ``<``, which :func:`read_declarations` refuses.
+NAME_PLACEHOLDER = "your name"
 #: The credit choices, in template order; the third carries a name in a code span.
-CREDITS: tuple[str, ...] = ("anonymous", "my GitHub handle", "this name: `<name>`")
+CREDITS: tuple[str, ...] = (
+    "anonymous",
+    "my GitHub handle",
+    f"this name: `{NAME_PLACEHOLDER}`",
+)
 #: The credit preference each choice records.
 CREDIT_KEYS: tuple[str, ...] = ("anonymous", "handle", "name")
-NAME_PLACEHOLDER = "<name>"
 
 #: The two lines with new wording: one pull request template serves every
 #: language, and a box is ticked, not kept.
@@ -184,6 +202,26 @@ _MAX_DESCRIPTION = 65_536
 #: At most this many boxes the reader does not know are compared with the
 #: Required statements to find a rewording.
 _MAX_COMPARED = 64
+
+#: What a description may not hold: the characters, their name, why a
+#: description with them is not read, and what to remove.
+_REFUSED: tuple[tuple[str, str, str, str], ...] = (
+    (
+        "<",
+        "a less-than sign (`<`)",
+        "HTML can make GitHub show a box differently from how it is written",
+        "Remove each one (an HTML tag, an HTML comment, a link in angle brackets)",
+    ),
+    (
+        "[^",
+        "a footnote marker (`[^`)",
+        "GitHub moves a footnote, boxes and all, to the end of the page",
+        "Remove each footnote and its marker",
+    ),
+)
+#: A refusal names at most this many lines, then counts the rest.
+_MOST_REFUSED_LINES = 3
+_LINE_END_RE = re.compile(r"\r\n|\r|\n", re.ASCII)
 
 #: A box GitHub shows that the template never writes: in a quote, in a
 #: numbered list, in another list item, or in code. Each quote marker takes
@@ -2695,9 +2733,71 @@ def _closest(words: str, matchers: dict[str, difflib.SequenceMatcher]) -> str | 
     return field if scores[field] >= _REWORDED else None
 
 
+def _line_numbers(numbers: list[int]) -> str:
+    """``line 3``, ``lines 3 and 7`` or ``lines 3, 7, 12 and 5 more``."""
+    named = [str(number) for number in numbers[:_MOST_REFUSED_LINES]]
+    more = len(numbers) - len(named)
+    if more:
+        named.append(f"{more} more")
+    if len(named) == 1:
+        return f"line {named[0]}"
+    return f"lines {', '.join(named[:-1])} and {named[-1]}"
+
+
+def _refusals(description: str) -> tuple[str, ...]:
+    """One problem for each of :data:`_REFUSED` that *description* holds anywhere.
+
+    Each names the character, the lines it is on (line endings as GitHub
+    reads them) and what to remove. Nothing from the description is printed.
+    The whole description is searched, in one pass per character.
+    """
+    problems: list[str] = []
+    lines: list[str] | None = None
+    for characters, name, reason, remedy in _REFUSED:
+        if characters not in description:
+            continue
+        if lines is None:
+            lines = _LINE_END_RE.split(description)
+        numbers = [number for number, line in enumerate(lines, 1) if characters in line]
+        problems.append(
+            f"The pull request description has {name} on {_line_numbers(numbers)}. "
+            f"A description with one is not read, because {reason}. {remedy}, keep "
+            "the declarations as the pull request template gives them and save the "
+            "description again."
+        )
+    return tuple(problems)
+
+
 def read_declarations(description: str | None) -> Declarations:
-    """Read the declarations a pull request *description* carries."""
-    read, elsewhere, placed = _boxes(description or "")
+    """Read the declarations a pull request *description* carries.
+
+    A description that holds ``<`` or ``[^`` is refused first
+    (:func:`_refusals`): nothing in it is read, no box counts and no choice is
+    recorded. Any other description is read by :func:`_read`.
+    """
+    text = description or ""
+    refused = _refusals(text)
+    if refused:
+        return Declarations(
+            ticked={field: False for field in REQUIRED},
+            relationship=None,
+            credit=None,
+            consent_version=consent_version(),
+            problems=refused,
+            notes=(),
+            missing_block=False,
+        )
+    return _read(text)
+
+
+def _read(description: str) -> Declarations:
+    """Read the declarations *description* carries, as GitHub renders it.
+
+    The reader behind the refusal in :func:`read_declarations`. It reads any
+    description, one with HTML or footnotes too, by the rules in the module
+    docstring.
+    """
+    read, elsewhere, placed = _boxes(description)
     # A doubtful box (:func:`_boxes`) is a copy of its own words and of the
     # words GitHub may show instead, never a tick.
     boxes = [(mark, words) for mark, words, doubt, _ in read if doubt is None]

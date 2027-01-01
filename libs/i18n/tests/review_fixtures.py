@@ -102,6 +102,7 @@ def format_1_declarations(name: str) -> list[str]:
     """
     from legesher_i18n.intake.review_declarations import (
         CREDITS,
+        NAME_PLACEHOLDER,
         RELATIONSHIPS,
         REQUIRED,
     )
@@ -127,7 +128,9 @@ def format_1_declarations(name: str) -> list[str]:
         "",
         f"- [ ] {FORMAT_1_RESEARCH_STATEMENT}",
         "",
-        "Credit me as (keep one): " + " · ".join(CREDITS),
+        # Format 1 wrote the name choice's placeholder in angle brackets.
+        "Credit me as (keep one): "
+        + " · ".join(CREDITS).replace(f"`{NAME_PLACEHOLDER}`", "`<name>`"),
         "",
     ]
 
@@ -361,7 +364,11 @@ def description(
     in its code span. *required* names the Required fields to tick (every one
     by default).
     """
-    from legesher_i18n.intake.review_declarations import REQUIRED, pull_request_block
+    from legesher_i18n.intake.review_declarations import (
+        CREDITS,
+        REQUIRED,
+        pull_request_block,
+    )
 
     text = pull_request_block()
 
@@ -374,7 +381,8 @@ def description(
     for choice in picks:
         tick(choice)
     if name is not None:
-        text = text.replace("this name: `<name>`", f"this name: `{name}`", 1)
+        assert CREDITS[2] in text
+        text = text.replace(CREDITS[2], f"this name: `{name}`", 1)
         tick(f"this name: `{name}`")
     else:
         for choice in (credit,) if isinstance(credit, str) else credit or ():

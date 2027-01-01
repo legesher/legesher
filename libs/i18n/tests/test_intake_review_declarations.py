@@ -189,6 +189,34 @@ def test_relationship_and_credit_left_open_are_notes_and_pass() -> None:
     assert any("relationship" in n for n in notes) and any("credit" in n for n in notes)
 
 
+REFUSED_LINES = {
+    "less-than": ("<!-- Thank you for reviewing, प्रिया. -->", "a less-than sign"),
+    "footnote": ("Thank you for reviewing, प्रिया.[^1]", "a footnote marker"),
+}
+
+
+@pytest.mark.parametrize(("line", "named"), REFUSED_LINES.values(), ids=REFUSED_LINES)
+def test_a_description_with_a_refused_character_fails_the_check(
+    line: str, named: str
+) -> None:
+    """The check names the character and its line; it reads and prints nothing else."""
+    body = line + "\n\n" + description(relationship=None, credit=None)
+    report = gate(answer(ML), description=body, description_editor=PR_AUTHOR)
+    assert not report.passed
+    (finding,) = [f for f in report.findings if f.severity == "fail"]
+    assert finding.check == "declarations"
+    assert named in finding.detail and "on line 1." in finding.detail
+    # Nothing was read: no note about the choices left open, no block to paste.
+    assert not any(
+        "relationship" in f.detail or "credit" in f.detail
+        for f in report.findings
+        if f.severity == "note"
+    )
+    assert report.paste is None
+    for shown in (report.to_markdown(), json.dumps(report.to_dict())):
+        assert "Thank you" not in shown and "प्रिया" not in shown
+
+
 def test_a_format_1_file_ignores_any_description() -> None:
     template = format_1_snapshot("si")
     text = fill(template, {"keywords.and": ("", "✓")})
@@ -275,6 +303,18 @@ def test_a_refused_description_refuses_the_file(conn: sqlite3.Connection) -> Non
     with pytest.raises(ReviewFileRefused) as refused:
         parse(answer(ML), conn, None)
     assert any("description was not read" in p for p in refused.value.problems)
+
+
+@pytest.mark.parametrize(("line", "named"), REFUSED_LINES.values(), ids=REFUSED_LINES)
+def test_the_import_refuses_a_description_with_a_refused_character(
+    conn: sqlite3.Connection, line: str, named: str
+) -> None:
+    """Every box is ticked, and the import still reads none of them."""
+    with pytest.raises(ReviewFileRefused) as refused:
+        parse(answer(ML), conn, description() + "\n" + line + "\n")
+    (problem,) = refused.value.problems
+    assert named in problem and "is not read" in problem
+    assert "Thank you" not in problem and "प्रिया" not in problem
 
 
 def test_a_1_2_bundle_with_a_research_answer_is_returned(

@@ -75,8 +75,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and a username that is not the pull request's author; each message gives
   the full expected path. The name is read from the known folder and the
   version, so hyphenated tags and usernames split correctly. The template's
-  checklist and "How to submit this review" print the name with the pack's
-  version. A format 1 file keeps `<tag>-<github-username>.md` and
+  first step prints the name with the pack's version. A format 1 file keeps `<tag>-<github-username>.md` and
   `<tag>-<github-username>-<pack-version>.md`. [CORE-3137]
 - A format 2 review's declarations are in the pull request description, not
   the file. The relationship to the language and the credit choice are
@@ -87,99 +86,53 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `make check-generated-reference` keeps current. The template loses About
   you, Before you submit, the GitHub username line and the to-do boxes that
   pointed at them; the email warning stays. `check-review-files` takes
-  `--description-file` and `--description-editor` and reads the description
-  as GitHub renders it, building its blocks as cmark-gfm, GitHub's Markdown
-  engine, does: list items and the blocks inside them, paragraphs and their
-  lazy lines, fences, indented code and the seven kinds of HTML block read as
-  CommonMark reads them, and footnote definitions (`[^1]:`), which hold the
-  blocks four columns in on the lines after them and whose boxes GitHub shows
-  at the end of the description (each read as shown, referred to or not; a
-  box whose words one interrupts may show it as more words, as a renderer
-  without footnotes reads it), with cmark-gfm's ASCII rules (a list marker's digits
-  are ASCII, a closing fence takes only spaces and tabs after it, a line
-  tabulation and a form feed are spaces inside a tag, a declaration block
-  needs an uppercase letter, and case folds in ASCII only); a box only where
-  GitHub's task list shows one (right after the line's first marker, with a
-  space, tab, line tabulation or form feed after it), ticked when `[x]` stands
-  anywhere on its line; an HTML comment left open hides what
-  follows up to the next `-->`; inline HTML shows nothing; and a statement
-  wrapped onto the next line, a backslash escape and a character reference
-  read as they render. A box GitHub can hide, or show with other words, struck
-  through, reversed or folded away, is never a tick: one whose words hold HTML
-  other than plain styling tags (a comment included), or a tag a browser ends
-  the line at (a paragraph, list, heading, rule, line break, `<div>` and the
-  other block elements; of closing tags, `</p>`, `</li>`, `</ul>`, `</ol>` and
-  `</br>` always, `</h1>` to `</h6>` always too (each closes the heading
-  cmark-gfm opens for a box whose words are underlined), `</section>` once a
-  footnote is defined, and any other once the description opens that element), so
-  each line between such tags may show as its words, or read on into the
-  lines after it (more than 16 lines may show any words); one whose item holds
-  HTML that runs on from its words, or a comment, quoted attribute value,
-  `<?…?>` or `<![CDATA[…]]>` that a browser reads differently from GitHub;
-  every box after any of these, or after a quoted line four spaces or more in
-  once a list item has opened in that quote; and every box after an element
-  opens anywhere outside a box's words, closed or not, other than the ones
-  that show what follows as it is (links, images, line breaks, rules,
-  paragraphs, lists other than ordered ones, headings 1 to 4 and the inline
-  styles; an ordered list left open in a list item takes in the items after
-  it, which GitHub then shows numbered), or after a third
-  opening of an element GitHub shows
-  smaller (`<sub>`, `<sup>`, `<small>`, `<code>`, `<pre>` and their kin), or
-  after a tag GitHub's tag filter passes on (`<title/x>`), or after a
-  strikethrough (`~`) that shares a paragraph with the opening tag of a block
-  element other than a rule or a line break, which a browser may carry on past
-  where GitHub closes it, or after a bulleted list's end tag (`</ul>`), after
-  which a browser takes the items out of the list. The check names it
-  and asks for that HTML to be removed; it counts as a copy of its words and
-  of the words GitHub may show, and a choice such a box ticks leaves the
-  relationship or credit at its safe default. So does a box GitHub ticks only
-  for an `[x]` later on its line. A box whose words may look like a statement
-  or a choice on the page without being its words (emphasis; a link, image,
-  footnote mark or math around them, with code spans, inline HTML and links
-  read left to right as cmark-gfm reads them: a run of more than 80 backticks
-  opens no code span, and a run finds no closing run once a search from
-  before it has passed the end without one; `]` closes the bracket opened
-  last, and a link leaves the link brackets opened before it as text; a link's
-  destination and title are plain characters, any `[…]` may be a reference
-  label (`![zzz]` is an image once `[zzz]: x` is defined), a label and a
-  footnote mark are read as typed, and HTML another reading may show as text
-  is read that way too; an emoji code, which GitHub draws outside code; a
-  character that shows nothing, a
-  Hangul filler included; a letter of another script that may look like an
-  ASCII one, as VS Code flags it, or any Latin letter outside ASCII, standing
-  for one letter or for the two of `rn` or `vv`; a digit that looks like a
-  letter; a direction control, beside letters in their own order or moved) is
-  a copy of it, never a tick, and so is a box GitHub shows numbered, in a list
-  inside a numbered item (HTML in the item, such as a block element's end tag
-  or a tag or `<?` left open, can end that list early, and a browser then puts
-  the items in the numbered list), indented or in a footnote, ticked or not (a
-  ticked one leaves a choice it shows at its safe default); a letter of another script that looks like none keeps the words
-  apart, and a control character is not a space. A box whose item holds HTML
-  a browser may end where the reader does not follow may show any words after
-  its sure opening words, so it is a copy of every statement and choice those
-  words can start, a lookalike start included; that, and HTML that runs on
-  from its words, hold for a box GitHub shows numbered, in a list inside a
-  numbered item, indented or in a footnote as for any other. The name choice is its
-  opening words then one code span, or words with no backtick, and nothing
-  after: GitHub shows every word after the code span. A name typed without a
-  code span that holds an escape, a character reference, emphasis, an
-  underscore beside a space, punctuation or a symbol (`A+_b_+C` shows `b` in
-  italics), a strikethrough, a link, an autolink, math, an emoji code or a
-  backslash line break is no name, since GitHub shows it otherwise than
-  typed; an underscore between letters, digits or combining marks and a colon
-  are kept as typed. When one of a Required statement's copies is a box HTML may make
-  GitHub show with its words, the check says so. It names each
-  Required statement that is missing, unticked, reworded (a change of case
-  included), listed more than once (such a copy counts) or moved into a
-  quote, a numbered list, a list inside a numbered item, an indented list or
-  a footnote;
-  refuses a description last saved by
-  anyone but the pull request's author or by an account GitHub no longer
-  names (an empty `--description-editor`), and a pull request whose format 2
-  reviews cover more than one language (a review file it deletes counts for
-  none); and prints the block to paste once per pull request when it is
-  missing. A relationship or credit left open is a note. The reader reads at
-  most the 65,536 characters GitHub keeps of a description, in time that
+  `--description-file` and `--description-editor`. A description that holds
+  a less-than sign (`<`) or a footnote marker (`[^`) anywhere, code included,
+  is not read: HTML can make GitHub show a box differently from how it is
+  written, and GitHub moves a footnote, boxes and all, to the end of the
+  page. The check names the character, the lines it is on (three at most,
+  then a count) and what to remove, and prints nothing from the description;
+  no box in it counts and no choice is recorded. The block to paste holds
+  neither character (its name placeholder is `your name`), so a description
+  kept as the pull request template gives it is never refused. Any other
+  description is read as GitHub renders it, its blocks built as cmark-gfm,
+  GitHub's Markdown engine, builds them: list items and the blocks inside
+  them, paragraphs and their lazy lines, fences and indented code; a box only
+  where GitHub's task list shows one (right after the line's first marker,
+  with a space, tab, line tabulation or form feed after it), ticked when
+  `[x]` stands anywhere on its line; and a statement wrapped onto the next
+  line, a backslash escape and a character reference read as they render. A
+  box GitHub ticks only for an `[x]` later on its line is never a tick, and
+  neither is a box after a quoted line four spaces or more in once a list
+  item has opened in that quote; a choice such a box ticks leaves the
+  relationship or credit at its safe default. A box whose words may look like
+  a statement or a choice on the page without being its words (emphasis; a
+  link, image or math around them; an emoji code, which GitHub draws outside
+  code; a character that shows nothing, a Hangul filler included; a letter of
+  another script that may look like an ASCII one, or any Latin letter outside
+  ASCII; a digit that looks like a letter; a direction control) is a copy of
+  it, never a tick, and so is a box GitHub shows numbered, in a list inside a
+  numbered item or indented, ticked or not (a ticked one leaves a choice it
+  shows at its safe default); a letter of another script that looks like none
+  keeps the words apart, and a control character is not a space. The name
+  choice is its opening words then one code span, or words with no backtick,
+  and nothing after: GitHub shows every word after the code span. A name
+  typed without a code span that holds an escape, a character reference,
+  emphasis, an underscore beside a space, punctuation or a symbol (`A+_b_+C`
+  shows `b` in italics), a strikethrough, a link, an autolink, math, an emoji
+  code or a backslash line break is no name, since GitHub shows it otherwise
+  than typed; an underscore between letters, digits or combining marks and a
+  colon are kept as typed. The check names each Required statement that is
+  missing, unticked, reworded (a change of case included), listed more than
+  once (such a copy counts) or moved into a quote, a numbered list, a list
+  inside a numbered item or an indented list; refuses a description last
+  saved by anyone but the pull request's author or by an account GitHub no
+  longer names (an empty `--description-editor`), and a pull request whose
+  format 2 reviews cover more than one language (a review file it deletes
+  counts for none); and prints the block to paste once per pull request when
+  it is missing. A relationship or credit left open is a note. The refusal
+  searches the whole description; the reader reads at most the 65,536
+  characters GitHub keeps of a description, in time that
   grows with its length and no faster. `import-review-file` fetches the
   description, its last editor
   and `lastEditedAt` with the pull request and applies the same rules; a
@@ -238,13 +191,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and the fix. [CORE-3137]
 - The template opens with its title (`<Language> Language Pack | <package>
   v<version>`), the reviewer's checklist (each step linked to its
-  section, each term section with its row count), the sign legend, a table of
+  section, each term section with its row count), the tag legend, a table of
   the descriptor hashtags with what each says about a word, and a note on word
   length: prefer the shortest word that still reads naturally, and put
   a phrase in Comments with its short form in Suggested. The columns to leave
   as they are name the pack's column as its header shows it
-  (`Hindi · v0.0.6 · Python 3.15`). Only the boxes under
-  "Before you submit" are consent. Every pack version a reader sees carries a
+  (`Hindi · v0.0.6 · Python 3.15`). Every pack version a reader sees carries a
   `v`; the hidden first line keeps the bare number. The badges show the pack
   and its version, the Python range (`3.10-3.15`), its script and its status;
   the direction badge is gone, and a right-to-left pack still says so in a
