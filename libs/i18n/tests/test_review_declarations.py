@@ -19,6 +19,7 @@ its own rules for HTML and footnotes; the others read through
 
 from __future__ import annotations
 
+import random
 import re
 import time
 import unicodedata
@@ -44,17 +45,19 @@ from legesher_i18n.intake.review_declarations import (
 from legesher_i18n.intake.review_parser import _checkboxes, _headings, _lines, _sections
 from tests.review_fixtures import (
     COMBINING_CODES,
+    FORMAT_1_CODES,
     FORMAT_1_RESEARCH_STATEMENT,
     REGISTRY,
     as_format_1,
     description,
     format_1_snapshot,
     reference_text,
+    shown_as_markdown,
 )
 from tests.timing import assert_within
 
 ROOT = Path(__file__).resolve().parents[3]
-SNAPSHOTS = ("ml", "si")
+SNAPSHOTS = FORMAT_1_CODES
 
 
 def _section(text: str, title: str) -> list[str]:
@@ -363,6 +366,47 @@ def test_no_description_is_a_missing_block_not_a_refusal(description_given) -> N
     assert read.missing_block and not refused(read)
 
 
+#: The pattern the reader found math with before. The pattern in use tries
+#: only where a run of dollar signs starts, and must find the same math.
+ONE_MATH_PATTERN = re.compile(r"\$+[^$]+\$+", re.ASCII)
+
+
+def test_generated_text_gives_the_math_the_one_pattern_finds() -> None:
+    parts = ["$", "$$", "a", " ", "\\text", "ക", "\n", "$a$", "1", "{", "}"]
+    rng = random.Random(3167)
+    found = 0
+    for _ in range(12000):
+        text = "".join(rng.choice(parts) for _ in range(rng.randint(0, 12)))
+        expected = [m.span() for m in ONE_MATH_PATTERN.finditer(text)]
+        assert [m.span() for m in declarations_module._MATH_RE.finditer(text)] == (
+            expected
+        ), text
+        found += bool(expected)
+    assert found > 4000
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["$" * 60_000, "$" * 30_000 + " " + "$" * 30_000, "$a" * 30_000, "a$" * 30_000],
+    ids=["dollar-signs", "two-runs", "signs-and-letters", "letters-and-signs"],
+)
+@pytest.mark.timing
+def test_a_description_of_dollar_signs_is_read_in_one_pass(line: str) -> None:
+    """Math is looked for in a box's words; a description that is not refused may hold any run of signs."""
+    coc = REQUIRED["coc_agreed"]
+    for text in (
+        description() + line + "\n",
+        description().replace(f"- [x] {coc}", f"- [x] {coc} {line}"),
+        line,
+    ):
+        assert len(text) <= declarations_module._MAX_DESCRIPTION
+        start = time.perf_counter()
+        read = read_declarations(text)
+        elapsed = (time.perf_counter() - start) * 1000
+        assert not refused(read)
+        assert_within(elapsed, 1500, "a description of 60,000 dollar signs")
+
+
 @pytest.mark.timing
 def test_the_refusal_is_one_pass_over_the_description() -> None:
     text = "<[^\n" * 65_536
@@ -476,7 +520,17 @@ def test_a_reworded_box_with_a_comment_is_quoted_as_github_shows_it() -> None:
     typo = coc.replace("agree", "agre")
     text = description().replace(f"- [x] {coc}", f"- [x] {typo}<!-- c -->")
     (problem,) = _read(text).problems
-    assert f"it reads '{typo}'" in problem
+    assert f"it reads `{typo}`)" in problem
+
+
+def test_a_reworded_box_is_quoted_inside_a_code_span() -> None:
+    """The words are the contributor's, and the report is posted where GitHub renders it."""
+    statement = max(REQUIRED.values(), key=len)
+    planted = "x`y @legesher-probe ![p](https://probe.invalid/p.png)"
+    text = description().replace(f"- [x] {statement}", f"- [x] {statement} {planted}")
+    (problem,) = read_declarations(text).problems
+    assert f"(it reads ``{statement} {planted}``)" in problem
+    assert "legesher-probe" not in shown_as_markdown(problem)
 
 
 def test_a_required_box_listed_twice_is_named() -> None:
@@ -586,6 +640,16 @@ def test_the_author_in_another_case_is_the_author() -> None:
 def test_an_unknown_editor_is_refused() -> None:
     (problem,) = editor_problems(None, "native-reviewer")
     assert "native-reviewer" in problem
+
+
+@pytest.mark.parametrize("editor", [None, "", "x`y@legesher-probe"])
+def test_a_login_in_the_editor_s_refusal_is_inside_a_code_span(editor) -> None:
+    """A login reaches the check as an argument; the report is posted where GitHub renders it."""
+    (problem,) = editor_problems(editor, "a`b@legesher-probe")
+    assert problem.count("``a`b@legesher-probe``") == 2
+    assert "legesher-probe" not in shown_as_markdown(problem)
+    if editor:
+        assert "was last edited by ``x`y@legesher-probe``, not by" in problem
 
 
 def test_the_privacy_version_is_read_from_the_statement() -> None:

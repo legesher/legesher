@@ -62,6 +62,10 @@ _NOTES_ANCHOR = "published in the language corpus.\n"
 
 #: The real format 1 templates of the two packs with format 1 reviews in flight.
 FORMAT_1_SNAPSHOTS = Path(__file__).parent / "fixtures" / "review_templates"
+#: The languages a format 1 template snapshot is kept for, read from the folder.
+FORMAT_1_CODES = sorted(
+    path.name.split(".")[1] for path in FORMAT_1_SNAPSHOTS.glob("format-1.*.txt")
+)
 _FORMAT_2_TAIL = f" | {UNANSWERED} | | |"
 #: A term row starts with its key, ``section.term``, in a code span; other
 #: tables (the sign legend, the hashtag table) do not.
@@ -487,3 +491,37 @@ def outside_code_spans(markdown: str) -> str:
     For values that hold no backtick, which is every value these tests plant.
     """
     return re.sub(r"`[^`\n]*`", "", markdown)
+
+
+def shown_as_markdown(markdown: str) -> str:
+    """*markdown* without its code spans, read as GitHub reads them, whatever a value holds.
+
+    A run of backticks opens a span that the next run of the same length on the
+    line closes; a run nothing closes is text. So a value that holds a backtick
+    and is printed between two hand-written ones is not taken out whole: what
+    follows its backtick is left here, where a test finds it.
+    """
+    shown: list[str] = []
+    for line in markdown.split("\n"):
+        runs = list(re.finditer(r"`+", line))
+        kept: list[str] = []
+        position = index = 0
+        while index < len(runs):
+            opener = runs[index]
+            close = next(
+                (
+                    later
+                    for later in range(index + 1, len(runs))
+                    if len(runs[later].group()) == len(opener.group())
+                ),
+                None,
+            )
+            if close is None:
+                index += 1
+                continue
+            kept.append(line[position : opener.start()])
+            position = runs[close].end()
+            index = close + 1
+        kept.append(line[position:])
+        shown.append("".join(kept))
+    return "\n".join(shown)

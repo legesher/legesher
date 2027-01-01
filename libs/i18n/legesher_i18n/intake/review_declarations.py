@@ -135,6 +135,8 @@ import unicodedata
 from collections import Counter
 from dataclasses import dataclass
 
+from legesher_i18n.intake.review_template import code_span
+
 __all__ = [
     "CREDITS",
     "CREDIT_HEADING",
@@ -373,8 +375,9 @@ _ANY = "\x00"
 #: words GitHub shows for sure at its start follow it (:func:`_runs_on_from`).
 _ANY_WORDS = "\x00 any words \x00"
 #: Math between dollar signs, which the browser draws on GitHub's page, and
-#: a command in it (``\text``), which shows no letters of its own.
-_MATH_RE = re.compile(r"\$+[^$]+\$+", re.ASCII)
+#: a command in it (``\text``), which shows no letters of its own. Tried only
+#: where a run of dollar signs starts, so a long run is read once.
+_MATH_RE = re.compile(r"(?<!\$)\$+[^$]+\$+", re.ASCII)
 _COMMAND_RE = re.compile(r"\\[A-Za-z]+", re.ASCII)
 #: A backslash escape (ASCII punctuation), a character reference, or an
 #: inline HTML tag, which shows nothing unless GitHub filters it.
@@ -2936,8 +2939,8 @@ def _read(description: str) -> Declarations:
         elif (field in reworded or alike) and not marks:
             problems.append(
                 f"Required: the box '{statement}' was reworded (it reads "
-                f"'{_visible(alike[0] if alike else reworded[field])}'); put back its "
-                "words and tick it"
+                f"{code_span(_visible(alike[0] if alike else reworded[field]))}); put "
+                "back its words and tick it"
             )
         elif not marks:
             problems.append(
@@ -2993,13 +2996,15 @@ def editor_problems(editor: str | None, author: str) -> list[str]:
     if not editor:
         return [
             "The pull request description's last editor is unknown (GitHub names no "
-            f"account for the last edit), so it cannot be read as `{author}`'s "
-            f"declarations: `{author}`, edit the description and save it again."
+            "account for the last edit), so it cannot be read as "
+            f"{code_span(author)}'s declarations: {code_span(author)}, edit the "
+            "description and save it again."
         ]
     if editor.casefold() != author.casefold():
         return [
-            f"The pull request description was last edited by `{editor}`, not by "
-            f"`{author}`, who opened the pull request. The declarations count only as "
-            f"the author saved them: `{author}`, edit the description and save it again."
+            f"The pull request description was last edited by {code_span(editor)}, "
+            f"not by {code_span(author)}, who opened the pull request. The declarations "
+            f"count only as the author saved them: {code_span(author)}, edit the "
+            "description and save it again."
         ]
     return []
