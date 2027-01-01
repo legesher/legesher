@@ -256,8 +256,8 @@ def translator_from(module_dir: Path, language: str) -> TokenTranslator:
     """A translator over the pack tables in ``module_dir`` (a pack directory
     taken from another revision), loaded with inheritance like any pack."""
     loader = LanguagePackLoader()
-    # Discovery normally scans the repository and installed packages; here
-    # the one pack to load is the extracted copy.
+    # Discovery normally reads the installed legesher-packs; here the one
+    # pack to load is the extracted copy.
     loader._discovered_packs = {f"python-{language}": module_dir}
     pack = loader.load(language, target="python", version=python_tier())
     return TokenTranslator.from_pack(pack, python_tier())

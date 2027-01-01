@@ -32,8 +32,7 @@ from legesher_i18n import pack_loader
 from legesher_i18n.exceptions import PackNotFoundError, UnsupportedInterpreterError
 from legesher_i18n.language_registry import get_active_language_codes
 from legesher_i18n.pack_loader import LanguagePackLoader
-from legesher_i18n.schema_validator import interpreter_needed_for_identifier
-from tests.interpreter_gaps import needs_identifier_rules_of
+from tests.interpreter_gaps import needs_identifier_rules_of, release_identifiers_need
 
 LOGGER = "legesher_i18n.pack_loader"
 
@@ -54,17 +53,17 @@ OLDER = _shift(OLDEST, -1)
 
 
 def _release_the_packs_need(language: str) -> tuple[int, int] | None:
-    """The newest CPython release a character in ``language``'s pack files needs.
+    """The newest CPython release an identifier in ``language``'s pack files needs.
 
-    Read from the files themselves and from every release's table, so the
-    marker follows the data: the validator checks identifiers with the running
-    interpreter, and an interpreter older than that release rejects those
-    tiers (``tests/interpreter_gaps.py``). ``None`` when no file carries a
-    character newer than the 3.10 floor.
+    Read from the files' identifier values and from every release's table, so
+    the marker follows the data: the validator checks identifiers with the
+    running interpreter, and an interpreter older than that release rejects
+    those tiers (``tests/interpreter_gaps.py``). A message is not an
+    identifier, so a joiner or non-joiner in one needs nothing newer. ``None``
+    when no identifier carries a character newer than the 3.10 floor.
     """
     packs_dir = LanguagePackLoader()._discover_packs()[f"python-{language}"] / "packs"
-    text = "".join(path.read_text(encoding="utf-8") for path in packs_dir.glob("*.yml"))
-    return interpreter_needed_for_identifier(text)
+    return release_identifiers_need(*sorted(packs_dir.glob("*.yml")))
 
 
 def _language_case(code: str):

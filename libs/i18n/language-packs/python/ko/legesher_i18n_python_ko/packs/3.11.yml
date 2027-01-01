@@ -7,12 +7,17 @@ keywords:
 exceptions:
   exceptiongroup: 예외처리그룹
   baseexceptiongroup: 기본예외그룹
+messages:
+  cpython:
+    UnboundLocalError.before_assignment:
+      text: 이 위치에서는 지역 변수 '{name}'에 연결된 값이 없어 접근할 수 없습니다
+      src: "6716c6784981"
 metadata:
   python_version_min: '3.11'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.11'
-  last_updated: '2026-01-26'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

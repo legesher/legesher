@@ -8,13 +8,28 @@ extends: 3.11.yml
 keywords:
   type: teip
 exceptions: {}
+messages:
+  cpython:
+    SyntaxError.import_from_suggestion:
+      text: Oeddech chi'n bwriadu defnyddio 'from ... import ...' yn lle hynny?
+      src: "b053b27c081a"
+    SyntaxError.fstring_valid_expression:
+      text: 'f-string: mae angen mynegiad dilys cyn ''}'''
+      src: "bfe717d949a3"
+    NameError.self_suggestion:
+      text: 'nid yw''r enw ''{name}'' wedi''i ddiffinio. Oeddech chi''n golygu: ''self.{name}''?'
+      src: "d2866b953d09"
+    NameError.forgot_import:
+      text: nid yw'r enw '{name}' wedi'i ddiffinio. Ydych chi wedi anghofio mewnforio
+        '{module}'?
+      src: "cc879a1eb956"
 metadata:
   python_version_min: '3.12'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.12'
   - '3.13'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

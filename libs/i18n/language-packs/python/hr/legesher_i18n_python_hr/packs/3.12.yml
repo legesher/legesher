@@ -8,13 +8,27 @@ extends: 3.11.yml
 keywords:
   type: vrsta
 exceptions: {}
+messages:
+  cpython:
+    SyntaxError.import_from_suggestion:
+      text: Jeste li umjesto toga htjeli upotrijebiti 'from ... import ...'?
+      src: "b053b27c081a"
+    SyntaxError.fstring_valid_expression:
+      text: 'f-string: prije ''}'' potreban je ispravan izraz'
+      src: "bfe717d949a3"
+    NameError.self_suggestion:
+      text: 'ime ''{name}'' nije definirano. Jeste li mislili na: ''self.{name}''?'
+      src: "d2866b953d09"
+    NameError.forgot_import:
+      text: ime '{name}' nije definirano. Jeste li zaboravili uvesti '{module}'?
+      src: "cc879a1eb956"
 metadata:
   python_version_min: '3.12'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.12'
   - '3.13'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

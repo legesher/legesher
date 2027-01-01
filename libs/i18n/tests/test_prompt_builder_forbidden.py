@@ -18,15 +18,14 @@ These tests cover layer 1.
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
 import pytest
 
 from legesher_i18n.prompt_builder import PromptBuilder
-from legesher_i18n.style_guides import StyleGuideLoader
+from legesher_i18n.style_guides import STYLE_GUIDES_DIR, StyleGuideLoader
 
-_STYLE_GUIDES_DIR = Path(__file__).parent.parent / "style-guides"
+_STYLE_GUIDES_DIR = STYLE_GUIDES_DIR
 
 
 @pytest.fixture

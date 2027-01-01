@@ -14,7 +14,7 @@ Python `>=3.10,<4.0`; development uses 3.13 (`.python-version`).
 | Path                                     | Distribution                  | What it is                                                                     |
 | ---------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------ |
 | `libs/i18n/`                             | `legesher-i18n`               | Pack loading and validation, language registry, translations DB tooling        |
-| `libs/i18n/language-packs/python/{lang}` | `legesher-i18n-python-{lang}` | One package per natural language, versioned and released on its own            |
+| `libs/i18n/language-packs/python/{lang}` | (in `legesher-packs`)         | One pack per natural language, its own release number, never published alone   |
 | `libs/packs/`                            | `legesher-packs`              | Every pack file in one data package, built from the tree above                 |
 | `libs/core/`                             | `legesher-core`               | Translation engine (token and tree-sitter backends), git filter, Unicode guard |
 | `libs/legesher/`                         | `legesher`                    | The `legesher` CLI and runtime import hooks                                    |
@@ -24,11 +24,20 @@ Python `>=3.10,<4.0`; development uses 3.13 (`.python-version`).
 | `libs/vs-code/`                          | `legesher-vscode` (npm)       | VS Code extension (TypeScript); starts `legesher-lsp`                          |
 | `docs/`                                  |                               | Astro Starlight site for docs.legesher.io (pnpm)                               |
 
-Internal dependencies point one way: `legesher-i18n` depends on no other package here; core, runtime,
-language-server and the packs build on it; the CLI and the MCP server build on core. `legesher-packs` depends on
-nothing and is not a workspace member, so run its tests and builds from the root (`uv run` inside `libs/packs`
-makes a separate environment). Each package's
+Internal dependencies point one way: `legesher-packs` depends on nothing; `legesher-i18n` requires it, on the
+range of its current minor line (`>=X.Y.0,<X.(Y+1).0`), and depends on no other package here; core,
+runtime, language-server and the per-language packs build on `legesher-i18n`; the CLI and the MCP server build on
+core. Run the `legesher-packs` tests from the root (`make test-packs`). Each package's
 `pyproject.toml` (`package.json` for the extension) holds its version; do not copy version numbers into docs.
+
+`legesher-i18n` carries no pack file. The loader reads the installed `legesher-packs`, or the one pack tree that
+`LEGESHER_PACKS_DIR` names (an absolute path, read in place of the installed package and never beside it). It does
+not read `libs/i18n/language-packs/` by itself. `uv sync` installs `legesher-packs` here as a built package, not an
+editable one, and `uv sync` and `uv run` build it again when a pack file is added or changed, and on a new commit
+(`libs/packs/pyproject.toml`, `cache-keys`). A command run straight from `.venv/bin` or with `--no-sync` after a pack
+file changed reads the earlier build, and so does any command after a pack file is removed and not yet committed;
+`libs/i18n/tests/test_installed_packs_are_this_checkouts.py` fails on both, and
+`uv sync --all-extras --reinstall-package legesher-packs` always builds again.
 
 The pack count is the number of directories under `libs/i18n/language-packs/python/` (56 today;
 `version-index.yml` there is not a pack). In code, get the set from `get_active_language_codes()`
@@ -63,9 +72,12 @@ tests stopped being collected, so find out why.
 - scripts/tests: `1924 passed, 118 skipped`
 
 The deselected tests are the `scheduled` release-tier suites, which have their own targets:
-`make test-mcp-scheduled` (every-pack round-trip sweep and a clean-environment wheel spawn) and
-`make test-language-server-scheduled` (wheel install plus a live LSP session). Both build wheels. The release
-workflows run them as gates, so run the matching one green before a release of either package.
+`make test-mcp-scheduled` (every-pack round-trip sweep and a clean-environment wheel spawn),
+`make test-language-server-scheduled` (wheel install plus a live LSP session) and `make test-legesher-scheduled`
+(the core, i18n, runtime and CLI wheels in a fresh venv, `translate --full` against a stand-in model server on
+localhost). All three build wheels. The MCP and language-server release workflows run theirs as gates, so run the
+matching one green before a release of either package; no workflow runs the CLI suite yet, so run it before
+approving a foundation release.
 
 `make test-mcp-docker` is a third opt-in tier: it builds `libs/mcp/Dockerfile` and drives a session against the
 image. It needs a running Docker daemon and fails without one; no workflow runs it.
@@ -175,6 +187,7 @@ Regenerate these; never edit them by hand. `make check-generated` diffs each aga
 | `libs/i18n/legesher_i18n/languages.json`              | `languages` rows with `in_registry = 1` in the DB      | `make generate-languages` (needs the DB)                |
 | `libs/vs-code/src/generated/languages.ts`             | the same rows, written by the same generator           | `make generate-languages` (needs the DB)                |
 | `docs/generated/`                                     | `docs/snippets/*.py`, shipped packs, `languages.json`  | `make generate-docs`                                    |
+| `docs/pack-reference/`                                | the pinned `legesher-packs` release, `languages.json`  | `make generate-pack-reference`                          |
 | `libs/i18n/docs/schema-v2-reference.md`               | `schema_v2.sql` and `schema_v2.descriptions.yml`       | `make generate-schema-reference`                        |
 | `libs/i18n/language-packs/python/*/REFERENCE.md`      | pack YAML, `languages.json`, the generator itself      | `uv run python scripts/generate_reference_docs.py`      |
 | Pack README term counts                               | pack YAML                                              | `uv run python scripts/update_pack_readme_counts.py`    |
@@ -228,7 +241,6 @@ explains the model.
 | Foundation      | `legesher-core`, `legesher-i18n`, `legesher`        | `v{version}`                    | `release-foundation.yml`      |
 | MCP server      | `legesher-mcp`                                      | `mcp-v{version}`                | `release-mcp.yml`             |
 | Language server | `legesher-language-server`                          | `language-server-v{version}`    | `release-language-server.yml` |
-| Language packs  | `legesher-i18n-python-{lang}` (switched off)        | `i18n-python-{lang}-v{version}` | `release-language-packs.yml`  |
 | Packs release   | `legesher-packs` and the HF dataset                 | `legesher-packs-v{version}`     | `release-packs.yml`           |
 | VS Code         | `legesher-vscode`                                   | `vscode-v{version}`             | `release-apps.yml`            |
 
@@ -240,15 +252,27 @@ Facts that change what you write:
   coordinated decision, never a side effect.
 - Bumps count only the commits since the package's last tag that change a file under the config's
   `path_filters`: the three foundation packages for the root config, the package's own directory for the others.
+  The root config leaves out the pack tree (`!libs/i18n/language-packs`), and `release-foundation.yml` leaves it
+  out of its `paths:`, so a commit that changes only pack files counts for nothing and starts no foundation run:
+  the words ship in `legesher-packs`.
   A workflow's `paths:` filter decides when a train runs; `path_filters` decides what it counts. Unlike every
   other configured path, `path_filters` resolves against the working directory, so run semantic-release from the
   root.
 - The foundation train attaches only the three packages' wheels and sdists to its GitHub release; the root
   config builds and uploads nothing.
-- The MCP, language-server and pack trains refuse to run unless the last reachable tag equals
+- The foundation release writes the floors its three packages place on each other. The root config's
+  `build_command` runs `scripts/write_foundation_sibling_floors.py` between the version bump and the release
+  commit, and it sets each floor to the version being cut. Do not edit those floors in a pull request:
+  `scripts/tests/test_foundation_sibling_floors.py` fails one that does, and a foundation package may use a
+  sibling's new API with no floor change. A floor on a package with its own version line (`legesher-runtime`
+  from the CLI, a foundation package from `legesher-mcp`) is still raised by hand, and
+  `scripts/tests/test_internal_dependency_floors.py` checks it. `legesher-i18n`'s range on `legesher-packs`
+  follows that package's minor line, and `scripts/tests/test_i18n_requires_packs.py` checks it.
+- The MCP and language-server trains refuse to run unless the last reachable tag equals
   `project.version`; a package with no baseline tag cannot release until one is pushed. Do not hand-edit the
-  version of the foundation, `legesher-mcp` or `legesher-language-server`; their trains write it. Language packs
-  differ today: `require-pack-version-bump` requires a hand bump with every content change.
+  version of the foundation, `legesher-mcp` or `legesher-language-server`; their trains write it. A language's
+  own release number is the opposite: no train writes it, and `require-pack-version-bump` requires a hand bump
+  with every content change. The packs have no train of their own; they ship in `legesher-packs` (CORE-2414).
 - Per-package configs give paths relative to the git root (`libs/<pkg>/pyproject.toml:...`) and run as
   `semantic-release -c libs/<pkg>/pyproject.toml`. A cwd-relative path silently rewrites the root files.
   `scripts/tests/test_semantic_release_configs.py` checks this.
@@ -257,16 +281,23 @@ Facts that change what you write:
 - `release-packs.yml` is not a train: it is dispatched, it does not compute versions (the package's and
   `DATASET_VERSION` are set by hand), and one run uploads `legesher-packs` and pushes the dataset revision.
   `scripts/release_packs.py` decides and refuses; `.github/RELEASE_CHECKLIST.md` walks a release.
+- When that run publishes the package, it saves the artifact `legesher-packs-in-your-language`
+  (`scripts/packs_release_bundle.py`): the release note, the reference pages and the text of the one pull request
+  that shows the release in `legesher/in-your-language`. That pull request is opened by hand. The output of
+  `scripts/packs_release_credits.py` names people and is never committed.
 - No train uploads to PyPI. `publish-pypi.yml` is a manual dispatch per target (`foundation`, `language-server`,
-  `mcp`, `runtime`, packs). `legesher-runtime` has no train: its version moves by hand, and a new runtime version
-  is published before `foundation`. The `i18n`, `core` and `cli` targets exist only for the first publish to an
-  index, which goes one package per run (a pending publisher creates one project); see
+  `mcp`, `runtime`); the packs are not one of them. `legesher-runtime` has no train: its version moves by hand,
+  and a new runtime version is published before `foundation`. The `i18n`, `core` and `cli` targets exist only for
+  the first publish to an index, which goes one package per run (a pending publisher creates one project); see
   `.github/RELEASE_CHECKLIST.md`, "First publish to an index".
 
 ## CI
 
 - `ci.yml`: pre-commit on all files, `scripts/tests`, then each package suite with coverage. PRs run Ubuntu on
-  Python 3.10 and 3.13; pushes to `main` add macOS and Windows on 3.13.
+  Python 3.10 and 3.13; pushes to `main` add macOS and Windows on 3.13. Each platform runs three test jobs side
+  by side (`core`, `i18n`, and `others` for the remaining five packages), and each suite writes its duration,
+  test count and result to the run's summary through `scripts/timed_suite.py`. A new package's suite needs a
+  step that names one of those jobs; `scripts/tests/test_ci_suites.py` fails until it has one.
 - `security.yml` (bandit and more) and `codeql.yml` run on every PR. `validate-packs.yml`, `docs.yml`,
   `mcp-surface-scan.yml` and `workflow-lint.yml` run on PRs that touch their area.
 - Actions are pinned by commit SHA and checked by zizmor. Keep new actions pinned the same way.
@@ -279,6 +310,10 @@ cd docs && pnpm install && pnpm dev   # http://localhost:4321; `pnpm build` for 
 
 Content is in `docs/src/content/docs/`. Prefer package READMEs, `pyproject.toml` files and the code over older
 prose anywhere in `docs/` when they disagree.
+
+The Supported Languages list and each language's reference page are built from the `legesher-packs` release pinned
+in `docs/scripts/requirements.txt`, never from the pack tree. Moving the pin means regenerating
+`docs/pack-reference/` in the same change; `docs/README.md` ("Pack reference pages") has the steps.
 
 ## Claude Code configuration
 

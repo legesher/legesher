@@ -184,12 +184,177 @@ exceptions:
 implicit_params:
   self: fèin
   cls: fèin_chlas
+messages:
+  cpython:
+    traceback.header:
+      text: 'Lorg nan gairmean (an gairm as ùire aig an deireadh):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Faidhle "{file}", loidhne {line}, ann an {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Faidhle "{file}", loidhne {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'B'' e an eisgeachd gu h-àrd adhbhar dìreach na h-eisgeachd a leanas:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Fhad ''s a bhathar a'' làimhseachadh na h-eisgeachd gu h-àrd, thachair
+        eisgeachd eile:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: co-chàradh mì-dhligheach
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: co-chàradh mì-dhligheach. An do dhìochuimhnich thu cromag?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Tha camagan a dhìth sa ghairm gu 'print'. An robh thu a' ciallachadh print(...)?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: chan urrainnear luach a shònrachadh do litireil an-seo. An robh thu a'
+        ciallachadh '==' an àite '='?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: chan urrainnear luach a shònrachadh do dh'abairt an-seo. An robh thu a'
+        ciallachadh '==' an àite '='?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: litireil sreatha gun chrìoch (air a lorg air loidhne {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: litireil sreatha le trì comharran-labhairt gun chrìoch (air a lorg air
+        loidhne {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: cha deach '{bracket}' a dhùnadh a-riamh
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: bhathar an dùil ri ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: chan eil neoni air thoiseach ceadaichte ann an litireil àireamhan slàna
+        deicheach; cleachd an ro-leasachan 0o airson àireamhan slàna ochdach
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: chan eil an t-ainm '{name}' air a mhìneachadh
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'chan eil an t-ainm ''{name}'' air a mhìneachadh. An robh thu a'' ciallachadh:
+        ''{suggestion}''?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'seòrsa(ichean) operand gun taic airson {op}: ''{left}'' agus ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: chan urrainnear oibseact dhen t-seòrsa '{obj_type}' a ghairm
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: chan urrainnear clàr-amais a chleachdadh air oibseact dhen t-seòrsa '{obj_type}'
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: chan urrainnear ath-thriall thar oibseact dhen t-seòrsa '{obj_type}'
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: gabhaidh {func}() ri argamaidean suidheachaidh ({expected}), ach chaidh
+        {given} a thoirt seachad
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: 'tha argamaidean suidheachaidh riatanach ({count}) a dhìth air {func}():
+        ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: 'tha argamaidean suidheachaidh riatanach ({count}) a dhìth air {func}():
+        {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: chan urrainnear ach str a cheangal ri str (chan e "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: chan eil am buadh '{attr}' aig oibseact dhen t-seòrsa '{obj_type}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'chan eil am buadh ''{attr}'' aig oibseact dhen t-seòrsa ''{obj_type}''.
+        An robh thu a'' ciallachadh: ''{suggestion}''?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: chan eil am buadh '{attr}' aig a' mhodal '{module}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: chan urrainnear an t-ainm '{name}' ion-phortadh o '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Chan eil modal ann air a bheil '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: clàr-amais liosta taobh a-muigh an raoin
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: clàr-amais sreatha taobh a-muigh an raoin
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'litireil mì-dhligheach airson int() le bunait {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: cus luachan airson am fosgladh ({expected} an dùil)
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: chan eil luachan gu leòr airson am fosgladh ({expected} an dùil, fhuaradh
+        {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: roinneadh le neoni
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: roinneadh puing-fleodraidh le neoni
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: roinneadh slàn no modulo le neoni
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: bhathar an dùil ri bloca eagaichte às dèidh na h-àithne '{statement}'
+        air loidhne {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: eagachadh ris nach robh dùil
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: chan eil an dì-eagachadh a' freagairt ri ìre eagachaidh a-muigh sam bith
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: cleachdadh neo-chunbhalach de thabaichean is beàrnan san eagachadh
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Chan eil am faidhle no am pasgan seo ann: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: chaidh an doimhneachd ath-chùrsachaidh as motha a thoirt thairis
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: chaidh iomradh a thoirt air a' chaochladair ionadail '{name}' mus deach
+        luach a shònrachadh dha
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: thog an gineadair StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from legesher_i18n.data_contract import (
+    _PY_SOFT_KEYWORDS,
     MAX_PACK_FILE_BYTES,
     check_file_size,
     check_map_roundtrip,
@@ -23,6 +24,10 @@ from legesher_i18n.data_contract import (
 )
 from legesher_i18n.pack_loader import LanguagePackLoader, PackValidationError
 from legesher_i18n.schema_validator import LanguagePackMetadata, SchemaValidator
+from legesher_i18n.term_definitions import (
+    NEWEST_REGISTERED_VERSION,
+    get_soft_keywords_for_version,
+)
 
 MINIMAL_PACK = """\
 language: es
@@ -199,6 +204,28 @@ class TestMapRoundtrip:
             "implicit_params": {},
         }
         assert check_map_roundtrip(pack, flat=True) == []
+
+    def test_the_frozen_set_holds_every_soft_keyword_the_inventory_registers(
+        self,
+    ) -> None:
+        # The set is spelled out so the verdict does not follow the running
+        # interpreter. It is compared with the term inventory instead, so a
+        # soft keyword the inventory registers cannot be left out of it
+        # (CORE-2931).
+        registered = get_soft_keywords_for_version(NEWEST_REGISTERED_VERSION)
+        assert registered, "nothing would be compared"
+        missing = [term for term in registered if term not in _PY_SOFT_KEYWORDS]
+        assert not missing, (
+            f"soft keyword(s) {missing} are in the term inventory and missing "
+            "from legesher_i18n.data_contract._PY_SOFT_KEYWORDS"
+        )
+        # ``_`` is the match wildcard: a soft keyword of the grammar that no
+        # pack gives a word, so the inventory does not register it.
+        extra = sorted(_PY_SOFT_KEYWORDS - set(registered) - {"_"})
+        assert not extra, (
+            f"legesher_i18n.data_contract._PY_SOFT_KEYWORDS holds {extra}, "
+            "which the term inventory does not register as soft keywords"
+        )
 
     def test_soft_keyword_shadowing_still_blocks(self) -> None:
         # The exemption covers divergent surfaces for one canonical term,

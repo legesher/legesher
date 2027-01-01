@@ -7,6 +7,7 @@
 # This base pack therefore deliberately DIVERGES from the DB for those 17 values
 # — an intentional interpreter-compat downgrade, not drift (the cross-layer check
 # CORE-1516 should treat lower-tier packs as a known exception).
+
 language: si
 target: python
 version: '3.10'
@@ -193,12 +194,167 @@ exceptions:
 implicit_params:
   self: තමා
   cls: පන්තියමයම
+messages:
+  cpython:
+    traceback.header:
+      text: 'ලුහුබැඳීම (නවතම ඇමතුම අවසානයේ):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: ගොනුව "{file}", පේළිය {line}, {name} තුළ
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: ගොනුව "{file}", පේළිය {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'ඉහත ව්‍යතිරේකය පහත ව්‍යතිරේකයට සෘජු හේතුව විය:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'ඉහත ව්‍යතිරේකය හසුරුවන අතරතුර තවත් ව්‍යතිරේකයක් ඇති විය:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: අවලංගු වාක්‍ය රීතිය
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: අවලංගු වාක්‍ය රීතිය. ඔබට කොමාවක් දැමීමට අමතක වූවාද?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: '''print'' ඇමතීමේදී වරහන් නොමැත. ඔබ අදහස් කළේ print(...) ද?'
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: මෙහිදී ලිටරලයකට අගයක් පැවරිය නොහැක. ඔබ අදහස් කළේ '=' වෙනුවට '==' ද?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: මෙහිදී ප්‍රකාශනයකට අගයක් පැවරිය නොහැක. ඔබ අදහස් කළේ '=' වෙනුවට '==' ද?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: අවසන් නොකළ තන්තු ලිටරලයකි (පේළිය {line} හිදී හඳුනාගන්නා ලදී)
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: අවසන් නොකළ ත්‍රිත්ව උද්ධෘත තන්තු ලිටරලයකි (පේළිය {line} හිදී හඳුනාගන්නා
+        ලදී)
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' කිසි විටෙක වසා නැත'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: ''':'' අපේක්ෂා කෙරිණි'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: දශම පූර්ණ සංඛ්‍යා ලිටරලවල මුල් ශුන්‍යවලට අවසර නැත; අෂ්ටක පූර්ණ සංඛ්‍යා
+        සඳහා 0o උපසර්ගය භාවිතා කරන්න
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: '''{name}'' නාමය අර්‍ථ දක්වා නැත'
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: '''{name}'' නාමය අර්‍ථ දක්වා නැත. ඔබ අදහස් කළේ: ''{suggestion}'' ද?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: '{op} සඳහා සහාය නොදක්වන ඔපරන්ඩ් වර්ග: ''{left}'' සහ ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: '''{obj_type}'' වස්තුව ඇමතිය නොහැක'
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: '''{obj_type}'' වස්තුවට දර්ශකයකින් ප්‍රවේශ විය නොහැක'
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: '''{obj_type}'' වස්තුව මත පුනරාවර්තනය කළ නොහැක'
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() ස්ථානීය තර්ක {expected}ක් ගනී, නමුත් {given}ක් ලබා දී ඇත'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}() වෙත අවශ්‍ය ස්ථානීය තර්ක {count}ක් ලබා දී නැත: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}() වෙත අවශ්‍ය ස්ථානීය තර්ක {count}ක් ලබා දී නැත: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: str සමඟ එකතු කළ හැක්කේ str පමණි ("{other_type}" නොවේ)
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: '''{obj_type}'' වස්තුවට ''{attr}'' ගුණාංගය නැත'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: '''{obj_type}'' වස්තුවට ''{attr}'' ගුණාංගය නැත. ඔබ අදහස් කළේ: ''{suggestion}''
+        ද?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: '''{module}'' මොඩියුලයට ''{attr}'' ගුණාංගය නැත'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: '''{module}'' වෙතින් ''{name}'' නාමය ආයාත කළ නොහැක'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: '''{module}'' නමින් මොඩියුලයක් නැත'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: ලැයිස්තු දර්ශකය පරාසයෙන් පිටත
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: තන්තු දර්ශකය පරාසයෙන් පිටත
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'පාදය {base} සමඟ int() සඳහා අවලංගු ලිටරලය: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: ලිහීමට අගයන් වැඩියි (අපේක්ෂිත {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: ලිහීමට ප්‍රමාණවත් අගයන් නැත (අපේක්ෂිත {expected}, ලැබුණේ {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: ශුන්‍යයෙන් බෙදීම
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: දශම සංඛ්‍යාවක් ශුන්‍යයෙන් බෙදීම
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: පූර්ණ සංඛ්‍යා බෙදීම හෝ මාපාංකය ශුන්‍යයෙන්
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: පේළිය {line} හි '{statement}' ප්‍රකාශයට පසු ඉන්ඩෙන්ට් කළ කොටසක් අපේක්ෂිතයි
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: අනපේක්ෂිත ඉන්ඩෙන්ටේෂන්
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: ඉන්ඩෙන්ට් අඩු කිරීම කිසිදු පිටත ඉන්ඩෙන්ටේෂන් මට්ටමකට නොගැලපේ
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: ඉන්ඩෙන්ටේෂන් තුළ ටැබ් සහ හිස්තැන් අසංගත ලෙස භාවිතා කර ඇත
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] එවැනි ගොනුවක් හෝ නාමාවලියක් නැත: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: උපරිම ප්‍රත්‍යාවර්‍තන ගැඹුර ඉක්මවා ඇත
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: '''{name}'' දේශීය විචල්‍යයට අගයක් පැවරීමට පෙර එය භාවිතා කර ඇත'
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: ජනකය StopIteration මතු කළේය
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-03-10'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

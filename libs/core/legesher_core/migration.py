@@ -29,12 +29,10 @@ import tokenize
 import unicodedata
 from dataclasses import dataclass, field
 
+from .name_positions import SOFT_KEYWORDS
 from .native_digits import read_native_code
 from .round_trip import compiles, first_divergence
 from .transformer import TokenTranslator
-
-#: Python's soft keywords (``match``, ``case``, ``type``, ``_``).
-_SOFT_KEYWORDS = frozenset(keyword.softkwlist)
 
 
 @dataclass(frozen=True)
@@ -165,7 +163,7 @@ def suggest_name(name: str, avoid: set[str]) -> str:
             candidate.isidentifier()
             and candidate not in avoid
             and not keyword.iskeyword(candidate)
-            and candidate not in _SOFT_KEYWORDS
+            and candidate not in SOFT_KEYWORDS
         ):
             return candidate
     return f"{name}_renamed"

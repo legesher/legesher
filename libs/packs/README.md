@@ -7,7 +7,8 @@ exceptions, for every language Legesher supports. `legesher-i18n` finds the inst
 The package holds data only and has no dependencies.
 
 The Hugging Face dataset [`legesher/language-packs`](https://huggingface.co/datasets/legesher/language-packs) is
-built from the same pack tree and keeps its own version line.
+built from the same pack tree and keeps its own version line. The words in each pack are offered and reviewed by
+pull request in the [in-your-language repository](https://github.com/legesher/in-your-language).
 
 ## What is inside
 
@@ -53,6 +54,12 @@ relative path is refused):
 
 The tests build the package and a clean environment, so they run serially, from the root:
 `uv run pytest libs/packs/tests` (`make test-packs`).
+
+In this repository `uv sync` installs the package as a built wheel, not an editable install (an editable install
+holds no pack file), and builds it again when a file under `libs/i18n/language-packs/` is added or changed, and
+on a new commit. A pack file removed and not yet committed is not seen:
+`uv sync --all-extras --reinstall-package legesher-packs` builds again. That installed package is where the engine and its
+tests read every pack from.
 
 ## Releasing
 

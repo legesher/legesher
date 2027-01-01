@@ -23,6 +23,11 @@ parser over probe commits in a scratch repository. The foundation release
 attaches only the three packages, never the root workspace package, and no
 commit a train writes names a ticket (CORE-2604).
 
+The language packs sit under ``libs/i18n`` and ship in ``legesher-packs``, not
+in a foundation wheel, so the foundation leaves them out twice (CORE-3104):
+its ``path_filters`` do not count a commit that changes only pack files, and
+its workflow's ``paths`` do not start a run for one.
+
 The workflows that run the trains are checked here too. Each train pushes once
 (CORE-2933): ``semantic-release version --no-push`` commits and tags in the
 runner, the lock and changelog commits join them, and one ``git push --atomic``
@@ -59,8 +64,16 @@ WORKFLOWS = REPO / ".github" / "workflows"
 SKIP_MARKER = "chore(release)"
 STAMP_SUBJECT = "docs(changelog): stamp release"
 STAMP_SKIP = "docs(changelog): stamp"
+#: The one build_command step that builds nothing: it writes the foundation's
+#: sibling floors into the release commit (CORE-3121).
+FLOORS_STEP = "python scripts/write_foundation_sibling_floors.py"
 TICKET = re.compile(r"\[[A-Z]+-\d+\]")
 FOUNDATION = "pyproject.toml"
+#: Where the language packs are generated. They ship in legesher-packs.
+PACK_TREE = "libs/i18n/language-packs"
+#: The directories each config leaves out of its count, inside the packages it
+#: versions. Only the foundation has one: the pack tree lies inside libs/i18n.
+LEFT_OUT = {FOUNDATION: [PACK_TREE]}
 
 
 def _tracked_pyprojects() -> list[Path]:
@@ -132,6 +145,25 @@ def _package_dirs(config: str) -> list[str]:
 def test_the_discovery_found_every_train() -> None:
     assert len(CONFIGS) >= 4, f"only {sorted(CONFIGS)} carry a semantic-release config"
     assert "pyproject.toml" in CONFIGS, "the foundation (root) config is missing"
+
+
+#: Where the language packs live. They ship in one package, legesher-packs,
+#: released by release-packs.yml, which is not a semantic-release train.
+LANGUAGE_PACKS = Path("libs/i18n/language-packs")
+
+
+def test_no_language_pack_carries_a_release_config() -> None:
+    """Each of the 56 packs once carried a config for its own train.
+
+    That train was switched off and never ran, and the configs went with it
+    (CORE-2414). A config here again would read as if a pack were released on
+    its own.
+    """
+    packs = sorted(c for c in CONFIGS if Path(c).is_relative_to(LANGUAGE_PACKS))
+    assert not packs, (
+        f"{len(packs)} language packs carry a [tool.semantic_release] config, "
+        f"first {packs[:3]}; every pack ships in legesher-packs instead"
+    )
 
 
 @configs
@@ -241,9 +273,15 @@ def test_path_filters_name_the_packages_the_config_versions(config: str) -> None
         f"{config}: commit_parser_options.path_filters is not set, so the train counts "
         "every commit in the repository"
     )
-    assert sorted(filters) == _package_dirs(config), (
+    counted = sorted(f for f in filters if not f.startswith("!"))
+    left_out = sorted(f[1:] for f in filters if f.startswith("!"))
+    assert counted == _package_dirs(config), (
         f"{config}: path_filters {filters!r} differ from the packages it versions, "
         f"{_package_dirs(config)!r}"
+    )
+    assert left_out == LEFT_OUT.get(config, []), (
+        f"{config}: path_filters {filters!r} leave out {left_out!r}; this config "
+        f"should leave out {LEFT_OUT.get(config, [])!r}"
     )
 
 
@@ -307,16 +345,235 @@ def test_a_train_counts_only_its_own_packages_commits(
         )
 
 
+def _tracked(*pathspecs: str) -> list[str]:
+    output = subprocess.run(
+        ["git", "ls-files", "-z", "--", *pathspecs],
+        cwd=REPO,
+        capture_output=True,
+        check=True,
+    ).stdout
+    return [p for p in output.decode().split("\0") if p]
+
+
+def _one_of_each_kind(paths: list[str]) -> list[str]:
+    """One tracked pack-tree path for each kind of file the tree holds.
+
+    Two paths are the same kind when they differ only in the language: the
+    folder under ``<tree>/<target>/`` and the module named after it.
+    """
+    kinds: dict[str, str] = {}
+    depth = len(Path(PACK_TREE).parts)
+    for path in sorted(paths):
+        parts = Path(path).parts
+        if len(parts) > depth + 2:
+            code = parts[depth + 1]
+            kind = "/".join(
+                part.removesuffix(f"_{code}") + "_<code>"
+                if part.endswith(f"_{code}")
+                else part
+                for part in (*parts[: depth + 1], "<code>", *parts[depth + 2 :])
+            )
+        else:
+            kind = path
+        kinds.setdefault(kind, path)
+    return sorted(kinds.values())
+
+
+PACK_TREE_FILES = _tracked(PACK_TREE)
+PACK_TREE_KINDS = _one_of_each_kind(PACK_TREE_FILES)
+
+
+def test_the_pack_tree_kinds_were_found() -> None:
+    assert len(PACK_TREE_FILES) > 300, (
+        f"only {len(PACK_TREE_FILES)} files under {PACK_TREE}"
+    )
+    names = {Path(p).name for p in PACK_TREE_KINDS}
+    assert {"__init__.py", "pyproject.toml", "version-index.yml"} <= names, names
+    assert any(
+        Path(p).suffix == ".yml" and Path(p).parent.name == "packs"
+        for p in PACK_TREE_KINDS
+    )
+
+
+def _foundation_bump(
+    root: Path, files: list[str], monkeypatch: pytest.MonkeyPatch
+) -> LevelBump:
+    """What a ``fix:`` commit that changes ``files`` does to the foundation."""
+    repo = Repo.init(root)
+    writer = repo.config_writer()
+    writer.set_value("user", "name", "probe")
+    writer.set_value("user", "email", "probe@example.invalid")
+    writer.release()
+    for name in files:
+        target = root / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(name, encoding="utf-8")
+    repo.index.add(files)
+    commit = repo.index.commit("fix: probe")
+    monkeypatch.chdir(root)
+    loaded = RawConfig.model_validate(CONFIGS[FOUNDATION])
+    parser = ConventionalCommitMonorepoParser(
+        ConventionalCommitMonorepoParserOptions(**loaded.commit_parser_options)
+    )
+    [result] = parser.parse(commit)
+    return result.bump if isinstance(result, ParsedCommit) else LevelBump.NO_RELEASE
+
+
+@pytest.mark.parametrize("path", PACK_TREE_KINDS, ids=str)
+def test_the_foundation_does_not_count_a_pack_file(
+    path: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A ``fix:`` that changes only a file of the pack tree cuts no foundation release.
+
+    The packs ship in legesher-packs. While the legesher-i18n wheel carried a
+    copy of them, a pack commit had to bump the foundation; no wheel of the
+    foundation carries a pack file now (CORE-3104).
+    """
+    assert _foundation_bump(tmp_path, [path], monkeypatch) == LevelBump.NO_RELEASE, (
+        f"{FOUNDATION}: a fix: that changes only {path} bumps the foundation; "
+        f"path_filters are {CONFIGS[FOUNDATION]['commit_parser_options']['path_filters']!r}"
+    )
+
+
+def test_the_foundation_does_not_count_a_commit_of_every_pack_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert (
+        _foundation_bump(tmp_path, PACK_TREE_FILES, monkeypatch) == LevelBump.NO_RELEASE
+    ), (
+        f"{FOUNDATION}: a fix: that changes all {len(PACK_TREE_FILES)} files under "
+        f"{PACK_TREE} and nothing else bumps the foundation"
+    )
+
+
+@pytest.mark.parametrize(
+    "beside",
+    [
+        "libs/i18n/legesher_i18n/pack_loader.py",
+        "libs/i18n/pyproject.toml",
+        f"{PACK_TREE}-notes/probe.txt",
+        f"{PACK_TREE}.md",
+    ],
+    ids=str,
+)
+def test_the_foundation_still_counts_what_lies_beside_the_pack_tree(
+    beside: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Leaving the tree out must not leave out its neighbours, and a commit
+    that changes a pack file and an engine file still counts."""
+    assert _foundation_bump(tmp_path, [beside], monkeypatch) == LevelBump.PATCH, (
+        f"{FOUNDATION}: a fix: that changes {beside} no longer bumps the foundation"
+    )
+    together = tmp_path / "together"
+    assert (
+        _foundation_bump(together, [PACK_TREE_KINDS[0], beside], monkeypatch)
+        == LevelBump.PATCH
+    ), (
+        f"{FOUNDATION}: a fix: that changes {beside} and a pack file no longer "
+        "bumps the foundation"
+    )
+
+
+def _path_pattern(pattern: str) -> re.Pattern[str]:
+    """A workflow ``paths`` pattern as a regular expression.
+
+    Only what the foundation workflow uses: ``**`` matches any characters,
+    ``*`` any but ``/``, everything else itself.
+    """
+    out = []
+    for piece in re.split(r"(\*\*|\*)", pattern):
+        out.append(
+            ".*" if piece == "**" else "[^/]*" if piece == "*" else re.escape(piece)
+        )
+    return re.compile("".join(out))
+
+
+def _starts_a_run(paths: list[str], changed: str) -> bool:
+    """GitHub's rule for ``paths``: the last pattern that matches a file decides,
+    and a pattern that begins with ``!`` takes the file out again."""
+    included = False
+    for pattern in paths:
+        negated = pattern.startswith("!")
+        if _path_pattern(pattern[1:] if negated else pattern).fullmatch(changed):
+            included = not negated
+    return included
+
+
+def _foundation_push_paths() -> list[str]:
+    document = yaml.safe_load(
+        (WORKFLOWS / "release-foundation.yml").read_text(encoding="utf-8")
+    )
+    # PyYAML reads the key `on` as the boolean True (YAML 1.1).
+    triggers = document.get("on", document.get(True))
+    paths = triggers["push"]["paths"]
+    unread = [p for p in paths if not re.fullmatch(r"!?[A-Za-z0-9_./*-]+", p)]
+    assert not unread, (
+        f"release-foundation.yml uses paths patterns this test cannot read: {unread}"
+    )
+    return paths
+
+
+def test_a_push_of_only_pack_files_starts_no_foundation_run() -> None:
+    """The foundation workflow waits at the release environment for an approval.
+
+    A pack change used to queue one such run, though the run could release
+    nothing of the pack once the wheel stopped carrying the packs.
+    """
+    paths = _foundation_push_paths()
+    started = [p for p in PACK_TREE_FILES if _starts_a_run(paths, p)]
+    assert not started, (
+        f"release-foundation.yml starts a run for {len(started)} pack files, first "
+        f"{started[:3]}; its paths are {paths}"
+    )
+
+
+def test_a_push_to_a_foundation_package_still_starts_a_run() -> None:
+    paths = _foundation_push_paths()
+    package_files = [
+        p
+        for directory in _package_dirs(FOUNDATION)
+        for p in _tracked(directory)
+        if not p.startswith(f"{PACK_TREE}/")
+    ]
+    assert len(package_files) > 500, len(package_files)
+    silent = [p for p in package_files if not _starts_a_run(paths, p)]
+    assert not silent, (
+        f"release-foundation.yml starts no run for {len(silent)} files of the "
+        f"foundation packages, first {silent[:3]}; its paths are {paths}"
+    )
+    assert _starts_a_run(paths, "pyproject.toml"), (
+        "the root config no longer starts a run"
+    )
+    assert _starts_a_run(paths, f"{PACK_TREE}-notes/probe.txt"), (
+        "a directory beside the pack tree no longer starts a run"
+    )
+
+
+def test_the_workflow_and_the_count_leave_out_the_same_directories() -> None:
+    """One rule in two places: what starts no run must also count for nothing,
+    or a later commit's run would release the earlier pack commit."""
+    paths = _foundation_push_paths()
+    workflow = sorted(p[1:].removesuffix("/**") for p in paths if p.startswith("!"))
+    assert workflow == LEFT_OUT[FOUNDATION], (
+        f"release-foundation.yml leaves out {workflow}; the root path_filters "
+        f"leave out {LEFT_OUT[FOUNDATION]}"
+    )
+
+
 def test_the_foundation_release_carries_no_root_package() -> None:
     """The root config builds and uploads only the three foundation packages.
 
     ``build_command = "uv build"`` at the root built the root workspace
     package, and ``dist/*`` uploaded it to every foundation GitHub release.
+    The step that writes the sibling floors builds nothing.
     """
     loaded = RawConfig.model_validate(CONFIGS[FOUNDATION])
     packages = _package_dirs(FOUNDATION)
     steps = re.split(r"&&|\|\||[;\n]", loaded.build_command or "")
     for step in filter(None, (s.strip() for s in steps)):
+        if step == FLOORS_STEP:
+            assert (REPO / step.split()[1]).is_file(), f"{FOUNDATION}: {step!r} runs no file"
+            continue
         assert "--package" in step or any(d in step for d in packages), (
             f"{FOUNDATION}: build_command step {step!r} builds the root workspace package"
         )
@@ -346,7 +603,7 @@ STAMPING_WORKFLOWS = [
 
 
 def test_the_discovery_found_every_stamping_train() -> None:
-    assert len(STAMPING_WORKFLOWS) >= 4, f"only {STAMPING_WORKFLOWS} stamp a changelog"
+    assert len(STAMPING_WORKFLOWS) >= 3, f"only {STAMPING_WORKFLOWS} stamp a changelog"
 
 
 @pytest.mark.parametrize("workflow", STAMPING_WORKFLOWS, ids=str)
@@ -594,10 +851,9 @@ versioning_jobs = pytest.mark.parametrize(
 
 
 def test_the_discovery_found_every_versioning_job() -> None:
-    # Foundation, MCP and language server have one job each; the pack train has
-    # two, the push-triggered matrix and the manual dispatch. Every train that
+    # Foundation, MCP and language server have one job each. Every train that
     # stamps a changelog cuts its version in one of them.
-    assert len(VERSIONING_JOBS) >= 5, f"only {VERSIONING_JOBS} run semantic-release version"
+    assert len(VERSIONING_JOBS) >= 3, f"only {VERSIONING_JOBS} run semantic-release version"
     versioning = {workflow for workflow, _ in VERSIONING_JOBS}
     assert set(STAMPING_WORKFLOWS) <= versioning, (
         f"{sorted(set(STAMPING_WORKFLOWS) - versioning)} stamp a changelog but no job "
@@ -616,6 +872,22 @@ def test_trains_version_without_pushing(workflow: str, job: str) -> None:
             f"{workflow} job {job!r}: {_shown(words)!r} lets semantic-release push the "
             "release commit and then its tag, so a refused tag leaves a version on main "
             "that no tag matches (CORE-2933); pass --no-push and push once, with --atomic"
+        )
+
+
+@versioning_jobs
+def test_trains_run_their_build_command(workflow: str, job: str) -> None:
+    """``--skip-build`` drops the config's build command, and with it every
+    edit the command makes to the release commit. The foundation's writes its
+    sibling floors there (CORE-3121). No train passes the flag, so a build
+    command added to any config later is run."""
+    for _, words in _step_commands(_jobs(workflow)[job]):
+        if not _cuts_a_release(words):
+            continue
+        flags = _semantic_release(words)[2]
+        assert "--skip-build" not in flags, (
+            f"{workflow} job {job!r}: {_shown(words)!r} skips the config's build command, "
+            "so the release commit goes out without what that command writes"
         )
 
 

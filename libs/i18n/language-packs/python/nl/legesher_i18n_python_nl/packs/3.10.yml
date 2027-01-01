@@ -184,12 +184,171 @@ exceptions:
 implicit_params:
   self: zichzelf
   cls: eigenklasse
+messages:
+  cpython:
+    traceback.header:
+      text: 'Aanroepgeschiedenis (meest recente aanroep laatst):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Bestand "{file}", regel {line}, in {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Bestand "{file}", regel {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'De bovenstaande uitzondering was de directe oorzaak van de volgende uitzondering:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Tijdens het afhandelen van de bovenstaande uitzondering trad een andere
+        uitzondering op:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: ongeldige syntaxis
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: ongeldige syntaxis. Ben je misschien een komma vergeten?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Haakjes ontbreken in de aanroep van 'print'. Bedoelde je print(...)?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: hier kan geen waarde aan een literal worden toegekend. Bedoelde je misschien
+        '==' in plaats van '='?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: hier kan geen waarde aan een expressie worden toegekend. Bedoelde je misschien
+        '==' in plaats van '='?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: niet-afgesloten stringliteral (gevonden op regel {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: niet-afgesloten stringliteral met drievoudige aanhalingstekens (gevonden
+        op regel {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' is nooit gesloten'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: ''':'' verwacht'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: voorloopnullen zijn niet toegestaan in decimale gehele-getalliteralen;
+        gebruik het voorvoegsel 0o voor octale gehele getallen
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: naam '{name}' is niet gedefinieerd
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'naam ''{name}'' is niet gedefinieerd. Bedoelde je: ''{suggestion}''?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'niet-ondersteunde operandtype(n) voor {op}: ''{left}'' en ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: object van type '{obj_type}' is niet aanroepbaar
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: object van type '{obj_type}' is niet indexeerbaar
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: object van type '{obj_type}' is niet itereerbaar
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() neemt {expected} positionele argumenten, maar er zijn er {given}
+        gegeven'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}() mist {count} verplicht positioneel argument: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}() mist {count} verplichte positionele argumenten: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: aan str kan alleen str worden gekoppeld (niet "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: object van type '{obj_type}' heeft geen attribuut '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'object van type ''{obj_type}'' heeft geen attribuut ''{attr}''. Bedoelde
+        je: ''{suggestion}''?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: module '{module}' heeft geen attribuut '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: kan naam '{name}' niet importeren uit '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Geen module met de naam '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: lijstindex buiten bereik
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: stringindex buiten bereik
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'ongeldige literal voor int() met grondtal {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: te veel waarden om uit te pakken ({expected} verwacht)
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: niet genoeg waarden om uit te pakken ({expected} verwacht, {got} gekregen)
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: deling door nul
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: drijvendekommadeling door nul
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: gehele deling of modulo door nul
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: ingesprongen blok verwacht na de '{statement}'-opdracht op regel {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: onverwachte inspringing
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: de verminderde inspringing past bij geen enkel buitenste inspringingsniveau
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: inconsistent gebruik van tabs en spaties in de inspringing
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Bestand of map bestaat niet: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: maximale recursiediepte overschreden
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: naar lokale variabele '{name}' verwezen voordat er een waarde aan is toegekend
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: de generator wierp StopIteration op
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-01-26'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

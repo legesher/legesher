@@ -8,12 +8,26 @@ extends: 3.11.yml
 keywords:
   type: प्रकार
 exceptions: {}
+messages:
+  cpython:
+    SyntaxError.import_from_suggestion:
+      text: के तपाईं यसको सट्टा 'from ... import ...' प्रयोग गर्न चाहनुहुन्थ्यो?
+      src: "b053b27c081a"
+    SyntaxError.fstring_valid_expression:
+      text: 'f-string: ''}'' भन्दा अगाडि एउटा मान्य एक्सप्रेसन चाहिन्छ'
+      src: "bfe717d949a3"
+    NameError.self_suggestion:
+      text: 'नाम ''{name}'' परिभाषित छैन। के तपाईंको मतलब यो थियो: ''self.{name}''?'
+      src: "d2866b953d09"
+    NameError.forgot_import:
+      text: नाम '{name}' परिभाषित छैन। के तपाईंले '{module}' इम्पोर्ट गर्न बिर्सनुभयो?
+      src: "cc879a1eb956"
 metadata:
   python_version_min: '3.12'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.12'
-  last_updated: '2026-10-25'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

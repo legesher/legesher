@@ -5,7 +5,7 @@
 A pack version file may carry a `messages` section: the localized wording of
 the traceback structure ("Traceback (most recent call last):") and of the
 interpreter's error messages ("name 'x' is not defined"). The section was
-added in CORE-2630. The Spanish and Arabic packs carry it; the others do not yet.
+added in CORE-2630. Every pack except the English one carries it.
 
 ```yaml
 messages:
@@ -206,11 +206,11 @@ until message endorsements have content-addressed keys.
   overlay file the same release ignores the section without an error.
 - A pack **without** the section loads identically on every release.
 
-Language packs ship inside the `legesher-i18n` distribution, so the loader
-that reads the section and the packs that carry it are released together. The
-same files also build as their own package, `legesher-packs` (`libs/packs/`),
-and an installed `legesher-packs` takes precedence over the bundled copy. Only
+`legesher-i18n` requires `legesher-packs` (`libs/packs/`) on that package's
+current minor line and carries no pack file itself: the loader reads the
+installed `legesher-packs`. A format change is a new `legesher-packs`
+minor, so the range that pairs the two moves in the same pull request as the
+loader that reads the new section. Only
 a `legesher-i18n` release that knows the section finds that package, because
-the step that finds it came later. A language pack installed as its own
-distribution takes precedence over both; one that carries `messages` must
-require a `legesher-i18n` release that knows the section.
+the step that finds it came later. A pack installed as a distribution of its
+own is not a source: no pack is published that way (CORE-2414).

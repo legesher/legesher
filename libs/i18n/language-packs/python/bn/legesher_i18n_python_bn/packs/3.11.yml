@@ -10,6 +10,12 @@ keywords:
 exceptions:
   baseexceptiongroup: ভিত্তিব্যতিক্রমগোষ্ঠী
   exceptiongroup: ব্যতিক্রমগোষ্ঠী
+messages:
+  cpython:
+    UnboundLocalError.before_assignment:
+      text: লোকাল ভেরিয়েবল '{name}' এ প্রবেশ করা যাচ্ছে না, কারণ এখানে এর সাথে কোনো
+        মান যুক্ত নেই
+      src: "6716c6784981"
 metadata:
   python_version_min: '3.11'
   python_version_max: '3.15'
@@ -17,7 +23,7 @@ metadata:
   - '3.11'
   - '3.12'
   - '3.13'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team
   license: Apache-2.0

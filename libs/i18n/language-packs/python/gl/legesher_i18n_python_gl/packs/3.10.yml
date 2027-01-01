@@ -184,12 +184,171 @@ exceptions:
 implicit_params:
   self: si_mesmo
   cls: mesma_clase
+messages:
+  cpython:
+    traceback.header:
+      text: 'Rastrexo (a chamada máis recente, ao final):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Ficheiro "{file}", liña {line}, en {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Ficheiro "{file}", liña {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'A excepción anterior foi a causa directa da seguinte excepción:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Durante o tratamento da excepción anterior, produciuse outra excepción:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: sintaxe non válida
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: sintaxe non válida. Esqueciches unha coma?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Faltan parénteses na chamada a 'print'. Querías dicir print(...)?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: aquí non se pode asignar un valor a un literal. Quizais querías dicir
+        '==' en vez de '='?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: aquí non se pode asignar un valor a unha expresión. Quizais querías dicir
+        '==' en vez de '='?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: literal de cadea sen rematar (detectado na liña {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: literal de cadea entre comiñas triplas sen rematar (detectado na liña
+        {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' non se pechou nunca'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: agardábase ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: non se permiten ceros á esquerda nos literais enteiros decimais; usa o
+        prefixo 0o para os enteiros octais
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: o nome '{name}' non está definido
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'o nome ''{name}'' non está definido. Querías dicir: ''{suggestion}''?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'tipo(s) de operando non admitido(s) para {op}: ''{left}'' e ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: o obxecto de tipo '{obj_type}' non se pode chamar
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: o obxecto de tipo '{obj_type}' non admite índices
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: o obxecto de tipo '{obj_type}' non é iterable
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() acepta {expected} argumentos posicionais, pero déronse {given}'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: 'a {func}() fáltalle {count} argumento posicional obrigatorio: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: 'a {func}() fáltanlle {count} argumentos posicionais obrigatorios: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: só se pode concatenar str con str (non "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: o obxecto de tipo '{obj_type}' non ten o atributo '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'o obxecto de tipo ''{obj_type}'' non ten o atributo ''{attr}''. Querías
+        dicir: ''{suggestion}''?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: o módulo '{module}' non ten o atributo '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: non se pode importar o nome '{name}' de '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Non hai ningún módulo chamado '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: índice de lista fóra de rango
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: índice de cadea fóra de rango
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'literal non válido para int() con base {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: demasiados valores para desempaquetar (agardábanse {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: non hai valores dabondo para desempaquetar (agardábanse {expected}, obtivéronse
+        {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: división entre cero
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: división de coma flotante entre cero
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: división enteira ou módulo entre cero
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: agardábase un bloque sangrado despois da instrución '{statement}' na liña
+        {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: sangrado inesperado
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: a redución do sangrado non coincide con ningún nivel de sangrado exterior
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: uso incoherente de tabulacións e espazos no sangrado
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Non existe o ficheiro ou directorio: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: superouse a profundidade máxima de recursión
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: fíxose referencia á variable local '{name}' antes de asignarlle un valor
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: o xerador lanzou StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

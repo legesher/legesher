@@ -41,8 +41,9 @@ from legesher_i18n.numerals import (
     numeral_system_digits,
 )
 from legesher_i18n.scripts import validate_style_guides as V
+from legesher_i18n.style_guides import STYLE_GUIDES_DIR
 
-STYLE_GUIDES = Path(__file__).parent.parent / "style-guides"
+STYLE_GUIDES = STYLE_GUIDES_DIR
 LANGUAGES_JSON = Path(__file__).parent.parent / "legesher_i18n" / "languages.json"
 
 #: The Unicode name of each system's zero, typed from the Unicode character

@@ -67,6 +67,11 @@ SPANISH = {
         "importar entrada.lista como el\nimportar rango\nrango.x\n"
     ),
     "a relative import": "desde . importar uno\ndesde .. importar dos\n",
+    # CORE-2931: a lazy import is an import. The 3.10 tier has no word for
+    # ``lazy``, so it stands in English, as an author mixing the two types it.
+    "a lazy import and its module": (
+        "lazy importar entrada\nlazy desde lista.rango importar abrir\nentrada.leer()\n"
+    ),
     "a class field read as an attribute": (
         "clase P:\n    tipo = 'x'\np = P(tipo='y')\nimprimir(p.tipo)\n"
     ),

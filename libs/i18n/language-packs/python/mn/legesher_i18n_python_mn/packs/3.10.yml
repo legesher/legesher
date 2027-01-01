@@ -184,12 +184,171 @@ exceptions:
 implicit_params:
   self: өөрөө
   cls: өөрийнАнги
+messages:
+  cpython:
+    traceback.header:
+      text: 'Дуудлагын ул мөр (хамгийн сүүлийн дуудлага төгсгөлд):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Файл "{file}", {line}-р мөр, {name} дотор
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Файл "{file}", {line}-р мөр
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'Дээрх онцгой тохиолдол нь дараах онцгой тохиолдлын шууд шалтгаан болсон:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Дээрх онцгой тохиолдлыг боловсруулах үед өөр нэг онцгой тохиолдол гарлаа:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: буруу синтакс
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: буруу синтакс. Таслал тавихаа мартсан уу?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: '''print''-ийг дуудахад хаалт дутуу байна. Та print(...) гэж бичих гэсэн
+        үү?'
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: энд литералд утга оноох боломжгүй. Та '=' биш '==' гэж бичих гэсэн үү?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: энд илэрхийлэлд утга оноох боломжгүй. Та '=' биш '==' гэж бичих гэсэн
+        үү?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: төгсгөөгүй тэмдэгт мөрийн литерал ({line}-р мөрөнд илэрсэн)
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: гурвалсан хашилттай төгсгөөгүй тэмдэгт мөрийн литерал ({line}-р мөрөнд
+        илэрсэн)
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' хаалт хаагдаагүй'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: ''':'' байх ёстой'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: аравтын бүхэл тооны литералд эхний тэгүүдийг зөвшөөрөхгүй; наймтын бүхэл
+        тоонд 0o угтварыг ашиглана уу
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: '''{name}'' нэр тодорхойлогдоогүй байна'
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: '''{name}'' нэр тодорхойлогдоогүй байна. Та ''{suggestion}'' гэж бичих
+        гэсэн үү?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: '{op} үйлдэлд дэмжигдээгүй операндын төрөл: ''{left}'' ба ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: '''{obj_type}'' төрлийн объектыг дуудах боломжгүй'
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: '''{obj_type}'' төрлийн объектод индексээр хандах боломжгүй'
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: '''{obj_type}'' төрлийн объектыг давталтаар гүйлгэх боломжгүй'
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() {expected} байрлалын аргумент авдаг ч {given} өгөгдсөн'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}()-д шаардлагатай {count} байрлалын аргумент дутуу байна: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}()-д шаардлагатай {count} байрлалын аргумент дутуу байна: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: str-д зөвхөн str залгаж болно ("{other_type}" биш)
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: '''{obj_type}'' төрлийн объектод ''{attr}'' шинж чанар байхгүй'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: '''{obj_type}'' төрлийн объектод ''{attr}'' шинж чанар байхгүй. Та ''{suggestion}''
+        гэж бичих гэсэн үү?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: '''{module}'' модульд ''{attr}'' шинж чанар байхгүй'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: '''{module}''-оос ''{name}'' нэрийг импортлох боломжгүй'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: '''{module}'' нэртэй модуль байхгүй'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: жагсаалтын индекс хязгаараас гарсан
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: тэмдэгт мөрийн индекс хязгаараас гарсан
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: '{base} суурьтай int()-д буруу литерал: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: задлах утга хэт олон байна ({expected} байх ёстой)
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: задлах утга хангалтгүй байна ({expected} байх ёстой, {got} ирсэн)
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: тэгд хуваах
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: бутархай тоог тэгд хуваах
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: бүхэл тооны хуваалт эсвэл үлдэгдлийг тэгд хуваах
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: '{line}-р мөрөнд байгаа ''{statement}'' зааврын дараа догол мөртэй блок
+        байх ёстой'
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: гэнэтийн догол
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: доголыг багасгасан байрлал гаднах ямар ч догол түвшинтэй таарахгүй байна
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: доголд таб болон хоосон зайг тогтворгүй хэрэглэсэн
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Ийм файл эсвэл хавтас алга: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: рекурсын хамгийн их гүнээс хэтэрсэн
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: '''{name}'' дотоод хувьсагчид утга оноохоос өмнө хандсан'
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: генератор StopIteration үүсгэв
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

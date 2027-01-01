@@ -184,12 +184,171 @@ exceptions:
 implicit_params:
   self: sine
   cls: clasă_însăși
+messages:
+  cpython:
+    traceback.header:
+      text: 'Urmărirea apelurilor (cel mai recent apel este ultimul):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Fișierul "{file}", linia {line}, în {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Fișierul "{file}", linia {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'Excepția de mai sus a fost cauza directă a următoarei excepții:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'În timpul tratării excepției de mai sus, a apărut o altă excepție:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: sintaxă invalidă
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: sintaxă invalidă. Poate ai uitat o virgulă?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Lipsesc parantezele în apelul lui 'print'. Ai vrut să scrii print(...)?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: aici nu se poate atribui o valoare unui literal. Poate ai vrut '==' în
+        loc de '='?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: aici nu se poate atribui o valoare unei expresii. Poate ai vrut '==' în
+        loc de '='?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: literal de tip șir neterminat (detectat la linia {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: literal de tip șir cu ghilimele triple neterminat (detectat la linia {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: paranteza '{bracket}' nu a fost închisă niciodată
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: se aștepta ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: zerourile de la început nu sunt permise în literalii întregi zecimali;
+        folosește prefixul 0o pentru întregii octali
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: numele '{name}' nu este definit
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'numele ''{name}'' nu este definit. Ai vrut să scrii: ''{suggestion}''?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'tip(uri) de operand neacceptat(e) pentru {op}: ''{left}'' și ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: obiectul de tip '{obj_type}' nu poate fi apelat
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: obiectul de tip '{obj_type}' nu poate fi indexat
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: obiectul de tip '{obj_type}' nu este iterabil
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() primește {expected} argumente poziționale, dar au fost date
+        {given}'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: 'lui {func}() îi lipsește {count} argument pozițional obligatoriu: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: 'lui {func}() îi lipsesc {count} argumente poziționale obligatorii: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: la str se poate concatena doar str (nu "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: obiectul de tip '{obj_type}' nu are atributul '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'obiectul de tip ''{obj_type}'' nu are atributul ''{attr}''. Ai vrut să
+        scrii: ''{suggestion}''?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: modulul '{module}' nu are atributul '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: nu se poate importa numele '{name}' din '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Nu există niciun modul numit '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: indexul listei este în afara intervalului
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: indexul șirului este în afara intervalului
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'literal invalid pentru int() cu baza {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: prea multe valori de despachetat (se așteptau {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: prea puține valori de despachetat (se așteptau {expected}, s-au primit
+        {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: împărțire la zero
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: împărțire în virgulă mobilă la zero
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: împărțire întreagă sau modulo la zero
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: se aștepta un bloc indentat după instrucțiunea '{statement}' de la linia
+        {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: indentare neașteptată
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: reducerea indentării nu corespunde niciunui nivel de indentare exterior
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: folosire inconsecventă a tabulatoarelor și a spațiilor în indentare
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Nu există un astfel de fișier sau director: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: s-a depășit adâncimea maximă de recursivitate
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: variabila locală '{name}' a fost folosită înainte de atribuire
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: generatorul a ridicat StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

@@ -184,12 +184,165 @@ exceptions:
 implicit_params:
   self: עצמי
   cls: מחלקהעצמה
+messages:
+  cpython:
+    traceback.header:
+      text: 'מעקב קריאות (הקריאה האחרונה בסוף):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: קובץ "{file}", שורה {line}, בתוך {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: קובץ "{file}", שורה {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'החריגה שלמעלה הייתה הסיבה הישירה לחריגה הבאה:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'בזמן הטיפול בחריגה שלמעלה, התרחשה חריגה נוספת:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: תחביר לא תקין
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: תחביר לא תקין. אולי שכחת פסיק?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: חסרים סוגריים בקריאה ל-'print'. האם התכוונת ל-print(...)?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: לא ניתן להציב ערך בליטרל כאן. אולי התכוונת ל-'==' במקום '='?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: לא ניתן להציב ערך בביטוי כאן. אולי התכוונת ל-'==' במקום '='?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: ליטרל מחרוזת שלא נסגר (זוהה בשורה {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: ליטרל מחרוזת במירכאות משולשות שלא נסגר (זוהה בשורה {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' לא נסגר אף פעם'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: צפוי ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: אפסים מובילים אינם מותרים בליטרלים של מספרים שלמים עשרוניים; השתמשו בקידומת
+        0o עבור מספרים שלמים אוקטליים
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: השם '{name}' אינו מוגדר
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'השם ''{name}'' אינו מוגדר. האם התכוונת: ''{suggestion}''?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'סוגי אופרנדים לא נתמכים עבור {op}: ''{left}'' ו-''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: לא ניתן לקרוא לאובייקט מסוג '{obj_type}'
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: אובייקט מסוג '{obj_type}' אינו תומך בגישה לפי אינדקס
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: לא ניתן לעבור באיטרציה על אובייקט מסוג '{obj_type}'
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() מקבלת {expected} ארגומנטים לפי מיקום, אבל התקבלו {given}'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: 'ל-{func}() חסר {count} ארגומנט נדרש לפי מיקום: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: 'ל-{func}() חסרים {count} ארגומנטים נדרשים לפי מיקום: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: ניתן לשרשר ל-str רק str (ולא "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: לאובייקט מסוג '{obj_type}' אין תכונה '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'לאובייקט מסוג ''{obj_type}'' אין תכונה ''{attr}''. האם התכוונת: ''{suggestion}''?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: למודול '{module}' אין תכונה '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: לא ניתן לייבא את השם '{name}' מתוך '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: אין מודול בשם '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: אינדקס הרשימה מחוץ לטווח
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: אינדקס המחרוזת מחוץ לטווח
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'ליטרל לא תקין עבור int() בבסיס {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: יותר מדי ערכים לפירוק (צפויים {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: אין מספיק ערכים לפירוק (צפויים {expected}, התקבלו {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: חילוק באפס
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: חילוק בנקודה צפה באפס
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: חילוק שלם או מודולו באפס
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: צפוי בלוק מוזח אחרי ההוראה '{statement}' בשורה {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: הזחה לא צפויה
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: ביטול ההזחה אינו תואם אף רמת הזחה חיצונית
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: שימוש לא עקבי בטאבים וברווחים בהזחה
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] אין קובץ או תיקייה כאלה: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: חריגה מעומק הרקורסיה המרבי
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: נעשה שימוש במשתנה המקומי '{name}' לפני שהוצב בו ערך
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: הגנרטור זרק StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-08-10'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

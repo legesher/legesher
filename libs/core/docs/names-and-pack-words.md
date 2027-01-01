@@ -17,7 +17,7 @@ pack word takes the kind of the word it localizes:
 | Kind of word | English examples | In English Python | A name spelled like the pack's word |
 | --- | --- | --- | --- |
 | Hard keyword | `in`, `and`, `if`, `return`, `True` | reserved everywhere | a conflict: rename the name |
-| Soft keyword | `match`, `case`, `type`, `_` | a keyword only in its own statement | allowed outside that statement |
+| Soft keyword | `match`, `case`, `type`, `lazy`, `_` | a keyword only in its own statement | allowed outside that statement |
 | Builtin | `len`, `list`, `print`, exception names | not reserved; a name that reuses one replaces it | allowed; the author's use wins |
 
 The Swedish pack writes `in` as `i`. In Swedish code `i` is therefore reserved, as `in` is in English, and
@@ -71,7 +71,14 @@ keyword-argument name and as a module name it is kept, unless the file binds it.
 `match = re.match(p, s)` becomes Spanish `coincidir = re.coincidir(p, s)` because the line binds `match`;
 `m = re.match(p, s)` stays `m = re.match(p, s)`. Either way it comes back to English unchanged, so the code
 runs; the localized text reads as the keyword. A name spelled like the pack's word for a soft keyword comes
-back as the soft keyword. Tracked in CORE-2613 (`match`, `case`) and CORE-1764 (`type`).
+back as the soft keyword. Tracked in CORE-2613 (`match`, `case`, `lazy`) and CORE-1764 (`type`). The word that
+opens a `match`, `case` or `type` statement stays in the pack's language when the file imports a module spelled
+like that word: Spanish `importar coincidir` then `coincidir x:` reads as English that does not compile.
+Tracked in CORE-3163.
+
+`lazy` (Python 3.15) is a keyword only directly before `import` or `from`. `lazy import x` and
+`lazy from x import y` are read as the imports they are: the module name is kept as written and the imported
+names are the file's own, exactly as without `lazy`.
 
 **Builtins: read as the builtin.** A name spelled like a builtin's word is read as the builtin, not as the
 author's name, except after a dot, as a keyword-argument name and as a module name, where it is kept unless the
@@ -102,6 +109,28 @@ The shared corpus under `libs/core/tests/fixtures/corpus/` is checked through ev
 run (`tests/integration/test_every_pack.py`) and in the MCP round-trip sweep
 (`libs/mcp/tests/test_roundtrip_sweep.py`). The names in that corpus that conflict with a pack are listed in
 both as strict xfails naming CORE-1840, so a change that resolves one shows as an XPASS.
+
+## A soft keyword the target grammar does not have
+
+Packs are versioned by the Python grammar they target, not by the interpreter that runs Legesher. `type` is a
+soft keyword from Python 3.12 and `lazy` from 3.15. The engine keeps one list of soft keywords for every
+target, and the target's pack file decides what the list means there:
+
+- A pack file for a target older than 3.15 has no word for `lazy`. No word of that pack reads as `lazy`, and
+  English `lazy` is a name like any other: `lazy = 1` stays `lazy = 1`, in both directions and on both
+  backends, and the round-trip check reports nothing for it.
+- A pack file for 3.15 or later has a word for `lazy`, and the rule for soft keywords above applies to it.
+- A statement that starts `lazy import` or `lazy from` is read as an import for every target. Python before
+  3.15 rejects that statement, so no program written for an older target has one, and reading it costs such a
+  program nothing.
+
+Python rejects a lazy import inside a function, a class body or a `try` block. The engine does not check
+that: it reads the statement wherever it stands and leaves the refusal to Python.
+
+The list is fixed in the code so that the engine reads a file the same way under every interpreter. Tests
+compare it with the term inventory in `legesher-i18n`, which registers each soft keyword with the Python
+release that added it. That package's tests compare the inventory with the soft keywords of the interpreter
+running them.
 
 ## Python 3.10 and 3.11
 

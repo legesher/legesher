@@ -8,13 +8,29 @@ extends: 3.11.yml
 keywords:
   type: retourne_type
 exceptions: {}
+messages:
+  cpython:
+    SyntaxError.import_from_suggestion:
+      text: Vouliez-vous plutôt utiliser 'from ... import ...' ?
+      src: "b053b27c081a"
+    SyntaxError.fstring_valid_expression:
+      text: 'f-string : expression valide requise avant ''}'''
+      src: "bfe717d949a3"
+    NameError.self_suggestion:
+      text: 'le nom ''{name}'' n''est pas défini. Vouliez-vous dire : ''self.{name}''
+        ?'
+      src: "d2866b953d09"
+    NameError.forgot_import:
+      text: le nom '{name}' n'est pas défini. Avez-vous oublié d'importer '{module}'
+        ?
+      src: "cc879a1eb956"
 metadata:
   python_version_min: '3.12'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.12'
   - '3.13'
-  last_updated: '2026-01-26'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

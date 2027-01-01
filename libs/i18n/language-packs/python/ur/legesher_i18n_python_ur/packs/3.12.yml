@@ -8,13 +8,27 @@ extends: 3.11.yml
 keywords:
   type: نوعیت
 exceptions: {}
+messages:
+  cpython:
+    SyntaxError.import_from_suggestion:
+      text: کیا آپ اس کے بجائے 'from ... import ...' استعمال کرنا چاہتے تھے؟
+      src: "b053b27c081a"
+    SyntaxError.fstring_valid_expression:
+      text: 'f-string: ''}'' سے پہلے ایک درست ایکسپریشن ضروری ہے'
+      src: "bfe717d949a3"
+    NameError.self_suggestion:
+      text: 'نام ''{name}'' متعین نہیں ہے۔ کیا آپ کا مطلب تھا: ''self.{name}''؟'
+      src: "d2866b953d09"
+    NameError.forgot_import:
+      text: نام '{name}' متعین نہیں ہے۔ کیا آپ '{module}' کو امپورٹ کرنا بھول گئے؟
+      src: "cc879a1eb956"
 metadata:
   python_version_min: '3.12'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.12'
   - '3.13'
-  last_updated: '2026-03-10'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team
   license: Apache-2.0

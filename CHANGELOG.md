@@ -37,6 +37,160 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   a problem, and the check's report prints values from the file in code
   spans, with a control or direction character as its code point.
   [CORE-3137] [CORE-3167]
+- **legesher-i18n**: `LEGESHER_PACKS_DIR` names a pack tree to read in place of the installed `legesher-packs`.
+  Give an absolute path. The tree is the only source while the variable is set, and a path that is not a pack
+  tree is an error, never a silent return to the installed packs. `LanguagePackLoader(packs_dir=...)` does the
+  same for one loader. [CORE-3104]
+- **docs**: the Languages page of the API guide says that a web page on any site can read the two language
+  routes from the browser, with an example, and that the other routes are called from a server. [CORE-3340]
+
+### Changed
+
+- **legesher-i18n**: the wheel carries no language pack. Every pack is read from `legesher-packs`, which
+  `legesher-i18n` requires, so an install with its dependencies behaves as before. An install made without
+  dependencies (`pip install --no-deps`) needs `legesher-packs` beside it. [CORE-3104]
+- **Docs playground**: it installs the `legesher-packs` wheel beside `legesher-core` and `legesher-i18n`, in place
+  of one wheel per language. All three wheels are built from this repository. [CORE-3104]
+
+### Removed
+
+- **Release**: the per-language language-pack release train
+  (`release-language-packs.yml`), the `[tool.semantic_release]` section in each
+  of the 56 packs, and the `all-language-packs` and `i18n-python-*` targets of
+  `publish-pypi.yml`. None of them ever released or published a pack. Every
+  pack ships in one package, `legesher-packs`, which `release-packs.yml`
+  releases with the dataset revision. [CORE-2414]
+
+## [0.33.1] - 2026-12-30
+
+### Added
+
+- **docs**: a set-up page for coding agents at `docs.legesher.io/agent-setup.md`.
+  The button on the Onboarding page, now named "Onboard with an agent", copies a
+  short prompt to paste into a coding agent. The agent reads the page, asks which
+  languages you know, and sets up Legesher with you. [CORE-3370]
+- **docs**: a reference page for every language pack on docs.legesher.io, in
+  English, Spanish and Arabic. A page leads with the language's own release
+  number and its stage, then lists what the language calls Python's keywords,
+  built-in functions, exceptions and conventional names such as `self`, with
+  the Python version each word starts at. The package release and the dataset
+  revision are shown once, as release details. In Spanish and Arabic the pages
+  carry the site's needs-review badge, because no speaker has reviewed the
+  translation yet. [CORE-3105]
+
+### Changed
+
+- **docs**: the onboarding examples and the supported languages page now say "an AI model" where they named
+  a model. [CORE-3235]
+- **docs**: the Onboarding page goes from the button straight to the Onboarding
+  Checklist. The box of MCP server settings and the small playground are no
+  longer on it. The settings are in the MCP server's README, and the playground
+  has its own page. [CORE-3370]
+- **docs**: "Why Legesher" has a new closing section, "Welcome to a New Digital Future", and
+  current figures for English speakers, on the English page.
+- **install**: the one-line installers install `legesher` 0.33.0 and
+  `legesher-language-server` 0.5.0, with `legesher-core` and `legesher-i18n`
+  0.33.0 and `legesher-packs` 0.1.0. The language server they installed
+  before, 0.3.1, lost the rest of a file after the first edit. Running one
+  again over an earlier install upgrades it. [CORE-3219]
+- **CI**: each platform runs the test suites in three jobs side by side
+  (core, i18n, and the other five packages together) instead of one job that
+  ran all seven in a row and was cancelled at its time limit on slower
+  runners. The summary of a run lists every suite with its duration, test
+  count and result. [CORE-3169]
+- **docs**: the Supported Languages list and the counts in its text are built
+  from the `legesher-packs` release pinned in `docs/scripts/requirements.txt`,
+  where they were written by hand. `make check-generated-pack-reference` fails
+  while the committed page data differs from that release. [CORE-3105]
+
+### Fixed
+
+- **docs**: "Why Legesher" shows `طَبْع` for `print` in Arabic, the word the Arabic pack uses, on the
+  English, Spanish and Arabic pages.
+- **legesher-language-server**: the server keeps the whole document after an
+  edit. One keystroke after a file opened, it held only the character typed,
+  so hover and highlighting stopped and a valid file could show a false syntax
+  error. The server's own hover, highlighting and diagnostics now follow every
+  edit. A file closed and opened again is completed from the text it has now.
+  [CORE-3288]
+
+## [0.33.0] - 2026-12-29
+
+### Changed
+
+- **legesher-i18n**: requires `legesher-packs` (`>=0.1.0,<0.2.0`), so `pip install legesher` installs every
+  language pack from that package, and the words are read from there. The packs inside the `legesher-i18n`
+  wheel stay in this release as a fallback; a later release removes them. [CORE-3104]
+- **legesher**, **legesher-core**: from this release on, `legesher` requires
+  `legesher-core` and `legesher-i18n` at its own version or later, and
+  `legesher-core` requires `legesher-i18n` the same way. The three packages
+  share one version, and each release now writes these floors itself. Before,
+  a floor was raised by hand and could trail the code:
+  `pip install -U legesher` could keep an older `legesher-core` or
+  `legesher-i18n` that lacked something the new CLI uses. Upgrading one of the
+  three now brings the siblings it requires up with it. [CORE-3121]
+- **legesher-i18n**: the default Claude model is `claude-haiku-5-5`. The
+  previous default was retired on 28 October 2025, so
+  `legesher translate --full` with an Anthropic key failed unless a model was
+  named. `--llm-model` or `LEGESHER_ANTHROPIC_MODEL` still picks another.
+  [CORE-2320]
+
+### Fixed
+
+- **legesher-i18n**: an answer from a Claude model that thinks first is read
+  instead of failing. A declined or cut-off answer is reported with its
+  reason. [CORE-2320]
+
+## [0.32.0] - 2026-12-22
+
+### Added
+
+- **Language packs**: Python's error messages and traceback lines are
+  translated in 53 more packs, in a `messages` section of their 3.10, 3.11 and
+  3.12 files, so every pack but English now carries them. Legesher's
+  tracebacks in these languages show the translated wording in place of
+  CPython's English. They are machine translations, not yet reviewed by native
+  speakers. These packs now require `legesher-i18n` 0.28.0 or later, the first
+  release that reads the section. [CORE-2028]
+
+### Fixed
+
+- **legesher-i18n**: the style guides ship inside the package, so
+  `legesher translate --full` can build its model prompts from an installed
+  wheel. The wheel did not carry them, and every model call failed with
+  `Base style guide not found: .../site-packages/style-guides/python.yml`.
+  **legesher**: `--full` no longer reports that failure as a success. When the
+  model translates none of the names and texts in a file (and the identifier
+  map translates none of its names; an entry that maps a name to itself does
+  not count), the command exits 1, prints the reason and writes
+  neither the translation nor the identifier map. When it translates only some,
+  the translation is written and the summary line says how many were kept as
+  written. With a legesher-core or legesher-i18n too old for this check, `--full`
+  stops and says to upgrade them. **legesher-core**, **legesher-i18n**: a name or
+  text the model did not translate (a failed call, an empty answer, or a name
+  the Anthropic answer left out) is never stored in the identifier map or the
+  translation cache. A map or cache written after a failed run by an earlier
+  release can hold names mapped to themselves (`"total": {"ar": "total"}`);
+  delete `.legesher/identifier_map.json` and `.legesher/cache.db`, or those
+  entries, so those names are translated again. **legesher**: a directory run
+  with a failed file saves the identifier map for the files it wrote (none, if
+  it wrote none), and its summary line starts with `✗` instead of `✓`, with or
+  without `--full`. [CORE-2659]
+
+## [0.31.1] - 2026-12-15
+
+### Fixed
+
+- **legesher-core**: a lazy import (Python 3.15) is read as an import. In
+  `lazy import input` the module name was translated as the builtin it is
+  spelled like; it is now kept as written, as in a plain `import`, in both
+  directions. Outside that statement `lazy` is treated as the other soft
+  keywords are, and it is a plain name on a target older than 3.15.
+  **legesher-language-server**: the editor's type-checker proxy reads a lazy
+  import the same way when `lazy` is typed in English. It loads the Python
+  3.10 pack tier, which has no word for `lazy`, so a lazy import written with
+  the pack's own word is not read as an import there (the tier the editor
+  loads is CORE-2345). [CORE-2931]
 
 ## [0.31.0] - 2026-12-14
 
@@ -1987,10 +2141,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 | Package                  | Version | Changed? |
 | ------------------------ | ------- | -------- |
-| legesher-core            | 0.31.0  | Yes      |
-| legesher-i18n            | 0.31.0  | Yes      |
-| legesher (CLI)           | 0.31.0  | —        |
-| legesher-language-server | 0.3.1   | Yes      |
+| legesher-core            | 0.33.1  | Yes      |
+| legesher-i18n            | 0.33.1  | Yes      |
+| legesher (CLI)           | 0.33.1  | —        |
+| legesher-language-server | 0.5.0   | Yes      |
 | legesher-vscode          | 0.1.8   | —        |
 
 ### Removed

@@ -8,13 +8,27 @@ extends: 3.11.yml
 keywords:
   type: වර්ගනිර්වචනය
 exceptions: {}
+messages:
+  cpython:
+    SyntaxError.import_from_suggestion:
+      text: ඔබ ඒ වෙනුවට 'from ... import ...' භාවිතා කිරීමට අදහස් කළාද?
+      src: "b053b27c081a"
+    SyntaxError.fstring_valid_expression:
+      text: 'f-string: ''}'' ට පෙර වලංගු ප්‍රකාශනයක් අවශ්‍යයි'
+      src: "bfe717d949a3"
+    NameError.self_suggestion:
+      text: '''{name}'' නාමය අර්‍ථ දක්වා නැත. ඔබ අදහස් කළේ: ''self.{name}'' ද?'
+      src: "d2866b953d09"
+    NameError.forgot_import:
+      text: '''{name}'' නාමය අර්‍ථ දක්වා නැත. ඔබට ''{module}'' ආයාත කිරීමට අමතක වූවාද?'
+      src: "cc879a1eb956"
 metadata:
   python_version_min: '3.12'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.12'
   - '3.13'
-  last_updated: '2026-03-10'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team
   license: Apache-2.0

@@ -10,12 +10,18 @@ keywords:
 exceptions:
   exceptiongroup: మినహాయింపుసమూహం
   baseexceptiongroup: మూలమినహాయింపుసమూహం
+messages:
+  cpython:
+    UnboundLocalError.before_assignment:
+      text: స్థానిక వేరియబుల్ '{name}' కు ఇక్కడ ఏ విలువా అనుసంధానం కానందున దానిని
+        యాక్సెస్ చేయలేము
+      src: "6716c6784981"
 metadata:
   python_version_min: '3.11'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.11'
-  last_updated: '2026-08-13'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

@@ -7,12 +7,17 @@ keywords:
 exceptions:
   exceptiongroup: กลุ่มข้อความที่ไม่เป็นประโยชน์
   baseexceptiongroup: กลุ่มข้อความที่เป็นพื้นฐาน
+messages:
+  cpython:
+    UnboundLocalError.before_assignment:
+      text: เข้าถึงตัวแปรเฉพาะที่ '{name}' ไม่ได้ เพราะ ณ ตรงนี้ยังไม่มีค่าผูกอยู่กับตัวแปรนั้น
+      src: "6716c6784981"
 metadata:
   python_version_min: '3.11'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.11'
-  last_updated: '2026-08-13'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

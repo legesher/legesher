@@ -11,7 +11,9 @@ monorepo tree cannot be found.
 
 Code is written under the first build: an English program, localized by the
 installed engine, is stored as its author would keep it. Then the second build
-is installed over the first, and:
+is installed over the first, together with a legesher-i18n wheel whose range
+on legesher-packs has moved to the second build's minor line (CORE-3104), as
+an upgrade of legesher-i18n brings it, and:
 
 * the checks that pass today: the loader reads the second build's words and
   release number, and the stored file no longer reads back, which records the
@@ -40,7 +42,6 @@ from __future__ import annotations
 
 import io
 import json
-import shutil
 import subprocess
 import sys
 import tokenize
@@ -50,6 +51,8 @@ from pathlib import Path
 
 import pytest
 import yaml
+from packaging.requirements import Requirement
+from packaging.specifiers import SpecifierSet
 from legesher_core.round_trip import compiles
 from legesher_i18n.language_registry import get_language_name
 
@@ -64,13 +67,19 @@ from tests.upgrade_fixture import (
     TREE,
     Build,
     Change,
+    FixtureError,
     build_engine_wheels,
     build_first,
+    build_i18n_wheel,
     build_second,
     has_combining_mark,
     harness_languages,
     new_word_for,
+    packs_requirement_for,
+    raise_minor,
+    release_numbers,
     taken_words,
+    tree_packs_requirement,
     word_for,
 )
 
@@ -204,6 +213,114 @@ def test_the_languages_come_from_the_registry():
     assert has_combining_mark(word_for(TREE, marked)[0]), marked
 
 
+@pytest.mark.parametrize(
+    ("version", "expected"),
+    [
+        ("0.1.0", "0.2.0"),
+        ("0.9.3", "0.10.0"),
+        # A TestPyPI rehearsal builds a development release, and the release
+        # run's package-suite gate runs this harness on that branch.
+        ("0.1.0.dev1", "0.2.0"),
+        ("0.9.3.dev12", "0.10.0"),
+    ],
+)
+def test_the_second_builds_version_is_the_next_minor(version, expected):
+    assert raise_minor(version) == expected
+
+
+@pytest.mark.parametrize(
+    ("version", "expected"),
+    [("0.9.3", (0, 9, 3)), ("0.9.3.dev12", (0, 9, 3)), ("10.0.21", (10, 0, 21))],
+)
+def test_a_versions_three_numbers_are_read_whole(version, expected):
+    assert release_numbers(version) == expected
+
+
+#: The release the tree's package version is, or rehearses on a rehearsal
+#: branch, as three numbers.
+TREE_RELEASE = release_numbers(declared_version())
+
+
+def _version_under_test(kind: str) -> str:
+    major, minor, patch = TREE_RELEASE
+    nxt = raise_minor(f"{major}.{minor}.{patch}")
+    return {
+        "the release": f"{major}.{minor}.{patch}",
+        "a patch rehearsal": f"{major}.{minor}.{patch + 1}.dev1",
+        "the next minor": nxt,
+        "a rehearsal of the next minor": f"{nxt}.dev1",
+    }[kind]
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "the release",
+        "a patch rehearsal",
+        "the next minor",
+        "a rehearsal of the next minor",
+    ],
+)
+def test_the_engine_wheel_admits_the_packs_version_under_test(kind):
+    """The range ``packs_requirement_for`` gives an engine wheel (CORE-3104).
+
+    The tree's own requirement while it admits the version; the next minor's
+    range otherwise, with a development release as the lower bound, because
+    PEP 440 puts ``X.Y.0.devN`` below ``X.Y.0``.
+    """
+    version = _version_under_test(kind)
+    requirement = Requirement(packs_requirement_for(version))
+    assert requirement.specifier.contains(version, prereleases=True), (
+        f"{requirement} does not admit {version}"
+    )
+    if kind in ("the release", "a patch rehearsal"):
+        assert requirement == Requirement(tree_packs_requirement())
+        return
+    _, minor, _ = release_numbers(version)
+    lower = version if kind.startswith("a rehearsal") else f"0.{minor}.0"
+    assert requirement.specifier == SpecifierSet(f">={lower},<0.{minor + 1}.0")
+    major, tree_minor, patch = TREE_RELEASE
+    assert not requirement.specifier.contains(f"{major}.{tree_minor}.{patch}"), (
+        f"{requirement} still admits the release before"
+    )
+
+
+def test_an_engine_range_from_1_0_is_refused():
+    with pytest.raises(FixtureError, match="CORE-2183"):
+        packs_requirement_for("1.0.0")
+
+
+def test_the_second_build_is_an_upgrade_from_a_development_release():
+    # The comparison ``test_the_second_build_is_installed_over_the_first``
+    # makes, at the version a rehearsal branch declares.
+    assert release_numbers(raise_minor("0.1.0.dev1")) > release_numbers("0.1.0.dev1")
+
+
+@pytest.mark.parametrize(
+    "version",
+    [
+        "0.1",
+        "0.1.0rc1",
+        "0.1.0.post1",
+        "v0.1.0",
+        "",
+        "0.1.0.dev",
+        "0.1.0.dev1.dev2",
+        # Refused by the release script too: a leading zero, and a digit that
+        # is not ASCII (ARABIC-INDIC DIGIT ZERO and ONE).
+        "0.01.0",
+        "0.1.0.dev01",
+        "0.\u0660.5",
+        "0.1.0.dev\u0661",
+    ],
+)
+def test_a_version_the_release_run_would_not_build_is_refused(version):
+    with pytest.raises(ValueError, match="not a package version"):
+        raise_minor(version)
+    with pytest.raises(ValueError, match="not a package version"):
+        release_numbers(version)
+
+
 # -- the builds and the environment ---------------------------------------------
 
 PROBE = r"""
@@ -230,9 +347,9 @@ except Exception as error:
 report = {
     "package_version": version("legesher-packs"),
     "packs_root": str(legesher_packs.ROOT),
-    "bundled": (
-        Path(legesher_i18n.__file__).parent / "bundled_packs" / "python" / code
-    ).is_dir(),
+    "i18n_pack_tables": sorted(
+        str(p) for p in Path(legesher_i18n.__file__).parent.rglob("packs/*.yml")
+    ),
     "module_dir": str(module_dir) if module_dir else None,
     "init_release": found.group(1) if found else None,
     "manifest_release": manifest["languages"]["python"].get(code),
@@ -270,13 +387,23 @@ def _run(command: list[str], **kwargs) -> subprocess.CompletedProcess:
 @pytest.fixture(scope="session")
 def engine_wheels(tmp_path_factory) -> list[Path]:
     """legesher-i18n, legesher-core, legesher-runtime and the CLI, built from
-    this tree. The legesher-i18n wheel still bundles the packs."""
+    this tree. The legesher-i18n wheel carries no pack file."""
     return build_engine_wheels(tmp_path_factory.mktemp("engine") / "wheels")
 
 
 @pytest.fixture(scope="session")
 def first_build(tmp_path_factory) -> Build:
     return build_first(tmp_path_factory.mktemp("first"), LANGUAGES)
+
+
+@pytest.fixture(scope="session")
+def upgraded_i18n_wheel(first_build, tmp_path_factory) -> Path:
+    """legesher-i18n from this tree, its range moved to the second build's
+    minor line. The second build's version is the same for every language."""
+    return build_i18n_wheel(
+        tmp_path_factory.mktemp("upgraded-i18n") / "wheel",
+        raise_minor(first_build.version),
+    )
 
 
 @dataclass
@@ -347,7 +474,9 @@ class Upgrade:
 
 
 @pytest.fixture(scope="module")
-def upgrade(request, engine_wheels, first_build, tmp_path_factory) -> Upgrade:
+def upgrade(
+    request, engine_wheels, first_build, upgraded_i18n_wheel, tmp_path_factory
+) -> Upgrade:
     code = request.param
     base = tmp_path_factory.mktemp(f"upgrade-{code}")
     second, change = build_second(first_build, code, base / "second", LANGUAGES)
@@ -381,18 +510,31 @@ def upgrade(request, engine_wheels, first_build, tmp_path_factory) -> Upgrade:
     )
     upgrade.stored = dict(upgrade.before["localized"])
 
-    # The upgrade.
-    _run(["uv", "pip", "install", "--python", python, str(second.wheel)])
+    # The upgrade: legesher-packs on its next minor, with the legesher-i18n
+    # that admits it. The upgraded legesher-i18n has the same version number,
+    # so it is reinstalled by name.
+    _run(
+        [
+            "uv",
+            "pip",
+            "install",
+            "--python",
+            python,
+            "--reinstall-package",
+            "legesher-i18n",
+            str(second.wheel),
+            str(upgraded_i18n_wheel),
+        ]
+    )
     upgrade.after = upgrade.probe({"read_back": upgrade.stored})
 
-    # The migration reads old words from the word history alone: the bundled
-    # copy, which holds the first build's words, goes, as it will from the
-    # second legesher-i18n release.
+    # The migration reads old words from the word history alone: nothing else
+    # in the environment holds the first build's words once the second build
+    # is installed over it.
     bundled = [
         p for p in venv.rglob("bundled_packs") if p.parent.name == "legesher_i18n"
     ]
-    assert len(bundled) == 1, f"expected one bundled copy, found {bundled}"
-    shutil.rmtree(bundled[0])
+    assert not bundled, f"legesher-i18n carries a copy of the packs: {bundled}"
     return upgrade
 
 
@@ -452,24 +594,35 @@ def _under(path: str | None, root: str) -> bool:
     )
 
 
-def _number(text: str) -> tuple[int, ...]:
-    return tuple(int(part) for part in text.split("."))
-
-
 @pytest.mark.parametrize("upgrade", ANY_PYTHON, indirect=True)
 def test_the_second_build_is_installed_over_the_first(upgrade):
     before, after = upgrade.before["package_version"], upgrade.after["package_version"]
     assert before == upgrade.first.version == declared_version(), "not the real package"
     assert after == upgrade.second.version
-    assert _number(after) > _number(before), f"{before} to {after} is not an upgrade"
+    assert release_numbers(after) > release_numbers(before), (
+        f"{before} to {after} is not an upgrade"
+    )
+
+
+@pytest.mark.parametrize("upgrade", ANY_PYTHON, indirect=True)
+def test_every_requirement_holds_after_the_upgrade(upgrade):
+    """legesher-i18n requires legesher-packs on one minor line, so the second
+    build is reached only beside a legesher-i18n that admits it (CORE-3104)."""
+    result = subprocess.run(
+        ["uv", "pip", "check", "--python", str(venv_python(upgrade.venv))],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.mark.parametrize("upgrade", ANY_PYTHON, indirect=True)
 def test_the_loader_reads_the_second_builds_words(upgrade):
     change = upgrade.change
     for report in (upgrade.before, upgrade.after):
-        assert report["bundled"], (
-            "the bundled copy was missing, so the loader had no choice"
+        assert not report["i18n_pack_tables"], (
+            f"legesher-i18n carries pack tables: {report['i18n_pack_tables'][:3]}"
         )
         assert _under(report["module_dir"], report["packs_root"]), report["module_dir"]
     assert change.old_word != change.new_word, "the second build changes nothing"
@@ -486,9 +639,9 @@ def test_the_languages_release_number_is_the_second_builds(upgrade):
     assert change.first_release == tree_release_number(change.language)[1]
     assert before["init_release"] == before["manifest_release"] == change.first_release
     assert after["init_release"] == after["manifest_release"] == change.second_release
-    assert _number(change.second_release) > _number(change.first_release), (
-        f"{change.first_release} to {change.second_release} does not raise the number"
-    )
+    assert release_numbers(change.second_release) > release_numbers(
+        change.first_release
+    ), f"{change.first_release} to {change.second_release} does not raise the number"
 
 
 @pytest.mark.parametrize("upgrade", READING, indirect=True)

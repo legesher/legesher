@@ -32,10 +32,10 @@ from pathlib import Path
 import yaml
 
 from legesher_i18n.numerals import LATIN, is_known_numeral_system, numeral_system_digits
-from legesher_i18n.style_guides import StyleGuideLoader
+from legesher_i18n.style_guides import STYLE_GUIDES_DIR, StyleGuideLoader
 
 _LANG_CODE_RE = re.compile(r"^[a-z]{2,3}$")
-_STYLE_GUIDES_DIR = Path(__file__).resolve().parents[2] / "style-guides"
+_STYLE_GUIDES_DIR = STYLE_GUIDES_DIR
 _LANGUAGES_JSON = Path(__file__).resolve().parents[1] / "languages.json"
 _SCHEMA = _STYLE_GUIDES_DIR / "_schema.json"
 

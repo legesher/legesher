@@ -184,12 +184,173 @@ exceptions:
 implicit_params:
   self: mateix
   cls: classemateixa
+messages:
+  cpython:
+    traceback.header:
+      text: 'Traça de crides (la més recent, al final):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Fitxer "{file}", línia {line}, a {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Fitxer "{file}", línia {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'L''excepció anterior va ser la causa directa de l''excepció següent:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Durant la gestió de l''excepció anterior, se n''ha produït una altra:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: sintaxi no vàlida
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: sintaxi no vàlida. Potser has oblidat una coma?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Falten parèntesis en la crida a 'print'. Volies dir print(...)?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: aquí no es pot assignar un valor a un literal. Potser volies dir '=='
+        en lloc de '='?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: aquí no es pot assignar un valor a una expressió. Potser volies dir '=='
+        en lloc de '='?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: literal de cadena sense acabar (detectat a la línia {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: literal de cadena entre cometes triples sense acabar (detectat a la línia
+        {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' no s''ha tancat mai'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: s'esperava ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: no es permeten zeros inicials en els literals enters decimals; fes servir
+        el prefix 0o per als enters octals
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: el nom '{name}' no està definit
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'el nom ''{name}'' no està definit. Volies dir: ''{suggestion}''?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'tipus d''operand no admesos per a {op}: ''{left}'' i ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: l'objecte de tipus '{obj_type}' no es pot cridar
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: l'objecte de tipus '{obj_type}' no admet índexs
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: l'objecte de tipus '{obj_type}' no és iterable
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() accepta {expected} arguments posicionals, però se n''han donat
+        {given}'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: 'a {func}() li falta {count} argument posicional obligatori: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: 'a {func}() li falten {count} arguments posicionals obligatoris: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: només es pot concatenar str amb str (no "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: l'objecte de tipus '{obj_type}' no té l'atribut '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'l''objecte de tipus ''{obj_type}'' no té l''atribut ''{attr}''. Volies
+        dir: ''{suggestion}''?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: el mòdul '{module}' no té l'atribut '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: no es pot importar el nom '{name}' de '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: No hi ha cap mòdul anomenat '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: índex de llista fora de rang
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: índex de cadena fora de rang
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'literal no vàlid per a int() amb base {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: massa valors per desempaquetar (se n'esperaven {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: no hi ha prou valors per desempaquetar (se n'esperaven {expected}, se
+        n'han obtingut {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: divisió per zero
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: divisió de coma flotant per zero
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: divisió entera o mòdul per zero
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: s'esperava un bloc sagnat després de la instrucció '{statement}' a la
+        línia {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: sagnat inesperat
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: la reducció del sagnat no coincideix amb cap nivell de sagnat exterior
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: ús incoherent de tabulacions i espais en el sagnat
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] No existeix el fitxer o directori: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: s'ha superat la profunditat màxima de recursió
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: s'ha fet referència a la variable local '{name}' abans d'assignar-li un
+        valor
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: el generador ha llançat StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

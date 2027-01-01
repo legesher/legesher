@@ -121,7 +121,7 @@ class TranslationValidator:
         # as a finished string; anyone following it reproduced the concatenation
         # damage of commit 5494504 (476 values across 26 languages). Deleting the
         # space is not the fix -- the joiner is declared per language in
-        # ``style-guides/<lang>.yml`` under ``naming.detail``, which states the
+        # ``legesher_i18n/style-guides/<lang>.yml`` under ``naming.detail``, which states the
         # convention in prose today. CORE-1602 replaces that with an enumerated,
         # machine-checkable ``naming.word_joiner``; until it lands, ``naming.detail``
         # is the authority and this message must not name a field that does not
@@ -131,7 +131,8 @@ class TranslationValidator:
                 f"Contains a space - Python tokenizes '{translation}' as multiple "
                 f"tokens, so it cannot be an identifier. Do NOT simply delete the "
                 f"space: follow the multi-word convention stated for "
-                f"'{language_code}' in style-guides/{language_code}.yml "
+                f"'{language_code}' in "
+                f"libs/i18n/legesher_i18n/style-guides/{language_code}.yml "
                 f"(naming.detail), or choose a single-word term."
             )
 

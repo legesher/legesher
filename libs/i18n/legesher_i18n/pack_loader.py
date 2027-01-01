@@ -4,9 +4,9 @@ This module implements the core functionality for loading language packs,
 resolving inheritance chains, merging keyword translations, and caching results.
 """
 
-import importlib.metadata
 import importlib.util
 import logging
+import os
 import re
 import threading
 from dataclasses import dataclass, field
@@ -40,14 +40,13 @@ MAX_INHERITANCE_DEPTH = 10
 # filesystem join (closes the gap; the ``extends`` field has its own guard).
 _VERSION_PATTERN = re.compile(r"^(\d+\.\d+|default)$")
 
-#: The pack tree in a monorepo checkout, where the packs are generated.
-_MONOREPO_PACKS_ROOT = Path(__file__).parent.parent / "language-packs"
-
-#: The copy built into the ``legesher-i18n`` wheel.
-_BUNDLED_PACKS_ROOT = Path(__file__).parent / "bundled_packs"
-
 #: The import name of the ``legesher-packs`` distribution.
 PACKS_PACKAGE = "legesher_packs"
+
+#: Environment variable that names a pack tree to read in place of the
+#: installed ``legesher-packs``. For development: the monorepo's
+#: ``libs/i18n/language-packs``, or any directory laid out the same way.
+PACKS_DIR_ENV = "LEGESHER_PACKS_DIR"
 
 
 def _packs_package_root() -> Path | None:
@@ -55,8 +54,8 @@ def _packs_package_root() -> Path | None:
 
     Found with ``find_spec``, so discovery imports nothing from the package.
     The directory holds one folder per target language, laid out like the
-    monorepo tree, so a pack's release number (its ``__init__.py``) sits in
-    the same directory as its tables.
+    pack tree it was built from, so a pack's release number (its
+    ``__init__.py``) sits in the same directory as its tables.
     """
     try:
         spec = importlib.util.find_spec(PACKS_PACKAGE)
@@ -66,6 +65,56 @@ def _packs_package_root() -> Path | None:
     if spec is None or not spec.submodule_search_locations:
         return None
     return Path(next(iter(spec.submodule_search_locations)))
+
+
+def _packs_dir_override() -> Path | None:
+    """The directory ``PACKS_DIR_ENV`` names, or None when it is not set.
+
+    Raises:
+        LanguagePackError: When the variable is set to a relative path or to
+            something that is not a directory. A path that is wrong must not
+            fall back to the installed packs without a word.
+    """
+    value = os.environ.get(PACKS_DIR_ENV)
+    return _named_packs_dir(value, PACKS_DIR_ENV) if value else None
+
+
+def _named_packs_dir(value: str | os.PathLike[str], named_by: str) -> Path:
+    """The pack tree ``value`` names, checked; ``named_by`` is what named it.
+
+    Raises:
+        LanguagePackError: For a relative path or one that is not a directory.
+    """
+    shown = os.fspath(value)
+    root = Path(value)
+    if not root.is_absolute():
+        raise LanguagePackError(
+            f"{named_by} is {shown!r}: give an absolute path, so every "
+            "process reads the same directory"
+        )
+    if not root.is_dir():
+        raise LanguagePackError(f"{named_by} is {shown!r}, which is not a directory")
+    return root
+
+
+def packs_root() -> Path | None:
+    """The one directory packs are read from, or None when there is none.
+
+    The directory ``PACKS_DIR_ENV`` names when it is set, otherwise the
+    installed ``legesher-packs``. Never both: the tables, each pack's release
+    number and the word history all come from this one directory.
+
+    The variable is read when a loader discovers its packs, and a loader
+    keeps what it discovered and loaded. After the variable changes in a
+    running process, ``LanguagePackLoader.clear_cache`` reads the new
+    directory; ``refresh_discovery`` alone keeps the packs already loaded. A
+    loader made with ``packs_dir`` reads that tree and not this one.
+
+    Raises:
+        LanguagePackError: When ``PACKS_DIR_ENV`` is set and cannot be used.
+    """
+    override = _packs_dir_override()
+    return override if override is not None else _packs_package_root()
 
 
 def _parse_xy(version: str) -> tuple[int, int] | None:
@@ -352,11 +401,11 @@ class LanguagePack:
 class LanguagePackLoader:
     """Load language packs with inheritance resolution and caching.
 
-    Discovers packs (see :meth:`_discover_packs`) from the monorepo tree, the
-    installed ``legesher-packs``, the copy bundled in ``legesher-i18n``, and
-    installed distributions named ``legesher-i18n-{target}-{lang}``. Resolves ``extends:`` chains at load
-    time, merges parent keyword, builtin, and exception translations, and
-    caches results via LRU for repeated lookups. Thread-safe.
+    Discovers packs (see :meth:`_discover_packs`) from the installed
+    ``legesher-packs``, or from the one directory ``LEGESHER_PACKS_DIR`` or
+    ``packs_dir`` names. Resolves ``extends:`` chains at load time, merges
+    parent keyword, builtin, and exception translations, and caches results
+    via LRU for repeated lookups. Thread-safe.
 
     Example:
         >>> loader = LanguagePackLoader()
@@ -365,8 +414,22 @@ class LanguagePackLoader:
         'definir'
     """
 
-    def __init__(self) -> None:
-        """Initialize the loader. Packs are discovered on first use."""
+    def __init__(self, packs_dir: str | os.PathLike[str] | None = None) -> None:
+        """Initialize the loader. Packs are discovered on first use.
+
+        Args:
+            packs_dir: A pack tree (an absolute path) this loader reads in
+                place of the installed ``legesher-packs`` and of
+                ``LEGESHER_PACKS_DIR``. For a tool that walks a pack tree and
+                must load the files it walks, whatever is installed.
+
+        Raises:
+            LanguagePackError: When ``packs_dir`` is a relative path or is
+                not a directory.
+        """
+        self._packs_dir: Path | None = (
+            None if packs_dir is None else _named_packs_dir(packs_dir, "packs_dir")
+        )
         self._discovered_packs: dict[str, Path] | None = None
 
     @staticmethod
@@ -399,18 +462,27 @@ class LanguagePackLoader:
     def _discover_packs(self) -> dict[str, Path]:
         """Discover all available language packs.
 
-        Sources, in order. A pack found in an earlier source is not replaced
-        by a later one, except by step 4:
+        The source is the installed ``legesher-packs`` (import name
+        ``legesher_packs``). ``legesher-i18n`` requires it and carries no
+        pack file itself. No pack is published as a distribution of its
+        own, so an installed ``legesher-i18n-{target}-{lang}`` is not a
+        source (CORE-2414).
 
-        1. The monorepo tree, ``libs/i18n/language-packs/`` (development).
-        2. The installed ``legesher-packs`` (import name ``legesher_packs``).
-        3. The copy bundled in the ``legesher-i18n`` wheel, ``bundled_packs/``.
-        4. Installed distributions named ``legesher-i18n-{target}-{lang}``,
-           which replace what steps 1 to 3 found.
+        For development, the environment variable ``LEGESHER_PACKS_DIR``
+        names a pack tree (an absolute path, such as a checkout's
+        ``libs/i18n/language-packs``) that is read in place of it.
+        A value that cannot be used raises, and so does a directory that
+        holds no pack; neither falls back to the installed packs. A loader
+        made with ``packs_dir`` reads that tree the same way, whatever the
+        variable says.
 
-        Each source has the layout ``{root}/{target}/{lang}/
+        A source has the layout ``{root}/{target}/{lang}/
         legesher_i18n_{target}_{lang}/``, so a pack's tables and its
         ``__init__.py`` always come from one directory.
+
+        Raises:
+            LanguagePackError: When ``LEGESHER_PACKS_DIR`` or ``packs_dir``
+                names no usable pack tree.
 
         Returns:
             Dictionary mapping pack keys to their base paths.
@@ -428,52 +500,38 @@ class LanguagePackLoader:
 
         discovered: dict[str, Path] = {}
 
-        # 1. The monorepo tree.
-        monorepo_root = _MONOREPO_PACKS_ROOT
-        if monorepo_root.exists():
-            self._scan_pack_root(monorepo_root, discovered, "monorepo")
+        if self._packs_dir is not None:
+            override, named_by = self._packs_dir, "packs_dir"
+        else:
+            override, named_by = _packs_dir_override(), PACKS_DIR_ENV
+        if override is not None:
+            self._scan_pack_root(override, discovered, named_by)
+            if not discovered:
+                raise LanguagePackError(
+                    f"{named_by} is {str(override)!r}, which holds no pack: "
+                    "expected <target>/<language>/"
+                    "legesher_i18n_<target>_<language>/packs/ under it"
+                )
+            self._discovered_packs = discovered
+            return discovered
 
-        # 2. The installed legesher-packs. A source checkout or an editable
+        # The installed legesher-packs. A source checkout or an editable
         # install of it holds no pack folders, so it adds nothing here.
-        packs_root = _packs_package_root()
-        if packs_root is not None and packs_root.is_dir():
-            self._scan_pack_root(packs_root, discovered, PACKS_PACKAGE)
+        package_root = _packs_package_root()
+        if package_root is not None and package_root.is_dir():
+            self._scan_pack_root(package_root, discovered, PACKS_PACKAGE)
 
-        # 3. The copy bundled in the legesher-i18n wheel.
-        bundled_root = _BUNDLED_PACKS_ROOT
-        if bundled_root.exists() and bundled_root.resolve() != monorepo_root.resolve():
-            self._scan_pack_root(bundled_root, discovered, "bundled")
-
-        # 4. Installed per-language distributions (CORE-2414 retires this step).
-        # Package naming: legesher-i18n-{target}-{lang} -> legesher_i18n_{target}_{lang}
-        try:
-            for dist in importlib.metadata.distributions():
-                package_name = dist.name
-                if package_name.startswith("legesher-i18n-"):
-                    # Extract target and language from package name
-                    # e.g., "legesher-i18n-python-ar" -> ["python", "ar"]
-                    parts = package_name[len("legesher-i18n-") :].split("-")
-                    if len(parts) >= 2:
-                        target = parts[0]
-                        lang = "-".join(parts[1:])  # Support multi-part language codes
-                        pack_key = f"{target}-{lang}"
-
-                        # Convert package name to module name
-                        # "legesher-i18n-python-ar" -> "legesher_i18n_python_ar"
-                        module_name = package_name.replace("-", "_")
-
-                        # Try to find the package location using importlib
-                        spec = importlib.util.find_spec(module_name)
-                        if spec and spec.origin:
-                            # Get the package directory (parent of __init__.py)
-                            package_path = Path(spec.origin).parent
-                            if (package_path / "packs").exists():
-                                discovered[pack_key] = package_path
-                                logger.debug(
-                                    f"Discovered installed pack: {pack_key} at {package_path}"
-                                )
-        except Exception as e:
-            logger.warning(f"Error discovering installed packages: {e}")
+        if not discovered:
+            logger.warning(
+                "No language pack found: "
+                + (
+                    f"{PACKS_PACKAGE} is not installed, or is not on sys.path"
+                    if package_root is None
+                    else f"{PACKS_PACKAGE} at {package_root} holds no pack "
+                    "(a source checkout or an editable install)"
+                )
+                + f". Install legesher-packs, or set {PACKS_DIR_ENV} to a pack tree."
+            )
 
         self._discovered_packs = discovered
         return discovered
@@ -658,7 +716,7 @@ class LanguagePackLoader:
     def _get_pack_path(self, language: str, target: str, version: str | None) -> Path:
         """Build path to language pack file.
 
-        Resolves against discovered packs (monorepo or installed packages).
+        Resolves against discovered packs.
         Returns the expected pack location even when the file does not exist
         so the caller can report a helpful ``PackNotFoundError``.
 
@@ -1023,7 +1081,9 @@ class LanguagePackLoader:
         mid-process; the packs already parsed into memory are still valid.
         Long-lived servers call this to pick up new packs without paying to
         re-parse the YAML for every pack already in use. Use
-        :meth:`clear_cache` when pack *content* may have changed on disk.
+        :meth:`clear_cache` when pack *content* may have changed on disk, or
+        when ``LEGESHER_PACKS_DIR`` changed: a pack loaded before this call
+        is served as it was loaded.
         """
         self._discovered_packs = None
 
@@ -1096,7 +1156,7 @@ class LanguagePackLoader:
     def list_available_languages(self, target: str = "python") -> list[tuple[str, str]]:
         """List all available language packs for a target language.
 
-        Iterates over discovered packs (monorepo or installed packages).
+        Iterates over discovered packs.
 
         Note: This method performs filesystem operations (globbing, file I/O, YAML parsing)
         which can be expensive. Results are computed fresh on each call since language

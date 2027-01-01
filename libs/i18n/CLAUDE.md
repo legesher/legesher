@@ -19,11 +19,12 @@ the repository root, which is said where it applies.
   `tests/test_baseline_against_stdlib.py` on the new interpreter before trusting a new row. Sections:
   `keywords`, `builtins`, `exceptions`, `implicit_params` (`self`/`cls`), the optional vocabulary sections `symbols`
   and `variable_conventions` (`docs/pack-vocabulary.md`), and the optional `messages` section for localized error
-  messages (`docs/pack-messages.md`; es and ar carry it).
+  messages (`docs/pack-messages.md`; every pack but en carries it).
 - `scripts/` (this package's): DB writers, the regen gate, migrations, exporters. `scripts/translate/`: the
   generation pipeline, `yaml_exporter.py`, prompts. Root `scripts/` holds the REFERENCE.md and README-count
   generators.
-- `style-guides/<lang>.yml`: per-language naming and register guidance. Suggestions, not rules.
+- `legesher_i18n/style-guides/<lang>.yml`: per-language naming and register guidance. Suggestions, not rules. They
+  sit inside the package so the wheel carries them; read the folder through `STYLE_GUIDES_DIR` (`style_guides.py`).
 - `docs/quality-gates.md` is the inventory of every pack gate. `docs/translation-selection.md` is the selection
   rule. `docs/pack-maturity-ladder.md` defines `experimental`, `reviewed`, `official`.
 
@@ -132,7 +133,7 @@ by deleting spaces and punctuation, and every rule below is a way that went unno
    `"errordees"` and was approved by people who do not read Spanish.
 3. **"We keep the original" needs a test** that the originals are still retrievable, or it is not a safety net.
 4. **A validation error states a constraint, not a remedy.** "Identifiers cannot contain spaces" does not say
-   what to do instead. How a language joins a multi-word name is declared in `style-guides/<lang>.yml`
+   what to do instead. How a language joins a multi-word name is declared in `legesher_i18n/style-guides/<lang>.yml`
    (`naming.detail`) and cannot be derived from the script. Never auto-remediate before the remedy is specified.
 5. **Check the convention before a generation batch scales it.** New packs inherit whatever the existing ones do.
 
@@ -171,8 +172,9 @@ skips an incomplete section rather than shipping it half-filled.
    requires `source`. Never INSERT directly and never invent a `version_added` for a locale.
 4. `scripts/translate/generate_messages.py --all-missing` (or `--locales fr am`): model renderings, each written
    through step 3's checks with model provenance. `--dry-run` renders the prompts without calling a model. A real
-   run needs `--model` (or `LEGESHER_ANTHROPIC_MODEL`) set to a current model, and the rates configured so the
-   budget ceiling can be enforced. A locale whose response was cut off or declined is listed by that reason.
+   run uses the packaged default model unless `--model` or `LEGESHER_ANTHROPIC_MODEL` names another, and needs the
+   rates configured so the budget ceiling can be enforced. A locale whose response was cut off or
+   declined is listed by that reason.
 5. Regenerate the packs of every locale whose translations changed (`export_language`, "Changing pack values"
    step 2): the exporter writes their `messages` sections. Then the pack version bump, the regen gate and the
    REFERENCE.md regeneration, as for any pack change.
@@ -245,5 +247,9 @@ The maintainer procedure is `docs/intake-moderation-runbook.md`.
 
 ## Tests
 
-`make test-i18n` from the root, or `uv run --no-sync pytest libs/i18n/tests -q`. Tests that need the real DB skip
+`make test-i18n` from the root, or `uv run --no-sync pytest libs/i18n/tests -q`. The tests load packs from the
+installed `legesher-packs`, which `uv sync` builds from `language-packs/`: after a pack file changes, run `uv sync`
+(or drop `--no-sync`) before the tests, or they read the earlier build and
+`tests/test_installed_packs_are_this_checkouts.py` fails. After a pack file is removed and not yet committed, run
+`uv sync --all-extras --reinstall-package legesher-packs`. Tests that need the real DB skip
 without the working copy, and their skip messages cite the "Durable home & sync ritual" heading above, so keep it.

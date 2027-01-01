@@ -184,12 +184,167 @@ exceptions:
 implicit_params:
   self: bảnthân
   cls: lớpbảnthân
+messages:
+  cpython:
+    traceback.header:
+      text: 'Truy vết (lần gọi gần nhất ở cuối):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Tệp "{file}", dòng {line}, trong {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Tệp "{file}", dòng {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'Ngoại lệ ở trên là nguyên nhân trực tiếp của ngoại lệ sau:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Trong khi xử lý ngoại lệ ở trên, một ngoại lệ khác đã xảy ra:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: cú pháp không hợp lệ
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: cú pháp không hợp lệ. Có phải bạn quên dấu phẩy?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Thiếu dấu ngoặc trong lời gọi 'print'. Có phải ý bạn là print(...)?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: không thể gán giá trị cho hằng ở đây. Có phải ý bạn là '==' thay vì '='?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: không thể gán giá trị cho biểu thức ở đây. Có phải ý bạn là '==' thay
+        vì '='?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: chuỗi chưa được đóng (phát hiện ở dòng {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: chuỗi ba dấu nháy chưa được đóng (phát hiện ở dòng {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' chưa bao giờ được đóng'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: cần có ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: không được có số 0 ở đầu trong số nguyên thập phân; hãy dùng tiền tố 0o
+        cho số nguyên bát phân
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: tên '{name}' chưa được định nghĩa
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'tên ''{name}'' chưa được định nghĩa. Có phải ý bạn là: ''{suggestion}''?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'kiểu toán hạng không được hỗ trợ cho {op}: ''{left}'' và ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: đối tượng '{obj_type}' không thể gọi được
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: đối tượng '{obj_type}' không thể truy cập bằng chỉ số
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: đối tượng '{obj_type}' không thể lặp được
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() nhận {expected} đối số vị trí nhưng đã được truyền {given}'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}() thiếu {count} đối số vị trí bắt buộc: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}() thiếu {count} đối số vị trí bắt buộc: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: chỉ có thể nối str với str (không phải "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: đối tượng '{obj_type}' không có thuộc tính '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'đối tượng ''{obj_type}'' không có thuộc tính ''{attr}''. Có phải ý bạn
+        là: ''{suggestion}''?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: mô-đun '{module}' không có thuộc tính '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: không thể nhập tên '{name}' từ '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Không có mô-đun nào tên là '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: chỉ số danh sách nằm ngoài phạm vi
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: chỉ số chuỗi nằm ngoài phạm vi
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'hằng không hợp lệ cho int() với cơ số {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: quá nhiều giá trị để giải nén (cần {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: không đủ giá trị để giải nén (cần {expected}, nhận được {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: chia cho số không
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: chia số thực cho số không
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: chia lấy nguyên hoặc chia lấy dư cho số không
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: cần một khối thụt lề sau câu lệnh '{statement}' ở dòng {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: thụt lề không mong đợi
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: mức bỏ thụt lề không khớp với bất kỳ mức thụt lề bên ngoài nào
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: dùng tab và dấu cách không nhất quán khi thụt lề
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Không có tệp hoặc thư mục như vậy: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: vượt quá độ sâu đệ quy tối đa
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: biến cục bộ '{name}' được tham chiếu trước khi được gán giá trị
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: hàm sinh đã ném ra StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-01-26'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

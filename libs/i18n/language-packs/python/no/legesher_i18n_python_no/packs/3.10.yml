@@ -184,12 +184,169 @@ exceptions:
 implicit_params:
   self: seg
   cls: egenklasse
+messages:
+  cpython:
+    traceback.header:
+      text: 'Sporing (siste kall sist):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Fil "{file}", linje {line}, i {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Fil "{file}", linje {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'Unntaket ovenfor var den direkte årsaken til følgende unntak:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Under håndteringen av unntaket ovenfor oppstod et annet unntak:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: ugyldig syntaks
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: ugyldig syntaks. Har du glemt et komma?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Parenteser mangler i kallet til 'print'. Mente du print(...)?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: her kan ikke en literal tilordnes en verdi. Mente du '==' i stedet for
+        '='?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: her kan ikke et uttrykk tilordnes en verdi. Mente du '==' i stedet for
+        '='?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: uavsluttet strengliteral (oppdaget på linje {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: uavsluttet strengliteral med tredoble anførselstegn (oppdaget på linje
+        {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' ble aldri lukket'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: forventet ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: innledende nuller er ikke tillatt i desimale heltallsliteraler; bruk prefikset
+        0o for oktale heltall
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: navnet '{name}' er ikke definert
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'navnet ''{name}'' er ikke definert. Mente du: ''{suggestion}''?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'operandtype(r) som ikke støttes for {op}: ''{left}'' og ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: objektet av typen '{obj_type}' kan ikke kalles
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: objektet av typen '{obj_type}' kan ikke indekseres
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: objektet av typen '{obj_type}' kan ikke itereres
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() tar {expected} posisjonelle argumenter, men {given} ble gitt'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}() mangler {count} påkrevd posisjonelt argument: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}() mangler {count} påkrevde posisjonelle argumenter: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: str kan bare slås sammen med str (ikke "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: objektet av typen '{obj_type}' har ikke attributtet '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'objektet av typen ''{obj_type}'' har ikke attributtet ''{attr}''. Mente
+        du: ''{suggestion}''?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: modulen '{module}' har ikke attributtet '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: kan ikke importere navnet '{name}' fra '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Ingen modul med navnet '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: listeindeks utenfor gyldig område
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: strengindeks utenfor gyldig område
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'ugyldig literal for int() med grunntall {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: for mange verdier å pakke ut (forventet {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: for få verdier å pakke ut (forventet {expected}, fikk {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: divisjon med null
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: flyttallsdivisjon med null
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: heltallsdivisjon eller modulo med null
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: forventet en innrykket blokk etter '{statement}'-setningen på linje {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: uventet innrykk
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: det minskede innrykket samsvarer ikke med noe ytre innrykksnivå
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: inkonsekvent bruk av tabulatorer og mellomrom i innrykket
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Filen eller mappen finnes ikke: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: maksimal rekursjonsdybde overskredet
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: den lokale variabelen '{name}' ble brukt før den fikk en verdi
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: generatoren kastet StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-08-10'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

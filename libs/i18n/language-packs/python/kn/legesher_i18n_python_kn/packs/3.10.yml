@@ -184,12 +184,171 @@ exceptions:
 implicit_params:
   self: ತಾನೇ
   cls: ಸ್ವವರ್ಗ
+messages:
+  cpython:
+    traceback.header:
+      text: 'ಕರೆಗಳ ಜಾಡು (ಇತ್ತೀಚಿನ ಕರೆ ಕೊನೆಯಲ್ಲಿ):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: ಫೈಲ್ "{file}", ಸಾಲು {line}, {name} ಒಳಗೆ
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: ಫೈಲ್ "{file}", ಸಾಲು {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'ಮೇಲಿನ ಅಪವಾದವು ಕೆಳಗಿನ ಅಪವಾದಕ್ಕೆ ನೇರ ಕಾರಣವಾಗಿತ್ತು:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'ಮೇಲಿನ ಅಪವಾದವನ್ನು ನಿರ್ವಹಿಸುವಾಗ ಇನ್ನೊಂದು ಅಪವಾದ ಸಂಭವಿಸಿತು:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: ಅಮಾನ್ಯ ವಾಕ್ಯರಚನೆ
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: ಅಮಾನ್ಯ ವಾಕ್ಯರಚನೆ. ನೀವು ಅಲ್ಪವಿರಾಮ ಹಾಕಲು ಮರೆತಿರಾ?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: '''print'' ಅನ್ನು ಕರೆಯುವಾಗ ಆವರಣಗಳಿಲ್ಲ. ನೀವು print(...) ಎಂದು ಬರೆಯಲು ಬಯಸಿದ್ದಿರಾ?'
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: ಇಲ್ಲಿ ಲಿಟರಲ್‌ಗೆ ಮೌಲ್ಯವನ್ನು ನಿಯೋಜಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ನೀವು '=' ಬದಲು '==' ಬರೆಯಲು
+        ಬಯಸಿದ್ದಿರಾ?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: ಇಲ್ಲಿ ಅಭಿವ್ಯಕ್ತಿಗೆ ಮೌಲ್ಯವನ್ನು ನಿಯೋಜಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ನೀವು '=' ಬದಲು '=='
+        ಬರೆಯಲು ಬಯಸಿದ್ದಿರಾ?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: ಸ್ಟ್ರಿಂಗ್ ಲಿಟರಲ್ ಮುಕ್ತಾಯಗೊಂಡಿಲ್ಲ (ಸಾಲು {line} ರಲ್ಲಿ ಪತ್ತೆಯಾಗಿದೆ)
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: ಮೂರು ಉದ್ಧರಣ ಚಿಹ್ನೆಗಳ ಸ್ಟ್ರಿಂಗ್ ಲಿಟರಲ್ ಮುಕ್ತಾಯಗೊಂಡಿಲ್ಲ (ಸಾಲು {line} ರಲ್ಲಿ
+        ಪತ್ತೆಯಾಗಿದೆ)
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' ಎಂದಿಗೂ ಮುಚ್ಚಲ್ಪಟ್ಟಿಲ್ಲ'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: ''':'' ನಿರೀಕ್ಷಿಸಲಾಗಿತ್ತು'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: ದಶಮಾಂಶ ಪೂರ್ಣಾಂಕ ಲಿಟರಲ್‌ಗಳಲ್ಲಿ ಮುಂದಿನ ಸೊನ್ನೆಗಳಿಗೆ ಅನುಮತಿ ಇಲ್ಲ; ಅಷ್ಟಮಾನ
+        ಪೂರ್ಣಾಂಕಗಳಿಗೆ 0o ಪೂರ್ವಪ್ರತ್ಯಯ ಬಳಸಿ
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: '''{name}'' ಹೆಸರನ್ನು ವ್ಯಾಖ್ಯಾನಿಸಲಾಗಿಲ್ಲ'
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: '''{name}'' ಹೆಸರನ್ನು ವ್ಯಾಖ್ಯಾನಿಸಲಾಗಿಲ್ಲ. ನೀವು ''{suggestion}'' ಎಂದು ಬರೆಯಲು
+        ಬಯಸಿದ್ದಿರಾ?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: '{op} ಗೆ ಬೆಂಬಲವಿಲ್ಲದ ಆಪರಾಂಡ್ ಪ್ರಕಾರಗಳು: ''{left}'' ಮತ್ತು ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: '''{obj_type}'' ವಸ್ತುವನ್ನು ಕರೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ'
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: '''{obj_type}'' ವಸ್ತುವಿನಲ್ಲಿ ಸೂಚ್ಯಂಕ ಬಳಸಲು ಸಾಧ್ಯವಿಲ್ಲ'
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: '''{obj_type}'' ವಸ್ತುವಿನ ಮೇಲೆ ಪುನರಾವರ್ತನೆ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ'
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() {expected} ಸ್ಥಾನೀಯ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ, ಆದರೆ
+        {given} ನೀಡಲಾಗಿದೆ'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}() ಗೆ {count} ಅಗತ್ಯ ಸ್ಥಾನೀಯ ಆರ್ಗ್ಯುಮೆಂಟ್ ಕಾಣೆಯಾಗಿದೆ: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}() ಗೆ {count} ಅಗತ್ಯ ಸ್ಥಾನೀಯ ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳು ಕಾಣೆಯಾಗಿವೆ: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: str ಗೆ str ಅನ್ನು ಮಾತ್ರ ಜೋಡಿಸಬಹುದು ("{other_type}" ಅಲ್ಲ)
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: '''{obj_type}'' ವಸ್ತುವಿಗೆ ''{attr}'' ಗುಣಲಕ್ಷಣವಿಲ್ಲ'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: '''{obj_type}'' ವಸ್ತುವಿಗೆ ''{attr}'' ಗುಣಲಕ್ಷಣವಿಲ್ಲ. ನೀವು ''{suggestion}''
+        ಎಂದು ಬರೆಯಲು ಬಯಸಿದ್ದಿರಾ?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: '''{module}'' ಮಾಡ್ಯೂಲ್‌ಗೆ ''{attr}'' ಗುಣಲಕ್ಷಣವಿಲ್ಲ'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: '''{module}'' ನಿಂದ ''{name}'' ಹೆಸರನ್ನು ಆಮದು ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: '''{module}'' ಎಂಬ ಹೆಸರಿನ ಮಾಡ್ಯೂಲ್ ಇಲ್ಲ'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: ಪಟ್ಟಿಯ ಸೂಚ್ಯಂಕ ವ್ಯಾಪ್ತಿಯಿಂದ ಹೊರಗಿದೆ
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: ಸ್ಟ್ರಿಂಗ್‌ನ ಸೂಚ್ಯಂಕ ವ್ಯಾಪ್ತಿಯಿಂದ ಹೊರಗಿದೆ
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'ಆಧಾರ {base} ನೊಂದಿಗೆ int() ಗೆ ಅಮಾನ್ಯ ಲಿಟರಲ್: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: ಬಿಚ್ಚಲು ತುಂಬಾ ಹೆಚ್ಚು ಮೌಲ್ಯಗಳಿವೆ (ನಿರೀಕ್ಷಿತ {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: ಬಿಚ್ಚಲು ಸಾಕಷ್ಟು ಮೌಲ್ಯಗಳಿಲ್ಲ (ನಿರೀಕ್ಷಿತ {expected}, ದೊರೆತದ್ದು {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: ಸೊನ್ನೆಯಿಂದ ಭಾಗಾಕಾರ
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: ದಶಮಾಂಶ ಸಂಖ್ಯೆಯನ್ನು ಸೊನ್ನೆಯಿಂದ ಭಾಗಾಕಾರ
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: ಪೂರ್ಣಾಂಕ ಭಾಗಾಕಾರ ಅಥವಾ ಶೇಷ ಸೊನ್ನೆಯಿಂದ
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: ಸಾಲು {line} ರಲ್ಲಿನ '{statement}' ಹೇಳಿಕೆಯ ನಂತರ ಇಂಡೆಂಟ್ ಮಾಡಿದ ಬ್ಲಾಕ್ ನಿರೀಕ್ಷಿಸಲಾಗಿತ್ತು
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: ಅನಿರೀಕ್ಷಿತ ಇಂಡೆಂಟ್
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: ಇಂಡೆಂಟ್ ಕಡಿಮೆ ಮಾಡಿದ ಸ್ಥಾನವು ಯಾವುದೇ ಹೊರಗಿನ ಇಂಡೆಂಟೇಶನ್ ಮಟ್ಟಕ್ಕೆ ಹೊಂದುವುದಿಲ್ಲ
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: ಇಂಡೆಂಟೇಶನ್‌ನಲ್ಲಿ ಟ್ಯಾಬ್ ಮತ್ತು ಸ್ಪೇಸ್‌ಗಳ ಅಸಮಂಜಸ ಬಳಕೆ
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] ಅಂತಹ ಯಾವುದೇ ಫೈಲ್ ಅಥವಾ ಡೈರೆಕ್ಟರಿ ಇಲ್ಲ: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: ಗರಿಷ್ಠ ರಿಕರ್ಷನ್ ಆಳವನ್ನು ಮೀರಿದೆ
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: ಸ್ಥಳೀಯ ವೇರಿಯೇಬಲ್ '{name}' ಗೆ ಮೌಲ್ಯ ನಿಯೋಜಿಸುವ ಮೊದಲೇ ಅದನ್ನು ಬಳಸಲಾಗಿದೆ
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: ಜನರೇಟರ್ StopIteration ಅನ್ನು ಎತ್ತಿತು
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

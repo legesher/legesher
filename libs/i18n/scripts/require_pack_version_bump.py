@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Refuse a pack content change that does not move the pack's version.
 
-For a language pack, the content IS the API. A consumer who pins
-``legesher-i18n-python-ar==0.0.4`` is pinning a vocabulary, so shipping two
+For a language pack, the content IS the API. A consumer who pins the Arabic
+pack at release 0.0.4 is pinning a vocabulary, so shipping two
 different vocabularies under one version is the same class of breakage as
 changing a function signature without a major bump -- except silent, because
 nothing about the install looks different.

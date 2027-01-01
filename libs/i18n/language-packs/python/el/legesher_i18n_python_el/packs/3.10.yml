@@ -184,12 +184,170 @@ exceptions:
 implicit_params:
   self: εαυτός
   cls: εαυτόςκλάσης
+messages:
+  cpython:
+    traceback.header:
+      text: 'Ανίχνευση κλήσεων (η πιο πρόσφατη κλήση τελευταία):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Αρχείο "{file}", γραμμή {line}, στο {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Αρχείο "{file}", γραμμή {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'Η παραπάνω εξαίρεση ήταν η άμεση αιτία της ακόλουθης εξαίρεσης:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Κατά τον χειρισμό της παραπάνω εξαίρεσης, προέκυψε μια άλλη εξαίρεση:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: μη έγκυρη σύνταξη
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: μη έγκυρη σύνταξη. Μήπως ξεχάσατε ένα κόμμα;
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Λείπουν παρενθέσεις στην κλήση της 'print'. Μήπως εννοούσατε print(...);
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: εδώ δεν μπορεί να ανατεθεί τιμή σε κυριολεκτική τιμή. Μήπως εννοούσατε
+        '==' αντί για '=';
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: εδώ δεν μπορεί να ανατεθεί τιμή σε έκφραση. Μήπως εννοούσατε '==' αντί
+        για '=';
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: ατερμάτιστη συμβολοσειρά (εντοπίστηκε στη γραμμή {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: ατερμάτιστη συμβολοσειρά με τριπλά εισαγωγικά (εντοπίστηκε στη γραμμή
+        {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: το '{bracket}' δεν έκλεισε ποτέ
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: αναμενόταν ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: τα αρχικά μηδενικά δεν επιτρέπονται σε δεκαδικούς ακέραιους· χρησιμοποιήστε
+        το πρόθεμα 0o για οκταδικούς ακέραιους
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: το όνομα '{name}' δεν έχει οριστεί
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'το όνομα ''{name}'' δεν έχει οριστεί. Μήπως εννοούσατε: ''{suggestion}'';'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'μη υποστηριζόμενοι τύποι τελεστέων για {op}: ''{left}'' και ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: το αντικείμενο τύπου '{obj_type}' δεν μπορεί να κληθεί
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: το αντικείμενο τύπου '{obj_type}' δεν υποστηρίζει δεικτοδότηση
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: το αντικείμενο τύπου '{obj_type}' δεν είναι επαναλήψιμο
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: η {func}() δέχεται {expected} ορίσματα θέσης, αλλά δόθηκαν {given}
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: 'στην {func}() λείπει {count} υποχρεωτικό όρισμα θέσης: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: 'στην {func}() λείπουν {count} υποχρεωτικά ορίσματα θέσης: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: μόνο str μπορεί να συνενωθεί με str (όχι "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: το αντικείμενο τύπου '{obj_type}' δεν έχει χαρακτηριστικό '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'το αντικείμενο τύπου ''{obj_type}'' δεν έχει χαρακτηριστικό ''{attr}''.
+        Μήπως εννοούσατε: ''{suggestion}'';'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: η μονάδα '{module}' δεν έχει χαρακτηριστικό '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: δεν είναι δυνατή η εισαγωγή του ονόματος '{name}' από το '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Δεν υπάρχει μονάδα με όνομα '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: δείκτης λίστας εκτός εύρους
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: δείκτης συμβολοσειράς εκτός εύρους
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'μη έγκυρη κυριολεκτική τιμή για int() με βάση {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: πάρα πολλές τιμές για αποσυσκευασία (αναμένονταν {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: δεν υπάρχουν αρκετές τιμές για αποσυσκευασία (αναμένονταν {expected},
+        δόθηκαν {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: διαίρεση με το μηδέν
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: διαίρεση κινητής υποδιαστολής με το μηδέν
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: ακέραια διαίρεση ή υπόλοιπο με το μηδέν
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: αναμενόταν μπλοκ με εσοχή μετά την εντολή '{statement}' στη γραμμή {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: απρόσμενη εσοχή
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: η μείωση της εσοχής δεν ταιριάζει με κανένα εξωτερικό επίπεδο εσοχής
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: ασυνεπής χρήση στηλοθετών και κενών στην εσοχή
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Δεν υπάρχει τέτοιο αρχείο ή κατάλογος: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: υπέρβαση του μέγιστου βάθους αναδρομής
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: έγινε αναφορά στην τοπική μεταβλητή '{name}' πριν της ανατεθεί τιμή
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: η γεννήτρια προκάλεσε StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-01-26'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

@@ -8,12 +8,26 @@ extends: 3.11.yml
 keywords:
   type: тип
 exceptions: {}
+messages:
+  cpython:
+    SyntaxError.import_from_suggestion:
+      text: Можливо, ви хотіли використати 'from ... import ...'?
+      src: "b053b27c081a"
+    SyntaxError.fstring_valid_expression:
+      text: 'f-string: перед ''}'' потрібен коректний вираз'
+      src: "bfe717d949a3"
+    NameError.self_suggestion:
+      text: 'ім’я ''{name}'' не визначено. Можливо, ви мали на увазі: ''self.{name}''?'
+      src: "d2866b953d09"
+    NameError.forgot_import:
+      text: ім’я '{name}' не визначено. Можливо, ви забули імпортувати '{module}'?
+      src: "cc879a1eb956"
 metadata:
   python_version_min: '3.12'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.12'
-  last_updated: '2026-10-22'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

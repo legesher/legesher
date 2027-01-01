@@ -1,7 +1,7 @@
 [project]
 name = "legesher-monorepo"
 # license = {}
-version = "0.31.0"
+version = "0.33.1"
 description = "Legesher Monorepo"
 authors = [
     {name = "Madison (Pfaff) Edgar",email = "7844510+madiedgar@users.noreply.github.com"}
@@ -37,6 +37,7 @@ members = [
     "libs/legesher",
     "libs/language-server",
     "libs/mcp",
+    "libs/packs",
     "libs/runtime",
     "libs/vs-code",
 ]
@@ -103,6 +104,10 @@ legesher-i18n-python-zh = { workspace = true }
 legesher = { workspace = true }
 legesher-language-server = { workspace = true }
 legesher-mcp = { workspace = true }
+# Not editable: an editable legesher-packs holds no pack file, and the loader
+# reads the packs from the installed package alone (CORE-3104). libs/packs's
+# own `cache-keys` rebuild it when a pack file changes.
+legesher-packs = { workspace = true, editable = false }
 legesher-runtime = { workspace = true }
 legesher-vs-code = { workspace = true }
 
@@ -166,10 +171,17 @@ commit_message = "chore(release): {version}"
 major_on_zero = false
 allow_zero_version = true
 tag_format = "v{version}"
-# No build_command: semantic-release builds nothing. `uv build` at the root
-# built the root workspace package, which is not published, and the release
-# attached it (CORE-2604). release-foundation.yml builds the three packages
-# and attaches their wheels and sdists itself.
+# semantic-release builds nothing. `uv build` at the root built the root
+# workspace package, which is not published, and the release attached it
+# (CORE-2604). release-foundation.yml builds the three packages and attaches
+# their wheels and sdists itself.
+#
+# The build command is the one hook semantic-release runs between writing the
+# new version into the version_toml files and committing them. It writes each
+# foundation package's floor on its foundation siblings to that version, so
+# the release commit carries the floors with the version they name
+# (CORE-3121). A failure there stops the release before any commit or tag.
+build_command = "python scripts/write_foundation_sibling_floors.py"
 # Override python-semantic-release's hardcoded default of
 # `semantic-release <semantic-release>`. That bare-word author has no `@`,
 # so downstream tooling that validates commit authors (Vercel deploy gating,
@@ -179,9 +191,12 @@ commit_author = "github-actions[bot] <github-actions[bot]@users.noreply.github.c
 
 [tool.semantic_release.commit_parser_options]
 # The foundation's three packages. Paths are relative to the working
-# directory, which is the repository root in every train. libs/i18n includes
-# the language packs, which ship inside the legesher-i18n wheel.
-path_filters = ["libs/core", "libs/i18n", "libs/legesher"]
+# directory, which is the repository root in every train. The language packs
+# sit under libs/i18n and are left out with `!`: they ship in legesher-packs,
+# which has its own release, and no legesher-i18n wheel carries a pack file
+# (CORE-3104). A commit that changes only pack files cuts no foundation
+# release; one that also changes a file of the three packages still counts.
+path_filters = ["libs/core", "libs/i18n", "libs/legesher", "!libs/i18n/language-packs"]
 allowed_tags = [
     "feat", "fix", "docs", "style", "refactor",
     "perf", "test", "build", "ci", "chore", "revert"

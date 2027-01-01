@@ -22,9 +22,9 @@ from pathlib import Path
 
 import pytest
 
-from legesher_i18n.style_guides import StyleGuideLoader
+from legesher_i18n.style_guides import STYLE_GUIDES_DIR, StyleGuideLoader
 
-_STYLE_GUIDES_DIR = Path(__file__).parent.parent / "style-guides"
+_STYLE_GUIDES_DIR = STYLE_GUIDES_DIR
 _LANGUAGES_JSON = Path(__file__).parent.parent / "legesher_i18n" / "languages.json"
 
 # The exact ``supports`` flag set every merged guide must resolve (CORE-1393

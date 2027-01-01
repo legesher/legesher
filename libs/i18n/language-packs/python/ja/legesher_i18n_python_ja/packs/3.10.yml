@@ -196,12 +196,164 @@ exceptions:
 implicit_params:
   self: 自己
   cls: 自クラス
+messages:
+  cpython:
+    traceback.header:
+      text: トレースバック（最新の呼び出しが最後）：
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: ファイル "{file}"、{line} 行目、{name} 内
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: ファイル "{file}"、{line} 行目
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 上記の例外が、次の例外の直接の原因です：
+      src: "966282d41922"
+    traceback.context:
+      text: 上記の例外の処理中に、別の例外が発生しました：
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: 構文が正しくありません
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: 構文が正しくありません。カンマを忘れていませんか？
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: '''print'' の呼び出しに括弧がありません。print(...) のつもりでしたか？'
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: ここではリテラルに代入できません。'=' ではなく '==' のつもりでしたか？
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: ここでは式に代入できません。'=' ではなく '==' のつもりでしたか？
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: 文字列リテラルが閉じられていません（{line} 行目で検出）
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: 三重引用符の文字列リテラルが閉じられていません（{line} 行目で検出）
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' が閉じられていません'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: ''':'' が必要です'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: 10 進数の整数リテラルでは先頭にゼロを付けられません。8 進数の整数には 0o 接頭辞を使ってください
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: 名前 '{name}' は定義されていません
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 名前 '{name}' は定義されていません。'{suggestion}' のつもりでしたか？
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: '{op} でサポートされていないオペランドの型です：''{left}'' と ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: '''{obj_type}'' オブジェクトは呼び出せません'
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: '''{obj_type}'' オブジェクトは添字でアクセスできません'
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: '''{obj_type}'' オブジェクトは反復可能ではありません'
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() は位置引数を {expected} 個受け取りますが、{given} 個渡されました'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}() に必要な位置引数が {count} 個足りません：''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}() に必要な位置引数が {count} 個足りません：{names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: str に連結できるのは str だけです（"{other_type}" は連結できません）
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: '''{obj_type}'' オブジェクトに属性 ''{attr}'' はありません'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: '''{obj_type}'' オブジェクトに属性 ''{attr}'' はありません。''{suggestion}'' のつもりでしたか？'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: モジュール '{module}' に属性 '{attr}' はありません
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: '''{module}'' から名前 ''{name}'' をインポートできません'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: '''{module}'' という名前のモジュールはありません'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: リストのインデックスが範囲外です
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: 文字列のインデックスが範囲外です
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 基数 {base} の int() に対して無効なリテラルです：{value}
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: アンパックする値が多すぎます（{expected} 個が必要）
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: アンパックする値が足りません（{expected} 個が必要ですが、{got} 個しかありません）
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: ゼロ除算です
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: 浮動小数点数のゼロ除算です
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: 整数の除算または剰余でのゼロ除算です
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: '{line} 行目の ''{statement}'' 文の後に、インデントされたブロックが必要です'
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: 予期しないインデントです
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: インデントを戻した位置が、外側のどのインデントレベルとも一致しません
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: インデントにタブとスペースが混在しています
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] そのようなファイルやディレクトリはありません：{filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: 再帰の深さが上限を超えました
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: ローカル変数 '{name}' が代入前に参照されました
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: ジェネレーターが StopIteration を送出しました
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-08-18'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

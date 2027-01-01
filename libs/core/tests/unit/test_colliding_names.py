@@ -22,6 +22,7 @@ from legesher_core.utils import merge_exception_translations
 from legesher_i18n import get_active_language_codes
 from legesher_i18n.pack_loader import LanguagePackLoader
 from tests.interpreter_gaps import translated_fragments, xfail_if_unloadable_here
+from tests.soft_keyword_tiers import LAZY_TIER
 
 PYTHON = f"{sys.version_info.major}.{sys.version_info.minor}"
 LANGUAGES = tuple(sorted(code for code in get_active_language_codes() if code != "en"))
@@ -101,6 +102,11 @@ def test_term_kind_says_what_a_word_is():
     assert term_kind("ValueError", mapper) == "builtin"
     assert term_kind("self", mapper) is None
     assert term_kind("zqx", mapper) is None
+    # ``lazy`` is a soft keyword from the first tier with a word for it
+    # (CORE-2931). A name can only come back as it through such a pack.
+    newest = TokenTranslator.from_language_pack(LANGUAGES[0], LAZY_TIER).mapper
+    assert "lazy" in newest.keyword_map
+    assert term_kind("lazy", newest) == "keyword"
 
 
 def test_compiles_takes_no_future_flags_of_its_own():

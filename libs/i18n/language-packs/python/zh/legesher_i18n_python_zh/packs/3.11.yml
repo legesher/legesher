@@ -7,6 +7,11 @@ keywords:
 exceptions:
   baseexceptiongroup: 基异常组
   exceptiongroup: 异常组
+messages:
+  cpython:
+    UnboundLocalError.before_assignment:
+      text: 无法访问局部变量 '{name}'，因为它在此处没有关联的值
+      src: "6716c6784981"
 metadata:
   python_version_min: '3.11'
   python_version_max: '3.15'
@@ -14,7 +19,7 @@ metadata:
   - '3.11'
   - '3.12'
   - '3.13'
-  last_updated: '2026-01-26'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

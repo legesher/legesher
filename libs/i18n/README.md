@@ -134,9 +134,15 @@ Audit every working-tree pack:
 
 ```bash
 # From libs/i18n/
-python -m legesher_i18n.scripts.audit_packs            # all packs
-python -m legesher_i18n.scripts.audit_packs --lang si  # one language
+python -m legesher_i18n.scripts.audit_packs                  # all packs
+python -m legesher_i18n.scripts.audit_packs --lang si        # one language
+python -m legesher_i18n.scripts.audit_packs --target python  # one programming language
 ```
+
+The audit reads every programming language that has a folder under
+`language-packs/`. A pack for one other than Python also needs a
+`packs/default.yml`: the loader reads it when no version is named. It holds the
+same words as the version it states.
 
 The `validate-packs` CI workflow runs this audit in **non-blocking** report mode
 while data-correction work is in flight; it flips to blocking before the 103
@@ -207,7 +213,7 @@ Model IDs and pricing live in configuration, never in code (CORE-1804):
 
 | Variable | Purpose |
 |---|---|
-| `LEGESHER_ANTHROPIC_MODEL` | Anthropic model ID used by both the generation pipeline and the translation API (default lives in `legesher_i18n/model_config.py`) |
+| `LEGESHER_ANTHROPIC_MODEL` | Anthropic model ID used by both the generation pipeline and the translation API (default `claude-haiku-5-5`, set in `legesher_i18n/model_config.py`) |
 | `LEGESHER_RATES_FILE` | JSON file of operator-supplied provider rates (see `legesher_i18n/api/rates.py`) |
 | `LEGESHER_RATE_ANTHROPIC_INPUT_PER_MTOK` / `LEGESHER_RATE_ANTHROPIC_OUTPUT_PER_MTOK` | Inline per-provider rate overrides |
 
@@ -225,7 +231,7 @@ language packs.
 After installing the package, the `legesher-i18n` CLI is automatically available:
 
 ```bash
-uv pip install -e libs/i18n
+uv pip install libs/packs -e libs/i18n
 legesher-i18n --help
 ```
 
@@ -407,7 +413,7 @@ libs/i18n/
 │   └── version_index.py     # Version index management
 ├── language-packs/
 │   └── python/
-│       └── {lang}/          # One independently versioned package per language
+│       └── {lang}/          # One pack per language, with its own release number
 │           └── legesher_i18n_python_{lang}/packs/{3.10..3.15}.yml
 ├── scripts/
 │   └── generate_compatibility_matrix.py

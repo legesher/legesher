@@ -184,12 +184,164 @@ exceptions:
 implicit_params:
   self: 自身
   cls: 类自身
+messages:
+  cpython:
+    traceback.header:
+      text: 回溯（最近一次调用在最后）：
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: 文件 "{file}"，第 {line} 行，在 {name} 中
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: 文件 "{file}"，第 {line} 行
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 上述异常是以下异常的直接原因：
+      src: "966282d41922"
+    traceback.context:
+      text: 在处理上述异常时，又发生了另一个异常：
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: 语法无效
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: 语法无效。是否漏写了逗号？
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: 调用 'print' 时缺少括号。是否想写 print(...)？
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: 此处不能给字面值赋值。是否想用 '==' 而不是 '='？
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: 此处不能给表达式赋值。是否想用 '==' 而不是 '='？
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: 字符串字面值未结束（在第 {line} 行检测到）
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: 三引号字符串字面值未结束（在第 {line} 行检测到）
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' 始终没有闭合'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: 此处应为 ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: 十进制整数字面值中不允许有前导零；八进制整数请使用 0o 前缀
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: 名称 '{name}' 未定义
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 名称 '{name}' 未定义。是否想写 '{suggestion}'？
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: '{op} 不支持的操作数类型：''{left}'' 和 ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: '''{obj_type}'' 对象不可调用'
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: '''{obj_type}'' 对象不支持下标访问'
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: '''{obj_type}'' 对象不可迭代'
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() 接受 {expected} 个位置参数，但传入了 {given} 个'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}() 缺少 {count} 个必需的位置参数：''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}() 缺少 {count} 个必需的位置参数：{names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: 只能将 str（而不是 "{other_type}"）与 str 连接
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: '''{obj_type}'' 对象没有属性 ''{attr}'''
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: '''{obj_type}'' 对象没有属性 ''{attr}''。是否想写 ''{suggestion}''？'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: 模块 '{module}' 没有属性 '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: 无法从 '{module}' 导入名称 '{name}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: 没有名为 '{module}' 的模块
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: 列表索引超出范围
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: 字符串索引超出范围
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 以 {base} 为基数的 int() 字面值无效：{value}
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: 要解包的值过多（应为 {expected} 个）
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: 没有足够的值可解包（应为 {expected} 个，实际 {got} 个）
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: 除以零
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: 浮点数除以零
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: 整数除法或取模运算的除数为零
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: 第 {line} 行的 '{statement}' 语句之后应有一个缩进块
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: 意外的缩进
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: 取消缩进后的位置与任何外层缩进级别都不匹配
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: 缩进中混用了制表符和空格
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] 没有那个文件或目录：{filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: 超过最大递归深度
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: 局部变量 '{name}' 在赋值前被引用
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: 生成器引发了 StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-03-19'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Aya AI Model)
   license: Apache-2.0

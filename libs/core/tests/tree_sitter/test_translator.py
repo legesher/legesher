@@ -10,6 +10,12 @@ import sys
 import pytest
 
 from legesher_core.tree_sitter.translator import TreeSitterTranslator
+from legesher_i18n import get_active_language_codes
+from tests.interpreter_gaps import xfail_if_unloadable_here
+from tests.soft_keyword_tiers import LAZY_TIER
+
+#: Every active pack except the pivot itself.
+LANGUAGES = sorted(code for code in get_active_language_codes() if code != "en")
 
 
 class TestTreeSitterTranslator:
@@ -932,6 +938,70 @@ class TestVersionedKeywordParity:
         native = token.translate_code(code, "en", language)
         assert tree_sitter.translate_code(code, "en", language) == native
         assert tree_sitter.reverse().translate_code(native, language, "en") == code
+
+    # ---- lazy imports (PEP 810) --------------------------------------------
+
+    #: Modules and names spelled like builtins, so the test also shows that
+    #: a lazy import keeps what an import keeps.
+    LAZY_IMPORTS = (
+        "lazy import input\n"
+        "lazy from list.dict import open as zq1\n"
+        "zq2 = input.read()\n"
+    )
+
+    @pytest.mark.parametrize("language", LANGUAGES)
+    def test_shipped_pack_lazy_import_parity(self, language, request):
+        """`lazy import` through every pack, at the first tier with a word
+        for it.
+
+        The grammar does not know the statement (see the next test), so
+        parity with the token backend is what shows this backend reads it.
+        Tree-sitter reads a word with a combining mark whole on every
+        interpreter, so the return hop is checked for every pack that loads.
+        """
+        from legesher_core.transformer import TokenTranslator
+
+        xfail_if_unloadable_here(request, language, LAZY_TIER)
+        token = TokenTranslator.from_language_pack(language, LAZY_TIER)
+        tree_sitter = TreeSitterTranslator.from_language_pack(language, LAZY_TIER)
+        keywords = token.mapper.keyword_map
+        native = token.translate_code(self.LAZY_IMPORTS, "en", language)
+        assert native == (
+            f"{keywords['lazy']} {keywords['import']} input\n"
+            f"{keywords['lazy']} {keywords['from']} list.dict {keywords['import']} "
+            f"{token.mapper.builtin_map['open']} {keywords['as']} zq1\n"
+            "zq2 = input.read()\n"
+        )
+        assert tree_sitter.translate_code(self.LAZY_IMPORTS, "en", language) == native
+        assert (
+            tree_sitter.reverse().translate_code(native, language, "en")
+            == self.LAZY_IMPORTS
+        )
+
+    @pytest.mark.xfail(
+        strict=True,
+        raises=AssertionError,
+        reason=(
+            "CORE-3161: the bundled tree-sitter-python grammar predates PEP 810. "
+            "It reads `lazy` as an ERROR node holding one identifier and the "
+            "rest as an ordinary import statement. The translation is right "
+            "all the same (test_shipped_pack_lazy_import_parity), because the "
+            "walk matches names and the kept positions come from the token "
+            "rule. This entry goes when the grammar learns the statement."
+        ),
+    )
+    def test_the_bundled_grammar_parses_a_lazy_import(self):
+        from legesher_core.tree_sitter.parser import PythonParser
+
+        tree = PythonParser().parse("lazy import json\n")
+        assert not tree.root_node.has_error, str(tree.root_node)
+
+    def test_the_bundled_grammar_parses_the_import_without_lazy(self):
+        """The control for the entry above: only `lazy` is unknown."""
+        from legesher_core.tree_sitter.parser import PythonParser
+
+        tree = PythonParser().parse("import json\n")
+        assert not tree.root_node.has_error, str(tree.root_node)
 
     # ---- interpreter floor -------------------------------------------------
 

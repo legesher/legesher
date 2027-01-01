@@ -8,13 +8,28 @@ extends: 3.11.yml
 keywords:
   type: টাইপ
 exceptions: {}
+messages:
+  cpython:
+    SyntaxError.import_from_suggestion:
+      text: আপনি কি এর বদলে 'from ... import ...' ব্যবহার করতে চেয়েছিলেন?
+      src: "b053b27c081a"
+    SyntaxError.fstring_valid_expression:
+      text: 'f-string: ''}'' এর আগে একটি বৈধ এক্সপ্রেশন প্রয়োজন'
+      src: "bfe717d949a3"
+    NameError.self_suggestion:
+      text: '''{name}'' নামটি সংজ্ঞায়িত নয়। আপনি কি ''self.{name}'' লিখতে চেয়েছিলেন?'
+      src: "d2866b953d09"
+    NameError.forgot_import:
+      text: '''{name}'' নামটি সংজ্ঞায়িত নয়। আপনি কি ''{module}'' ইমপোর্ট করতে ভুলে
+        গেছেন?'
+      src: "cc879a1eb956"
 metadata:
   python_version_min: '3.12'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.12'
   - '3.13'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team
   license: Apache-2.0

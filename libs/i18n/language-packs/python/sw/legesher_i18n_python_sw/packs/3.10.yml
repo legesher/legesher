@@ -188,12 +188,170 @@ exceptions:
 implicit_params:
   cls: darasalake
   self: nafsi
+messages:
+  cpython:
+    traceback.header:
+      text: 'Ufuatiliaji wa miito (mwito wa karibuni zaidi uko mwisho):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Faili "{file}", mstari {line}, ndani ya {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Faili "{file}", mstari {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'Kighairi kilicho hapo juu kilikuwa chanzo cha moja kwa moja cha kighairi
+        kifuatacho:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Wakati wa kushughulikia kighairi kilicho hapo juu, kighairi kingine kilitokea:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: sintaksia batili
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: sintaksia batili. Labda umesahau koma?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Mabano yanakosekana katika mwito wa 'print'. Ulimaanisha print(...)?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: haiwezekani kukabidhi thamani kwa literali hapa. Labda ulimaanisha '=='
+        badala ya '='?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: haiwezekani kukabidhi thamani kwa usemi hapa. Labda ulimaanisha '==' badala
+        ya '='?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: literali ya mfuatano haijafungwa (imegunduliwa kwenye mstari {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: literali ya mfuatano yenye alama tatu za nukuu haijafungwa (imegunduliwa
+        kwenye mstari {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' haikufungwa kamwe'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: ''':'' ilitarajiwa'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: sifuri za mwanzo haziruhusiwi katika literali za nambari kamili za desimali;
+        tumia kiambishi 0o kwa nambari kamili za oktali
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: jina '{name}' halijafafanuliwa
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'jina ''{name}'' halijafafanuliwa. Ulimaanisha: ''{suggestion}''?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'aina za operandi zisizotumika kwa {op}: ''{left}'' na ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: kitu cha aina '{obj_type}' hakiwezi kuitwa
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: kitu cha aina '{obj_type}' hakiwezi kufikiwa kwa faharasa
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: kitu cha aina '{obj_type}' hakiwezi kupitiwa kwa mzunguko
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() inapokea hoja za nafasi {expected}, lakini zimetolewa {given}'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}() inakosa hoja za lazima za nafasi ({count}): ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}() inakosa hoja za lazima za nafasi ({count}): {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: str inaweza kuunganishwa na str pekee (si "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: kitu cha aina '{obj_type}' hakina sifa '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'kitu cha aina ''{obj_type}'' hakina sifa ''{attr}''. Ulimaanisha: ''{suggestion}''?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: moduli '{module}' haina sifa '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: haiwezekani kuingiza jina '{name}' kutoka '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Hakuna moduli inayoitwa '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: faharasa ya orodha iko nje ya masafa
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: faharasa ya mfuatano iko nje ya masafa
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'literali batili kwa int() yenye msingi {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: thamani nyingi mno za kufungua (zilitarajiwa {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: thamani hazitoshi kufungua (zilitarajiwa {expected}, zimepatikana {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: kugawanya kwa sifuri
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: kugawanya desimali kwa sifuri
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: kugawanya nambari kamili au moduli kwa sifuri
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: kizuizi chenye ujongezaji kilitarajiwa baada ya kauli ya '{statement}'
+        kwenye mstari {line}
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: ujongezaji usiotarajiwa
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: kupunguza ujongezaji hakulingani na kiwango chochote cha nje cha ujongezaji
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: matumizi yasiyo thabiti ya vichupo na nafasi katika ujongezaji
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Hakuna faili au saraka kama hiyo: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: kina cha juu zaidi cha urejeshi kimepitwa
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: kigeu cha ndani '{name}' kilitumiwa kabla ya kupewa thamani
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: jenereta iliinua StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-10-25'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

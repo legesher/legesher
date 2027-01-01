@@ -7,7 +7,6 @@ language framing with/without precedent, and glossary handling.
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -16,10 +15,10 @@ from legesher_i18n.prompt_builder import (
     NATIVE_LANG_EXAMPLES,
     PromptBuilder,
 )
-from legesher_i18n.style_guides import StyleGuideLoader
+from legesher_i18n.style_guides import STYLE_GUIDES_DIR, StyleGuideLoader
 
 # Path to the real style-guides directory shipped with the package.
-_STYLE_GUIDES_DIR = Path(__file__).parent.parent / "style-guides"
+_STYLE_GUIDES_DIR = STYLE_GUIDES_DIR
 
 
 # ------------------------------------------------------------------

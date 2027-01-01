@@ -11,6 +11,7 @@ implements the Translator protocol for polymorphic usage.
 import hashlib
 import logging
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,7 @@ from ..types import (
     CulturalCommentMetadata,
     TextTranslationBackend,
     TranslatableElement,
+    TranslationCoverage,
     TranslationScope,
 )
 from .extractor import TranslatableExtractor
@@ -118,6 +120,13 @@ class LLMTranslator:
         self.python_version = python_version
         self.translation_logger = translation_logger
         self.forbidden_identifier_values = forbidden_identifier_values
+        #: What the last ``translate_code`` call sent to the backend and how
+        #: many items came back untranslated (``None``). A caller reads it to
+        #: tell a full translation from one that kept the original text.
+        self.last_coverage = TranslationCoverage()
+        self._requested = 0
+        self._untranslated = 0
+        self._reused = 0
 
     def translate_code(
         self,
@@ -144,8 +153,14 @@ class LLMTranslator:
             return_metadata: If True, return tuple with cultural comment metadata
 
         Returns:
-            Translated Python source code, or tuple if return_metadata=True
+            Translated Python source code, or tuple if return_metadata=True.
+            Items the backend returned ``None`` for keep their original text;
+            :attr:`last_coverage` says how many there were.
         """
+        self._requested = 0
+        self._untranslated = 0
+        self._reused = 0
+        self.last_coverage = TranslationCoverage()
         if not source_code or not source_code.strip():
             if return_metadata:
                 return source_code, CulturalCommentMetadata()
@@ -193,6 +208,43 @@ class LLMTranslator:
         except Exception as e:
             logger.error("LLM translation failed: %s", e)
             raise InvalidCodeError("Failed to translate code") from e
+        finally:
+            self.last_coverage = TranslationCoverage(
+                requested=self._requested,
+                untranslated=self._untranslated,
+                reused=self._reused,
+            )
+
+    def _map_translation(self, name: str, target_lang: str) -> str | None:
+        """The identifier map's translation of ``name``, or ``None`` when it has none.
+
+        An empty or blank entry, or one that maps the name to itself, leaves the
+        name as written, so it is not a translation. The reused count and the
+        replacements both use this one rule.
+        """
+        value = self.identifier_map.get(name, target_lang)
+        if value and value.strip() and value != name:
+            return value
+        return None
+
+    def _count_backend_answers(
+        self, sent: int, translations: Sequence[str | None]
+    ) -> list[str | None]:
+        """Record what one backend batch returned, and align it with what was sent.
+
+        An entry of ``None``, or of empty or blank text, is an item the backend
+        could not translate. A batch shorter than what was sent is treated the
+        same way for the missing tail, so every item sent is counted exactly
+        once.
+        """
+        answers: list[str | None] = [
+            answer if isinstance(answer, str) and answer.strip() else None
+            for answer in list(translations)[:sent]
+        ]
+        answers.extend([None] * (sent - len(answers)))
+        self._requested += sent
+        self._untranslated += sum(1 for answer in answers if answer is None)
+        return answers
 
     def _translate_identifiers(
         self,
@@ -211,6 +263,16 @@ class LLMTranslator:
 
         # Filter out already-translated identifiers
         untranslated = self.identifier_map.get_untranslated(unique_ids, target_lang)
+        # A name reused from the map counts as translated only when its entry
+        # changes it. An entry mapping a name to itself (earlier releases wrote
+        # those after a failed run) leaves the output as it was.
+        waiting = set(untranslated)
+        self._reused += sum(
+            1
+            for name in unique_ids
+            if name not in waiting
+            and self._map_translation(name, target_lang) is not None
+        )
 
         if untranslated:
             # Build batch with context
@@ -230,10 +292,19 @@ class LLMTranslator:
                 items.append({"text": text, "context": context})
 
             # Batch translate
-            translations = self.backend.translate_batch(items, source_lang, target_lang)
+            translations = self._count_backend_answers(
+                len(items),
+                self.backend.translate_batch(items, source_lang, target_lang),
+            )
 
             # Validate and store
             for text, translation in zip(untranslated, translations):
+                if translation is None:
+                    # The backend could not translate it. The name stays as
+                    # written, and nothing goes into the identifier map, so a
+                    # later run asks for it again instead of reusing the
+                    # original as if it were a translation.
+                    continue
                 valid = self.validator.is_valid(translation)
                 if not valid:
                     raw_attempt = translation  # Preserve for logging
@@ -291,8 +362,8 @@ class LLMTranslator:
         # Build replacement list
         replacements: list[tuple[int, int, str]] = []
         for elem in identifier_elements:
-            translation = self.identifier_map.get(elem.text, target_lang)
-            if translation and translation != elem.text:
+            translation = self._map_translation(elem.text, target_lang)
+            if translation is not None:
                 replacements.append((elem.start_byte, elem.end_byte, translation))
 
         return replacements
@@ -332,9 +403,12 @@ class LLMTranslator:
             }
             for elem in to_translate
         ]
-        translations = self.backend.translate_batch(items, source_lang, target_lang)
+        translations = self._count_backend_answers(
+            len(items), self.backend.translate_batch(items, source_lang, target_lang)
+        )
 
         for elem, translation in zip(to_translate, translations):
+            # ``None``: the backend could not translate it; the text stays.
             if translation and translation != elem.text:
                 if elem.kind == "comment":
                     # Reconstruct comment with # prefix from extractor context

@@ -184,12 +184,172 @@ exceptions:
 implicit_params:
   self: സ്വയം
   cls: സ്വവർഗ്ഗം
+messages:
+  cpython:
+    traceback.header:
+      text: 'ട്രേസ്ബാക്ക് (ഏറ്റവും പുതിയ കോൾ അവസാനം):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: ഫയൽ "{file}", വരി {line}, {name} എന്നതിൽ
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: ഫയൽ "{file}", വരി {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'മുകളിലെ എക്സെപ്ഷൻ താഴെയുള്ള എക്സെപ്ഷന്റെ നേരിട്ടുള്ള കാരണമായിരുന്നു:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'മുകളിലെ എക്സെപ്ഷൻ കൈകാര്യം ചെയ്യുന്നതിനിടെ മറ്റൊരു എക്സെപ്ഷൻ സംഭവിച്ചു:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: അസാധുവായ സിന്റാക്സ്
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: അസാധുവായ സിന്റാക്സ്. ഒരു കോമ ചേർക്കാൻ മറന്നുപോയോ?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: '''print'' വിളിക്കുമ്പോൾ ബ്രാക്കറ്റുകൾ ഇല്ല. print(...) എന്നാണോ ഉദ്ദേശിച്ചത്?'
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: ഇവിടെ ഒരു ലിറ്ററലിന് മൂല്യം നൽകാൻ കഴിയില്ല. '=' എന്നതിന് പകരം '==' എന്നാണോ
+        ഉദ്ദേശിച്ചത്?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: ഇവിടെ ഒരു എക്സ്പ്രഷന് മൂല്യം നൽകാൻ കഴിയില്ല. '=' എന്നതിന് പകരം '==' എന്നാണോ
+        ഉദ്ദേശിച്ചത്?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: അവസാനിപ്പിക്കാത്ത സ്ട്രിംഗ് ലിറ്ററൽ (വരി {line}-ൽ കണ്ടെത്തി)
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: അവസാനിപ്പിക്കാത്ത മൂന്ന് ഉദ്ധരണിചിഹ്നങ്ങളുള്ള സ്ട്രിംഗ് ലിറ്ററൽ (വരി {line}-ൽ
+        കണ്ടെത്തി)
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: '''{bracket}'' ഒരിക്കലും അടച്ചിട്ടില്ല'
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: ''':'' പ്രതീക്ഷിച്ചു'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: ദശാംശ പൂർണ്ണസംഖ്യാ ലിറ്ററലുകളിൽ മുന്നിലുള്ള പൂജ്യങ്ങൾ അനുവദനീയമല്ല; ഒക്ടൽ
+        പൂർണ്ണസംഖ്യകൾക്ക് 0o പ്രിഫിക്സ് ഉപയോഗിക്കുക
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: '''{name}'' എന്ന പേര് നിർവചിച്ചിട്ടില്ല'
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: '''{name}'' എന്ന പേര് നിർവചിച്ചിട്ടില്ല. ''{suggestion}'' എന്നാണോ ഉദ്ദേശിച്ചത്?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: '{op} എന്നതിന് പിന്തുണയില്ലാത്ത ഓപ്പറാൻഡ് തരങ്ങൾ: ''{left}'', ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: '''{obj_type}'' ഒബ്ജക്റ്റിനെ വിളിക്കാൻ കഴിയില്ല'
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: '''{obj_type}'' ഒബ്ജക്റ്റിൽ ഇൻഡക്സ് ഉപയോഗിക്കാൻ കഴിയില്ല'
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: '''{obj_type}'' ഒബ്ജക്റ്റിലൂടെ ഇറ്ററേറ്റ് ചെയ്യാൻ കഴിയില്ല'
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() {expected} പൊസിഷണൽ ആർഗ്യുമെന്റുകൾ സ്വീകരിക്കുന്നു, പക്ഷേ {given}
+        എണ്ണം നൽകി'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}()-ന് ആവശ്യമായ {count} പൊസിഷണൽ ആർഗ്യുമെന്റ് ലഭിച്ചില്ല: ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}()-ന് ആവശ്യമായ {count} പൊസിഷണൽ ആർഗ്യുമെന്റുകൾ ലഭിച്ചില്ല: {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: str-നോട് str മാത്രമേ ചേർക്കാൻ കഴിയൂ ("{other_type}" അല്ല)
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: '''{obj_type}'' ഒബ്ജക്റ്റിന് ''{attr}'' എന്ന ആട്രിബ്യൂട്ട് ഇല്ല'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: '''{obj_type}'' ഒബ്ജക്റ്റിന് ''{attr}'' എന്ന ആട്രിബ്യൂട്ട് ഇല്ല. ''{suggestion}''
+        എന്നാണോ ഉദ്ദേശിച്ചത്?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: '''{module}'' മൊഡ്യൂളിന് ''{attr}'' എന്ന ആട്രിബ്യൂട്ട് ഇല്ല'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: '''{module}''-ൽ നിന്ന് ''{name}'' എന്ന പേര് ഇംപോർട്ട് ചെയ്യാൻ കഴിയില്ല'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: '''{module}'' എന്ന പേരിൽ ഒരു മൊഡ്യൂളും ഇല്ല'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: ലിസ്റ്റ് ഇൻഡക്സ് പരിധിക്ക് പുറത്താണ്
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: സ്ട്രിംഗ് ഇൻഡക്സ് പരിധിക്ക് പുറത്താണ്
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'ബേസ് {base} ഉള്ള int()-ന് അസാധുവായ ലിറ്ററൽ: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: അൺപാക്ക് ചെയ്യാൻ വളരെയധികം മൂല്യങ്ങൾ (പ്രതീക്ഷിച്ചത് {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: അൺപാക്ക് ചെയ്യാൻ ആവശ്യത്തിന് മൂല്യങ്ങൾ ഇല്ല (പ്രതീക്ഷിച്ചത് {expected},
+        ലഭിച്ചത് {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: പൂജ്യം കൊണ്ടുള്ള ഹരണം
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: ദശാംശ സംഖ്യയെ പൂജ്യം കൊണ്ട് ഹരിക്കൽ
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: പൂർണ്ണസംഖ്യാ ഹരണം അല്ലെങ്കിൽ മോഡുലോ പൂജ്യം കൊണ്ട്
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: വരി {line}-ലെ '{statement}' സ്റ്റേറ്റ്മെന്റിന് ശേഷം ഇൻഡന്റ് ചെയ്ത ഒരു
+        ബ്ലോക്ക് പ്രതീക്ഷിച്ചു
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: അപ്രതീക്ഷിതമായ ഇൻഡന്റ്
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: ഇൻഡന്റ് കുറച്ച സ്ഥാനം പുറത്തുള്ള ഒരു ഇൻഡന്റേഷൻ നിലയുമായും പൊരുത്തപ്പെടുന്നില്ല
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: ഇൻഡന്റേഷനിൽ ടാബുകളും സ്പേസുകളും പൊരുത്തമില്ലാതെ ഉപയോഗിച്ചിരിക്കുന്നു
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] അത്തരമൊരു ഫയലോ ഡയറക്ടറിയോ ഇല്ല: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: പരമാവധി റിക്കർഷൻ ആഴം കടന്നു
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: ലോക്കൽ വേരിയബിൾ '{name}'-ന് മൂല്യം നൽകുന്നതിന് മുമ്പ് അത് ഉപയോഗിച്ചു
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: ജനറേറ്റർ StopIteration ഉയർത്തി
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

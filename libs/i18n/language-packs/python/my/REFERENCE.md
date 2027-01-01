@@ -1,16 +1,16 @@
-<!-- legesher-review-template format=2 pack=legesher-i18n-python-my pack_version=0.0.4 python=3.15 code=my bcp47=my digest=0a2be2c23412 -->
-# Burmese (မြန်မာ) Language Pack | `legesher-i18n-python-my v0.0.4`
+<!-- legesher-review-template format=2 pack=legesher-i18n-python-my pack_version=0.0.5 python=3.15 code=my bcp47=my digest=e8aa6a2aee50 -->
+# Burmese (မြန်မာ) Language Pack | `legesher-i18n-python-my v0.0.5`
 
-![legesher-i18n-python-my v0.0.4](https://img.shields.io/badge/legesher--i18n--python--my-v0.0.4-blue?style=for-the-badge)
+![legesher-i18n-python-my v0.0.5](https://img.shields.io/badge/legesher--i18n--python--my-v0.0.5-blue?style=for-the-badge)
 ![Python 3.10-3.15](https://img.shields.io/badge/Python-3.10--3.15-blue?style=for-the-badge&logo=python&logoColor=white)
 ![Script: Myanmar](https://img.shields.io/badge/Script-Myanmar-green?style=for-the-badge)
 ![Status: Experimental](https://img.shields.io/badge/Status-Experimental-yellow?style=for-the-badge)
 
 Write Python code in Burmese. This file lists the Burmese words Legesher understands for Python's
 programming language (keywords, built-in functions, exceptions and reserved words). To review the
-terminology shipped in the latest release `legesher-i18n-python-my v0.0.4`, please continue.
+terminology shipped in the latest release `legesher-i18n-python-my v0.0.5`, please continue.
 
-- [ ] Copy your language's template and save it under the name `reviews/my/my-v0.0.4-<username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language), where `<username>` is the account that opens the pull request.
+- [ ] Copy your language's template and save it under the name `reviews/my/my-v0.0.5-<username>.md` in the [in-your-language repository](https://github.com/legesher/in-your-language), where `<username>` is the account that opens the pull request.
 - [ ] Answer every row.
   - [ ] [Keywords](#keywords) (40 rows)
   - [ ] [Built-in Functions](#built-in-functions) (76 rows)
@@ -41,7 +41,7 @@ column asks for.
 | 🟣 | unsure | I don't know this one well enough. | `Comments`: why |
 | ⬜ | not answered | Not answered yet. Every row starts this way. | Replace it with one sign |
 
-Leave the first line of this file and the `Key`, `English`, `Burmese · v0.0.4 · Python 3.15` and
+Leave the first line of this file and the `Key`, `English`, `Burmese · v0.0.5 · Python 3.15` and
 `Applies to` columns as they are: the review check reads them. They show which version of the
 language pack you are comparing against.
 
@@ -82,7 +82,7 @@ shows that word and its versions.
 | **Language** | Burmese |
 | **Native Name** | မြန်မာ |
 | **Script** | Myanmar |
-| **Pack** | `legesher-i18n-python-my` v0.0.4 |
+| **Pack** | `legesher-i18n-python-my` v0.0.5 |
 | **Python view** | 3.15 (version files: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15) |
 | **ISO 639-2** | `mya` |
 | **BCP 47 Tag** | `my` |
@@ -93,7 +93,7 @@ shows that word and its versions.
 
 These are Python's reserved words translated to Burmese (40 terms).
 
-| Key | English | Burmese · v0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| Key | English | Burmese · v0.0.5 · Python 3.15 | Applies to | Response | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | -------- | --------- | -------- |
 | `keywords.and` | `and` | `နှင့်` | 3.10+ | ⬜ | | |
 | `keywords.as` | `as` | `အဖြစ်` | 3.10+ | ⬜ | | |
@@ -140,7 +140,7 @@ These are Python's reserved words translated to Burmese (40 terms).
 
 Python's built-in functions and types in Burmese (76 terms).
 
-| Key | English | Burmese · v0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| Key | English | Burmese · v0.0.5 · Python 3.15 | Applies to | Response | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | -------- | --------- | -------- |
 | `builtins.__import__` | `__import__` | `__တင်သွင်း__` | 3.10+ | ⬜ | | |
 | `builtins.__lazy_import__` | `__lazy_import__` | `__လိုအပ်မှတင်သွင်း__` | 3.15+ | ⬜ | | |
@@ -223,7 +223,7 @@ Python's built-in functions and types in Burmese (76 terms).
 
 Exception classes for error handling (71 terms).
 
-| Key | English | Burmese · v0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| Key | English | Burmese · v0.0.5 · Python 3.15 | Applies to | Response | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | -------- | --------- | -------- |
 | `exceptions.arithmeticerror` | `arithmeticerror` | `ဂဏန်းအမှား` | 3.10+ | ⬜ | | |
 | `exceptions.assertionerror` | `assertionerror` | `အတည်ပြုအမှား` | 3.10+ | ⬜ | | |
@@ -303,7 +303,7 @@ Python conventions like `self` and `cls` translated deterministically by the
 language pack rather than the LLM (2 terms). Distinct from keywords because they
 aren't actual keywords in the Python language.
 
-| Key | English | Burmese · v0.0.4 · Python 3.15 | Applies to | Response | Suggested | Comments |
+| Key | English | Burmese · v0.0.5 · Python 3.15 | Applies to | Response | Suggested | Comments |
 | --- | ------- | ------------------------------ | ---------- | -------- | --------- | -------- |
 | `implicit_params.cls` | `cls` | `အတန်းကိုယ်တိုင်` | 3.10+ | ⬜ | | |
 | `implicit_params.self` | `self` | `ကိုယ်တိုင်` | 3.10+ | ⬜ | | |

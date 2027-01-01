@@ -9,6 +9,37 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-30
+
+## [0.33.0] - 2026-12-29
+
+### Changed
+
+- `legesher` requires `legesher-core` and `legesher-i18n` at its own version
+  or later, and each release now writes those floors itself. Before, a floor
+  was raised by hand and could trail the code, so an upgrade of `legesher`
+  alone could keep a sibling that lacked something the new CLI uses.
+  [CORE-3121]
+
+## [0.32.0] - 2026-12-22
+
+### Fixed
+
+- `translate --full` exits 1, says why and writes no translation when the
+  model translated none of a file's names and texts and the identifier map
+  translated none of its names (an entry that maps a name to itself does not
+  count). When it translated only some, the translation is written and
+  the summary line says how many were kept as written. In a directory run such
+  a file counts as failed. [CORE-2659]
+- `translate --full` stops with an upgrade message when the installed
+  legesher-core or legesher-i18n is too old to report a failed model call.
+  [CORE-2659]
+- A directory run with a failed file saves the identifier map for the files it
+  wrote before it exits 1 (it saves none when it wrote no file), and its
+  summary line starts with `✗`, with or without `--full`. [CORE-2659]
+
+## [0.31.1] - 2026-12-15
+
 ## [0.31.0] - 2026-12-14
 
 ## [0.30.1] - 2026-12-14

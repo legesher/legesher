@@ -75,7 +75,12 @@ _ALL_PARTITIONS = TRANSLATION_SECTIONS
 # Frozen rather than read from ``keyword.softkwlist`` so the gate's verdict
 # is identical on every supported interpreter — on 3.10/3.11 the runtime
 # list lacks ``type`` and would false-fail 22 shipped languages.
-_PY_SOFT_KEYWORDS = frozenset({"_", "case", "match", "type"})
+# The set holds every soft keyword the term inventory registers, for every
+# target grammar (``lazy`` is one from 3.15), and the ``_`` wildcard. A pack
+# file for an older grammar has no entry for a newer soft keyword, so the
+# extra member changes nothing there. ``tests/unit/test_data_contract.py``
+# compares the set with the inventory.
+_PY_SOFT_KEYWORDS = frozenset({"_", "case", "lazy", "match", "type"})
 
 
 def check_file_size(pack_path: Path) -> list[Finding]:

@@ -184,12 +184,169 @@ exceptions:
 implicit_params:
   self: себе
   cls: себекласа
+messages:
+  cpython:
+    traceback.header:
+      text: 'Следење на повици (последниот повик е на крајот):'
+      src: "5dd94ced5a2a"
+    traceback.frame:
+      text: Датотека "{file}", ред {line}, во {name}
+      src: "fcb6c6422b34"
+    traceback.frame_no_scope:
+      text: Датотека "{file}", ред {line}
+      src: "1a3c011cc860"
+    traceback.cause:
+      text: 'Горниот исклучок беше директна причина за следниот исклучок:'
+      src: "966282d41922"
+    traceback.context:
+      text: 'Додека се обработуваше горниот исклучок, настана уште еден исклучок:'
+      src: "6e3748232ef0"
+    SyntaxError.invalid_syntax:
+      text: неважечка синтакса
+      src: "cab55a6f6670"
+    SyntaxError.invalid_syntax_comma:
+      text: неважечка синтакса. Можеби заборавивте запирка?
+      src: "cb0c9c17ad83"
+    SyntaxError.missing_parentheses_print:
+      text: Недостасуваат загради во повикот на 'print'. Дали мислевте на print(...)?
+      src: "1d8cfb71cb8f"
+    SyntaxError.cannot_assign_literal:
+      text: тука не може да се додели вредност на литерал. Дали мислевте на '==' наместо
+        '='?
+      src: "1b1f3fa4bba4"
+    SyntaxError.cannot_assign_expression:
+      text: тука не може да се додели вредност на израз. Дали мислевте на '==' наместо
+        '='?
+      src: "baab57529ee8"
+    SyntaxError.unterminated_string:
+      text: незавршен литерал на низа (откриено во ред {line})
+      src: "de7f2a057a82"
+    SyntaxError.unterminated_triple_string:
+      text: незавршен литерал на низа во тројни наводници (откриено во ред {line})
+      src: "5a69100134f7"
+    SyntaxError.bracket_never_closed:
+      text: заградата '{bracket}' никогаш не беше затворена
+      src: "7309dd98bf46"
+    SyntaxError.expected_colon:
+      text: се очекуваше ':'
+      src: "21761155cc82"
+    SyntaxError.leading_zeros:
+      text: водечките нули не се дозволени во децималните целобројни литерали; за
+        октални броеви користете го префиксот 0o
+      src: "5ccfc14b423d"
+    NameError.not_defined:
+      text: името '{name}' не е дефинирано
+      src: "998720c0a4af"
+    NameError.not_defined_did_you_mean:
+      text: 'името ''{name}'' не е дефинирано. Дали мислевте на: ''{suggestion}''?'
+      src: "c8bd77320391"
+    TypeError.unsupported_operand:
+      text: 'неподдржани типови операнди за {op}: ''{left}'' и ''{right}'''
+      src: "b6d504fd5f73"
+    TypeError.not_callable:
+      text: објектот од тип '{obj_type}' не може да се повика
+      src: "7545c7d0d024"
+    TypeError.not_subscriptable:
+      text: објектот од тип '{obj_type}' не поддржува индексирање
+      src: "5dedda6c6aea"
+    TypeError.not_iterable:
+      text: објектот од тип '{obj_type}' не може да се итерира
+      src: "a0a77d9c95b6"
+    TypeError.arg_count:
+      text: '{func}() прима позициски аргументи: {expected}, а се дадени: {given}'
+      src: "ef5ecbc19cb0"
+    TypeError.missing_argument:
+      text: '{func}(): недостасуваат задолжителни позициски аргументи ({count}): ''{name}'''
+      src: "f2600ed52c15"
+    TypeError.missing_arguments:
+      text: '{func}(): недостасуваат задолжителни позициски аргументи ({count}): {names}'
+      src: "50d82709d2bf"
+    TypeError.can_only_concatenate_str:
+      text: на str може да се надоврзе само str (не "{other_type}")
+      src: "f7ede5d5b786"
+    AttributeError.no_attribute:
+      text: објектот од тип '{obj_type}' нема атрибут '{attr}'
+      src: "4bc329d99f61"
+    AttributeError.no_attribute_did_you_mean:
+      text: 'објектот од тип ''{obj_type}'' нема атрибут ''{attr}''. Дали мислевте
+        на: ''{suggestion}''?'
+      src: "740d97d74980"
+    AttributeError.module_no_attribute:
+      text: модулот '{module}' нема атрибут '{attr}'
+      src: "3832fccc3d4b"
+    ImportError.cannot_import_name:
+      text: не може да се увезе името '{name}' од '{module}'
+      src: "1a4a46b21cf9"
+    ModuleNotFoundError.no_module:
+      text: Не постои модул со име '{module}'
+      src: "abb6eee2592a"
+    IndexError.list_index:
+      text: индексот на листата е надвор од опсегот
+      src: "f6b287406351"
+    IndexError.string_index:
+      text: индексот на низата е надвор од опсегот
+      src: "19ff6e327ab1"
+    KeyError.key:
+      text: '{key}'
+      src: "359598810a84"
+    ValueError.int_literal:
+      text: 'неважечки литерал за int() со основа {base}: {value}'
+      src: "5c2d2025ce46"
+    ValueError.too_many_unpack:
+      text: премногу вредности за распакување (се очекуваа {expected})
+      src: "99194cd80d92"
+    ValueError.not_enough_unpack:
+      text: недоволно вредности за распакување (се очекуваа {expected}, добиени {got})
+      src: "772615981147"
+    ZeroDivisionError.division_by_zero:
+      text: делење со нула
+      src: "2bc124600496"
+    ZeroDivisionError.float_division:
+      text: делење со нула во подвижна запирка
+      src: "8e186aca0f88"
+    ZeroDivisionError.int_division_or_modulo:
+      text: целобројно делење или остаток при делење со нула
+      src: "5c6f15550dfe"
+    IndentationError.expected_block:
+      text: по наредбата '{statement}' во ред {line} се очекуваше вовлечен блок
+      src: "a88bac6eca5e"
+    IndentationError.unexpected_indent:
+      text: неочекувано вовлекување
+      src: "769bc4baab39"
+    IndentationError.unindent_mismatch:
+      text: намалувањето на вовлекувањето не одговара на ниедно надворешно ниво на
+        вовлекување
+      src: "857d1309faee"
+    TabError.inconsistent:
+      text: неконзистентна употреба на табулатори и празни места во вовлекувањето
+      src: "7af3a6997073"
+    FileNotFoundError.enoent:
+      text: '[Errno {errno}] Нема таква датотека или директориум: {filename}'
+      src: "14c6c5ea69c2"
+    RecursionError.max_depth:
+      text: надмината е максималната длабочина на рекурзија
+      src: "34e02bfc2281"
+    UnboundLocalError.before_assignment:
+      text: на локалната променлива '{name}' ѝ се пристапува пред да ѝ се додели вредност
+      src: "2ba5fbdd7304"
+    RuntimeError.generator_raised_stopiteration:
+      text: генераторот фрли StopIteration
+      src: "f447bdc1634b"
+    StopIteration.no_value:
+      text: ''
+      src: "e3b0c44298fc"
+    KeyboardInterrupt.interrupt:
+      text: ''
+      src: "e3b0c44298fc"
+    AssertionError.no_message:
+      text: ''
+      src: "e3b0c44298fc"
 metadata:
   python_version_min: '3.10'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.10'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

@@ -23,7 +23,7 @@ except ImportError:
 
 from legesher_i18n.language_names import language_name, supported_language_codes
 from legesher_i18n.llm_json import parse_json_object, strip_code_fences
-from legesher_i18n.model_config import anthropic_model
+from legesher_i18n.model_config import DEFAULT_ANTHROPIC_MAX_TOKENS, anthropic_model
 
 from ..rates import cost_for_tokens, format_cost
 from .base import (
@@ -72,7 +72,7 @@ class AnthropicProvider(TranslationProvider):
         self,
         api_key: str | None = None,
         model: str | None = None,
-        max_tokens: int = 1024,
+        max_tokens: int = DEFAULT_ANTHROPIC_MAX_TOKENS,
     ):
         """
         Initialize Anthropic provider.
@@ -82,7 +82,8 @@ class AnthropicProvider(TranslationProvider):
             model: Claude model to use. Defaults to the configured model
                 (``LEGESHER_ANTHROPIC_MODEL`` env var, else the packaged
                 default in ``legesher_i18n.model_config``).
-            max_tokens: Maximum tokens in response
+            max_tokens: Maximum tokens in response, the model's thinking
+                included
         """
         if AsyncAnthropic is None:
             raise ImportError(
@@ -228,10 +229,11 @@ class AnthropicProvider(TranslationProvider):
                 )
         else:
             prompt_source = "legacy_fallback"
+            # The text is counted, never printed.
             logger.warning(
-                "PromptBuilder unavailable — translating '%s' (%s->%s) with "
-                "the minimal fallback prompt; style guides NOT applied",
-                text,
+                "PromptBuilder unavailable: translating %d characters (%s->%s) "
+                "with the minimal fallback prompt; style guides NOT applied",
+                len(text),
                 source_lang,
                 target_lang,
             )
@@ -384,13 +386,13 @@ class AnthropicProvider(TranslationProvider):
 
     async def _translate_identifier_group(
         self, group: list[dict[str, Any]], target_lang: str
-    ) -> tuple[list[str], tuple[int, int]]:
+    ) -> tuple[list[str | None], tuple[int, int]]:
         """One API call for a batch of identifier items.
 
         Returns (translations aligned with *group*, (input_tokens,
-        output_tokens)). An identifier missing from the response maps to
-        its original text (the caller's collision/retry logic treats that
-        as untranslated).
+        output_tokens)). An identifier the response leaves out, or answers
+        with empty text, is ``None``: never its original text, which the
+        caller could not tell from a name the model chose to keep.
         """
         first_context = group[0].get("context") or {}
         glossary = first_context.get("glossary", {})
@@ -425,12 +427,16 @@ class AnthropicProvider(TranslationProvider):
                 f"({len(group)} items, ->{target_lang}): {e}"
             ) from e
 
-        translations = [str(mapping.get(item["text"], item["text"])) for item in group]
+        translations: list[str | None] = []
+        for item in group:
+            value = mapping.get(item["text"])
+            text = "" if value is None else str(value)
+            translations.append(text if text.strip() else None)
         return translations, (input_tokens, output_tokens)
 
     async def _translate_text_group(
         self, group: list[dict[str, Any]], target_lang: str
-    ) -> tuple[list[str], tuple[int, int]]:
+    ) -> tuple[list[str | None], tuple[int, int]]:
         """One API call for a batch of text items (comments/docstrings/strings).
 
         The response is a JSON list in item order; a short or non-list
@@ -470,24 +476,38 @@ class AnthropicProvider(TranslationProvider):
                 f"for {len(group)} items"
             )
 
-        translations = [str(value) for value in parsed[: len(group)]]
+        # An empty or null entry is a text the model did not translate.
+        translations = [
+            str(value) if value is not None and str(value).strip() else None
+            for value in parsed[: len(group)]
+        ]
         return translations, (input_tokens, output_tokens)
 
     def _batch_result(
         self,
         original: str,
-        translated: str,
+        translated: str | None,
         source_lang: str,
         target_lang: str,
         usage: tuple[int, int] | None,
         batch_size: int,
     ) -> TranslationResult:
-        """Build a TranslationResult for one item of a batched call."""
+        """Build a TranslationResult for one item of a batched call.
+
+        ``translated`` is ``None`` for an item the model's answer left out or
+        answered with empty text: the result then has empty text and says why
+        in ``metadata["error"]``, and it still carries the batch's token counts
+        when it is the first.
+        """
         metadata: dict[str, Any] = {
             "model": self.model,
             "prompt_source": "prompt_builder",
             "batch_size": batch_size,
         }
+        if translated is None:
+            metadata["error"] = (
+                f"the model's answer has no translation for {original!r}"
+            )
         if usage is not None:
             input_tokens, output_tokens = usage
             metadata["input_tokens"] = input_tokens
@@ -497,7 +517,7 @@ class AnthropicProvider(TranslationProvider):
                 self.name, input_tokens, output_tokens
             )
         return TranslationResult(
-            text=translated,
+            text=translated or "",
             source_lang=source_lang,
             target_lang=target_lang,
             provider=self.name,
@@ -664,6 +684,8 @@ class AnthropicProvider(TranslationProvider):
 
         Raises:
             AuthenticationError: If the client is not initialized.
+            TranslationError: If the model declined, was cut off, or answered
+                without text. The call's tokens are already in the totals.
             Exception: Whatever the API raised after retries are exhausted.
         """
         if not self.client:
@@ -719,7 +741,47 @@ class AnthropicProvider(TranslationProvider):
             f"Total requests: {self.total_requests}"
         )
 
-        return response.content[0].text, input_tokens, output_tokens
+        return self._answer_text(response), input_tokens, output_tokens
+
+    def _answer_text(self, response) -> str:
+        """The text of a finished answer: its text blocks, joined.
+
+        Thinking blocks are skipped; a model that thinks puts one first.
+
+        Raises:
+            TranslationError: If the model declined the request, the answer
+                was cut off, or it holds no text. A cut-off answer is never
+                returned: the JSON repair downstream could accept part of it.
+        """
+        stop_reason = getattr(response, "stop_reason", None)
+        if stop_reason == "refusal":
+            details = getattr(response, "stop_details", None)
+            # SDK releases that predate the field keep it as a plain dict
+            if isinstance(details, dict):
+                category = details.get("category")
+            else:
+                category = getattr(details, "category", None)
+            detail = f", category={category}" if category else ""
+            raise TranslationError(
+                f"the model declined the request (stop_reason=refusal{detail})"
+            )
+        if stop_reason == "max_tokens":
+            raise TranslationError(
+                f"the answer was cut off at the {self.max_tokens}-token output "
+                "limit (stop_reason=max_tokens)"
+            )
+        if stop_reason == "model_context_window_exceeded":
+            raise TranslationError(
+                "the answer was cut off at the model's context window "
+                "(stop_reason=model_context_window_exceeded)"
+            )
+
+        text = "".join(block.text for block in response.content if block.type == "text")
+        if not text.strip():
+            raise TranslationError(
+                f"the answer has no text (stop_reason={stop_reason})"
+            )
+        return text
 
     @staticmethod
     def _is_retryable(exc: Exception) -> bool:

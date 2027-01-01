@@ -201,9 +201,22 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and its version, the Python range (`3.10-3.15`), its script and its status;
   the direction badge is gone, and a right-to-left pack still says so in a
   note above its tables and in Language Details. [CORE-3137]
+- `LEGESHER_PACKS_DIR` names a pack tree to read in place of the installed `legesher-packs`: an absolute path to a
+  directory laid out like `libs/i18n/language-packs/`. While it is set the loader reads that tree and nothing
+  else, and the word history is that tree's own `history/` or none. A relative path, a path that is not a
+  directory and a directory with no pack each raise `LanguagePackError`. [CORE-3104]
+- `LanguagePackLoader(packs_dir=...)` reads one pack tree in place of the installed `legesher-packs` and of
+  `LEGESHER_PACKS_DIR`, under the same rules. The pack audit and the dataset export use it, so they load the files
+  they walk. [CORE-3104]
 
 ### Changed
 
+- The loader reads packs from one place: the installed `legesher-packs`. It no longer reads
+  `libs/i18n/language-packs/` beside a source checkout of this package, so a checkout that is not installed with
+  `legesher-packs` finds no pack until `LEGESHER_PACKS_DIR` names a tree. When no pack is found the loader logs
+  one warning that says where it looked and what to install or set. An environment made with `pip` reads the
+  `legesher-packs` that `pip` installed, which is the published release unless `libs/packs` was installed from the
+  checkout. [CORE-3104]
 - The import reply no longer states how often the screening queue is read:
   it says a maintainer screens the options before they compete for the
   pack. [CORE-3141]
@@ -230,6 +243,119 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   (`U+202E`), so a report reads the same in a terminal, a log and a posted
   comment. A field repeated on a template's first line is named once.
   [CORE-3137]
+
+### Removed
+
+- The copy of every language pack inside the wheel (`legesher_i18n/bundled_packs/`) and the build hook that put
+  it there. `legesher-i18n` requires `legesher-packs`, which holds the same files, so an install with its
+  dependencies behaves as before. An install made without dependencies (`pip install --no-deps`) needs
+  `legesher-packs` beside it. [CORE-3104]
+- The pack loader no longer looks for installed distributions named
+  `legesher-i18n-<target>-<language>`, which could replace what the other
+  sources found. None was ever published. [CORE-2414]
+- The `pyproject.toml` the pack exporter writes for a new pack carries no
+  `[tool.semantic_release]` section, like every pack now. [CORE-2414]
+
+## [0.33.1] - 2026-12-30
+
+### Changed
+
+- The language-packs dataset card, as `scripts/export_packs.py` writes it,
+  links the `legesher-packs` page on PyPI and the in-your-language repository
+  under a Related heading, and says the pack files ship in one package where
+  it said each language ships as its own distribution. [CORE-3105]
+- The warning that `AnthropicProvider`, `CohereAyaProvider` and `OpenAICompatProvider` log when the prompt builder
+  is unavailable gives the length of the text being translated, in characters, where it gave the text or its
+  first fifty characters. The line still names the two languages and says that style guides are not applied.
+  [CORE-3398]
+
+### Fixed
+
+- `python -m legesher_i18n.scripts.audit_packs` and `enforce_data_contract`
+  read the packs of every programming language in the tree. They read Python
+  only, and passed without naming the others. In the audit, a pack for a
+  language other than Python must have a `default.yml`, the file served when
+  no version is named. [CORE-3373]
+
+## [0.33.0] - 2026-12-29
+
+### Changed
+
+- `legesher-i18n` requires `legesher-packs` (`>=0.1.0,<0.2.0`), so installing it installs every language pack
+  from that package, and the loader reads them from there. The packs inside this wheel stay in this release as a
+  fallback; a later release removes them. [CORE-3104]
+- The packaged default Claude model is `claude-haiku-5-5`. The previous
+  default, `claude-3-5-sonnet-20241022`, was retired on 28 October 2025, so a
+  call that named no model failed. `LEGESHER_ANTHROPIC_MODEL` or an explicit
+  model still wins. [CORE-2320]
+- `AnthropicProvider` allows 16,000 output tokens for one answer by default,
+  up from 1,024. The default model thinks before it answers, and the
+  thinking counts against the limit. [CORE-2320]
+
+### Fixed
+
+- `AnthropicProvider` reads the text of an answer that starts with a thinking
+  block. It read the first block only, so a model that thinks first failed
+  with `'ThinkingBlock' object has no attribute 'text'`. An answer the model
+  declined, one cut off at the output limit and one with no text now raise a
+  `TranslationError` that names the stop reason. [CORE-2320]
+- `scripts/export_canon.py` exports a canon rebuilt from today's pack
+  database. Seven `decided_by` labels such a rebuild brings had no role, and
+  the export refused at the first one: the first-words batches for Ukrainian,
+  Nepali, Swahili, Filipino and Xhosa, the six Ukrainian showcase words, and
+  the Python 3.15 words. Each now maps to `automated`. Ukrainian is no longer
+  held back from the artifact, because its pack has shipped, so the canon
+  carries the same languages as the corpus and the packs. [CORE-3249]
+
+## [0.32.0] - 2026-12-22
+
+### Added
+
+- 53 more language packs carry the 55 error messages and traceback lines, in a
+  `messages` section of their 3.10, 3.11 and 3.12 files, so every pack but
+  English now does. They are machine translations, not yet reviewed by native
+  speakers. Each of these packs moves one patch release and, like the Spanish
+  and Arabic packs, requires `legesher-i18n` 0.28.0 or later. The
+  `pyproject.toml` the pack exporter writes for a new pack carries the same
+  requirement. [CORE-2028]
+- `legesher_i18n.style_guides.STYLE_GUIDES_DIR` names the style-guide folder
+  for every reader. [CORE-2659]
+- `ProviderBackendAdapter.take_failures()` returns why items came back
+  untranslated since it was last called. [CORE-2659]
+
+### Changed
+
+- `ProviderBackendAdapter.translate_batch` answers `None` for an item it could
+  not translate, not the item's original text. [CORE-2659]
+
+### Fixed
+
+- The style guides moved from `libs/i18n/style-guides/` into the package, at
+  `legesher_i18n/style-guides/`, so the wheel and the sdist carry them and
+  `StyleGuideLoader()` finds them from an installed package. [CORE-2659]
+- `AnthropicProvider.translate_batch_with_context` answers a name its model's
+  answer left out, or an empty answer, with empty text and the reason in
+  `metadata["error"]`, not with the original text. `TranslationCoordinator`
+  does not cache such a result. A caller that reads the provider's results
+  directly must treat empty text as untranslated; `legesher-core` does so from
+  this release, and a `legesher-core` up to 0.31.1 turns empty text into the
+  name `_empty`, so upgrade the two together. [CORE-2659]
+
+## [0.31.1] - 2026-12-15
+
+### Added
+
+- `term_definitions.get_soft_keywords_for_version(version)` lists the soft
+  keywords of a Python version (`match`, `case`, `type`, `lazy`), and
+  `KEYWORD_FORMS_NOT_SOFT` names the added keyword forms that are not soft
+  (`except*`). The list is compared with the running interpreter's in the
+  tests, and code that keeps a fixed soft-keyword set compares it with this
+  list. [CORE-2931]
+
+### Changed
+
+- The data contract's fixed soft-keyword set holds `lazy`, and a test
+  compares it with the term inventory. [CORE-2931]
 
 ## [0.31.0] - 2026-12-14
 

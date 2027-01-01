@@ -10,12 +10,18 @@ keywords:
 exceptions:
   baseexceptiongroup: БазоваГрупаВинятків
   exceptiongroup: ГрупаВинятків
+messages:
+  cpython:
+    UnboundLocalError.before_assignment:
+      text: 'не можна звернутися до локальної змінної ''{name}'': тут із нею не пов’язано
+        жодного значення'
+      src: "6716c6784981"
 metadata:
   python_version_min: '3.11'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.11'
-  last_updated: '2026-10-22'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0

@@ -46,6 +46,7 @@ OUT_OF_SCOPE: tuple[tuple[str, str], ...] = (
     (r"(?:.*/)?CHANGELOG\.md", "release history, stamped by the release trains"),
     (r"libs/i18n/language-packs/[^/]+/[^/]+/.+", "files of a language pack, written by the exporter and its scripts"),
     (r"docs/src/content/.*", "documentation site pages: user documentation, in three languages"),
+    (r"docs/public/agent-setup\.md", "served as written to a person's coding agent, which follows it"),
     (r"(?:.*/)?CLAUDE\.md", "written for coding agents"),
     (r"\.claude/agents/[^/]+\.md", "agent definitions, written for coding agents"),
     (r"libs/mcp/skills/[^/]+/SKILL\.md", "a skill for coding agents in users' repositories"),

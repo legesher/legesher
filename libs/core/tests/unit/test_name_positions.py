@@ -23,6 +23,7 @@ from __future__ import annotations
 import contextlib
 import io
 import tokenize
+import unicodedata
 
 import pytest
 
@@ -34,8 +35,14 @@ from legesher_core.name_positions import (
     identity,
     name_roles,
 )
+from legesher_i18n import get_active_language_codes
 from legesher_i18n.pack_loader import LanguagePackLoader
-from tests.interpreter_gaps import fragmenting_renderings
+from tests.interpreter_gaps import (
+    fragmenting_renderings,
+    unloadable_here,
+    xfail_if_unloadable_here,
+)
+from tests.soft_keyword_tiers import LAZY_TIER
 
 #: The tier every interpreter the packages support can load.
 TIER = "3.10"
@@ -517,3 +524,158 @@ class TestNameRoles:
         found = roles_of("ｔｙｐｅ = 1\nx.type\n")
         assert ATTRIBUTE not in found
         assert identity("ｔｙｐｅ") == "type"
+
+
+# -- lazy imports (CORE-2931) ----------------------------------------------------
+
+
+LANGUAGES = sorted(code for code in get_active_language_codes() if code != "en")
+
+#: Import statements, with ``{lazy}`` where the soft keyword goes. Written
+#: with ``lazy `` there, each must keep and bind exactly the names it keeps
+#: and binds with nothing there. The first three are the ticket's probes.
+IMPORTS = {
+    "a module spelled like a builtin, used later": (
+        "{lazy}import input\nx = input.read()\n",
+        {MODULE: ["input", "input"], ATTRIBUTE: ["read"], "bound": ["x"]},
+    ),
+    "from a module spelled like a builtin": (
+        "{lazy}from input import range\n",
+        {MODULE: ["input"], "bound": ["range"]},
+    ),
+    "both forms in one file": (
+        "{lazy}import input\n{lazy}from list import len\nx = input.read()\n",
+        {
+            MODULE: ["input", "list", "input"],
+            ATTRIBUTE: ["read"],
+            "bound": ["len", "x"],
+        },
+    ),
+    "a dotted path, an alias and a second module": (
+        "{lazy}import os.open as c, dict\ndict.keys()\n",
+        {MODULE: ["os", "open", "dict", "dict"], ATTRIBUTE: ["keys"], "bound": ["c"]},
+    ),
+    "from a dotted path, with aliases": (
+        "{lazy}from list.dict import open as o, len\n",
+        {MODULE: ["list", "dict"], "bound": ["len", "o", "open"]},
+    ),
+    "a relative import": (
+        "{lazy}from . import input\n{lazy}from .list import x\n",
+        {MODULE: ["list"], "bound": ["input", "x"]},
+    ),
+    "a parenthesized list": (
+        "{lazy}from input import (\n    range,\n    len as n,\n)\n",
+        {MODULE: ["input"], "bound": ["len", "n", "range"]},
+    ),
+    "after a semicolon and in a one-line block": (
+        "x = 1; {lazy}import input\nif x: {lazy}import list\n",
+        {MODULE: ["input", "list"], "bound": ["x"]},
+    ),
+}
+
+
+def whole_words(source: str, keyword_of=lambda name: None):
+    """``roles_of`` with each name read whole, and the starts of the tokens
+    that open a soft-keyword statement."""
+    tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
+    roles = name_roles(tokens, keyword_of)
+
+    def word(index: int) -> str:
+        return roles.words.get(index, tokens[index].string)
+
+    found: dict[str, list[str]] = {}
+    for index in sorted(roles.kept):
+        found.setdefault(roles.kept[index], []).append(word(index))
+    found["bound"] = sorted({word(index) for index in roles.bindings})
+    heads = sorted(word(index) for index in roles.soft_keyword_statements)
+    return found, heads
+
+
+class TestLazyImports:
+    """``lazy import a`` and ``lazy from a import b`` (Python 3.15) are the
+    imports they say they are: the module path is kept as written and the
+    imported names are bound, exactly as without ``lazy``."""
+
+    @pytest.mark.parametrize(
+        "source,expected", list(IMPORTS.values()), ids=list(IMPORTS)
+    )
+    def test_the_same_names_with_and_without_lazy(self, source, expected):
+        plain, plain_heads = whole_words(source.format(lazy=""))
+        lazy, lazy_heads = whole_words(source.format(lazy="lazy "))
+        assert plain == expected, "the import itself"
+        assert lazy == expected
+        assert plain_heads == []
+        assert lazy_heads == ["lazy"] * source.count("{lazy}")
+
+    def test_lazy_is_a_name_everywhere_else(self):
+        # Soft: a keyword only directly before ``import`` or ``from``.
+        source = (
+            "lazy = 1\n"
+            "lazy.x = lazy\n"
+            "f(lazy=lazy)\n"
+            "for lazy in xs:\n"
+            "    pass\n"
+            "def g(lazy):\n"
+            "    return lazy\n"
+            "lazy\n"
+            "import y\n"
+        )
+        found, heads = whole_words(source)
+        assert heads == []
+        assert found == {MODULE: ["y"], ATTRIBUTE: ["x"], "bound": ["g", "lazy"]}
+
+    def test_a_module_named_lazy(self):
+        found, heads = whole_words("import lazy\nfrom lazy import x\nlazy.y\n")
+        assert heads == []
+        assert found == {
+            MODULE: ["lazy", "lazy", "lazy"],
+            ATTRIBUTE: ["y"],
+            "bound": ["x"],
+        }
+
+    def test_a_lazy_import_of_a_module_named_lazy(self):
+        found, heads = whole_words("lazy import lazy\nlazy.y\n")
+        assert heads == ["lazy"]
+        assert found == {MODULE: ["lazy", "lazy"], ATTRIBUTE: ["y"], "bound": []}
+
+    @pytest.mark.parametrize("language", LANGUAGES)
+    def test_a_packs_own_words(self, language, request):
+        """The pack's words for ``lazy``, ``import`` and ``from``, and its
+        words for ``input`` and ``range`` as the module and the name."""
+        xfail_if_unloadable_here(request, language, LAZY_TIER)
+        pack = LanguagePackLoader().load(language, target="python", version=LAZY_TIER)
+        keyword, builtin = pack.keywords, pack.builtins
+        lazy = keyword["lazy"]
+        assert lazy != "lazy", f"{language}: no word for lazy at {LAZY_TIER}"
+        module, name = builtin["input"], builtin["range"]
+        native = {rendering: english for english, rendering in keyword.items()}
+        source = (
+            f"{{lazy}}{keyword['import']} {module}\n"
+            f"x = {module}.read()\n"
+            f"{{lazy}}{keyword['from']} {module} {keyword['import']} {name}\n"
+        )
+        expected = {
+            MODULE: [module, module, module],
+            ATTRIBUTE: ["read"],
+            "bound": sorted([name, "x"]),
+        }
+        plain, plain_heads = whole_words(source.format(lazy=""), native.get)
+        found, heads = whole_words(source.format(lazy=f"{lazy} "), native.get)
+        assert plain == expected, "the import itself"
+        assert found == expected
+        assert plain_heads == []
+        assert heads == [lazy, lazy]
+
+    def test_the_sweep_reaches_words_with_combining_marks(self):
+        # Latin proves nothing about reading a word whole.
+        loader = LanguagePackLoader()
+        marked = []
+        for language in LANGUAGES:
+            if unloadable_here(language, LAZY_TIER):
+                continue  # gap 2: the file does not load on this interpreter
+            lazy = loader.load(language, target="python", version=LAZY_TIER).keywords[
+                "lazy"
+            ]
+            if any(unicodedata.category(ch) in ("Mn", "Mc") for ch in lazy):
+                marked.append(language)
+        assert len(marked) >= 5, marked

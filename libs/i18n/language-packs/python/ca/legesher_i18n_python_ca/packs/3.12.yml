@@ -8,13 +8,27 @@ extends: 3.11.yml
 keywords:
   type: tipus_
 exceptions: {}
+messages:
+  cpython:
+    SyntaxError.import_from_suggestion:
+      text: Volies fer servir 'from ... import ...' en lloc d'això?
+      src: "b053b27c081a"
+    SyntaxError.fstring_valid_expression:
+      text: 'f-string: cal una expressió vàlida abans de ''}'''
+      src: "bfe717d949a3"
+    NameError.self_suggestion:
+      text: 'el nom ''{name}'' no està definit. Volies dir: ''self.{name}''?'
+      src: "d2866b953d09"
+    NameError.forgot_import:
+      text: el nom '{name}' no està definit. Has oblidat importar '{module}'?
+      src: "cc879a1eb956"
 metadata:
   python_version_min: '3.12'
   python_version_max: '3.15'
   compatibility_tested:
   - '3.12'
   - '3.13'
-  last_updated: '2026-03-15'
+  last_updated: '2026-12-16'
   community_reviewed: false
   author: Legesher Team (Claude AI Model)
   license: Apache-2.0
