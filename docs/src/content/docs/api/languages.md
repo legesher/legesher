@@ -58,6 +58,32 @@ appear in code (`ValueError`). `reserved_words` holds the conventions `self` and
 `python_version` is optional and defaults to `3.13`. The API supports `3.10`, `3.11`, `3.12`, `3.13` and
 `3.14`; a language with no pack for the version you ask for answers `404 language_pack_not_found`.
 
+## Read them from a web page
+
+A page on any site can read both routes straight from the browser, with no key and no server of your own in
+between:
+
+```js
+const response = await fetch("https://api.legesher.io/v1/languages/es/terms");
+const body = await response.json();
+
+if (!response.ok) {
+  const requestId = response.headers.get("X-Request-ID");
+  throw new Error(`${body.error.code} (request ${requestId})`);
+}
+
+console.log(body.keywords.def); // "definir"
+```
+
+An error answer from these two routes, such as `422 unsupported_language`, can be read the same way, and so can
+the `X-Request-ID` header. One answer cannot: the browser hides an unexpected `500` from the page, so `fetch`
+rejects with a network error and there is no body to read. Treat a rejected `fetch` as a reason to try again
+later.
+
+The rest of the API is for code that runs on a server. A browser does not let a page on another site read any
+other route, `POST /v1/translate` and `GET /v1/me` included. Call those from your own server, where a
+[key](/api/keys/) stays private.
+
 ## More about each language
 
 The API returns the fields above. The engine's language registry,

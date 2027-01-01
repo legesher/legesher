@@ -15,6 +15,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   Give an absolute path. The tree is the only source while the variable is set, and a path that is not a pack
   tree is an error, never a silent return to the installed packs. `LanguagePackLoader(packs_dir=...)` does the
   same for one loader. [CORE-3104]
+- **docs**: the Languages page of the API guide says that a web page on any site can read the two language
+  routes from the browser, with an example, and that the other routes are called from a server. [CORE-3340]
 
 ### Changed
 
