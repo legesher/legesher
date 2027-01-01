@@ -14,14 +14,14 @@ import { expect, test, type Page } from '@playwright/test';
 
 const SCHEMES = ['light', 'dark'] as const;
 
-// The accent, from the brand palette: deep cyan on light pages, brand cyan and
+// The accent, from the brand palette: near-black on light pages, brand cyan and
 // light cyan on dark ones. Printing always uses the light values.
 const ACCENT = {
   light: {
-    '--sl-color-accent': 'rgb(11, 115, 150)',
-    '--sl-color-accent-high': 'rgb(11, 115, 150)',
+    '--sl-color-accent': 'rgb(26, 26, 26)',
+    '--sl-color-accent-high': 'rgb(26, 26, 26)',
     '--sl-color-accent-low': 'rgb(232, 246, 253)',
-    '--sl-color-text-accent': 'rgb(11, 115, 150)',
+    '--sl-color-text-accent': 'rgb(26, 26, 26)',
   },
   dark: {
     '--sl-color-accent': 'rgb(108, 197, 224)',
@@ -182,6 +182,43 @@ for (const scheme of SCHEMES) {
       });
     }
   }
+}
+
+// Light pages use no deep blue-teal: the accent is near-black, and the brand
+// cyan is the bar behind the current page and the underline of a text link.
+const DEEP_TEAL = 'rgb(11, 115, 150)';
+
+for (const [widthName, viewport] of Object.entries(WIDTHS)) {
+  for (const path of PAGES) {
+    test(`a light page paints nothing deep blue-teal on ${path} (${widthName})`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.goto(path);
+      expect(await paintedIn(page, [DEEP_TEAL])).toEqual([]);
+    });
+  }
+}
+
+test('the current page in the light sidebar is a brand cyan bar with dark text', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/api/');
+  const current = page.locator(".sidebar-content a[aria-current='page']");
+  await expect(current).toHaveCSS('background-color', BRAND_CYAN);
+  await expect(current).toHaveCSS('color', 'rgb(26, 26, 26)');
+});
+
+for (const [name, media, scheme] of [
+  ['a light page', 'screen', 'light'],
+  ['a printed dark page', 'print', 'dark'],
+] as const) {
+  test(`a text link on ${name} is near-black with a cyan underline`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, media });
+    await page.goto('/api/');
+    const link = page.locator('.sl-markdown-content p a:not(.not-content a)').first();
+    await expect(link).toHaveCSS('color', 'rgb(26, 26, 26)');
+    await expect(link).toHaveCSS('text-decoration-line', 'underline');
+    await expect(link).toHaveCSS('text-decoration-color', BRAND_CYAN);
+  });
 }
 
 for (const [widthName, viewport] of Object.entries(WIDTHS)) {
@@ -438,7 +475,8 @@ for (const scheme of SCHEMES) {
   });
 }
 
-// The filled main button shows its own deep cyan edge on focus. On the dark
+// The filled main button shows its own focus edge: near-black on light, deep
+// cyan on dark. On the dark
 // theme that edge is under 3:1 against the cyan face, so there it takes the
 // light cyan ring too.
 for (const scheme of SCHEMES) {
