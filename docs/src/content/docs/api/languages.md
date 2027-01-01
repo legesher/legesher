@@ -61,7 +61,7 @@ appear in code (`ValueError`). `reserved_words` holds the conventions `self` and
 ## Read them from a web page
 
 A page on any site can read both routes straight from the browser, with no key and no server of your own in
-between:
+between. This example runs in a module script or inside an `async` function:
 
 ```js
 const response = await fetch("https://api.legesher.io/v1/languages/es/terms");
@@ -76,9 +76,9 @@ console.log(body.keywords.def); // "definir"
 ```
 
 An error answer from these two routes, such as `422 unsupported_language`, can be read the same way, and so can
-the `X-Request-ID` header. One answer cannot: the browser hides an unexpected `500` from the page, so `fetch`
-rejects with a network error and there is no body to read. Treat a rejected `fetch` as a reason to try again
-later.
+the `X-Request-ID` header. One answer from the API cannot: the browser hides an unexpected `500` from the page,
+so `fetch` rejects with a network error and there is no body to read. Treat a rejected `fetch` as a reason to
+try again later.
 
 The rest of the API is for code that runs on a server. A browser does not let a page on another site read any
 other route, `POST /v1/translate` and `GET /v1/me` included. Call those from your own server, where a
