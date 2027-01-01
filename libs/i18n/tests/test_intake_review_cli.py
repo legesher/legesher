@@ -571,8 +571,9 @@ def test_an_accepted_import_prints_no_control_or_direction_character(
 
 # --- what a line is, for both commands (CORE-3137) ---------------------------------
 #
-# The check reads the working tree and the import reads a commit. A file is one
-# review to both, whatever ends its lines.
+# The import reads a commit. The check reads the same bytes when the file on
+# disk is that commit's checkout, and the file on disk when it was edited since.
+# A file is one review to both, whatever ends its lines.
 
 LINE_ENDS = {
     "line-feed": "\n",
@@ -662,6 +663,66 @@ def test_both_commands_are_handed_the_same_text_when_line_endings_are_mixed(
     assert gate(runner, review).exit_code == 0
     assert runner.invoke(cli, import_args(review, pr, db)).exit_code == 0
     assert seen == {"check": text, "import": text}
+
+
+#: Attributes a branch can set beside its review, each of which makes git write
+#: another file into a checkout than the one it committed.
+REWRITTEN_ON_CHECKOUT = {
+    "line-endings": "* text eol=crlf\n",
+    "keyword": "*.md ident\n",
+    "encoding": "*.md text working-tree-encoding=UTF-16LE\n",
+}
+
+
+@pytest.mark.parametrize(
+    "attributes", REWRITTEN_ON_CHECKOUT.values(), ids=REWRITTEN_ON_CHECKOUT
+)
+def test_both_commands_read_the_commit_when_a_checkout_rewrites_the_file(
+    attributes: str,
+    runner: CliRunner,
+    repo: Path,
+    db: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The file in the checkout is not the file committed; both commands read the commit."""
+    seen = texts_read(monkeypatch)
+    text = fill(SI, {**GOOD, "keywords.if": ("`හොත්`", "$Id$ නම් also means names")})
+    base = git(repo, "rev-parse", "HEAD")
+    commit(repo, {review_path("si"): text}, "the review")
+    head = commit(repo, {"reviews/.gitattributes": attributes}, "attributes")
+    checkout = tmp_path / "checkout"
+    git(tmp_path, "clone", "-q", str(repo), str(checkout))
+    review = checkout / review_path("si")
+    assert review.read_bytes() != text.encode("utf-8")
+    assert git(checkout, "status", "--porcelain") == ""
+    pr = tmp_path / "pr.json"
+    payload = pull_request(
+        merge_commit=head,
+        base=base,
+        files=[review_path("si"), "reviews/.gitattributes"],
+    )
+    pr.write_text(json.dumps(payload), encoding="utf-8")
+    checked = gate(runner, review)
+    assert checked.exit_code == 0, checked.output
+    imported = runner.invoke(cli, import_args(review, pr, db))
+    assert imported.exit_code == 0, imported.output
+    assert seen == {"check": text, "import": text}
+    assert commands._review_format(review) == 1
+
+
+def test_the_check_reads_the_file_on_disk_once_it_is_edited_past_its_commit(
+    runner: CliRunner, repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A draft has no commit yet: what is on disk is all there is to check."""
+    seen = texts_read(monkeypatch)
+    review, _ = merge_bytes(repo, fill(SI, GOOD), tmp_path)
+    edited = fill(SI, {"keywords.and": ("", "✓")})
+    review.write_bytes(edited.encode("utf-8"))
+    checked = gate(runner, review)
+    assert checked.exit_code == 0, checked.output
+    assert "1 endorsement, 0 suggestions" in checked.output
+    assert seen == {"check": edited}
 
 
 @pytest.mark.parametrize("review_end", LINE_ENDS.values(), ids=LINE_ENDS)

@@ -87,11 +87,10 @@ _LINE_ECHO = 300
 def split_lines(text: str) -> list[str]:
     """The lines of *text* as GitHub draws them, without a byte order mark.
 
-    The one place that says what a line is. A review file is read from the
-    working tree by the check and from a commit by the import, and both must
-    read the same rows: a file whose lines end another way (``\r\n``, or a
-    lone ``\r``) is the same file to both, and to the page a maintainer
-    reads before the merge.
+    The one place that says what a line is. A review file is read by the
+    check and by the import, and both must read the same rows: a file whose
+    lines end another way (``\r\n``, or a lone ``\r``) is the same file to
+    both, and to the page a maintainer reads before the merge.
     """
     return _LINE_END_RE.split(text.lstrip("\ufeff"))
 

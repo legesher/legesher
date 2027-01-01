@@ -541,6 +541,28 @@ def _git(repo: Path, *args: str) -> bytes:
     return result.stdout
 
 
+def _committed(repo: Path, commit: str, relative: str) -> bytes:
+    """The bytes *commit* holds for *relative*: what a merge records, and what is archived."""
+    return _git(repo, "show", f"{commit}:{relative}")
+
+
+def _checked_bytes(path: Path, repo: Path, relative: str) -> bytes:
+    """The bytes the check reads for *path*: the commit's, when the file is its checkout.
+
+    Git can rewrite a file on its way into a checkout (an attribute the pull
+    request's own branch sets), and the import reads the commit, never the
+    checkout. So when the file on disk is what checking out ``HEAD`` gives,
+    the check reads the bytes ``HEAD`` holds, as the import will. A file
+    edited since, or not committed yet, has only the bytes on disk.
+    """
+    on_disk = path.read_bytes()
+    if _in_commit(repo, "HEAD", relative) and on_disk == _git(
+        repo, "cat-file", "--filters", f"HEAD:{relative}"
+    ):
+        return _committed(repo, "HEAD", relative)
+    return on_disk
+
+
 def _checkout(path: Path) -> tuple[Path, str]:
     """The checkout holding *path*, and *path* relative to it (``reviews/<tag>/<file>``).
 
@@ -644,9 +666,10 @@ def _check_review_markdown(
     description_editor: str | None = None,
 ) -> GateReport:
     root, relative = _checkout(path)
-    # Decoded as the import decodes it, with no line ending rewritten on the
-    # way in: both commands then split the same text the same way.
-    text = path.read_bytes().decode("utf-8")
+    # The bytes the import will read, decoded as it decodes them, with no line
+    # ending rewritten on the way in: both commands then split the same text
+    # the same way.
+    text = _checked_bytes(path, root, relative).decode("utf-8")
     try:
         meta = parse_metadata_line(text)
     except ReviewTemplateError as error:
@@ -880,8 +903,12 @@ def _review_language(path: Path | str) -> str | None:
 def _review_format(path: Path) -> int:
     """The format a review file's first line declares; 0 when it cannot be read."""
     try:
-        return parse_metadata_line(path.read_bytes().decode("utf-8")).format
-    except (OSError, ValueError):
+        root, relative = _checkout(path)
+        text = _checked_bytes(path, root, relative).decode("utf-8")
+        return parse_metadata_line(text).format
+    except (OSError, ValueError, click.ClickException):
+        # A file that cannot be read here could not be read by its checker
+        # either, and already carries a failing report.
         return 0
 
 
@@ -1134,7 +1161,7 @@ def import_review_file(
             f"{'head' if before_merge else 'merge'} commit or base commit; "
             f"fetch it with `gh pr view --json {_PR_FIELDS}`"
         )
-    raw = _git(root, "show", f"{commit}:{relative}")
+    raw = _committed(root, commit, relative)
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError as error:

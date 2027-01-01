@@ -236,7 +236,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   first line. A line ends at a line feed, a carriage return or the pair,
   as it does on GitHub's page, and `check-review-files` and
   `import-review-file` split a file the same way, so one file is one review
-  to both. A term table must start with the template's header row, with its
+  to both. `check-review-files` reads a committed review file as its commit
+  holds it, as the import does, and the file on disk only when it was
+  edited since or is not committed yet. A term table must start with the template's header row, with its
   separator row (`| --- | --- |`) on the next line: a table whose header row
   was removed or reworded, or whose header is not directly above its
   separator, is a problem that names the line and says what to copy back;

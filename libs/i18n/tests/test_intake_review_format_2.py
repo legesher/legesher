@@ -30,7 +30,7 @@ from click.testing import CliRunner
 
 from legesher_i18n.cli import cli
 from legesher_i18n.db.schema_v2 import option_uid
-from legesher_i18n.intake import review_gate
+from legesher_i18n.intake import review_gate, review_parser
 from legesher_i18n.intake.pipeline import BundleImporter
 from legesher_i18n.intake.review_gate import gate_review_file
 from legesher_i18n.intake.review_parser import (
@@ -3470,6 +3470,37 @@ def test_the_ranges_of_marks_that_draw_nothing_hold_what_unicode_ignores_by_defa
     assert [char for char in held if unicodedata.category(char) == "So"] == [
         "\U0001d159"
     ]
+
+
+#: What Unicode lists as ignorable by default, as ``(first, last)`` ranges: the
+#: Default_Ignorable_Code_Point property in DerivedCoreProperties.txt, written
+#: out here because the interpreter does not carry the property. It is the
+#: list the reader's own ranges are held to, so it is not built from them.
+IGNORABLE_BY_DEFAULT = (
+    (0x00AD, 0x00AD), (0x034F, 0x034F), (0x061C, 0x061C), (0x115F, 0x1160),
+    (0x17B4, 0x17B5), (0x180B, 0x180F), (0x200B, 0x200F), (0x202A, 0x202E),
+    (0x2060, 0x206F), (0x3164, 0x3164), (0xFE00, 0xFE0F), (0xFEFF, 0xFEFF),
+    (0xFFA0, 0xFFA0), (0xFFF0, 0xFFF8), (0x1BCA0, 0x1BCA3), (0x1D173, 0x1D17A),
+    (0xE0000, 0xE0FFF),
+)  # fmt: skip
+#: Blanks the property does not list and the reader counts all the same.
+OTHER_BLANKS = ("\u2800", "\U00016fe4", "\U0001d159")
+
+
+def test_every_character_unicode_ignores_by_default_draws_nothing_for_the_reader() -> (
+    None
+):
+    """Held to the standard's list, so a range dropped or cut short here fails."""
+    seen = [
+        f"U+{point:04X}"
+        for first, last in IGNORABLE_BY_DEFAULT
+        for point in range(first, last + 1)
+        if review_parser._visible(chr(point))
+    ]
+    assert seen == []
+    assert [char for char in OTHER_BLANKS if review_parser._visible(char)] == []
+    # A letter beside any of them is still a word.
+    assert review_parser._visible("a\u034f") and review_parser._visible("\U000e0041a")
 
 
 @pytest.mark.parametrize(
