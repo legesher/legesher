@@ -178,25 +178,43 @@
 /* The accent is near-black on light pages, so the brand cyan marks the two
    places that need a colour: a bar behind the current page, and the underline
    of a link in the text. */
-:root[data-theme='light'] .sidebar-content a[aria-current='page'],
-:root[data-theme='light'] .sidebar-content a[aria-current='page']:is(:hover, :focus-visible) {
+:root[data-theme='light'] .sidebar-content a[aria-current='page'] {
 	background-color: var(--lg-main);
 	color: var(--lg-on-main);
 }
 :root[data-theme='light'] starlight-toc a[aria-current='true'] {
-	font-weight: 700;
+	/* Heavier without being wider: a bold weight would rewrap long entries and
+	   move the list while the page scrolls. */
+	-webkit-text-stroke: 0.4px currentColor;
 }
-:root[data-theme='light'] .sl-markdown-content a:not(:where(.not-content *)) {
+/* Links in the text, and the ones the onboarding page's own blocks write. Link
+   buttons and link cards keep their own look. */
+:root[data-theme='light']
+	.sl-markdown-content
+	:is(
+		a:not(:where(.not-content *, .sl-link-button, .sl-link-card a)),
+		:where(.onb-step-action, .onb-connect-note, .onb-connect-self) a
+	) {
 	font-weight: 600;
 	text-decoration: underline 2px var(--lg-main);
 	text-underline-offset: 3px;
 }
-:root[data-theme='light'] .sl-markdown-content a:not(:where(.not-content *)):hover {
+:root[data-theme='light']
+	.sl-markdown-content
+	:is(
+		a:not(:where(.not-content *, .sl-link-button, .sl-link-card a)),
+		:where(.onb-step-action, .onb-connect-note, .onb-connect-self) a
+	):hover {
 	text-decoration-color: currentColor;
 }
 /* A page printed from the dark theme takes the light link too. */
 @media print {
-	:root .sl-markdown-content a:not(:where(.not-content *)) {
+	:root
+		.sl-markdown-content
+		:is(
+			a:not(:where(.not-content *, .sl-link-button, .sl-link-card a)),
+			:where(.onb-step-action, .onb-connect-note, .onb-connect-self) a
+		) {
 		font-weight: 600;
 		text-decoration: underline 2px var(--lg-main);
 		text-underline-offset: 3px;

@@ -218,8 +218,62 @@ for (const [name, media, scheme] of [
     await expect(link).toHaveCSS('color', 'rgb(26, 26, 26)');
     await expect(link).toHaveCSS('text-decoration-line', 'underline');
     await expect(link).toHaveCSS('text-decoration-color', BRAND_CYAN);
+    await expect(link).toHaveCSS('font-weight', '600');
   });
 }
+
+test('a light text link darkens its underline under the pointer', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/api/');
+  const link = page.locator('.sl-markdown-content p a:not(.not-content a)').first();
+  await link.hover();
+  // The underline takes the link's own colour, which Starlight darkens on hover.
+  await expect(link).not.toHaveCSS('text-decoration-color', BRAND_CYAN);
+  const ink = await link.evaluate((el) => getComputedStyle(el).color);
+  await expect(link).toHaveCSS('text-decoration-color', ink);
+});
+
+test('the current sidebar link keeps its cyan bar under the pointer and the keyboard', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/api/');
+  const current = page.locator(".sidebar-content a[aria-current='page']");
+  await current.hover();
+  await expect(current).toHaveCSS('background-color', BRAND_CYAN);
+  await page.mouse.move(0, 0);
+  await current.focus();
+  await expect(current).toHaveCSS('background-color', BRAND_CYAN);
+});
+
+test('the onboarding blocks draw their links like the text links', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/onboarding/');
+  const links = page.locator(':is(.onb-step-action, .onb-connect-note, .onb-connect-self) a');
+  expect(await links.count()).toBeGreaterThan(3);
+  for (const link of await links.all()) {
+    await expect(link).toHaveCSS('text-decoration-color', BRAND_CYAN);
+    await expect(link).toHaveCSS('font-weight', '600');
+  }
+});
+
+test('the current entry of "On this page" is heavier without moving the list', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/getting-started/');
+  const current = page.locator("starlight-toc a[aria-current='true']");
+  const heights = await page.locator('starlight-toc a').evaluateAll((links) =>
+    links.map((link) => {
+      const before = (link as HTMLElement).offsetHeight;
+      const was = link.getAttribute('aria-current');
+      link.setAttribute('aria-current', 'true');
+      const during = (link as HTMLElement).offsetHeight;
+      if (was === null) link.removeAttribute('aria-current');
+      else link.setAttribute('aria-current', was);
+      return during - before;
+    }),
+  );
+  expect(heights.filter((d) => d !== 0)).toEqual([]);
+  await expect(current).toHaveCSS('-webkit-text-stroke-width', '0.4px');
+});
 
 for (const [widthName, viewport] of Object.entries(WIDTHS)) {
   for (const path of PAGES) {
