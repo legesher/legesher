@@ -18,8 +18,10 @@ import pytest
 from click.testing import CliRunner
 
 from legesher_i18n.cli import cli
+from legesher_i18n.intake import commands
 from legesher_i18n.intake.commands import _reply_steps
 from legesher_i18n.intake.pipeline import ImportResult
+from legesher_i18n.intake.review_parser import ReviewFileRefused
 from legesher_i18n.intake.review_template import MAX_LINE
 from tests.review_fixtures import (
     CODES,
@@ -505,3 +507,28 @@ def test_neither_command_prints_a_control_or_direction_character(
     assert imported.exit_code != 0 and "nothing imported" in imported.output
     assert char not in imported.output
     assert f"`native{name}[2Jreviewer`" in imported.output
+
+
+@pytest.mark.parametrize(
+    "char", ["\x1b", "\x9b", "\u202e", "\u2066"], ids=lambda char: f"U+{ord(char):04X}"
+)
+def test_the_import_itself_prints_no_control_or_direction_character(
+    char: str,
+    runner: CliRunner,
+    repo: Path,
+    db: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Whatever a problem holds: the refusal does not count on each message to be inert."""
+    name = f"U+{ord(char):04X}"
+
+    def refuse(*args: object, **kwargs: object) -> None:
+        raise ReviewFileRefused([f"a problem that holds {char} as it came"])
+
+    monkeypatch.setattr(commands, "parse_review_file", refuse)
+    review, pr = merge(repo, fill(SI, GOOD), tmp_path)
+    imported = runner.invoke(cli, import_args(review, pr, db))
+    assert imported.exit_code != 0 and "nothing imported" in imported.output
+    assert char not in imported.output
+    assert f"a problem that holds {name} as it came" in imported.output

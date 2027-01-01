@@ -17,7 +17,12 @@ import time
 
 import pytest
 
-from legesher_i18n.intake.review_gate import _emails, gate_review_file
+from legesher_i18n.intake.review_gate import (
+    Finding,
+    GateReport,
+    _emails,
+    gate_review_file,
+)
 from legesher_i18n.intake.review_template import known_pack_versions
 from legesher_i18n.intake.review_template import parse_metadata_line
 from legesher_i18n.schema_validator import (
@@ -618,6 +623,22 @@ def test_the_report_prints_no_control_or_direction_character(char: str) -> None:
     assert on_the_row and all(f"`වේ{name}`" in detail for detail in on_the_row)
     assert markdown.count(name) >= 4
     assert f"Pin: `{data['pin']}`" in markdown
+
+
+@pytest.mark.parametrize("char", ACTING, ids=lambda char: f"U+{ord(char):04X}")
+def test_the_report_itself_prints_no_control_or_direction_character(char: str) -> None:
+    """Whatever a finding holds: the report does not count on each message to be inert."""
+    name = f"U+{ord(char):04X}"
+    report = GateReport(
+        path="reviews/si/si.md",
+        pin=None,
+        findings=[
+            Finding(None, "structure", "fail", f"a detail that holds {char} as it came")
+        ],
+    )
+    markdown, data = report.to_markdown(), report.to_dict()
+    assert char not in markdown and f"holds {name} as it came" in markdown
+    assert data["findings"][0]["detail"] == f"a detail that holds {name} as it came"
 
 
 @pytest.mark.parametrize(

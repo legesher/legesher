@@ -316,8 +316,8 @@ HOSTILE_FIRST_LINES = {
     "no-break-spaces-after-the-prefix": _PREFIX + "\u00a0" * 4000,
     "spaces-then-a-word": _PREFIX + " " * 4000 + "x",
     "spaces-inside-a-closed-line": _PREFIX + " format=1" + " " * 4000 + "x -->",
-    "a-name-with-no-equals": _PREFIX + " " + "a" * 4000 + " -->",
-    "digits-with-no-equals": _PREFIX + " " + "1" * 4000 + " -->",
+    "a-name-with-no-equals": _PREFIX + " " + "a" * 4900 + " -->",
+    "digits-with-no-equals": _PREFIX + " " + "1" * 4900 + " -->",
     "closers-then-spaces": _PREFIX + " " + "-->  " * 800 + "x",
 }
 
@@ -330,7 +330,7 @@ def test_a_hostile_first_line_is_refused_in_one_pass(line: str) -> None:
     start = time.perf_counter()
     with pytest.raises(ReviewTemplateError):
         parse_metadata_line(line + "\n# Sinhala\n")
-    assert_within((time.perf_counter() - start) * 1000, 100, "a hostile first line")
+    assert_within((time.perf_counter() - start) * 1000, 20, "a hostile first line")
 
 
 @pytest.mark.parametrize(
