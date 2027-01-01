@@ -216,7 +216,11 @@ format 1 template it was copied from, and the parser's docstring defines both. A
 `intake/review_declarations.py` holds the statements once, the generator writes the block to
 `libs/i18n/templates/pull-request-declarations.md` (checked by `make check-generated-reference`), the check reads
 the description and its last editor (`--description-file`, `--description-editor`), and the import fetches both and
-keeps its own copy in `session_declarations`, which nothing exports. Contributor guidance: `REVIEWING.md`
+keeps its own copy in `session_declarations`, which nothing exports. A description that holds `<` or `[^` is
+refused before it is read, so the generated block may hold neither. A review file and a description are a
+contributor's text: every pattern that reads one takes time that grows with its length and no faster, a file with
+a line over `review_template.MAX_LINE` is not read, and a value from either is printed only through
+`review_template.code_span` (a control or direction character as `U+XXXX`). Contributor guidance: `REVIEWING.md`
 here; the markdown lane's rules: `REVIEWING.md` in the in-your-language repository.
 
 Merging a review pull request only accepts the file. An import records it. Run from `libs/i18n`; every command

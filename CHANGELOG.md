@@ -23,13 +23,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   The reviewer's declarations (relationship, credit, the Required statements)
   move from the file to the pull request description, where the check and the
   import read them as GitHub renders them and only as the pull request's
-  author saved them, one language per pull request; a description edited
-  after the merge imports only once a maintainer has read it. A format 2 review file is named
+  author saved them, one language per pull request; a description that holds
+  a `<` or a footnote marker is not read, and the check says what to remove;
+  a description edited after the merge imports only once a maintainer has
+  read it. A format 2 review file is named
   `reviews/<tag>/<tag>-v<pack-version>-<github-username>.md`, and the check
   refuses any other name. Format 1 reviews still read, check and import as
-  before, apart from three messages: a note when a format 1 comment starts
+  before, apart from three messages (a note when a format 1 comment starts
   with a tag emoji, one problem for a table in the other format's shape, and
-  the refusal when a format 1 file's first line is edited to `format=2`.
+  the refusal when a format 1 file's first line is edited to `format=2`) and
+  three rules for a review file in either format: a file with a line longer
+  than 5,000 characters is not read, a term table without its header row is
+  a problem, and the check's report prints values from the file in code
+  spans, with a control or direction character as its code point.
   [CORE-3137] [CORE-3167]
 
 ## [0.31.0] - 2026-12-14

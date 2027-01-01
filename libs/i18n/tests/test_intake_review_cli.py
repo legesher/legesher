@@ -20,6 +20,7 @@ from click.testing import CliRunner
 from legesher_i18n.cli import cli
 from legesher_i18n.intake.commands import _reply_steps
 from legesher_i18n.intake.pipeline import ImportResult
+from legesher_i18n.intake.review_template import MAX_LINE
 from tests.review_fixtures import (
     CODES,
     PACKS_DIR,
@@ -457,3 +458,50 @@ def test_a_file_whose_check_raises_is_a_failing_report_and_the_run_continues(
     for line in text.splitlines():
         stripped = re.sub(r"(`+).*?\1", "", line)
         assert "@legesher" not in stripped and "![p]" not in stripped, line
+
+
+# --- a hostile file, through the commands (CORE-3137) ------------------------------
+
+
+def test_the_gate_refuses_a_file_with_a_line_too_long_to_read(
+    runner: CliRunner, repo: Path, tmp_path: Path
+) -> None:
+    review, _ = merge(repo, fill(SI, GOOD, notes="x" * (MAX_LINE + 1)), tmp_path)
+    result = gate(runner, review)
+    assert result.exit_code == 1
+    assert f"is longer than {MAX_LINE} characters, so the file was not read" in (
+        result.output
+    )
+    assert "xxxxxxxx" not in result.output
+
+
+def test_the_gate_refuses_a_first_line_too_long_to_read(
+    runner: CliRunner, repo: Path, tmp_path: Path
+) -> None:
+    first, rest = fill(SI, GOOD).split("\n", 1)
+    long = first.replace(" -->", " " * MAX_LINE + " -->")
+    review, _ = merge(repo, long + "\n" + rest, tmp_path)
+    result = gate(runner, review)
+    assert result.exit_code == 1
+    assert f"line 1: the first line is longer than {MAX_LINE} characters" in (
+        result.output
+    )
+
+
+@pytest.mark.parametrize(
+    "char", ["\x1b", "\x9b", "\u202e", "\u2066"], ids=lambda char: f"U+{ord(char):04X}"
+)
+def test_neither_command_prints_a_control_or_direction_character(
+    char: str, runner: CliRunner, repo: Path, db: Path, tmp_path: Path
+) -> None:
+    """What a reviewer typed reaches a CI log and a maintainer's terminal."""
+    name = f"U+{ord(char):04X}"
+    text = fill(SI, GOOD, username=f"native{char}[2Jreviewer")
+    review, pr = merge(repo, text, tmp_path)
+    checked = gate(runner, review)
+    assert checked.exit_code == 1
+    assert char not in checked.output and f"`native{name}[2Jreviewer`" in checked.output
+    imported = runner.invoke(cli, import_args(review, pr, db))
+    assert imported.exit_code != 0 and "nothing imported" in imported.output
+    assert char not in imported.output
+    assert f"`native{name}[2Jreviewer`" in imported.output

@@ -11,23 +11,30 @@ from __future__ import annotations
 
 import json
 import re
+import time
+import unicodedata
 from pathlib import Path
 
 import pytest
 
 from legesher_i18n.intake.review_template import (
     FORMAT_VERSION,
+    MAX_LINE,
     READ_FORMATS,
     ReviewTemplateError,
     TemplateMetadata,
     check_review_pin,
+    code_span,
     known_pack_versions,
     known_pins_from_template,
     parse_metadata_line,
+    printable,
     render_metadata_line,
     review_file_name,
     review_folder,
 )
+from legesher_i18n.script_policy import BIDI_CONTROLS
+from tests.timing import assert_within
 
 ROOT = Path(__file__).resolve().parents[3]
 PACKS_DIR = ROOT / "libs" / "i18n" / "language-packs" / "python"
@@ -77,7 +84,7 @@ def test_parse_names_a_missing_field() -> None:
 
 def test_parse_refuses_an_unknown_format_version() -> None:
     line = render_metadata_line(SI).replace("format=1", "format=99")
-    with pytest.raises(ReviewTemplateError, match="format=99"):
+    with pytest.raises(ReviewTemplateError, match="format=`99`"):
         parse_metadata_line(line)
 
 
@@ -294,3 +301,196 @@ def test_templates_at_takes_the_path_literally_never_as_a_glob(tmp_path: Path) -
     for pattern in ("reference/s?.md", "reference/*.md", "reference/[s]i.md"):
         with pytest.raises(ReviewTemplateError):
             templates_at(tmp_path, "HEAD", pattern)
+
+
+# --- the first line is a contributor's -------------------------------------------
+#
+# The line is read in a pull-request check before anyone has looked at the
+# file, and before the check knows who wrote it.
+
+_PREFIX = "<!-- legesher-review-template"
+#: Each under :data:`MAX_LINE`, so the patterns read all of it.
+HOSTILE_FIRST_LINES = {
+    "spaces-after-the-prefix": _PREFIX + " " * 4000,
+    "tabs-after-the-prefix": _PREFIX + "\t" * 4000,
+    "no-break-spaces-after-the-prefix": _PREFIX + "\u00a0" * 4000,
+    "spaces-then-a-word": _PREFIX + " " * 4000 + "x",
+    "spaces-inside-a-closed-line": _PREFIX + " format=1" + " " * 4000 + "x -->",
+    "a-name-with-no-equals": _PREFIX + " " + "a" * 4000 + " -->",
+    "digits-with-no-equals": _PREFIX + " " + "1" * 4000 + " -->",
+    "closers-then-spaces": _PREFIX + " " + "-->  " * 800 + "x",
+}
+
+
+@pytest.mark.parametrize("line", HOSTILE_FIRST_LINES.values(), ids=HOSTILE_FIRST_LINES)
+@pytest.mark.timing
+def test_a_hostile_first_line_is_refused_in_one_pass(line: str) -> None:
+    """The line is read one way only, so the time grows with its length and no faster."""
+    assert len(line) <= MAX_LINE
+    start = time.perf_counter()
+    with pytest.raises(ReviewTemplateError):
+        parse_metadata_line(line + "\n# Sinhala\n")
+    assert_within((time.perf_counter() - start) * 1000, 100, "a hostile first line")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda line: line,
+        lambda line: line.replace(" -->", "-->"),
+        lambda line: line.replace(" -->", " \t  -->  \t"),
+        lambda line: line.replace("<!-- ", "<!--"),
+        lambda line: line.replace("<!-- ", "<!--\t  "),
+        lambda line: line.replace("template ", "template \t "),
+        lambda line: line.replace(" python=", "   python="),
+        lambda line: line.replace("template ", "template\u00a0"),
+        # A file saved with Windows line endings: the line ends in a carriage return.
+        lambda line: line + "\r",
+    ],
+    ids=[
+        "as-stamped",
+        "no-space-before-the-closer",
+        "spaces-around-the-closer",
+        "no-space-after-the-opener",
+        "spaces-after-the-opener",
+        "spaces-after-the-prefix",
+        "spaces-between-fields",
+        "a-no-break-space-after-the-prefix",
+        "a-carriage-return",
+    ],
+)
+def test_the_first_line_reads_the_same_however_it_is_spaced(change) -> None:
+    assert parse_metadata_line(change(render_metadata_line(SI)) + "\n# Sinhala\n") == SI
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda line: line.replace("template ", "template"),
+        lambda line: line.replace(" -->", ""),
+        lambda line: line + " x",
+        lambda line: line.replace(" -->", " --> -- >"),
+        lambda line: " " + line,
+        lambda line: line.replace("<!--", "<!-"),
+    ],
+    ids=[
+        "no-space-after-the-prefix",
+        "no-closer",
+        "text-after-the-closer",
+        "a-broken-closer-last",
+        "a-space-first",
+        "a-broken-opener",
+    ],
+)
+def test_a_first_line_that_is_not_the_line_is_refused(change) -> None:
+    with pytest.raises(ReviewTemplateError, match="not a legesher-review-template"):
+        parse_metadata_line(change(render_metadata_line(SI)))
+
+
+def test_a_value_may_hold_the_closer_and_the_last_closer_ends_the_line() -> None:
+    line = render_metadata_line(SI).replace("digest=0123456789ab", "digest=a-->b")
+    assert parse_metadata_line(line).digest == "a-->b"
+
+
+def test_a_field_name_is_read_whole_never_from_its_middle() -> None:
+    # ``xformat=2`` is a field named ``xformat``, not a second ``format``.
+    line = render_metadata_line(SI).replace(" -->", " xformat=2 -->")
+    assert parse_metadata_line(line) == SI
+
+
+def test_every_repeated_field_is_named_once() -> None:
+    line = render_metadata_line(SI).replace(
+        " -->", " python=3.13 code=xx code=yy python=3.12 -->"
+    )
+    with pytest.raises(ReviewTemplateError, match="repeats code, python:"):
+        parse_metadata_line(line)
+
+
+def test_a_first_line_at_the_longest_length_is_read_and_one_longer_is_not() -> None:
+    line = render_metadata_line(SI)
+    longest = line.replace(" -->", " " * (MAX_LINE - len(line) + 1) + "-->")
+    assert len(longest) == MAX_LINE
+    assert parse_metadata_line(longest + "\n# Sinhala\n") == SI
+    with pytest.raises(ReviewTemplateError) as caught:
+        parse_metadata_line(longest.replace(" -->", "  -->") + "\n# Sinhala\n")
+    message = str(caught.value)
+    assert f"longer than {MAX_LINE} characters" in message
+    # Nothing of the line is repeated.
+    assert "legesher-i18n-python-si" not in message and len(message) < 200
+
+
+def test_a_refused_first_line_is_repeated_only_in_part() -> None:
+    with pytest.raises(ReviewTemplateError) as caught:
+        parse_metadata_line("# Sinhala " + "x" * 2000)
+    message = str(caught.value)
+    assert "x" * 200 + "...`" in message and "x" * 400 not in message
+    # A line of ordinary length is repeated whole.
+    with pytest.raises(ReviewTemplateError, match="`# Sinhala review`"):
+        parse_metadata_line("# Sinhala review\n")
+
+
+@pytest.mark.parametrize(
+    "value", ["![x](https://example.org/x.png)", "@legesher/maintainers", "<b>3</b>"]
+)
+def test_a_format_the_reader_does_not_read_is_named_inside_a_code_span(
+    value: str,
+) -> None:
+    line = render_metadata_line(SI).replace("format=1", f"format={value}")
+    with pytest.raises(ReviewTemplateError) as caught:
+        parse_metadata_line(line)
+    assert f"format={code_span(value)};" in str(caught.value)
+
+
+# --- what a report prints ---------------------------------------------------------
+
+#: Every control character but the line feed and the tab, which a report keeps.
+CONTROLS = sorted(
+    chr(point)
+    for point in range(0x100)
+    if unicodedata.category(chr(point)) == "Cc" and chr(point) not in "\n\t"
+)
+#: Words whose marks and joiners a report must leave as they are: Sinhala with
+#: U+200D, Malayalam with U+200C, Devanagari, pointed Hebrew, vocalised Arabic,
+#: Thai, CJK.
+MARKED_WORDS = [
+    "ශ්\u200dරී",
+    "അവന്\u200c",
+    "छापिए",
+    "שָׁלוֹם",
+    "اِطْبَعْ",
+    "พิมพ์",
+    "打印",
+]
+
+
+def test_the_controls_are_every_one_unicode_has_but_the_two_kept() -> None:
+    # C0 and C1, and DEL, less the two a report keeps.
+    assert len(CONTROLS) == 32 + 1 + 32 - 2
+    assert {"\x1b", "\x07", "\x00", "\x7f", "\x9b", "\r"} <= set(CONTROLS)
+
+
+@pytest.mark.parametrize(
+    "char", [*CONTROLS, *sorted(BIDI_CONTROLS)], ids=lambda char: f"U+{ord(char):04X}"
+)
+def test_a_control_or_direction_character_is_printed_as_its_code_point(
+    char: str,
+) -> None:
+    name = f"U+{ord(char):04X}"
+    assert printable(f"හොත්{char}x") == f"හොත්{name}x"
+    span = code_span(f"හොත්{char}x")
+    # A line-break control is a space in a code span, as a line feed is.
+    assert char not in span and (name in span or span == "`හොත් x`")
+
+
+@pytest.mark.parametrize("word", MARKED_WORDS)
+def test_a_word_keeps_its_marks_and_joiners(word: str) -> None:
+    assert printable(word) == word
+    assert code_span(word) == f"`{word}`"
+
+
+def test_line_feeds_and_tabs_stay_and_text_without_controls_is_returned_as_it_is() -> (
+    None
+):
+    text = "| a |\tb\n| c |\n"
+    assert printable(text) is text
+    assert printable("a\x1b[2Jb\n\u202ec") == "aU+001B[2Jb\nU+202Ec"

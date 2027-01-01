@@ -10,11 +10,14 @@ maintainer translating a stack trace.
 
 from __future__ import annotations
 
+import json
+import random
 import re
+import time
 
 import pytest
 
-from legesher_i18n.intake.review_gate import gate_review_file
+from legesher_i18n.intake.review_gate import _emails, gate_review_file
 from legesher_i18n.intake.review_template import known_pack_versions
 from legesher_i18n.intake.review_template import parse_metadata_line
 from legesher_i18n.schema_validator import (
@@ -32,11 +35,13 @@ from tests.review_fixtures import (
     REGISTRY,
     current_word,
     fill,
+    outside_code_spans,
     review_path,
     row_cells,
     pinned,
     template_text,
 )
+from tests.timing import assert_within
 
 SI = template_text("si")
 #: The release and the Python file the Sinhala template is pinned to today.
@@ -447,8 +452,9 @@ def test_the_tier_warning_counts_the_characters_it_names() -> None:
         "3.x",
         "x",
         "3",
-        # Longer than ``int`` will parse: a digit run past its length limit.
-        pytest.param("3." + "9" * 5000, id="5000-digits"),
+        # Longer than ``int`` will parse (its limit is 4,300 digits), and still
+        # a first line the check reads (``MAX_LINE``).
+        pytest.param("3." + "9" * 4400, id="4400-digits"),
     ],
 )
 @pytest.mark.parametrize(
@@ -484,8 +490,146 @@ def test_a_pin_that_is_not_a_version_does_not_stop_a_sound_file() -> None:
     # The pin is read for every suggestion, valid ones included.
     base = template_text("ar")
     current = parse_metadata_line(base).python
-    template = base.replace(f"python={current}", "python=3." + "9" * 5000, 1)
+    template = base.replace(f"python={current}", "python=3." + "9" * 4400, 1)
     report = gate(
         fill(template, {"keywords.is": ("`هو`", "")}), "ar", template_text=template
     )
     assert {f.check for f in report.findings if f.severity == "fail"} == {"pin"}
+
+
+# --- email addresses, read from the @ outwards (CORE-3137) ------------------------
+
+#: The pattern the check read with before. :func:`_emails` goes over the text
+#: once and must find the same addresses.
+ONE_PATTERN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+
+EMAIL_TEXTS = [
+    "write to reviewer@example.org please",
+    "reviewer@example.org",
+    "<first.last+tag@mail.example.co.uk>",
+    "a@b.co,c@d.org",
+    # Two addresses with nothing between them that ends the first.
+    "one@example.org%two@example.org",
+    "one@example.org_two@example.org",
+    "x@y.orgz@w.io",
+    "a@b.co1",
+    "a.@b-.co",
+    "name@sub-domain.example.museum",
+    "1@2.ab",
+    "a@@b.co",
+    "a@b@c.co",
+    "@example.org",
+    "reviewer@",
+    "reviewer@example",
+    "reviewer@example.o",
+    "reviewer@.org",
+    # A letter outside ASCII ends what stands before the @.
+    "réviewer@example.org",
+    "അവൻ@example.org",
+    "നന്ദി reviewer@example.org നന്ദി",
+    "راسلني: reviewer@example.org",
+    "ติดต่อ reviewer@example.org",
+    "",
+    "no address here",
+]
+
+
+@pytest.mark.parametrize("text", EMAIL_TEXTS)
+def test_the_addresses_found_are_the_ones_the_one_pattern_finds(text: str) -> None:
+    assert _emails(text) == ONE_PATTERN.findall(text)
+
+
+def test_the_address_cases_hold_addresses_and_near_misses() -> None:
+    found = [len(ONE_PATTERN.findall(text)) for text in EMAIL_TEXTS]
+    assert found.count(0) >= 8 and found.count(1) >= 8 and found.count(2) >= 3
+
+
+def test_generated_text_gives_the_addresses_the_one_pattern_finds() -> None:
+    parts = ["a", ".", "@", "-", "+", "%", "_", "b.co", " ", ",", "<", ">", "é", "1"]
+    parts += ["x@y.org", "A", "..", "හ", "@b.co"]
+    rng = random.Random(3137)
+    with_an_address = 0
+    for _ in range(6000):
+        text = "".join(rng.choice(parts) for _ in range(rng.randint(0, 16)))
+        expected = ONE_PATTERN.findall(text)
+        assert _emails(text) == expected, text
+        with_an_address += bool(expected)
+    assert with_an_address > 1500
+
+
+EMAIL_SHAPES = {
+    "letters": "a" * 400_000,
+    "dots": "a." * 200_000,
+    "at-signs": "a@" * 200_000,
+    "at-dot": "a@a." * 100_000,
+    "a-long-name-before-each-at": ("a" * 999 + "@") * 400,
+    "a-long-domain": "a@" + "b" * 400_000,
+    "addresses": "reviewer@example.org " * 20_000,
+}
+
+
+@pytest.mark.parametrize("text", EMAIL_SHAPES.values(), ids=EMAIL_SHAPES)
+@pytest.mark.timing
+def test_long_text_is_searched_for_addresses_in_one_pass(text: str) -> None:
+    """The time grows with the length of the text and no faster."""
+    start = time.perf_counter()
+    found = _emails(text)
+    elapsed = (time.perf_counter() - start) * 1000
+    assert len(found) == (20_000 if text.startswith("reviewer") else 0)
+    assert_within(elapsed, 500, "400,000 characters searched for addresses")
+
+
+def test_an_address_in_comments_notes_or_between_long_words_is_a_warning() -> None:
+    word = "a" * 2000
+    text = fill(
+        SI,
+        {"keywords.and": ("", f"✓ {word} reviewer@example.org {word}")},
+        notes=f"{word}\nwrite to second@example.org\n{word}",
+    )
+    report = gate(text)
+    warned = [f.detail for f in report.findings if f.check == "privacy"]
+    assert len(warned) == 2
+    assert "`reviewer@example.org`" in warned[0] and "`second@example.org`" in warned[1]
+
+
+# --- what the report prints (CORE-3137) -------------------------------------------
+
+#: An escape, the one-byte CSI, a bell, and direction characters of each kind:
+#: an override, an isolate and a mark.
+ACTING = ["\x1b", "\x9b", "\x07", "\u202e", "\u2066", "\u200f"]
+
+
+@pytest.mark.parametrize("char", ACTING, ids=lambda char: f"U+{ord(char):04X}")
+def test_the_report_prints_no_control_or_direction_character(char: str) -> None:
+    name = f"U+{ord(char):04X}"
+    first, rest = SI.split("\n", 1)
+    digest = parse_metadata_line(SI).digest
+    text = fill(
+        first.replace(f"digest={digest}", f"digest={digest}{char}") + "\n" + rest,
+        {"keywords.is": (f"`වේ{char}`", "")},
+    )
+    report = gate(text, path=review_path("si").replace(".md", f"{char}.md"))
+    assert not report.passed
+    markdown, data = report.to_markdown(), json.loads(report.to_json())
+    assert char not in markdown and char not in report.to_json()
+    # The path, the pin from the file's own first line, and the word.
+    assert name in data["path"] and name in data["pin"]
+    on_the_row = [f["detail"] for f in data["findings"] if f["key"] == "keywords.is"]
+    assert on_the_row and all(f"`වේ{name}`" in detail for detail in on_the_row)
+    assert markdown.count(name) >= 4
+    assert f"Pin: `{data['pin']}`" in markdown
+
+
+@pytest.mark.parametrize(
+    "value", ["![x](https://example.org/x.png)", "@legesher/maintainers"]
+)
+def test_the_python_pin_of_a_file_is_printed_inside_a_code_span(value: str) -> None:
+    current = parse_metadata_line(SI).python
+    text = fill(
+        SI.replace(f"python={current}", f"python={value}", 1),
+        {"keywords.is": ("`හො ත්`", "")},
+    )
+    report = gate(text)
+    assert f"on Python `{value}`" in failing(report, "identifier")["keywords.is"]
+    assert value in report.to_markdown()
+    assert value not in outside_code_spans(report.to_markdown())

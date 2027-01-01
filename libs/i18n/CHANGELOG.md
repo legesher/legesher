@@ -209,12 +209,27 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   pack. [CORE-3141]
 - Format 1 review files still parse, check and import as before, each
   against the format 1 template it was copied from, and keep their kit version
-  and bundle bytes. Three things they meet differ on purpose: a parse note
-  when a format 1 row's Comments start with a format 2 tag emoji (the row
+  and bundle bytes. What they meet differs on purpose in four places: a parse
+  note when a format 1 row's Comments start with a format 2 tag emoji (the row
   stays commentary); one problem, not one per row, when a table has the other
-  format's shape; and the refusal text when a format 1 file's first line is
-  edited to `format=2`, which now names both formats. The template metadata
-  reads `format=1` and `format=2`. [CORE-3137]
+  format's shape; the refusal text when a format 1 file's first line is
+  edited to `format=2`, which now names both formats; and the rules in the
+  next entry, which hold for a review file in either format. The template
+  metadata reads `format=1` and `format=2`. [CORE-3137]
+- A review file in either format is read in time that grows with its size
+  and no faster. A file with a line longer than 5,000 characters is not
+  read: the check names the lines and says to shorten them (no template line
+  comes near that length), and a first line that long is not a template's
+  first line. A term table whose header row was removed or reworded is a
+  problem that names the table's first line and says to copy the header row
+  back; before, it went unnoticed. A format 2 `Suggested` cell that shows
+  nothing but is not empty reads as empty, with a note, so a `prefer
+  another` row still needs its word. The check's report and the import's
+  messages print each value taken from the file or the pull request inside a
+  code span, and a control or direction character as its code point
+  (`U+202E`), so a report reads the same in a terminal, a log and a posted
+  comment. A field repeated on a template's first line is named once.
+  [CORE-3137]
 
 ## [0.31.0] - 2026-12-14
 

@@ -29,7 +29,10 @@ and runs the mechanical checks over every word in the ``Suggested`` column
   across the 3.13 boundary only, so for a character 3.14 or 3.15 added the
   warning says the exporter refuses the word as written.
 
-The result is one report naming every failing row by its key.
+The result is one report naming every failing row by its key. The report
+quotes the file and its path, so both renderings write a control or hidden
+direction character as its code point
+(:func:`~legesher_i18n.intake.review_template.printable`).
 """
 
 from __future__ import annotations
@@ -38,6 +41,7 @@ import builtins as _builtins
 import json
 import keyword
 import re
+import string
 import unicodedata
 from collections.abc import Collection, Mapping
 from dataclasses import asdict, dataclass, field
@@ -51,7 +55,11 @@ from legesher_i18n.intake.review_parser import (
     read_review,
     template_words,
 )
-from legesher_i18n.intake.review_template import check_review_pin, parse_metadata_line
+from legesher_i18n.intake.review_template import (
+    check_review_pin,
+    parse_metadata_line,
+    printable,
+)
 from legesher_i18n.schema_validator import (
     _UNICODE_OF_CPYTHON,
     TIERED_IDENTIFIER_RELEASE,
@@ -77,7 +85,9 @@ _VERSION_RE = re.compile(r"\d+\.\d+")
 # Bounded and ASCII-only: ``int`` raises on a digit run past its length limit,
 # and the pin comes from the review file.
 _PIN_RE = re.compile(r"(\d{1,3})\.(\d{1,3})", re.ASCII)
-_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+#: What may stand before an address's ``@``, and the ``@`` with what follows it.
+_EMAIL_LOCAL = frozenset(string.ascii_letters + string.digits + "._%+-")
+_EMAIL_REST_RE = re.compile(r"@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _SHARED_TERMS = frozenset({"type"})
 _TIER_WORD_RE = re.compile(r"\d+\.\d+ to \d+\.\d+: `([^`]+)`")
 #: The report's "Read:" line: ``(count key, noun)`` in order, each shown when
@@ -95,6 +105,29 @@ _COUNTED = (
 
 def _version(text: str) -> tuple[int, ...]:
     return tuple(int(part) for part in text.split("."))
+
+
+def _emails(text: str) -> list[str]:
+    """Every email address in *text*, in order, read in one pass.
+
+    The addresses the one pattern
+    ``[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}`` finds, each read from
+    its ``@`` outwards: back over what may stand before it, then on through the
+    rest. Read that way, text of any length is gone over once.
+    """
+    found: list[str] = []
+    position = 0
+    while (at := text.find("@", position)) >= 0:
+        start = at
+        while start > position and text[start - 1] in _EMAIL_LOCAL:
+            start -= 1
+        rest = _EMAIL_REST_RE.match(text, at) if start < at else None
+        if rest is None:
+            position = at + 1
+            continue
+        found.append(text[start : rest.end()])
+        position = rest.end()
+    return found
 
 
 def _pin_release(python: str) -> tuple[int, int] | None:
@@ -138,12 +171,20 @@ class GateReport:
         return not any(finding.severity == "fail" for finding in self.findings)
 
     def to_dict(self) -> dict:
+        """The report as data. Every string is :func:`printable`, as the markdown is."""
+
+        def shown(value: str | None) -> str | None:
+            return printable(value) if value is not None else None
+
         report = {
-            "path": self.path,
-            "pin": self.pin,
+            "path": shown(self.path),
+            "pin": shown(self.pin),
             "passed": self.passed,
             "counts": self.counts,
-            "findings": [asdict(finding) for finding in self.findings],
+            "findings": [
+                {name: shown(value) for name, value in asdict(finding).items()}
+                for finding in self.findings
+            ],
         }
         if self.paste is not None:
             report["paste"] = self.paste
@@ -207,7 +248,9 @@ class GateReport:
                 self.paste.rstrip("\n"),
                 fence,
             ]
-        return "\n".join(lines) + "\n"
+        # The report quotes the file and its path, and is printed to a terminal
+        # and a CI log.
+        return printable("\n".join(lines) + "\n")
 
 
 def _can_judge(release: tuple[int, int]) -> bool:
@@ -361,7 +404,8 @@ def gate_review_file(
                 key,
                 "identifier",
                 "fail",
-                f"{shown} is not a valid Python identifier on Python {meta.python}"
+                f"{shown} is not a valid Python identifier on Python "
+                f"{code_span(meta.python)}"
                 + (f": it uses {too_new}" if too_new else ""),
             )
         if not verdict.nfkc_stable:
@@ -467,7 +511,7 @@ def gate_review_file(
         (review.credit or ("", ""))[1] or "",
     ]
     for row_text in free_text:
-        for address in _EMAIL_RE.findall(row_text):
+        for address in _emails(row_text):
             add(
                 None,
                 "privacy",

@@ -39,10 +39,13 @@ from __future__ import annotations
 
 import re
 import subprocess
+import unicodedata
+from collections import Counter
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from legesher_i18n.script_policy import BIDI_CONTROLS
 from legesher_i18n.term_definitions import VERSION_ADDITIONS
 
 try:
@@ -62,12 +65,41 @@ READ_FORMATS = (1, 2)
 
 METADATA_PREFIX = "legesher-review-template"
 
+#: The longest line a review file may hold. The longest template line is about
+#: a twentieth of this. A review file is read in a pull-request check before
+#: anyone has looked at it, so the bound keeps the time one line can take small.
+MAX_LINE = 5000
+
 _FIELDS = ("format", "pack", "pack_version", "python", "code", "bcp47", "digest")
-_LINE_RE = re.compile(
-    rf"^<!--\s*{re.escape(METADATA_PREFIX)}\s+(?P<body>.*?)\s*-->\s*$"
-)
-_PAIR_RE = re.compile(r"(?P<key>[a-z_0-9]+)=(?P<value>\S+)")
+# Each pattern can read a line one way only, so the time to read a line grows
+# with its length and no faster. The line is a contributor's.
+_LINE_RE = re.compile(rf"^<!--\s*{re.escape(METADATA_PREFIX)}\s(?P<body>.*)-->\s*$")
+# Never started inside a name, so a long run with no ``=`` is read once.
+_PAIR_RE = re.compile(r"(?<![a-z_0-9])(?P<key>[a-z_0-9]+)=(?P<value>\S+)")
 _CHANGELOG_VERSION_RE = re.compile(r"^## \[(?P<version>\d+\.\d+\.\d+)\]", re.MULTILINE)
+#: How much of a first line that is not a metadata line a message repeats. A
+#: metadata line is about half of this.
+_LINE_ECHO = 300
+
+
+def _acts(char: str) -> bool:
+    """Whether a terminal or a log would act on *char* instead of showing it."""
+    return (
+        unicodedata.category(char) == "Cc" and char not in "\n\t"
+    ) or char in BIDI_CONTROLS
+
+
+def printable(text: str) -> str:
+    """*text* with every control and hidden direction character as ``U+XXXX``.
+
+    A report quotes the review file and is printed to a terminal and a CI log,
+    where a raw escape sequence would act and a direction character would
+    reorder the line. Line breaks and tabs stay, and so does every other
+    character, a joiner inside a word included.
+    """
+    if not any(_acts(char) for char in text):
+        return text
+    return "".join(f"U+{ord(char):04X}" if _acts(char) else char for char in text)
 
 
 def code_span(value: str) -> str:
@@ -76,9 +108,10 @@ def code_span(value: str) -> str:
     Reviewer text reaches reports that may be posted on a pull request. Inside a
     code span GitHub renders no image, link or @-mention, so every value a
     reviewer controls goes through here: the fence is one backtick longer than
-    the longest run inside, and line breaks become spaces.
+    the longest run inside, line breaks become spaces, and a control or hidden
+    direction character is written as its code point (:func:`printable`).
     """
-    flat = " ".join(value.splitlines())
+    flat = printable(" ".join(value.splitlines()))
     runs = [len(run) for run in re.findall(r"`+", flat)]
     fence = "`" * (max(runs, default=0) + 1)
     pad = " " if flat.startswith("`") or flat.endswith("`") or not flat else ""
@@ -131,31 +164,39 @@ def parse_metadata_line(text: str) -> TemplateMetadata:
             read. The message names the offender.
     """
     first_line = text.lstrip("\ufeff").split("\n", 1)[0]
+    if len(first_line) > MAX_LINE:
+        raise ReviewTemplateError(
+            f"the first line is longer than {MAX_LINE} characters, so it is not a "
+            f"{METADATA_PREFIX} metadata line"
+        )
     match = _LINE_RE.match(first_line)
+    shown = code_span(
+        first_line if len(first_line) <= _LINE_ECHO else first_line[:_LINE_ECHO] + "..."
+    )
     if match is None:
         raise ReviewTemplateError(
-            f"the first line is not a {METADATA_PREFIX} metadata line: {code_span(first_line)}"
+            f"the first line is not a {METADATA_PREFIX} metadata line: {shown}"
         )
     pairs = [
         (m.group("key"), m.group("value"))
         for m in _PAIR_RE.finditer(match.group("body"))
     ]
-    keys = [key for key, _ in pairs]
-    duplicated = sorted({key for key in keys if keys.count(key) > 1})
+    counts = Counter(key for key, _ in pairs)
+    duplicated = sorted(key for key, count in counts.items() if count > 1)
     if duplicated:
         raise ReviewTemplateError(
-            f"metadata line repeats {', '.join(duplicated)}: {code_span(first_line)}"
+            f"metadata line repeats {', '.join(duplicated)}: {shown}"
         )
     values = dict(pairs)
     missing = [name for name in _FIELDS if name not in values]
     if missing:
         raise ReviewTemplateError(
-            f"metadata line is missing {', '.join(missing)}: {code_span(first_line)}"
+            f"metadata line is missing {', '.join(missing)}: {shown}"
         )
     readable = {str(version): version for version in READ_FORMATS}
     if values["format"] not in readable:
         raise ReviewTemplateError(
-            f"metadata line says format={values['format']}; this code reads "
+            f"metadata line says format={code_span(values['format'])}; this code reads "
             + " and ".join(f"format={version}" for version in READ_FORMATS)
         )
     return TemplateMetadata(

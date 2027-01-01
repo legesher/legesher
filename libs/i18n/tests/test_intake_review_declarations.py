@@ -50,6 +50,7 @@ from tests.review_fixtures import (
     description,
     fill,
     format_1_snapshot,
+    outside_code_spans,
     pull_request,
     reference_text,
     review_db,
@@ -802,6 +803,37 @@ def test_the_check_refuses_two_languages_in_one_pull_request(tmp_path: Path) -> 
         assert any("one language" in d and "ml" in d and "si" in d for d in details), (
             details
         )
+
+
+@pytest.mark.parametrize("folder", ["@everyone", "![x](x.png)"])
+def test_a_language_folder_is_named_inside_a_code_span(
+    folder: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The folder is part of a path the pull request chose."""
+    monkeypatch.setenv("LEGESHER_CONTRIBUTOR_SALT", SALT)
+    root, paths, base, _ = two_language_repo(tmp_path)
+    planted = f"reviews/{folder}/{Path(paths[1]).name}"
+    (root / planted).parent.mkdir(parents=True)
+    (root / planted).write_text(
+        (root / paths[1]).read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    git(root, "add", "reviews")
+    git(root, "commit", "-q", "-m", "a third folder")
+    merged = git(root, "rev-parse", "HEAD")
+    result, markdown, _ = check(
+        tmp_path, [root / paths[0], root / planted], base, description()
+    )
+    assert result.exit_code == 1
+    assert f"more than one language (`{folder}`, `ml`)" in markdown
+    assert folder not in outside_code_spans(markdown)
+    payload = pull_request(
+        merge_commit=merged, head=merged, base=base, files=[paths[0], planted]
+    )
+    database = review_db(tmp_path / "review.db", CODES)
+    result = run_import(tmp_path, root / paths[0], payload, database)
+    assert result.exit_code == 1, result.output
+    assert f"more than one language (`{folder}`, `ml`)" in result.output
+    assert stored(database) == []
 
 
 def test_the_paste_block_is_printed_once_per_pull_request(tmp_path: Path) -> None:

@@ -53,7 +53,9 @@ text in the cell. A
 Comments cell that shows nothing (spaces, U+200B, an HTML comment, ``&nbsp;``)
 counts as empty. Suggested is independent of the response: a word there on
 any row is also an endorsement of that word, so ``🟢 endorse`` with a word in
-Suggested endorses both. A Suggested that repeats the current word (compared
+Suggested endorses both. A Suggested cell that shows nothing (a zero-width
+space, a direction mark, a Hangul filler, an HTML comment) is read as empty,
+with a note. A Suggested that repeats the current word (compared
 NFKC plus casefold, spaces inside the code span aside) is refused on ``prefer
 another`` and ``flag`` (it contradicts them) and dropped with a note on the
 other responses. Tables in the other format's shape are one problem, said
@@ -113,6 +115,17 @@ is read from the two cells a reviewer fills:
 In both formats, "Notes for Future Updates" is locale-wide commentary (no
 concept).
 
+In both formats the file is a contributor's, read before anyone has looked at
+it. A file with a line longer than :data:`~review_template.MAX_LINE`
+characters is refused before anything is read, naming the line, and every
+line is read in time that grows with its length and no faster. A table that
+holds term rows must start with the template's header row: the cells are read
+by position, so a table whose header was removed or reworded is refused,
+naming its first line. A table deleted whole from a format 1 file is every
+row of it deleted. Every value a message takes from the file, its first line
+or its path goes through :func:`~review_template.code_span`, which also
+writes a control or hidden direction character as its code point.
+
 Two row kinds need a decision, recorded here and tested:
 
 * A dialect row marked ``inherited from <base>`` judges the word FOR THE
@@ -153,10 +166,12 @@ from legesher_i18n.intake.review_declarations import (
     CREDIT_KEYS,
     REQUIRED,
     Declarations,
+    _line_numbers,
     editor_problems,
     read_declarations,
 )
 from legesher_i18n.intake.review_template import (
+    MAX_LINE,
     METADATA_PREFIX,
     ReviewTemplateError,
     code_span,
@@ -217,7 +232,10 @@ _CODE_SPAN_RE = re.compile(r"`([^`]*)`")
 _CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
 _CHECKBOX_RE = re.compile(r"^- \[(?P<mark>[ xX])\] (?P<label>.*)$")
 _PRIVACY_VERSION_RE = re.compile(r"version (?P<version>\d+(?:\.\d+)*)")
-_HEADING_RE = re.compile(r"^## (?P<title>.+?)\s*$")
+# The title ends at the last character that shows (``.*\S``, never a lazy
+# ``.+?`` before ``\s*``), so a heading is read in one pass however many spaces
+# it holds.
+_HEADING_RE = re.compile(r"^## (?P<title>.*\S)\s*$")
 
 #: Format 2's Response tags, ``tag -> sign``, in template order (CORE-3137).
 RESPONSES: dict[str, str] = {
@@ -308,8 +326,13 @@ _HASHTAG_RE = re.compile(r"#([A-Za-z]+)")
 #: (``…/Register_(sociolinguistics)#formal``) and be followed by a title in
 #: ``"…"``, ``'…'`` or ``(…)``, which GitHub shows only on hover. Its
 #: ``#fragment`` and its title are never a hashtag.
+#:
+#: A URL is tried only where a run of scheme characters starts, so a long run
+#: with no ``://`` after it is read once. Its scheme starts at the run's first
+#: letter; what the run holds before that letter is ``before``, which is not
+#: part of the link (:func:`_link_text`).
 _LINK_RE = re.compile(
-    r"[A-Za-z][A-Za-z0-9+.-]*://\S+|www\.\S+"
+    r"(?<![A-Za-z0-9+.-])(?P<before>[0-9+.-]*)[A-Za-z][A-Za-z0-9+.-]*://\S+|www\.\S+"
     r"|\]\(\s*(?:[^()\s]|\([^()\s]*\))*"
     r"""(?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\)"""
 )
@@ -552,6 +575,32 @@ def _header_rows(lines: list[str]) -> list[tuple[int, str]]:
     ]
 
 
+def _headless_tables(lines: list[str], rows: list[tuple[int, list[str]]]) -> list[int]:
+    """Line indexes where a table that holds term rows starts without a header row.
+
+    A table is a run of lines that start with ``|``, and its first line is the
+    header GitHub draws. The cells are read by position, so a table whose
+    header was removed or reworded would be read one way and shown another.
+    One pass over the file.
+    """
+    holds_row = {index for index, _ in rows}
+    headless: list[int] = []
+    start: int | None = None
+    for index, line in enumerate(lines):
+        if not line.lstrip().startswith("|"):
+            start = None
+            continue
+        if start is None:
+            start = index
+        if (
+            index in holds_row
+            and not lines[start].lstrip().startswith("| Key |")
+            and start not in headless[-1:]
+        ):
+            headless.append(start)
+    return headless
+
+
 def _checkboxes(lines: list[str]) -> list[tuple[bool, str]]:
     """``(ticked, label)`` per checkbox item, continuation lines joined."""
     boxes: list[tuple[bool, str]] = []
@@ -641,6 +690,43 @@ def _runs_on(text: str, end: int) -> bool:
     return (category.startswith("L") or category == "Cn") and _latin_letter(char)
 
 
+def _link_text(link: re.Match[str]) -> str:
+    """The link a :data:`_LINK_RE` match holds, without what stands before its scheme."""
+    return link.group()[len(link.group("before") or "") :]
+
+
+def _without_comments(text: str) -> str:
+    """*text* without its HTML comments, ``<!--`` to the next ``-->``, in one pass.
+
+    An opener with no closer after it is text, as are all the openers after it.
+    """
+    kept: list[str] = []
+    position = 0
+    while (start := text.find("<!--", position)) >= 0:
+        end = text.find("-->", start + 4)
+        if end < 0:
+            break
+        kept.append(text[position:start])
+        position = end + 3
+    return "".join(kept) + text[position:] if position else text
+
+
+def _follows(text: str, start: int) -> str:
+    """What follows *start* in *text*, NFKC, as far as its first character needs.
+
+    :func:`_runs_on` reads one character, so the rest of a link is not read
+    again for each hashtag in it. NFKC never joins an ASCII character, or a
+    full-width form of one, to what stands before it, so the text up to the
+    next of those gives the same first character.
+    """
+    end = start + 1
+    while end < len(text) and not (
+        text[end].isascii() or "\uff01" <= text[end] <= "\uff5e"
+    ):
+        end += 1
+    return unicodedata.normalize("NFKC", text[start:end])
+
+
 def _hashtags_in_links(comments: str) -> list[str]:
     """Hashtag names the reader knows that a bare link swallowed, in order, once each.
 
@@ -653,21 +739,25 @@ def _hashtags_in_links(comments: str) -> list[str]:
     (``https://example.org/style#formal``) is ASCII all the way and is not
     counted, nor is a Markdown link target or its title.
     """
-    text = _HTML_COMMENT_RE.sub("", comments)
+    text = _without_comments(comments)
     names: list[str] = []
     for link in _LINK_RE.finditer(text):
-        found = link.group()
+        found = _link_text(link)
         start = _LINK_START_RE.match(found)
         if start is None:  # a Markdown link target, ``](…)``
             continue
+        # Where the link first holds a character outside ASCII, found once.
+        outside = next(
+            (i for i in range(start.end(), len(found)) if not found[i].isascii()),
+            len(found),
+        )
         for match in _TYPED_HASHTAG_RE.finditer(found, start.end()):
             name = unicodedata.normalize("NFKC", match.group(1)).casefold()
-            rest = unicodedata.normalize("NFKC", found[match.end() :])
             if (
                 (name in DESCRIPTORS or name in FLAG_HASHTAGS)
-                and not found[start.end() : match.start()].isascii()
-                and not _runs_on(rest, 0)
                 and name not in names
+                and outside < match.start()
+                and not _runs_on(_follows(found, match.end()), 0)
             ):
                 names.append(name)
     return names
@@ -685,8 +775,8 @@ def _hashtags(comments: str) -> tuple[tuple[str, ...], list[str], list[str]]:
     kinds: list[str] = []
     retired: list[str] = []
     flag_only: list[str] = []
-    text = unicodedata.normalize("NFKC", _HTML_COMMENT_RE.sub("", comments))
-    text = _LINK_RE.sub(" ", text)
+    text = unicodedata.normalize("NFKC", _without_comments(comments))
+    text = _LINK_RE.sub(lambda link: f"{link.group('before') or ''} ", text)
     for match in _HASHTAG_RE.finditer(text):
         if _runs_on(text, match.end()):
             continue
@@ -806,7 +896,6 @@ def _same_word(suggested: str, current: str) -> bool:
     return fold(suggested) == fold(current)
 
 
-_HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 _INVISIBLE_CATEGORIES = frozenset({"Cc", "Cf", "Zs", "Zl", "Zp"})
 #: Letters that draw nothing: the Hangul fillers and the blank Braille cell.
 _FILLERS = frozenset("\u115f\u1160\u3164\uffa0\u2800")
@@ -828,7 +917,7 @@ def _visible(text: str) -> bool:
     a bidi mark), an HTML comment or ``&nbsp;`` says nothing, so it counts as
     empty.
     """
-    rendered = html.unescape(_HTML_COMMENT_RE.sub("", text))
+    rendered = html.unescape(_without_comments(text))
     return any(
         not char.isspace() and unicodedata.category(char) != "Zs" and not _hidden(char)
         for char in rendered
@@ -1117,6 +1206,15 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
     lines = _lines(text)
     template_meta = parse_metadata_line(template_text)
 
+    # Before anything reads a line: what a line costs to read grows with its
+    # length, and the file is a contributor's.
+    too_long = [n for n, line in enumerate(lines, start=1) if len(line) > MAX_LINE]
+    if too_long:
+        return None, [
+            f"{_line_numbers(too_long)} {'is' if len(too_long) == 1 else 'are'} longer "
+            f"than {MAX_LINE} characters, so the file was not read. Shorten what is "
+            "written there; a long note can be broken into shorter lines"
+        ]
     try:
         meta = parse_metadata_line(text)
     except ReviewTemplateError as error:
@@ -1221,10 +1319,17 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
                 f"line {index + 1}: a table header differs from the template's; "
                 f"it has {len(_cells(line))} columns where the template has {columns}"
             )
+    term_rows = _term_rows(tables)
+    for index in _headless_tables(tables, term_rows):
+        problems.append(
+            f"line {index + 1}: the table that starts here has no header row, so its "
+            "cells cannot be told apart: the header was removed or reworded. Copy the "
+            "header row (it starts `| Key |`) back from the template"
+        )
     rows: list[ReviewRow] = []
     unanswered: list[str] = []
     seen: dict[str, int] = {}
-    for index, cells in _term_rows(tables):
+    for index, cells in term_rows:
         key = _KEY_CELL_RE.match(cells[0]).group("key")  # type: ignore[union-attr]
         number = index + 1
         if key in seen:
@@ -1296,6 +1401,12 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
                 )
         else:
             suggested = _unwrap(cells[5]).strip()
+            if suggested and not _visible(suggested):
+                notes.append(
+                    f"`{key}`: `Suggested` shows nothing but is not empty (it holds "
+                    f"{_echo(cells[5])}); read as empty"
+                )
+                suggested = ""
             comments = cells[6]
             response, problem = _response(cells[4])
             if problem is not None:
@@ -1325,7 +1436,8 @@ def read_review(text: str, template_text: str) -> tuple[ReviewFile | None, list[
         if inherited is not None and verdict not in ("untouched", "unanswered"):
             notes.append(
                 f"`{key}` is inherited from {inherited.group('base')}: the verdict is "
-                f"recorded for {meta.bcp47}, never for {inherited.group('base')}"
+                f"recorded for {code_span(meta.bcp47)}, never for "
+                f"{inherited.group('base')}"
             )
         rows.append(
             ReviewRow(
@@ -1455,8 +1567,10 @@ def _format_2_name_problems(
     meta: TemplateMetadata, rest: str | None, folder: str, *, path: str, author: str
 ) -> list[str]:
     """``reviews/<tag>/<tag>-v<pin>-<author>.md``, the version being the pin."""
-    expected = f"reviews/{folder}/" + review_file_name(
-        folder, author, meta.pack_version, format=meta.format
+    # The folder and the version come from the review's own first line.
+    expected = code_span(
+        f"reviews/{folder}/"
+        + review_file_name(folder, author, meta.pack_version, format=meta.format)
     )
     pinned = f"{REVIEW_FILE_VERSION_PREFIX}{meta.pack_version}-"
     if rest is not None and rest.startswith(pinned) and len(rest) > len(pinned):
@@ -1488,7 +1602,11 @@ def _format_1_name_problems(
     meta: TemplateMetadata, rest: str | None, folder: str, *, path: str, author: str
 ) -> list[str]:
     """``<tag>-<author>.md``, or ``<tag>-<author>-<pin>.md`` after a bump."""
-    expected = f"reviews/{folder}/" + review_file_name(folder, author, format=1)
+    # The folder and the version come from the review's own first line.
+    first = f"reviews/{folder}/" + review_file_name(folder, author, format=1)
+    later = f"reviews/{folder}/" + review_file_name(
+        folder, author, meta.pack_version, format=1
+    )
     named = rest
     if named is not None:
         suffix = f"-{meta.pack_version}"
@@ -1496,8 +1614,8 @@ def _format_1_name_problems(
             named = named[: -len(suffix)]
     if named is None:
         return [
-            f"{code_span(path)} is not where a review of this pin lives: expected {expected} "
-            f"(or {expected[:-3]}-{meta.pack_version}.md after a pack version bump)"
+            f"{code_span(path)} is not where a review of this pin lives: expected "
+            f"{code_span(first)} (or {code_span(later)} after a pack version bump)"
         ]
     if named.casefold() != author.casefold():
         return [

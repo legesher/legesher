@@ -65,6 +65,7 @@ from legesher_i18n.intake.review_template import (
     known_pins_from_template,
     known_python_versions,
     parse_metadata_line,
+    printable,
     templates_at,
 )
 from legesher_i18n.intake.sync import sync_to_durable_home
@@ -811,8 +812,9 @@ def check_review_files(
                     "declarations",
                     "fail",
                     "this pull request changes review files for more than one language "
-                    f"({', '.join(languages)}). The declarations in its description speak "
-                    "for one language: open one pull request per language.",
+                    f"({', '.join(code_span(tag) for tag in languages)}). The "
+                    "declarations in its description speak for one language: open "
+                    "one pull request per language.",
                 )
             )
         # One description, so one block to paste, printed with the first file.
@@ -1126,9 +1128,10 @@ def import_review_file(
     if meta.format >= 2 and len(languages) > 1:
         raise click.ClickException(
             f"pull request {payload.get('url')} changes review files for more than one "
-            f"language ({', '.join(languages)}). A format 2 review's declarations are in "
-            "the pull request description and speak for one language, so each language "
-            "needs a pull request of its own. Nothing was imported."
+            f"language ({', '.join(code_span(tag) for tag in languages)}). A format 2 "
+            "review's declarations are in the pull request description and speak for "
+            "one language, so each language needs a pull request of its own. Nothing "
+            "was imported."
         )
     if template is not None:
         template_text = template.read_text(encoding="utf-8")
@@ -1207,7 +1210,10 @@ def import_review_file(
         )
     except ReviewFileRefused as error:
         raise click.ClickException(
-            f"{relative} refused, nothing imported:\n- " + "\n- ".join(error.problems)
+            printable(
+                f"{relative} refused, nothing imported:\n- "
+                + "\n- ".join(error.problems)
+            )
         )
     finally:
         conn.close()

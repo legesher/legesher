@@ -479,3 +479,11 @@ def review_db(
 def concept_slug(key: str) -> str:
     section, term = key.split(".", 1)
     return f"{section}-{term}".lower()
+
+
+def outside_code_spans(markdown: str) -> str:
+    """*markdown* with each code span taken out: what GitHub would render as Markdown.
+
+    For values that hold no backtick, which is every value these tests plant.
+    """
+    return re.sub(r"`[^`\n]*`", "", markdown)
