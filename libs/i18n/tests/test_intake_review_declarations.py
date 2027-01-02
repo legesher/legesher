@@ -675,6 +675,28 @@ def test_the_refusal_of_an_edit_after_the_merge_names_the_path_inside_a_code_spa
     assert "legesher-probe" not in shown_as_markdown(refused.output)
 
 
+@pytest.mark.parametrize(
+    "login",
+    ["x`y@legesher-probe![p](https:", "xy@legesher-probe![p](https:"],
+    ids=["with-a-backtick", "without-a-backtick"],
+)
+def test_the_refusal_of_an_edit_after_the_merge_names_its_editor_inside_a_code_span(
+    login: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A pull request file made by hand can name any editor."""
+    monkeypatch.setenv("LEGESHER_CONTRIBUTOR_SALT", SALT)
+    review, payload = merged_review(tmp_path)
+    payload["lastEditedAt"] = "2026-10-30T09:00:00Z"
+    payload["editor"] = {"login": login}
+    refused = run_import(
+        tmp_path, review, payload, review_db(tmp_path / "review.db", CODES)
+    )
+    assert refused.exit_code == 1, refused.output
+    assert "was edited after the merge (last edited" in refused.output
+    assert "legesher-probe" in refused.output
+    assert "legesher-probe" not in shown_as_markdown(refused.output)
+
+
 def test_a_description_edited_before_the_merge_needs_no_flag(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

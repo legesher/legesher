@@ -245,11 +245,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   before, it went unnoticed. A format 2 `Suggested` cell that shows nothing
   but is not empty (a code span of spaces and a mark that draws nothing
   included) reads as empty, with a note, so a `prefer another` row still
-  needs its word. The check's report and the import's messages print each
-  value taken from the file, its path, the pull request or its description
-  inside a code span, and a control or direction character as its code point
-  (`U+202E`), so a report reads the same in a terminal, a log and a posted
-  comment. A field repeated on a template's first line is named once.
+  needs its word. The check's report prints each value a contributor wrote
+  (in the file, its path or the pull request description, and the names of
+  the author and the last editor) inside a code span. Both commands print a
+  control or direction character as its code point (`U+202E`), so a report
+  reads the same in a terminal, a log and a posted comment. A field repeated
+  on a template's first line is named once.
   [CORE-3137]
 
 ### Removed

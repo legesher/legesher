@@ -801,6 +801,29 @@ def test_a_row_one_command_could_read_and_the_other_not_is_read_by_neither(
 #: A folder name GitHub would render outside a code span: a mention and an
 #: image. Its backtick ends a code span written by hand around it.
 PLANTED_FOLDER = "x`y @legesher-probe ![p](https:"
+#: The same with no backtick, which nothing else on its line can pair with: a
+#: message that prints it with no code span at all cannot hide it.
+PLANTED_FOLDERS = {
+    "with-a-backtick": PLANTED_FOLDER,
+    "without-a-backtick": "xy @legesher-probe ![p](https:",
+}
+
+
+@pytest.mark.parametrize("folder", PLANTED_FOLDERS.values(), ids=PLANTED_FOLDERS)
+def test_what_stops_the_check_reading_a_file_is_reported_inert(
+    folder: str, runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The detail names the folder git could not read, and the pull request chose it."""
+    # Wherever the temporary folder is, git looks no higher than it for a checkout.
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
+    review = tmp_path / "not-a-checkout" / folder / "si-native-reviewer.md"
+    review.parent.mkdir(parents=True)
+    review.write_text(fill(SI, GOOD), encoding="utf-8")
+    result = gate(runner, review)
+    assert result.exit_code == 1, result.output
+    assert "git rev-parse --show-toplevel failed in" in result.output
+    assert "legesher-probe" in result.output
+    assert "legesher-probe" not in shown_as_markdown(result.output)
 
 
 @pytest.mark.parametrize(

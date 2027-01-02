@@ -124,7 +124,9 @@ by position, so a table whose header was removed or reworded is refused,
 naming its first line. A table deleted whole from a format 1 file is every
 row of it deleted. Every value a message takes from the file, its first line
 or its path goes through :func:`~review_template.code_span`, which also
-writes a control or hidden direction character as its code point.
+writes a control or hidden direction character as its code point. A row's
+key is the one exception: a cell is read as a key only when it holds no
+backtick (:data:`_KEY_CELL_RE`), so a message writes it between two.
 
 Two row kinds need a decision, recorded here and tested:
 
