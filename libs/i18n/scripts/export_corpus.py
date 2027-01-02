@@ -104,6 +104,13 @@ NEVER_EXPORT: frozenset[str] = frozenset(
         "review_sessions",
         "session_options",
         "session_endorsements",
+        # Endorsements given with a limit (CORE-3137): session evidence like
+        # the rest. Whether a count of them is published is CORE-3145's
+        # decision; until then the endorsements config keeps its columns.
+        "endorsement_limits",
+        # The importer's copy of a format 2 review's pull request description
+        # (CORE-3167): session evidence, and it can hold a typed credit name.
+        "session_declarations",
         "session_rankings",
         "option_annotations",
         "option_expansions",
@@ -159,6 +166,14 @@ FORBIDDEN_COLUMNS: frozenset[str] = frozenset(
         "verification_report",
         "github_handle",
         "contact",
+        # endorsement_limits (CORE-3137): a 🟡 answer's limit, free text a
+        # reviewer wrote, like an endorsement's comment.
+        "limit_text",
+        # session_declarations (CORE-3167): the pull request description, which
+        # can hold a typed credit name, and the pull request it came from,
+        # which names the reviewer's account. Never published.
+        "pr_description",
+        "pull_request_url",
         # Screening attribution (CORE-1797): even when the sanitized verdict
         # trail exports, WHO screened is a maintainer handle and stays private.
         "screened_by",

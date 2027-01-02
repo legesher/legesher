@@ -3,8 +3,13 @@
 A review template (the generated ``REFERENCE.md`` of one pack) opens with one
 HTML comment that pins what the reviewer saw::
 
-    <!-- legesher-review-template format=1 pack=legesher-i18n-python-si
+    <!-- legesher-review-template format=2 pack=legesher-i18n-python-si
          pack_version=0.0.3 python=3.14 code=si bcp47=si digest=0123456789ab -->
+
+``format`` names the shape of the term tables and what a row means. The
+generator writes :data:`FORMAT_VERSION`; the reader accepts every format in
+:data:`READ_FORMATS`, so a review copied from an older template still reads
+against that template (``review_parser`` documents each format's rows).
 
 Three callers share this module so the line has one definition:
 
@@ -23,18 +28,25 @@ monorepo :func:`known_pack_versions` derives them from a pack directory
 runs where no pack tree exists supplies them from whatever index it has.
 
 File placement follows the registry's BCP 47 tag (:func:`review_folder`,
-:func:`review_file_name`): ``reviews/<bcp47>/<bcp47>-<github-username>.md``
-for the first review of a pack version and ``<bcp47>-<github-username>-<pack-version>.md``
-for a review after a version bump.
+:func:`review_file_name`). A format 2 review is
+``reviews/<bcp47>/<bcp47>-v<pack-version>-<github-username>.md``, the version
+being the template's ``pack_version`` pin. A format 1 review keeps its two
+names: ``<bcp47>-<github-username>.md`` for the first review of a pack version
+and ``<bcp47>-<github-username>-<pack-version>.md`` after a version bump.
 """
 
 from __future__ import annotations
 
 import re
 import subprocess
+import unicodedata
+from collections import Counter
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+
+from legesher_i18n.script_policy import BIDI_CONTROLS
+from legesher_i18n.term_definitions import VERSION_ADDITIONS
 
 try:
     import tomllib
@@ -43,16 +55,69 @@ except ModuleNotFoundError:  # pragma: no cover - Python 3.10
 
 #: Bumped only on a deliberate change to the template's shape. Every template
 #: regenerates on a bump; nothing else touches more than one pack's template.
-FORMAT_VERSION = 1
+#: Format 2 (CORE-3137) adds the Response column and asks for an answer on
+#: every row.
+FORMAT_VERSION = 2
+
+#: The formats a review file may carry. Format 1 stays readable for the
+#: reviews copied from a format 1 template before the bump.
+READ_FORMATS = (1, 2)
 
 METADATA_PREFIX = "legesher-review-template"
 
+#: The longest line a review file may hold. The longest template line is about
+#: a twentieth of this. A review file is read in a pull-request check before
+#: anyone has looked at it, so the bound keeps the time one line can take small.
+MAX_LINE = 5000
+
 _FIELDS = ("format", "pack", "pack_version", "python", "code", "bcp47", "digest")
-_LINE_RE = re.compile(
-    rf"^<!--\s*{re.escape(METADATA_PREFIX)}\s+(?P<body>.*?)\s*-->\s*$"
-)
-_PAIR_RE = re.compile(r"(?P<key>[a-z_0-9]+)=(?P<value>\S+)")
+# Each pattern can read a line one way only, so the time to read a line grows
+# with its length and no faster. The line is a contributor's.
+_LINE_RE = re.compile(rf"^<!--\s*{re.escape(METADATA_PREFIX)}\s(?P<body>.*)-->\s*$")
+# Never started inside a name, so a long run with no ``=`` is read once.
+_PAIR_RE = re.compile(r"(?<![a-z_0-9])(?P<key>[a-z_0-9]+)=(?P<value>\S+)")
 _CHANGELOG_VERSION_RE = re.compile(r"^## \[(?P<version>\d+\.\d+\.\d+)\]", re.MULTILINE)
+#: What ends a line on GitHub's page: ``\r\n``, a lone ``\r``, or ``\n``.
+_LINE_END_RE = re.compile(r"\r\n|\r|\n")
+#: How much of a first line that is not a metadata line a message repeats. A
+#: metadata line is about half of this.
+_LINE_ECHO = 300
+
+
+def split_lines(text: str) -> list[str]:
+    """The lines of *text* as GitHub draws them, without a byte order mark.
+
+    The one place that says what a line is. A review file is read by the
+    check and by the import, and both must read the same rows: a file whose
+    lines end another way (``\r\n``, or a lone ``\r``) is the same file to
+    both, and to the page a maintainer reads before the merge.
+    """
+    return _LINE_END_RE.split(text.lstrip("\ufeff"))
+
+
+def first_line(text: str) -> str:
+    """The first line of *text* (:func:`split_lines`), without reading the rest."""
+    return _LINE_END_RE.split(text.lstrip("\ufeff"), maxsplit=1)[0]
+
+
+def _acts(char: str) -> bool:
+    """Whether a terminal or a log would act on *char* instead of showing it."""
+    return (
+        unicodedata.category(char) == "Cc" and char not in "\n\t"
+    ) or char in BIDI_CONTROLS
+
+
+def printable(text: str) -> str:
+    """*text* with every control and hidden direction character as ``U+XXXX``.
+
+    A report quotes the review file and is printed to a terminal and a CI log,
+    where a raw escape sequence would act and a direction character would
+    reorder the line. Line breaks and tabs stay, and so does every other
+    character, a joiner inside a word included.
+    """
+    if not any(_acts(char) for char in text):
+        return text
+    return "".join(f"U+{ord(char):04X}" if _acts(char) else char for char in text)
 
 
 def code_span(value: str) -> str:
@@ -61,9 +126,10 @@ def code_span(value: str) -> str:
     Reviewer text reaches reports that may be posted on a pull request. Inside a
     code span GitHub renders no image, link or @-mention, so every value a
     reviewer controls goes through here: the fence is one backtick longer than
-    the longest run inside, and line breaks become spaces.
+    the longest run inside, line breaks become spaces, and a control or hidden
+    direction character is written as its code point (:func:`printable`).
     """
-    flat = " ".join(value.splitlines())
+    flat = printable(" ".join(value.splitlines()))
     runs = [len(run) for run in re.findall(r"`+", flat)]
     fence = "`" * (max(runs, default=0) + 1)
     pad = " " if flat.startswith("`") or flat.endswith("`") or not flat else ""
@@ -88,8 +154,17 @@ class TemplateMetadata:
 
     @property
     def kit_version(self) -> str:
-        """The bundle's ``kit_version`` for a review made from this template."""
-        return f"reference-md/{self.pack}@{self.pack_version}+py{self.python}#{self.digest}"
+        """The bundle's ``kit_version`` for a review made from this template.
+
+        Format 1 keeps the value it always had, so a re-import of a format 1
+        file mints the same session. Later formats name themselves, because
+        one pack version and digest then has two templates whose rows mean
+        different things.
+        """
+        prefix = (
+            "reference-md" if self.format == 1 else f"reference-md/format-{self.format}"
+        )
+        return f"{prefix}/{self.pack}@{self.pack_version}+py{self.python}#{self.digest}"
 
 
 def render_metadata_line(meta: TemplateMetadata) -> str:
@@ -106,34 +181,42 @@ def parse_metadata_line(text: str) -> TemplateMetadata:
             field is missing, or the format version is one this code does not
             read. The message names the offender.
     """
-    first_line = text.lstrip("\ufeff").split("\n", 1)[0]
-    match = _LINE_RE.match(first_line)
+    line = first_line(text)
+    if len(line) > MAX_LINE:
+        raise ReviewTemplateError(
+            f"the first line is longer than {MAX_LINE} characters, so it is not a "
+            f"{METADATA_PREFIX} metadata line"
+        )
+    match = _LINE_RE.match(line)
+    shown = code_span(line if len(line) <= _LINE_ECHO else line[:_LINE_ECHO] + "...")
     if match is None:
         raise ReviewTemplateError(
-            f"the first line is not a {METADATA_PREFIX} metadata line: {code_span(first_line)}"
+            f"the first line is not a {METADATA_PREFIX} metadata line: {shown}"
         )
     pairs = [
         (m.group("key"), m.group("value"))
         for m in _PAIR_RE.finditer(match.group("body"))
     ]
-    keys = [key for key, _ in pairs]
-    duplicated = sorted({key for key in keys if keys.count(key) > 1})
+    counts = Counter(key for key, _ in pairs)
+    duplicated = sorted(key for key, count in counts.items() if count > 1)
     if duplicated:
         raise ReviewTemplateError(
-            f"metadata line repeats {', '.join(duplicated)}: {code_span(first_line)}"
+            f"metadata line repeats {', '.join(duplicated)}: {shown}"
         )
     values = dict(pairs)
     missing = [name for name in _FIELDS if name not in values]
     if missing:
         raise ReviewTemplateError(
-            f"metadata line is missing {', '.join(missing)}: {code_span(first_line)}"
+            f"metadata line is missing {', '.join(missing)}: {shown}"
         )
-    if values["format"] != str(FORMAT_VERSION):
+    readable = {str(version): version for version in READ_FORMATS}
+    if values["format"] not in readable:
         raise ReviewTemplateError(
-            f"metadata line says format={values['format']}; this code reads format={FORMAT_VERSION}"
+            f"metadata line says format={code_span(values['format'])}; this code reads "
+            + " and ".join(f"format={version}" for version in READ_FORMATS)
         )
     return TemplateMetadata(
-        format=FORMAT_VERSION,
+        format=readable[values["format"]],
         pack=values["pack"],
         pack_version=values["pack_version"],
         python=values["python"],
@@ -141,6 +224,29 @@ def parse_metadata_line(text: str) -> TemplateMetadata:
         bcp47=values["bcp47"],
         digest=values["digest"],
     )
+
+
+def known_python_versions(pack_root: Path) -> set[str]:
+    """The Python versions a review of this pack may pin.
+
+    Each version file the pack has, plus every release the term inventory
+    registers after the newest file: the loader serves that release the
+    newest file, and the template is rendered at the newest registered
+    release whether or not the pack has a file for it yet.
+    """
+    files = {
+        path.stem for path in pack_root.glob("legesher_i18n_python_*/packs/3.*.yml")
+    }
+    if not files:
+        return files
+    newest = max(files, key=_minor)
+    return files | {
+        release for release in VERSION_ADDITIONS if _minor(release) > _minor(newest)
+    }
+
+
+def _minor(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split(".")[:2])
 
 
 _PYPROJECT_VERSION_RE = re.compile(
@@ -218,7 +324,7 @@ def known_pins_from_template(
     """
     versions: set[str] = set()
     pythons: set[str] = set()
-    lines = [template.read_text(encoding="utf-8").split("\n", 1)[0]]
+    lines = [first_line(template.read_text(encoding="utf-8"))]
     if use_git:
         try:
             result = subprocess.run(
@@ -305,7 +411,7 @@ def templates_at(repo: Path, ref: str, path: str) -> list[str]:
             texts.append(git("show", f"{commit}:{path}").decode("utf-8"))
         except UnicodeDecodeError as error:
             raise ReviewTemplateError(
-                f"{path} at {commit} is not UTF-8: {error}"
+                f"{code_span(path)} at {commit} is not UTF-8: {error}"
             ) from error
     return texts
 
@@ -322,7 +428,8 @@ def check_review_pin(
     Args:
         meta: the parsed metadata line of the review file.
         known_versions: every pack version that has existed for ``meta.pack``.
-        python_versions: the Python versions the pack has a version file for.
+        python_versions: the Python versions the pack's template may pin
+            (:func:`known_python_versions`, or the pins its history carries).
         registry_entry: the registry entry for ``meta.code``, or ``None`` when
             the registry has no such language.
     """
@@ -334,8 +441,9 @@ def check_review_pin(
         )
     if meta.python not in python_versions:
         problems.append(
-            f"{code_span(meta.pack)} has no Python {code_span(meta.python)} version file "
-            f"(has: {', '.join(sorted(python_versions)) or 'none'})"
+            f"{code_span(meta.pack)} has no review template for Python "
+            f"{code_span(meta.python)} (its templates pin: "
+            f"{', '.join(sorted(python_versions)) or 'none'})"
         )
     if registry_entry is None:
         problems.append(f"code {code_span(meta.code)} is not in the language registry")
@@ -358,10 +466,31 @@ def review_folder(code: str, bcp47: str) -> str:
     return bcp47
 
 
+#: What comes before the pack version in a format 2 file name (``am-v0.0.3-<user>.md``).
+#: The one place to change it; the check and the generated templates read it.
+REVIEW_FILE_VERSION_PREFIX = "v"
+
+
 def review_file_name(
-    folder: str, github_username: str, pack_version: str | None = None
+    folder: str,
+    github_username: str,
+    pack_version: str | None = None,
+    *,
+    format: int = FORMAT_VERSION,
 ) -> str:
-    """``<folder>-<username>.md``, or ``<folder>-<username>-<pack_version>.md`` after a bump."""
+    """The file name of one review, in ``reviews/<folder>/``.
+
+    Format 2 and later: ``<folder>-v<pack_version>-<username>.md``, the version
+    being the template's ``pack_version`` pin, so it is required. Format 1:
+    ``<folder>-<username>.md``, or ``<folder>-<username>-<pack_version>.md`` after
+    a bump.
+    """
+    if format >= 2:
+        if pack_version is None:
+            raise ValueError("a format 2 review file name carries the pack version")
+        return (
+            f"{folder}-{REVIEW_FILE_VERSION_PREFIX}{pack_version}-{github_username}.md"
+        )
     if pack_version is None:
         return f"{folder}-{github_username}.md"
     return f"{folder}-{github_username}-{pack_version}.md"

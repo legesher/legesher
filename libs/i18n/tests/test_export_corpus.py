@@ -69,6 +69,10 @@ PRIVATE_STRINGS = (
     "alice@example.com",  # contributor_identities.email (CORE-1538 contact)
     "reviewer_zh_review",  # option_provenance.source_detail (the label class that embeds a reviewer's first name)
     "great word, Alice!",  # endorsements.comment (free text, may carry PII)
+    # session_declarations (CORE-3167): a pull request description with a typed
+    # credit name, and the pull request it came from.
+    "Alicia Credit-Name",
+    "https://github.com/legesher/in-your-language/pull/4242",
 )
 
 CONTRIBUTOR_ALICE = contributor_id("alice-gh", salt=SALT)
@@ -203,6 +207,29 @@ def v2_db(tmp_path: Path) -> Path:
                 retracted,
             ),
         )
+    # PRIVATE: a review session and the importer's copy of its pull request
+    # description (CORE-3167), with a typed credit name in it. Never exported.
+    digest = "a" * 64
+    session = "ses_" + digest[:24]
+    conn.execute(
+        "INSERT INTO review_sessions (uid, contributor_id, locale, track, method,"
+        " kit_version, rung_at_session, bundle_digest, status, notes)"
+        " VALUES (?, ?, 'ur', 'reserved_words', 'github', 'reference-md/format-2/x',"
+        " 'contributor', ?, 'accepted', NULL)",
+        (session, CONTRIBUTOR_ALICE, digest),
+    )
+    conn.execute(
+        "INSERT INTO session_declarations (session_uid, pull_request_url,"
+        " pr_description, pr_description_sha256, edited_by, edited_at)"
+        " VALUES (?, ?, ?, ?, ?, '2026-12-14T09:00:00Z')",
+        (
+            session,
+            "https://github.com/legesher/in-your-language/pull/4242",
+            "- [x] this name: `Alicia Credit-Name`\n- [x] alice-gh agrees",
+            "b" * 64,
+            CONTRIBUTOR_ALICE,
+        ),
+    )
     # PRIVATE: the maintainer decision. Never exported.
     conn.execute(
         "INSERT INTO canon_selections (concept_id, locale, option_uid, "

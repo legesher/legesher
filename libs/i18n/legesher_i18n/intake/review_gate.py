@@ -3,9 +3,11 @@
 Runs with no database, no salt and no identity minting: in an in-your-language
 pull-request check through the published package, or on a maintainer's
 machine before an import. It reads the file with the importer's own reader
-(:func:`legesher_i18n.intake.review_parser.read_review`), checks the pin with
-:func:`~legesher_i18n.intake.review_template.check_review_pin`, and runs the
-mechanical checks over the ``Suggested`` column:
+(:func:`legesher_i18n.intake.review_parser.read_review`), so a format 2 file
+with a row still unanswered fails here exactly as it would at import, checks
+the pin with :func:`~legesher_i18n.intake.review_template.check_review_pin`,
+and runs the mechanical checks over every word in the ``Suggested`` column
+(in format 2 that is any row with a word there, whatever its Response):
 
 * ``identifier``: a valid Python identifier AT THE PINNED PYTHON VERSION, made
   term-aware (``except*`` keeps its ``*``). The running interpreter's tables
@@ -27,7 +29,10 @@ mechanical checks over the ``Suggested`` column:
   across the 3.13 boundary only, so for a character 3.14 or 3.15 added the
   warning says the exporter refuses the word as written.
 
-The result is one report naming every failing row by its key.
+The result is one report naming every failing row by its key. The report
+quotes the file and its path, so both renderings write a control or hidden
+direction character as its code point
+(:func:`~legesher_i18n.intake.review_template.printable`).
 """
 
 from __future__ import annotations
@@ -36,17 +41,25 @@ import builtins as _builtins
 import json
 import keyword
 import re
+import string
 import unicodedata
 from collections.abc import Collection, Mapping
 from dataclasses import asdict, dataclass, field
 
+from legesher_i18n.intake.review_declarations import pull_request_block
 from legesher_i18n.intake.review_parser import (
+    PullRequest,
     check_submitter,
     code_span,
+    description_problems,
     read_review,
     template_words,
 )
-from legesher_i18n.intake.review_template import check_review_pin
+from legesher_i18n.intake.review_template import (
+    check_review_pin,
+    parse_metadata_line,
+    printable,
+)
 from legesher_i18n.schema_validator import (
     _UNICODE_OF_CPYTHON,
     TIERED_IDENTIFIER_RELEASE,
@@ -68,17 +81,55 @@ _LIVE_NAMES = (
     | frozenset(dir(_builtins))
 ) - {"_"}
 _RUNNING_UNICODE = tuple(int(part) for part in unicodedata.unidata_version.split("."))
+#: Read in a template's Applies-to cell only, as :data:`_TIER_WORD_RE` is: the
+#: template comes from the base ref, never from the review.
 _VERSION_RE = re.compile(r"\d+\.\d+")
 # Bounded and ASCII-only: ``int`` raises on a digit run past its length limit,
 # and the pin comes from the review file.
 _PIN_RE = re.compile(r"(\d{1,3})\.(\d{1,3})", re.ASCII)
-_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+#: What may stand before an address's ``@``, and the ``@`` with what follows it.
+_EMAIL_LOCAL = frozenset(string.ascii_letters + string.digits + "._%+-")
+_EMAIL_REST_RE = re.compile(r"@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _SHARED_TERMS = frozenset({"type"})
 _TIER_WORD_RE = re.compile(r"\d+\.\d+ to \d+\.\d+: `([^`]+)`")
+#: The report's "Read:" line: ``(count key, noun)`` in order, each shown when
+#: the format counts it. Format 1 counts endorsement, suggestion and comment.
+_COUNTED = (
+    ("endorsement", "endorsement", "endorsements"),
+    ("preference", "preference for another word", "preferences for another word"),
+    ("flag", "flag", "flags"),
+    ("unsure", "unsure answer", "unsure answers"),
+    ("suggestion", "suggestion", "suggestions"),
+    ("comment", "comment", "comments"),
+    ("unanswered", "unanswered row", "unanswered rows"),
+)
 
 
 def _version(text: str) -> tuple[int, ...]:
     return tuple(int(part) for part in text.split("."))
+
+
+def _emails(text: str) -> list[str]:
+    """Every email address in *text*, in order, read in one pass.
+
+    The addresses the one pattern
+    ``[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}`` finds, each read from
+    its ``@`` outwards: back over what may stand before it, then on through the
+    rest. Read that way, text of any length is gone over once.
+    """
+    found: list[str] = []
+    position = 0
+    while (at := text.find("@", position)) >= 0:
+        start = at
+        while start > position and text[start - 1] in _EMAIL_LOCAL:
+            start -= 1
+        rest = _EMAIL_REST_RE.match(text, at) if start < at else None
+        if rest is None:
+            position = at + 1
+            continue
+        found.append(text[start : rest.end()])
+        position = rest.end()
+    return found
 
 
 def _pin_release(python: str) -> tuple[int, int] | None:
@@ -113,19 +164,33 @@ class GateReport:
     pin: str | None
     findings: list[Finding] = field(default_factory=list)
     counts: dict[str, int] = field(default_factory=dict)
+    #: The declarations block to paste into the pull request description, when
+    #: the description has none of it (CORE-3167).
+    paste: str | None = None
 
     @property
     def passed(self) -> bool:
         return not any(finding.severity == "fail" for finding in self.findings)
 
     def to_dict(self) -> dict:
-        return {
-            "path": self.path,
-            "pin": self.pin,
+        """The report as data. Every string is :func:`printable`, as the markdown is."""
+
+        def shown(value: str | None) -> str | None:
+            return printable(value) if value is not None else None
+
+        report = {
+            "path": shown(self.path),
+            "pin": shown(self.pin),
             "passed": self.passed,
             "counts": self.counts,
-            "findings": [asdict(finding) for finding in self.findings],
+            "findings": [
+                {name: shown(value) for name, value in asdict(finding).items()}
+                for finding in self.findings
+            ],
         }
+        if self.paste is not None:
+            report["paste"] = self.paste
+        return report
 
     def to_json(self) -> str:
         return json.dumps(self.to_dict(), ensure_ascii=False, indent=2) + "\n"
@@ -141,8 +206,9 @@ class GateReport:
             lines += [
                 "Read: "
                 + ", ".join(
-                    plural(self.counts.get(name, 0), name)
-                    for name in ("endorsement", "suggestion", "comment")
+                    f"{self.counts[name]} {one if self.counts[name] == 1 else many}"
+                    for name, one, many in _COUNTED
+                    if name in self.counts
                 )
                 + f" over {plural(self.counts.get('row', 0), 'row')}.",
                 "",
@@ -174,7 +240,19 @@ class GateReport:
                 lines.append(
                     f"| {where} | {finding.check} | {finding.severity} | {detail} |"
                 )
-        return "\n".join(lines) + "\n"
+        if self.paste is not None:
+            fence = "~~~~" if "~~~" in self.paste else "~~~"
+            lines += [
+                "",
+                "Paste this into the pull request description and tick its boxes:",
+                "",
+                f"{fence}markdown",
+                self.paste.rstrip("\n"),
+                fence,
+            ]
+        # The report quotes the file and its path, and is printed to a terminal
+        # and a CI log.
+        return printable("\n".join(lines) + "\n")
 
 
 def _can_judge(release: tuple[int, int]) -> bool:
@@ -215,6 +293,8 @@ def gate_review_file(
     known_versions: Collection[str],
     python_versions: Collection[str],
     registry_entry: Mapping[str, object] | None,
+    description: str | None = None,
+    description_editor: str | None = None,
 ) -> GateReport:
     """Check one review file and report every problem, row by row.
 
@@ -226,6 +306,12 @@ def gate_review_file(
         known_versions: every version the pinned pack has carried.
         python_versions: the Python versions the pack has a version file for.
         registry_entry: the registry entry for the pinned code, or ``None``.
+        description: the pull request description, where a format 2 review's
+            declarations are (CORE-3167); ``None`` when it was not given, which
+            fails a format 2 file.
+        description_editor: the login that saved the description last (the
+            author when it was never edited); ``None`` or empty when GitHub
+            names no account for the last edit, which fails a format 2 file.
     """
     review, problems = read_review(text, template_text)
     report = GateReport(
@@ -253,6 +339,22 @@ def gate_review_file(
         Finding(None, "submitter", "fail", problem)
         for problem in check_submitter(meta, review.username, path=path, author=author)
     ]
+    if meta.format >= 2:
+        declarations, said = description_problems(
+            PullRequest(
+                url="",
+                number=0,
+                author=author,
+                description=description,
+                description_editor=description_editor,
+            )
+        )
+        report.findings += [Finding(None, "declarations", "fail", p) for p in said]
+        report.findings += [
+            Finding(None, "note", "note", note) for note in declarations.notes
+        ]
+        if declarations.missing_block:
+            report.paste = pull_request_block()
 
     words = template_words(template_text)
     allowed_scripts = allowed_scripts_for(meta.code)
@@ -265,10 +367,17 @@ def gate_review_file(
         folded_current += [
             (other_key, unicodedata.normalize("NFKC", w)) for w in shipped
         ]
+    # Format 1 reads a word in Suggested as the row's verdict; format 2 reads it
+    # on any row, so every word there gets the same checks.
     suggestions = {
         row.key: unicodedata.normalize("NFC", row.suggested)
         for row in review.rows
-        if row.verdict == "suggest"
+        if row.suggested
+    }
+
+    # Folded once: each word is compared with every other below.
+    folded_suggestions = {
+        key: unicodedata.normalize("NFKC", word) for key, word in suggestions.items()
     }
 
     def add(key: str | None, check: str, severity: str, detail: str) -> None:
@@ -302,7 +411,8 @@ def gate_review_file(
                 key,
                 "identifier",
                 "fail",
-                f"{shown} is not a valid Python identifier on Python {meta.python}"
+                f"{shown} is not a valid Python identifier on Python "
+                f"{code_span(meta.python)}"
                 + (f": it uses {too_new}" if too_new else ""),
             )
         if not verdict.nfkc_stable:
@@ -336,7 +446,7 @@ def gate_review_file(
                 f"{shown} carries a format or invisible character this language's "
                 "policy does not allow",
             )
-        folded = unicodedata.normalize("NFKC", surface)
+        folded = folded_suggestions[key]
         for other in sorted({o for o, word in folded_current if word == folded}):
             shared = term in _SHARED_TERMS and other.split(".", 1)[1] == term
             if other != key and not shared:
@@ -346,13 +456,9 @@ def gate_review_file(
                     "fail",
                     f"{shown} is already a word for `{other}` in this pack",
                 )
-        for other, word in suggestions.items():
+        for other, word in folded_suggestions.items():
             shared = term in _SHARED_TERMS and other.split(".", 1)[1] == term
-            if (
-                other != key
-                and unicodedata.normalize("NFKC", word) == folded
-                and not shared
-            ):
+            if other != key and word == folded and not shared:
                 add(
                     key,
                     "collision",
@@ -408,7 +514,7 @@ def gate_review_file(
         (review.credit or ("", ""))[1] or "",
     ]
     for row_text in free_text:
-        for address in _EMAIL_RE.findall(row_text):
+        for address in _emails(row_text):
             add(
                 None,
                 "privacy",
@@ -417,11 +523,22 @@ def gate_review_file(
                 "ask the reviewer to remove it",
             )
 
-    endorsements = sum(row.verdict in ("endorse", "keep") for row in review.rows)
+    def count(*verdicts: str) -> int:
+        return sum(row.verdict in verdicts for row in review.rows)
+
     report.counts = {
         "row": len(review.rows),
-        "endorsement": endorsements,
+        "endorsement": count("endorse", "keep"),
         "suggestion": len(suggestions),
-        "comment": sum(row.verdict == "comment" for row in review.rows),
     }
+    # The template's format decides how the rows were read (``read_review``).
+    if parse_metadata_line(template_text).format == 1:
+        report.counts["comment"] = count("comment")
+    else:
+        report.counts |= {
+            "preference": count("prefer"),
+            "flag": count("flag"),
+            "unsure": count("unsure"),
+            "unanswered": count("unanswered"),
+        }
     return report

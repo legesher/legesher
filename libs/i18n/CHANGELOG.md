@@ -11,6 +11,196 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Review file format 2. Every pack's `REFERENCE.md` review template has a
+  Response column between Applies to and Suggested, and every row ships as
+  `⬜`. The reviewer answers each row about the word already in the pack by
+  typing one sign: 🟢 endorse, 🟡 endorse + note (the limit in Comments),
+  🔵 prefer another (the word in Suggested), 🔴 flag (why in Comments) or
+  🟣 unsure (why in Comments). The sign may be followed by its own name, bare
+  or in brackets, and GitHub's shortcodes (`:green_circle:`, `:yellow_circle:`,
+  `:large_blue_circle:`, `:red_circle:`, `:purple_circle:` and
+  `:white_large_square:` for ⬜) read as their signs; a name without its sign
+  is refused with the sign to write, and a refusal lists the signs alone.
+  `check-review-files` and `import-review-file` fail a format 2 file while any
+  row is unanswered or missing, naming each row by key and line, and name a
+  sign that is unknown, contradicts its name, or lacks what it asks for.
+  Suggested is read on every row: 🟢 with a word there endorses both words. A
+  flag on a word the database holds reaches `option_flags` (reason
+  `wrong_meaning`, the comment as its note); unsure is recorded as
+  commentary. A format 2 session's kit version names its format
+  (`reference-md/format-2/...`). [CORE-3137]
+- Descriptor hashtags in a format 2 row's Comments are recorded:
+  `#established`, `#loanword`, `#coinage`, `#transliteration`, `#region`,
+  `#formal` and `#informal` each become an `option_annotations` row (one per
+  option, contributor and kind) on the word in Suggested, or on the current
+  word when Suggested is empty. On a 🔴 row they describe the flagged word
+  only, with or without a word in Suggested (bundle 1.2 `flags[].annotations`);
+  on an unsure row with no word in Suggested they stay in the comment and a
+  parse note says so. Hashtags stay in the comment text; an
+  unknown one is only text; `#register` is retired and gets a note. A hashtag
+  is read straight after a word in any script (`insulto#harmful`,
+  `คำหยาบ#harmful`) as after a space; a name that runs on into Latin letters,
+  digits, `_` or `-` is another word, and text inside a link (a URL or a
+  Markdown link target, which may hold one level of parentheses, and its
+  title) is never a hashtag. A URL runs to the next space, as GitHub's own
+  links do, so when it has swallowed the words after it (a character outside
+  ASCII between its scheme or `www.` and the `#`), a hashtag the reader knows
+  at its end gets a parse note saying to put a space before it; a link's own
+  ASCII anchor gets none. Which letters are Latin comes from a table derived
+  from Unicode 17.0, not from the running Python, so Latin letters read alike
+  on every supported Python. A digit or combining mark from a newer Unicode,
+  or a character whose NFKC form changed, still follows the running
+  interpreter. The descriptors, the
+  flag reason and the `#harmful` rule all come from that one reading. Format 1
+  files are not read for hashtags, and the published corpus still leaves
+  annotations out. On a 🔴 row, `#formal` or `#informal` records the flag's
+  reason as `register_mismatch` and `#transliteration` as `transliteration`
+  (the first in `Comments` when both appear, with a note); otherwise the
+  reason is `wrong_meaning`. [CORE-3137]
+- `#harmful` in a 🔴 row's Comments records the flag's reason as `offensive`,
+  the first time a review produces that reason. It is a flag reason only,
+  never a descriptor: nothing reaches `option_annotations` for it. It
+  outranks `#formal`, `#informal` and `#transliteration` wherever it stands,
+  with a note naming the reason it outranked, so a harmful word in a shipped
+  pack can always be found; descriptor hashtags on the same row still
+  describe the flagged word. On any other row `#harmful` fails the check and
+  the import for that row, naming it and saying to answer 🔴. The template's
+  hashtag table lists it last (`FLAG_HASHTAG_MEANINGS`, beside
+  `DESCRIPTOR_MEANINGS`). [CORE-3137]
+- A format 2 review file is named
+  `reviews/<tag>/<tag>-v<pack-version>-<github-username>.md`, the version
+  being the template's `pack_version` pin (`REVIEW_FILE_VERSION_PREFIX` holds
+  the `v`). `check-review-files` and `import-review-file` refuse a format 2
+  file under any other name, a version in the name that differs from the pin,
+  and a username that is not the pull request's author; each message gives
+  the full expected path. The name is read from the known folder and the
+  version, so hyphenated tags and usernames split correctly. The template's
+  first step prints the name with the pack's version. A format 1 file keeps `<tag>-<github-username>.md` and
+  `<tag>-<github-username>-<pack-version>.md`. [CORE-3137]
+- A format 2 review's declarations are in the pull request description, not
+  the file. The relationship to the language and the credit choice are
+  tick-one boxes, followed by the five Required statements, word for word as
+  before; `legesher_i18n.intake.review_declarations` holds them once, and the
+  reference generator writes the block to
+  `libs/i18n/templates/pull-request-declarations.md`, which
+  `make check-generated-reference` keeps current. The template loses About
+  you, Before you submit, the GitHub username line and the to-do boxes that
+  pointed at them; the email warning stays. `check-review-files` takes
+  `--description-file` and `--description-editor`. A description that holds
+  a less-than sign (`<`) or a footnote marker (`[^`) anywhere, code included,
+  is not read: HTML can make GitHub show a box differently from how it is
+  written, and GitHub moves a footnote, boxes and all, to the end of the
+  page. The check names the character, the lines it is on (three at most,
+  then a count) and what to remove, and prints nothing from the description;
+  no box in it counts and no choice is recorded. The block to paste holds
+  neither character (its name placeholder is `your name`), so a description
+  kept as the pull request template gives it is never refused. Any other
+  description is read as GitHub renders it, its blocks built as cmark-gfm,
+  GitHub's Markdown engine, builds them: list items and the blocks inside
+  them, paragraphs and their lazy lines, fences and indented code; a box only
+  where GitHub's task list shows one (right after the line's first marker,
+  with a space, tab, line tabulation or form feed after it), ticked when
+  `[x]` stands anywhere on its line; and a statement wrapped onto the next
+  line, a backslash escape and a character reference read as they render. A
+  box GitHub ticks only for an `[x]` later on its line is never a tick, and
+  neither is a box after a quoted line four spaces or more in once a list
+  item has opened in that quote; a choice such a box ticks leaves the
+  relationship or credit at its safe default. A box whose words may look like
+  a statement or a choice on the page without being its words (emphasis; a
+  link, image or math around them; an emoji code, which GitHub draws outside
+  code; a character that shows nothing, a Hangul filler included; a letter of
+  another script that may look like an ASCII one, or any Latin letter outside
+  ASCII; a digit that looks like a letter; a direction control) is a copy of
+  it, never a tick, and so is a box GitHub shows numbered, in a list inside a
+  numbered item or indented, ticked or not (a ticked one leaves a choice it
+  shows at its safe default); a letter of another script that looks like none
+  keeps the words apart, and a control character is not a space. The name
+  choice is its opening words then one code span, or words with no backtick,
+  and nothing after: GitHub shows every word after the code span. A name
+  typed without a code span that holds an escape, a character reference,
+  emphasis, an underscore beside a space, punctuation or a symbol (`A+_b_+C`
+  shows `b` in italics), a strikethrough, a link, an autolink, math, an emoji
+  code or a backslash line break is no name, since GitHub shows it otherwise
+  than typed; an underscore between letters, digits or combining marks and a
+  colon are kept as typed. The check names each Required statement that is
+  missing, unticked, reworded (a change of case included), listed more than
+  once (such a copy counts) or moved into a quote, a numbered list, a list
+  inside a numbered item or an indented list; refuses a description last
+  saved by anyone but the pull request's author or by an account GitHub no
+  longer names (an empty `--description-editor`), and a pull request whose
+  format 2 reviews cover more than one language (a review file it deletes
+  counts for none); and prints the block to paste once per pull request when
+  it is missing. A relationship or credit left open is a note. The refusal
+  searches the whole description; the reader reads at most the 65,536
+  characters GitHub keeps of a description, in time that
+  grows with its length and no faster. `import-review-file` fetches the
+  description, its last editor
+  and `lastEditedAt` with the pull request and applies the same rules; a
+  description edited after the merge is refused until a maintainer has read
+  it and passes `--accept-description-edited-after-merge`, which the
+  session's report records. It keeps its own copy in the new
+  `session_declarations` table, which the corpus export never reads (no column
+  holds a login: the editor is the salted contributor id). The text can be
+  erased and its digest stays: a withdrawn contributor's description is
+  stored on a replay, and carried forward on a rebuild, without its text, and
+  the withdrawal runbook erases it in the durable database and checks it. A
+  second import of the same pull request that would record another session is
+  refused. A format 2 review asks no research
+  question, so a 1.2 bundle carries no `attestations.research_use`. Format 1
+  files keep their declarations in the file. [CORE-3167]
+- The format 2 template opens with the four steps every reviewer text uses:
+  copy your language's template and save it under the name it gives, answer
+  every row, open a pull request for that one language with each commit
+  signed off (on github.com in-your-language adds the sign-off), and in the
+  pull request description, which opens already filled in from the pull
+  request template, keep the text and tick the declarations. The
+  second-review rule, the links to the reviewing guide and the email warning
+  follow. The footer "How to submit this review" is gone; its rule on leaving
+  the first line and the fixed columns sits beside the tag legend. The
+  template and the check's messages say "emoji", not "sign", and the file name
+  placeholder is `<username>`. The template says that the check fails while a
+  row lacks what its tag's `Also fill in` column asks for, that a 🔴 row with
+  no reason hashtag is recorded as a wrong meaning, and that Notes for Future
+  Updates are not published. Pack READMEs point to the template and the
+  reviewing guide instead of listing how to choose a word, and
+  `libs/i18n/REVIEWING.md` is two links. [CORE-3167]
+- An endorsement given with a limit (🟡 endorse + note) is stored apart from a
+  plain one: format 2 bundles are bundle 1.2, whose endorsements carry
+  `limited` (with the limit required in `comment`), and the importer records
+  each such endorsement, with the limit's own text, in the new
+  `endorsement_limits` table (append-only, keyed to the session's
+  `session_endorsements` link; an existing database gains it on its next
+  import). When a reviewer updates their own file, their live endorsement is
+  reused and keeps its first comment, so a limit given later is kept only on
+  its limit row, and the import report notes every reused endorsement whose
+  earlier comment differs from a comment the new review gave. A limit without
+  its text fails the import at the write itself, as an elicitation the schema
+  does not know does on `session_options`: those writes skip only a repeat of
+  their key. The corpus export is unchanged: the
+  table is never exported, `limit_text` is a forbidden column, and the
+  endorsements config keeps its columns. Format 1's `Keep` is not marked, so
+  format 1 bundles and their session uids do not move. [CORE-3137]
+- The template shows the newest Python release the term inventory registers
+  (3.15), and its badge range ends there. Every pack has a 3.15 file, so the
+  template shows its 3.15 words. When a later release is registered before its
+  pack files ship, a template shows the words that release reads from the
+  pack's newest file and lists the release's new terms as rows with no word,
+  so a reviewer can offer the first word or answer unsure. A review imports
+  only into a database that holds a concept for every row it answers; when
+  one is missing, the import refuses the file and names each row, its release
+  and the fix. [CORE-3137]
+- The template opens with its title (`<Language> Language Pack | <package>
+  v<version>`), the reviewer's checklist (each step linked to its
+  section, each term section with its row count), the tag legend, a table of
+  the descriptor hashtags with what each says about a word, and a note on word
+  length: prefer the shortest word that still reads naturally, and put
+  a phrase in Comments with its short form in Suggested. The columns to leave
+  as they are name the pack's column as its header shows it
+  (`Hindi · v0.0.6 · Python 3.15`). Every pack version a reader sees carries a
+  `v`; the hidden first line keeps the bare number. The badges show the pack
+  and its version, the Python range (`3.10-3.15`), its script and its status;
+  the direction badge is gone, and a right-to-left pack still says so in a
+  note above its tables and in Language Details. [CORE-3137]
 - `LEGESHER_PACKS_DIR` names a pack tree to read in place of the installed `legesher-packs`: an absolute path to a
   directory laid out like `libs/i18n/language-packs/`. While it is set the loader reads that tree and nothing
   else, and the word history is that tree's own `history/` or none. A relative path, a path that is not a
@@ -27,6 +217,41 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   one warning that says where it looked and what to install or set. An environment made with `pip` reads the
   `legesher-packs` that `pip` installed, which is the published release unless `libs/packs` was installed from the
   checkout. [CORE-3104]
+- The import reply no longer states how often the screening queue is read:
+  it says a maintainer screens the options before they compete for the
+  pack. [CORE-3141]
+- Format 1 review files still parse, check and import as before, each
+  against the format 1 template it was copied from, and keep their kit version
+  and bundle bytes. What they meet differs on purpose in four places: a parse
+  note when a format 1 row's Comments start with a format 2 tag emoji (the row
+  stays commentary); one problem, not one per row, when a table has the other
+  format's shape; the refusal text when a format 1 file's first line is
+  edited to `format=2`, which now names both formats; and the rules in the
+  next entry, which hold for a review file in either format. The template
+  metadata reads `format=1` and `format=2`. [CORE-3137]
+- A review file in either format is read in time that grows with its size
+  and no faster. A file with a line longer than 5,000 characters is not
+  read: the check names the lines and says to shorten them (no template line
+  comes near that length), and a first line that long is not a template's
+  first line. A line ends at a line feed, a carriage return or the pair,
+  as it does on GitHub's page, and `check-review-files` and
+  `import-review-file` split a file the same way, so one file is one review
+  to both. `check-review-files` reads a committed review file as its commit
+  holds it, as the import does, and the file on disk only when it was
+  edited since or is not committed yet. A term table must start with the template's header row, with its
+  separator row (`| --- | --- |`) on the next line: a table whose header row
+  was removed or reworded, or whose header is not directly above its
+  separator, is a problem that names the line and says what to copy back;
+  before, it went unnoticed. A format 2 `Suggested` cell that shows nothing
+  but is not empty (a code span of spaces and a mark that draws nothing
+  included) reads as empty, with a note, so a `prefer another` row still
+  needs its word. The check's report prints each value a contributor wrote
+  (in the file, its path or the pull request description, and the names of
+  the author and the last editor) inside a code span. Both commands print a
+  control or direction character as its code point (`U+202E`), so a report
+  reads the same in a terminal, a log and a posted comment. A field repeated
+  on a template's first line is named once.
+  [CORE-3137]
 
 ### Removed
 

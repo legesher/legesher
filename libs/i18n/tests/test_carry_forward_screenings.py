@@ -612,3 +612,130 @@ class TestRefusals:
         with pytest.raises(SystemExit) as refusal:
             _run(source_db, tmp_path / "nowhere.db")
         assert "does not exist" in str(refusal.value)
+
+
+# --- stored pull request descriptions and withdrawal (CORE-3167 review: F1) ----------------
+
+DESCRIPTION = (
+    "- [x] this name: `Ana Withdrawn-Person`\n- [x] I agree to the Code of Conduct.\n"
+)
+
+
+def _store_description(path: Path, *, withdrawn: bool) -> str:
+    """A stored description for the fixture session; the contributor tombstoned or not."""
+    import hashlib
+
+    digest = hashlib.sha256(DESCRIPTION.encode("utf-8")).hexdigest()
+    conn = connect(path)
+    conn.execute(
+        "INSERT INTO session_declarations(session_uid, pull_request_url, pr_description,"
+        " pr_description_sha256, edited_by, edited_at) VALUES (?, ?, ?, ?, ?, ?)",
+        (
+            SESSION,
+            "https://github.com/legesher/in-your-language/pull/4242",
+            DESCRIPTION,
+            digest,
+            CONTRIB_NEW,
+            "2026-12-14T09:00:00Z",
+        ),
+    )
+    if withdrawn:
+        conn.execute(
+            "UPDATE contributor_identities SET source_key = NULL, display_name = NULL,"
+            " github_handle = NULL, withdrawn_at = '2026-12-30' WHERE contributor_id = ?",
+            (CONTRIB_NEW,),
+        )
+    conn.commit()
+    conn.close()
+    return digest
+
+
+class TestStoredDescriptions:
+    def _declarations(self, path: Path) -> list[tuple]:
+        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        try:
+            return conn.execute(
+                "SELECT session_uid, edited_by, pr_description, pr_description_sha256"
+                " FROM session_declarations"
+            ).fetchall()
+        finally:
+            conn.close()
+
+    def test_a_stored_description_travels_with_its_session(self, source_db, target_db):
+        digest = _store_description(source_db, withdrawn=False)
+        assert _run(source_db, target_db) == 0
+        assert self._declarations(target_db) == [
+            (SESSION, CONTRIB_NEW, DESCRIPTION, digest)
+        ]
+
+    def test_a_withdrawn_contributors_description_travels_without_its_text(
+        self, source_db, target_db
+    ):
+        digest = _store_description(source_db, withdrawn=True)
+        assert _run(source_db, target_db) == 0
+        assert self._declarations(target_db) == [(SESSION, CONTRIB_NEW, None, digest)]
+        # Idempotent: the second carry finds nothing to write and refuses nothing.
+        assert _run(source_db, target_db) == 0
+        assert self._declarations(target_db) == [(SESSION, CONTRIB_NEW, None, digest)]
+
+    def test_a_tombstone_in_the_rebuild_alone_also_drops_the_text(
+        self, source_db, target_db
+    ):
+        """The rebuild re-derives withdrawals from the identity map; its tombstone counts."""
+        digest = _store_description(source_db, withdrawn=False)
+        conn = connect(source_db)
+        conn.execute(
+            "DELETE FROM contributor_identities WHERE contributor_id = ?",
+            (CONTRIB_NEW,),
+        )
+        conn.commit()
+        conn.close()
+        conn = connect(target_db)
+        conn.execute(
+            "INSERT INTO contributors(id, current_rung, joined_at)"
+            " VALUES (?, 'contributor', ?)",
+            (CONTRIB_NEW, STAMP),
+        )
+        conn.execute(
+            "INSERT INTO contributor_identities(contributor_id, withdrawn_at)"
+            " VALUES (?, '2026-12-30')",
+            (CONTRIB_NEW,),
+        )
+        conn.commit()
+        conn.close()
+        assert _run(source_db, target_db) == 0
+        assert self._declarations(target_db) == [(SESSION, CONTRIB_NEW, None, digest)]
+
+
+def test_the_withdrawal_runbook_erases_a_stored_description(tmp_path: Path) -> None:
+    """The runbook's erasure statement and its check, run as written."""
+    import re
+
+    runbook = (
+        Path(__file__).resolve().parents[1]
+        / "docs"
+        / "contributor-withdrawal-runbook.md"
+    ).read_text(encoding="utf-8")
+    erase = re.search(r"^UPDATE session_declarations [^;]*;", runbook, re.MULTILINE)
+    check = re.search(
+        r"^SELECT COUNT\(\*\) FROM session_declarations[^;]*;", runbook, re.MULTILINE
+    )
+    assert erase and check, "the runbook names the erasure and its check"
+    path = tmp_path / "durable_v2.db"
+    _build_base(path)
+    _add_intake_layer(path)
+    digest = _store_description(path, withdrawn=False)
+    conn = connect(path)
+    try:
+
+        def run(sql: str):
+            return conn.execute(sql.replace("'c_...'", f"'{CONTRIB_NEW}'"))
+
+        assert run(check.group(0)).fetchone() == (1,)
+        run(erase.group(0))
+        assert run(check.group(0)).fetchone() == (0,)
+        assert conn.execute(
+            "SELECT pr_description, pr_description_sha256 FROM session_declarations"
+        ).fetchall() == [(None, digest)]
+    finally:
+        conn.close()

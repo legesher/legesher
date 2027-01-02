@@ -11,6 +11,33 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- **i18n**: review file format 2. Every pack's review template asks for one
+  sign per term in a new Response column (🟢 endorse, 🟡 endorse + note,
+  🔵 prefer another, 🔴 flag, 🟣 unsure), opens with a linked checklist and
+  the sign legend, shows the newest Python release the term inventory
+  registers (3.15), and writes every pack version as `v0.0.3`. The review check fails while a row is unanswered
+  and names it. A word in Suggested is an extra option on any row, and
+  hashtags in Comments (`#loanword`, `#formal` and five more) are recorded as
+  descriptors of the word. `#harmful` on a 🔴 row records the flag as
+  offensive, ahead of any other reason, and fails the check on any other row.
+  The reviewer's declarations (relationship, credit, the Required statements)
+  move from the file to the pull request description, where the check and the
+  import read them as GitHub renders them and only as the pull request's
+  author saved them, one language per pull request; a description that holds
+  a `<` or a footnote marker is not read, and the check says what to remove;
+  a description edited after the merge imports only once a maintainer has
+  read it. A format 2 review file is named
+  `reviews/<tag>/<tag>-v<pack-version>-<github-username>.md`, and the check
+  refuses any other name. Format 1 reviews still read, check and import as
+  before, apart from three messages (a note when a format 1 comment starts
+  with a tag emoji, one problem for a table in the other format's shape, and
+  the refusal when a format 1 file's first line is edited to `format=2`) and
+  three rules for a review file in either format: a file with a line longer
+  than 5,000 characters is not read, a term table without its header row
+  directly above its separator row is a problem, and the check's report
+  prints values from the file in code spans, with a control or direction
+  character as its code point.
+  [CORE-3137] [CORE-3167]
 - **legesher-i18n**: `LEGESHER_PACKS_DIR` names a pack tree to read in place of the installed `legesher-packs`.
   Give an absolute path. The tree is the only source while the variable is set, and a path that is not a pack
   tree is an error, never a silent return to the installed packs. `LanguagePackLoader(packs_dir=...)` does the
